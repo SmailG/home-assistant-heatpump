@@ -1,0 +1,105 @@
+default_config:
+
+recorder:
+  purge_keep_days: 60
+  commit_interval: 30
+
+
+logger:
+  default: warning
+  logs:
+    custom_components.xtend_tuya: error
+    custom_components.pw_heatpump: info
+
+pw_heatpump:
+  device_id: bf5cdb699289878caesovl
+  access_id: !secret tuya_access_id
+  access_secret: !secret tuya_access_secret
+
+template:
+  - binary_sensor:
+      - name: "Heat pump compressor running"
+        unique_id: pw_hp_comp_running
+        state: "{{ states('sensor.heat_pump_compressor_frequency')|float(0) > 0 }}"
+  - sensor:
+      - name: "Heat pump suction superheat"
+        unique_id: pw_hp_suction_sh
+        unit_of_measurement: "K"
+        state_class: measurement
+        state: "{{ states('sensor.heat_pump_suction_gas')|float - states('sensor.heat_pump_low_pressure_saturation')|float }}"
+        availability: "{{ has_value('sensor.heat_pump_suction_gas') and has_value('sensor.heat_pump_low_pressure_saturation') }}"
+      - name: "Heat pump evaporator approach"
+        unique_id: pw_hp_evap_approach
+        unit_of_measurement: "K"
+        state_class: measurement
+        state: "{{ states('sensor.heat_pump_ambient')|float - states('sensor.heat_pump_low_pressure_saturation')|float }}"
+        availability: "{{ has_value('sensor.heat_pump_ambient') and has_value('sensor.heat_pump_low_pressure_saturation') }}"
+      - name: "Heat pump discharge minus outlet"
+        unique_id: pw_hp_dis_minus_out
+        unit_of_measurement: "K"
+        state_class: measurement
+        state: "{{ states('sensor.heat_pump_discharge_gas')|float - states('sensor.heat_pump_water_outlet')|float }}"
+        availability: "{{ has_value('sensor.heat_pump_discharge_gas') and has_value('sensor.heat_pump_water_outlet') }}"
+      - name: "Heat pump COP today"
+        unique_id: pw_hp_cop_today
+        state_class: measurement
+        state: >
+          {% set e = states('sensor.heat_pump_electricity_today')|float(0) %}
+          {{ (states('sensor.heat_pump_heat_today')|float(0) / e)|round(2) if e > 0.2 else none }}
+
+sensor:
+  - platform: integration
+    source: sensor.heat_pump_electrical_power
+    name: Heat pump electricity total
+    unique_id: pw_hp_elec_total
+    unit_prefix: k
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 1
+  - platform: integration
+    source: sensor.heat_pump_heat_output
+    name: Heat pump heat total
+    unique_id: pw_hp_heat_total
+    round: 3
+    method: left
+    max_sub_interval:
+      minutes: 1
+  - platform: history_stats
+    name: Heat pump starts last hour
+    unique_id: pw_hp_starts_1h
+    entity_id: binary_sensor.heat_pump_compressor_running
+    state: "on"
+    type: count
+    start: "{{ now() - timedelta(hours=1) }}"
+    end: "{{ now() }}"
+  - platform: history_stats
+    name: Heat pump runtime today
+    unique_id: pw_hp_runtime_today
+    entity_id: binary_sensor.heat_pump_compressor_running
+    state: "on"
+    type: time
+    start: "{{ today_at() }}"
+    end: "{{ now() }}"
+
+utility_meter:
+  heat_pump_electricity_today:
+    source: sensor.heat_pump_electricity_total
+    cycle: daily
+  heat_pump_heat_today:
+    source: sensor.heat_pump_heat_total
+    cycle: daily
+
+lovelace:
+  resource_mode: yaml
+  resources:
+    # Bump ?v= after editing the card so browsers fetch the new file.
+    - url: /local/hp-compare/hp-compare-card.js?v=13
+      type: module
+  dashboards:
+    heat-pump:
+      mode: yaml
+      filename: heatpump_dashboard.yaml
+      title: Heat pump
+      icon: mdi:heat-pump
+      show_in_sidebar: true

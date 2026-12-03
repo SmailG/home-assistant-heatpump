@@ -1,0 +1,186 @@
+title: Heat pump
+views:
+  - title: Overview
+    path: overview
+    type: sections
+    max_columns: 4
+    dense_section_placement: true
+    sections:
+      # One full-width section: tiles flow 8/6/4/2 per row as the screen narrows,
+      # and every card in a row has the same height, so no gaps open up.
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: Now
+            icon: mdi:heat-pump-outline
+          - {type: tile, entity: sensor.heat_pump_cop, name: COP, icon: mdi:gauge}
+          - {type: tile, entity: sensor.heat_pump_compressor_frequency, name: Compressor, icon: mdi:sine-wave}
+          - {type: tile, entity: sensor.heat_pump_heat_output, name: Heat output, icon: mdi:fire}
+          - {type: tile, entity: sensor.heat_pump_electrical_power, name: Power in, icon: mdi:flash}
+          - {type: tile, entity: sensor.heat_pump_water_outlet, name: Flow temp, icon: mdi:thermometer-chevron-up}
+          - {type: tile, entity: sensor.heat_pump_water_inlet, name: Return temp, icon: mdi:thermometer-chevron-down}
+          - {type: tile, entity: sensor.heat_pump_ambient, name: Outdoor, icon: mdi:sun-thermometer-outline}
+          - {type: tile, entity: sensor.wifi_t_h_temperature, name: Indoor, icon: mdi:home-thermometer-outline}
+
+          - type: heading
+            heading: Today
+            icon: mdi:calendar-today
+          - {type: tile, entity: sensor.heat_pump_cop_today, name: COP today, icon: mdi:gauge}
+          - {type: tile, entity: sensor.heat_pump_starts_last_hour, name: Starts last hour, icon: mdi:restart}
+          - {type: tile, entity: sensor.heat_pump_electricity_today, name: Electricity, icon: mdi:flash}
+          - {type: tile, entity: sensor.heat_pump_heat_today, name: Heat delivered, icon: mdi:fire}
+          - {type: tile, entity: sensor.heat_pump_faults, name: Faults, icon: mdi:alert-octagon-outline}
+          - {type: tile, entity: sensor.heat_pump_fault_code, name: Fault detail code, icon: mdi:alert-circle-outline}
+
+          - type: heading
+            heading: Controls
+            icon: mdi:tune-variant
+          - type: tile
+            entity: select.heat_pump_frequency_mode
+            name: Frequency mode
+            features: [{type: select-options}]
+          - type: tile
+            entity: select.heat_pump_operating_mode
+            name: Operating mode
+            features: [{type: select-options}]
+          - type: tile
+            entity: switch.stan_katanga_hvac_switch
+            name: Heat pump
+            icon: mdi:power
+            tap_action: {action: toggle}
+            features: [{type: toggle}]
+          - type: tile
+            entity: number.heat_pump_heating_target
+            name: Heating target
+            features: [{type: numeric-input, style: buttons}]
+          - type: tile
+            entity: number.heat_pump_hot_water_target
+            name: Hot water target
+            features: [{type: numeric-input, style: buttons}]
+          - type: tile
+            entity: number.heat_pump_cooling_target
+            name: Cooling target
+            features: [{type: numeric-input, style: buttons}]
+
+      - type: grid
+        column_span: 4
+        cards:
+          - type: custom:hp-compare-card
+            title: Compare parameters
+            grid_options: {columns: full}
+
+      # History sections are one column each, so they tile at any width.
+      - type: grid
+        cards:
+          - type: heading
+            heading: Performance
+            icon: mdi:chart-line
+          - type: history-graph
+            title: COP
+            hours_to_show: 24
+            entities: [{entity: sensor.heat_pump_cop, name: COP}]
+            grid_options: {columns: full}
+          - type: history-graph
+            title: Heat out vs power in
+            hours_to_show: 24
+            entities:
+              - {entity: sensor.heat_pump_heat_output, name: Heat output}
+            grid_options: {columns: full}
+          - type: history-graph
+            hours_to_show: 24
+            entities:
+              - {entity: sensor.heat_pump_electrical_power, name: Electrical power}
+            grid_options: {columns: full}
+          - type: statistics-graph
+            title: Daily energy, 14 d (kWh)
+            period: day
+            chart_type: bar
+            stat_types: [change]
+            days_to_show: 14
+            entities:
+              - entity: sensor.heat_pump_electricity_total
+                name: Electricity
+              - entity: sensor.heat_pump_heat_total
+                name: Heat
+            grid_options: {columns: full}
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Temperatures (24 h)
+            icon: mdi:thermometer-lines
+          - type: history-graph
+            title: Water and air
+            hours_to_show: 24
+            entities:
+              - {entity: sensor.heat_pump_water_outlet, name: Flow}
+              - {entity: sensor.heat_pump_water_inlet, name: Return}
+              - {entity: sensor.heat_pump_ambient, name: Outdoor}
+              - {entity: sensor.wifi_t_h_temperature, name: Indoor}
+            grid_options: {columns: full}
+          - type: history-graph
+            title: Refrigerant circuit
+            hours_to_show: 24
+            entities:
+              - {entity: sensor.heat_pump_discharge_gas, name: Discharge}
+              - {entity: sensor.heat_pump_cooling_coil_condenser_liquid, name: Condenser liquid}
+              - {entity: sensor.heat_pump_suction_gas, name: Suction}
+              - {entity: sensor.heat_pump_evaporator_coil, name: Evaporator coil}
+              - {entity: sensor.heat_pump_low_pressure_saturation, name: LP saturation}
+            grid_options: {columns: full}
+          - type: history-graph
+            title: Superheat and approach
+            hours_to_show: 24
+            entities:
+              - {entity: sensor.heat_pump_suction_superheat, name: Suction superheat}
+              - {entity: sensor.heat_pump_evaporator_approach, name: Evaporator approach}
+              - {entity: sensor.heat_pump_discharge_minus_outlet, name: Discharge minus flow}
+            grid_options: {columns: full}
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Compressor, EEV and fan (24 h)
+            icon: mdi:engine-outline
+          - type: history-graph
+            hours_to_show: 24
+            entities: [{entity: binary_sensor.heat_pump_compressor_running, name: Running}]
+            grid_options: {columns: full}
+          - type: history-graph
+            title: Frequency
+            hours_to_show: 24
+            entities: [{entity: sensor.heat_pump_compressor_frequency, name: Compressor}]
+            grid_options: {columns: full}
+          - type: history-graph
+            title: Current
+            hours_to_show: 24
+            entities: [{entity: sensor.heat_pump_compressor_current, name: Compressor current}]
+            grid_options: {columns: full}
+          - type: history-graph
+            title: Expansion valve and fan
+            hours_to_show: 24
+            entities:
+              - {entity: sensor.heat_pump_main_eev, name: Main EEV steps}
+            grid_options: {columns: full}
+          - type: history-graph
+            hours_to_show: 24
+            entities:
+              - {entity: sensor.heat_pump_fan_1, name: Fan 1 rpm}
+            grid_options: {columns: full}
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: Water circuit (24 h)
+            icon: mdi:pump
+          - type: history-graph
+            title: Water flow
+            hours_to_show: 24
+            entities: [{entity: sensor.heat_pump_water_flow, name: Flow}]
+            grid_options: {columns: full}
+          - type: history-graph
+            title: Circulation pump
+            hours_to_show: 24
+            entities: [{entity: sensor.heat_pump_pump_actual, name: Pump speed}]
+            grid_options: {columns: full}

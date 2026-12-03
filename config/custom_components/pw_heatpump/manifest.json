@@ -1,0 +1,1 @@
+{"domain":"pw_heatpump","name":"Power World heat pump (Tuya raw DP decoder)","version":"0.1.0","dependencies":["tuya"],"codeowners":[],"iot_class":"cloud_push","requirements":[]}

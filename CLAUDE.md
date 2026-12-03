@@ -1,0 +1,119 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+Home Assistant for a **Power World PW060-DKZLRS-E** R290 air-to-water heat pump (nameplate factory code
+PD60-CRL-DC-E), read and controlled through the Tuya cloud. Everything that runs lives on the **Odroid**,
+not in this folder:
+
+- Host: `ssh odroid`, HA install `/srv/nvme/docker-apps/homeassistant/` (`compose.yml`, `config/`).
+- UI: `http://10.121.16.152:8123` (dashboard `/heat-pump/0`), over ZeroTier only.
+- This repo (private, `SmailG/home-assistant-heatpump`) tracks a copy of that install: `compose.yml` and
+  `config/` minus secrets, runtime state (`.storage/`, database, logs), stock blueprints and the third-party
+  `xtend_tuya` (v4.5.4, github.com/azerty9971/xtend_tuya). Paths below are the same in the repo and on the Odroid.
+- **The Odroid is what runs; the repo follows it.** Start with `tools/sync_from_odroid.sh` (pulls the live files,
+  excluding secrets at the source) and commit whatever it shows. Edit in the repo, push the file to the Odroid,
+  verify there, then commit. Never copy `secrets.yaml` or `.storage/` into the repo: `.gitignore` alone does not
+  stop rsync, which is why the script carries its own exclude list.
+
+## Start here
+
+| To … | Read |
+|---|---|
+| Know the pump: manuals, settings with live values and Tuya positions, factory parameters, normal values, faults | `config/heatpump_manuals_and_parameters.md` (the reference doc; has its own routing table) |
+| Decode the raw Tuya data points (DP 101 / 140, thing model, what is writable) | `config/heatpump_dp_map.md` |
+| Change the "Compare parameters" chart card | `config/www/hp-compare/README.md` |
+| See the parameter values as first read | `config/heatpump_params_snapshot_2026-12-03.json` |
+
+`config/heatpump_manual_params.md` is the older German-manual transcription, superseded (banner at its top).
+
+## Architecture
+
+Data path, `config/custom_components/pw_heatpump/`:
+
+1. **Live readings (push).** The core HA `tuya` integration keeps an MQ connection to Tuya. `__init__.py` attaches
+   a listener to that MQ every 30 s (it is recreated on token refresh), keeps every DP in `hass.data["pw_heatpump"]["raw"]`,
+   and decodes DPs ≥ 100 that are base64 big-endian int32 arrays into `dp<N>` lists. `sensor.py` maps
+   (DP, index, scale) to entities. Logging never depends on the OpenAPI credentials.
+2. **Settings (poll).** With `access_id`/`access_secret` (from `secrets.yaml`), `api.py` (a minimal Tuya OpenAPI client,
+   simple mode) reads the device shadow every 15 min, which fills DPs the MQ only pushes on change.
+3. **Controls (write).** `select.py` writes DP 2 (frequency mode) and DP 5 (work mode) directly. `number.py` sets
+   targets by rewriting **DP 118** (`parameter_group_1`, P01–P05): read the array, change one index, send the whole
+   array, as the Smart Life app does. The pump ignores writes to DP 110–112 although the cloud reports success.
+   `control.py` re-reads the shadow 6 s after every write.
+4. **Derived values.** `configuration.yaml` adds template sensors (superheat, approach, compressor running, COP today),
+   Riemann integrals of power and heat, daily utility meters and history_stats.
+5. **Dashboard.** `heatpump_dashboard.yaml` (YAML-mode Lovelace) plus the custom card `www/hp-compare/` (uPlot,
+   per-user state via `frontend/set_user_data`), loaded as a resource in `configuration.yaml`.
+
+`custom_components/xtend_tuya` is installed with a config entry, but its OpenAPI login fails (code 1106) and
+nothing here needs it.
+
+## Commands
+
+```bash
+# Bring the repo up to date with the Odroid (always first)
+tools/sync_from_odroid.sh
+
+# Deploy one edited file
+scp config/<file> odroid:/srv/nvme/docker-apps/homeassistant/config/<file>
+
+# Validate configuration (no errors printed after "Testing configuration" = valid)
+ssh odroid 'docker exec homeassistant python -m homeassistant --script check_config -c /config'
+
+# Apply a change to Python or configuration.yaml
+ssh odroid 'docker restart homeassistant'
+ssh odroid 'tail -50 /srv/nvme/docker-apps/homeassistant/config/home-assistant.log'   # expect "attached to tuya MQ"
+
+# Read the pump's parameter groups (DP 118–124, 126), read-only; credentials stay in the container
+ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < tools/shadow_read.py
+```
+
+- **Card or dashboard edits need no restart.** For `www/hp-compare/*`, bump `?v=N` on the resource URL in
+  `configuration.yaml` and call the `lovelace.reload_resources` service. `/local` is cached for 31 days, and every
+  card module imports the others with that same `?v=`.
+- **Rollback is git**: commit the synced state before editing. Older `.bak-YYYYMMDD` copies and
+  `backup-pw_heatpump-20261203/` stay on the Odroid only (not synced).
+- **History and statistics** are read from a browser tab on the HA UI through the frontend socket (`hass.callWS`:
+  `history/history_during_period`, `recorder/statistics_during_period`). The recorder starts 2026-12-02 and keeps 60 days.
+- There are no tests or linters. A change is verified on the live system: config check, restart, log, then the
+  entity state or a shadow read.
+
+## Rules that are easy to break
+
+- **One HA instance only.** The Tuya session tokens are shared. The stopped Mac copy (`~/docker-apps/homeassistant`)
+  is a rollback until about 2026-12-09 and must not start while the Odroid one runs.
+- **Never touch reset.** Never expose or write DP 125 (`reset`, factory defaults). Never press "Reset" in the app's
+  Factory Parameters, nor "Factory data reset" on the display.
+- **Test a write by change, read back, restore.** A write of the same value cannot fail, so it proves nothing.
+  Changing one setting and seeing which array index moves is also how Tuya positions get confirmed
+  (P18 → DP 118[7] was confirmed this way).
+- **Factory parameters** open with password **4180** (Smart Life app → Factory Parameters; the display's factory menu is
+  password-protected too, code there unconfirmed).
+  The app lists DP 119[2] through DP 126 in Tuya order. Valve openings (EEV steps) are stored at **half** the
+  displayed value.
+- **Secrets.** `config/secrets.yaml` (mode 600) holds the Tuya project Access ID/Secret; the Mac copy is in
+  Keychain service `tuya-openapi`. Never print them. `tools/shadow_read.py` loads them inside the container and
+  prints only the arrays.
+- **Tuya OpenAPI.**
+  - Query parameters in the signed URL must be sorted by name, or Tuya answers `1004 sign invalid`.
+  - The IoT Core extension expires **2027-06-02**; renew it or the controls stop (logging continues).
+  - The free quota is about 80k calls per month; this setup uses about 3.7k (15-min shadow poll plus tokens),
+    so keep polling slow.
+- **Network.** Remote access is ZeroTier only (network `f40342c29e74f7ce`). Never route this setup through the
+  COMEX WireGuard mesh or comex-central.
+- **The pump's own heat, flow and COP figures are uncalibrated.** Every compensation offset in the factory list
+  is 0, and one PW060 owner found the flow reading wrong against external heat meters. Do not treat COP from
+  DP 140 as measured.
+- **COP spikes happen with the compressor stopped** (heat from the flow/return difference divided by standby
+  power). The chart pins the COP axis to 1–4 for this reason.
+- **Low water flow at part load is normal.** The circulation pump holds a 5 K flow/return difference.
+
+## Documentation conventions
+
+`heatpump_manuals_and_parameters.md` is a reference document: it states what is true now. A correction replaces
+the wrong text and is not stacked under it. Mark each claim's evidence: ✔ confirmed (a change test or the app
+label), ≈ by matching defaults, ? guess. Open items needing someone at the pump go in its `## Open` section.
+Screenshots and photos sit next to it in `config/` (`heatpump_nameplate_*.jpg`, `heatpump_factory_params_app_*.png`).

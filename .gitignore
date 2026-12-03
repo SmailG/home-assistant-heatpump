@@ -1,0 +1,21 @@
+# Secrets and HA runtime state: never commit
+config/secrets.yaml
+config/.storage/
+config/.cloud/
+config/.cache/
+config/tts/
+config/*.db
+config/*.db-*
+config/*.log
+config/*.log.*
+config/*.log.fault
+config/.ha_run.lock
+config/.HA_VERSION
+__pycache__/
+._*
+.DS_Store
+# Stock or third-party, not ours
+config/blueprints/
+config/custom_components/xtend_tuya/
+# History is in git now
+config/*.bak-*

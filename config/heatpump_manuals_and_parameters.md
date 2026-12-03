@@ -1,0 +1,440 @@
+# Power World PW060 heat pump: manuals, settings and reference values
+
+What this file is: the one place that says which manual holds what, what the controller settings
+are, where each one sits in the pump's Tuya data, and what "normal" looks like. Everything
+below names its source. Live values come from `heatpump_params_snapshot_2026-12-03.json`.
+
+## Start here
+
+| I want to… | Go to |
+|---|---|
+| Know which document to trust | § Sources |
+| Get into the factory menu | § Access codes, § Factory parameters |
+| See a setting's range, default and live value | § Settings |
+| Check whether a reading is normal | § Normal operating values |
+| Know what COP and output to expect | § Rated performance (PW060) |
+| Look up a fault | § Faults (texts in `custom_components/pw_heatpump/faults.py`) |
+| Wire Smart Grid / a room thermostat | § Wiring facts |
+| Decode the Tuya data points | `heatpump_dp_map.md` (live readings), § Where settings sit in Tuya (settings) |
+
+## Sources
+
+All files are in this config folder.
+
+| File | What it is | Trust |
+|---|---|---|
+| `heatpump_manual_EN_technical_PW030-070-E.pdf` | Power World **Technical Manual** v1.4 (2024-08-20), PW030–PW070 DKZLRS-E and -E/S, 162 p. (ManualsLib print). Settings with explanations (appendix A), commissioning checklist (B), normal operating values (C), sensor resistance tables (D), full troubleshooting. | **Primary.** Its defaults match the live pump (see § Settings). |
+| `heatpump_manual_EN_operating_PW-E_2023.pdf` | Power World installation and operating manual, PW030–PW070 DKZLRS-E/S, 77 p. (PDF dated 2023-08-08). | Only source for the **rated performance tables** (§ Rated performance). Its settings defaults are the older set, as in the German manual. Smart Grid table agrees with the technical manual. |
+| `heatpump_manual_R290_DE.pdf` | German Power World manual, 64 p. English transcription of pp. 41–57: `heatpump_manual_params.md`. | Its defaults are an older firmware's set (the 2023 English operating manual has the same); the live pump has the technical manual's. Use the technical manual's values. |
+| `heatpump_manual_EN_rebadge_LWP.pdf` | "LWP Monobloc R290 DC Inverter" manual: another brand selling the same controller (same menus, same P01–P05 table, same factory-reset screen). | Only source for the **access codes** and for the P30–P36, S3–S4, H01–H21 and R41 settings. Its defaults are the other brand's. |
+| `heatpump_manual_EN_operating_B-series.pdf` | Power World Operating Instructions, PW030-DKZLRS-**B** (another series). | See § B-series manual. |
+
+Not used: the 2023 German manual at e-powerworld.de (older edition of the German one).
+
+## The unit
+
+Model family PW030–PW070 DKZLRS. This unit is a **PW060-DKZLRS-E, three-phase 380 V**. Its nameplate
+(photo 2026-12-03) carries the factory model code **PD60-CRL-DC-E**, not the Power World name; every rated
+figure on it matches the manuals' PW060-DKZLRS-E:
+
+| Nameplate line | Value | Manuals (PW060-DKZLRS-E) |
+|---|---|---|
+| Power supply | 380 V / 3 Ph / 50–60 Hz | three-phase |
+| Heating, A7 / water 30→35 °C | 8.8–22.0 kW, input 1.68–5.77 kW | 8.8–22.0 kW, COP 3.81–5.24 (= these ratios) |
+| Heating, A7 / water 15→55 °C | 7.8–17.6 kW, input 1.67–5.01 kW | not in the manuals (water heated from 15 °C, so not comparable with the 55 °C rows of § Rated performance) |
+| Cooling, A35 / water 12→7 °C | 6.2–15.3 kW, input 1.99–5.60 kW | |
+| Current | 2.99–10.3 A | max. 14.3 A (manual's maximum, not the rated range) |
+| Refrigerant | **R290, 1400 g** (GWP 3, 4.2 kg CO2e) | § 3.2 says 1.4 kg; the § 8.6 charging table's 1.3 kg is wrong for this unit |
+| Max operating pressure | 3.2 MPa | |
+| Protection | class I, IPX4; ≤ 53 dB(A); DN25; 170 kg | 170 kg |
+
+Photo: `heatpump_nameplate_2026-12-03.jpg`. The serial label above it is partly hidden (visible: `…AS00602401230258`, `CP-R…0600069-02`).
+
+**Where the PD60 code comes from** (web search, 2026-12-03):
+- The paper manual in the pump's original box is the **PW060-DKZLRS-E** one (owner, 2026-12-03), so the unit
+  was sold as a Power World PW060; the plate's PD60 code is the factory's.
+- **PD60-CRL-DC-E is Poolworld's name for the same unit.** Poolworld (poolworldheatpump.com, Power World's
+  sister brand) sells the "R290 Eco Heat Series" as PD30/40/50-CRL-DC-E/S, PD50-CRL-DC-E and PD60-CRL-DC-E,
+  with figures identical to PW030–PW060 (product page `heating-cooling-dhw-heat-pump/r290-heat-pump/r290-monoblock-heat-pumps.html`;
+  catalog PDF dated 2022-12-05). Only the weight differs there (165 kg vs 170 kg on this plate).
+- Maker: Power World Machinery Equipment Co., Ltd., factory in Liaobu, Dongguan, China. Global after-sales:
+  `technical@powerworld-e.com` (catalog 2025-01-13).
+- Compressor: **Highly**, per the boxed paper manual (owner, 2026-12-03) and Power World's catalogs; no model or frequency range given.
+- BOM code: the Cleanlife Plus manual (below) lists PW060-DKZLRS-E(ODU) as `CP-RW0600058`; this unit's label
+  reads `CP-R…0600069-02`, the same numbering, so presumably another PW060 build (inferred).
+- Controller: a Power World catalog file is titled "R290 简版（智科电控）", i.e. "R290, Chico electronic control"
+  (nordices.com, 2024-05-21). Chico = Guangdong Chico Future Technology (智科, brand Elechico, Foshan), a heat-pump
+  controller maker whose boards are named CC… (CC902, CCHW004); this unit's main board is CC1010B. So the controller
+  is most likely Chico's (inferred from the naming, not confirmed).
+- No manual or page found under the PD60 code itself.
+
+Live data agrees with three-phase: the DC bus reads 506–553 V (rectified three-phase; a 230 V unit sits
+near 400 V), and electrical power = 2.8 × machine current (DP 140[2] ÷ 10) × phase voltage while running,
+i.e. 3 × V × I × power factor 0.93.
+
+Other PW060-DKZLRS-E data (technical manual § 3.2): max. input 7.6 kW, max. current 14.3 A, cable 4 mm²,
+max. pump head 12 m.
+Main board CC1010B.
+
+## Access codes
+
+**Factory parameters password on this unit: 4180** (confirmed by the owner at the display, 2026-12-04).
+The Power World manuals say only "enter the password"; 4180 comes from the rebadged LWP manual (§ 3.8, p. 43–45),
+which lists it for the unit address (R41) only. On this unit it opens the factory parameters.
+
+Codes that do **not** work here: 666 (the LWP manual's factory code), 1234 (Cleanlife Plus split-system manual,
+§ 4.3), 0814 (Power World / Michl pool heat pump manuals), 22, 88, 99 (other R290 manuals).
+
+Before changing anything there:
+- The factory page also has the **Factory data reset** button, which resets *every* setting, not one.
+- Note the old value first. The full pre-change state is in `heatpump_params_snapshot_2026-12-03.json`.
+- Change one value at a time and read it back (as with P18), so its Tuya position can be confirmed.
+
+Forum context (haustechnikdialog.de thread 282851): owners have used the factory PIN to lower the compressor
+frequency on PW050 units; the code is not posted there.
+
+## Settings
+
+"EN" = technical manual appendix A (p. 139–143) and § 9.5.8 (p. 84–87). "DE" = German manual.
+"Live" = value read from the pump on 2026-12-03, with its Tuya position (§ Where settings sit in Tuya).
+
+| Code | Setting | Range (EN) | Default EN | Default DE | Live | Tuya position |
+|---|---|---|---|---|---|---|
+| P01 | Restart differential, heating/cooling (return water vs target) | 2–18 °C | 2 | 2 | **5** | 118[0] ✔ |
+| P02 | Restart differential, hot water | 2–18 °C | 5 | 5 | 5 | 118[1] ✔ |
+| P03 | Hot water target | 28–70 °C (DE: 28–60) | 50 | 50 | 50 | 118[2] ✔ |
+| P04 | Cooling target | 7–30 °C | 12 | 12 | 12 | 118[3] ✔ |
+| P05 | Heating target | 15–70 °C (DE: 15–50) | 35 | 35 | **45** | 118[4] ✔ |
+| P06 | Discharge-gas protection, trip | 50–125 °C | 120 | 120 | ? | not found |
+| P07 | Discharge-gas protection, recover | 50–125 °C | 93 | 95 | 93 | 120[6] ✔ (app: "Exhaust temperature setting TP0") |
+| P08 | Water temperature sensor offset (factory-set, do not change) | −5–15 °C | 1 | — | 1? | 118[5]? |
+| P09 | Compressor frequency during defrost | 30–120 Hz | 70 | 60 | 70 | 119[2] ✔ |
+| P10 | Interval between defrosts | 20–90 min | 45 | 45 | 45 | 119[3] ✔ |
+| P11 | Defrost starts when coil below | −15 to −1 °C | −3 | −3 | −3 | 119[4] ✔ |
+| P12 | Defrost duration | 5–20 min | 8 | 10 | 8 | 119[5] ✔ |
+| P13 | Defrost ends when coil reaches | 1–40 °C | 15 | 20 | 15 | 119[6] ✔ |
+| P14 | Ambient − coil difference to defrost (−7 to 17 °C ambient) | 0–15 °C | 5 | 5 | 5 | 119[7] ✔ |
+| P15 | Same, below −7 °C ambient | 0–15 °C | 5 | 5 | 5 | 119[8] ✔ |
+| P16 | Upper ambient limit for P14 | 0–20 °C | 17 | 17 | 17 | 119[9] ✔ |
+| P17 | Disinfection every N days (0 = off) | 0–30 d | 0 | 7 | **0 (off)** | 118[6] ✔ |
+| P18 | Disinfection start hour | 0–23 | 23 | 23 | 23 | 118[7] ✔ |
+| P19 | Disinfection hold time | 0–90 min | 30 | 30 | 30 | 118[8] ✔ |
+| P20 | Disinfection tank temperature | 0–90 °C | 70 | 70 | 70 | 118[9] ✔ |
+| P21 | Heat pump's own target during disinfection | 40–65 °C | 65 | 53 | 65 | 118[10] ✔ |
+| — | °C/°F | 0/1 | 0 | 0 | ? | |
+| P22 | Heating curve (weather compensation) on | 0/1 | 0 | 0 | **0 (off)** | 118[11] ✔ |
+| P23 | Heating curve: ambient reference point | 0–40 | 23 | 20 | 23 | 118[12] ✔ |
+| P24 | Heating curve slope (×0.1) | 1–30 | 6 | 1 | 6 | 118[13] ✔ |
+| P25 | At target: 0 = modulate down, 1 = run to target then stop | 0/1 | 0 | 0 | 0 | 118[14] ✔ |
+| P26 | Backup heater allowed below ambient | −20–20 °C | 0 | 0 | ? | |
+| P27 | Tank heater after compressor ran N min | 0–60 min | 30 | 30 | ? | |
+| F01 | Function: 1 heat, 2 heat+cool, 3 heat+DHW, 4 all | 1–4 | 4 | 4 | 4? | 118[15]? |
+| F02 | Pump at target: 0 intermittent, 1 always, 2 stop | 0–2 | 0 | 1 | ? | |
+| F03 | Intermittent pump: off N min, on 3 min | 1–120 min | 15 | 30 | ? | |
+| F04 | DC pump: 0 off, 1 auto, 2 manual | 0–2 | 1 | 1 | ? | |
+| F05 | Pump adjustment cycle | 10–120 s | 60 | — | ? | |
+| F06 | Pump manual speed (F04 = 2) | 10–100 % | 50 | 50 | ? | |
+| F08 | Pump minimum speed (F04 = 1) | 10–100 % | 60 | 40 | ? | |
+| P28 | Units in cascade | 1–8 | 1 | 1 | ? | |
+| P29 | Cascade address | 1–255 | 1 | 1 | ? | |
+| S1 | Smart Grid on | No/Yes | No | — | ? | |
+| S2 | Max. heating/cooling run time in SG "blocked" state | 0–600 min | 180 | — | ? | |
+
+Only in the rebadged manual (another brand's defaults; may not exist on this firmware):
+P30 electric heater role (0 off, 1 backup, 2 tank booster, 3 both), P31 control on inlet (0) or outlet (1)
+water, P32 full-power differential (10), P33/P34 cascade load/unload differentials (1/1), P35 cascade cycle
+(60), P36 heating-curve upper limit (20–80, 70), F04 option 3 (pump holds a set flow), S3 3-way valve in
+antifreeze, S4 compressor restart time in dual mode, H01–H14 auxiliary/hybrid heat source and tariffs,
+H15–H21 compressor crankcase preheating, R41 unit address. That manual also reverses P25 (its 0 = no
+modulation) and uses S2 for a DHW raise in SG mode (0–30 °C): where it disagrees with the technical manual,
+the technical manual wins. What else it adds: § Rebadged (LWP) manual.
+
+Live-value notes:
+- **P01 = 5 and P05 = 45** differ from the default: set by the installer or by us. P05 is the dashboard's heating target.
+- **Disinfection is off** (P17 = 0) and **the heating curve is off** (P22 = 0): the pump heats to the fixed P05 target.
+- Home Assistant's target controls allow P03 and P05 up to 70 °C (technical manual ranges).
+
+## Where settings sit in Tuya
+
+DP 118–124 (`parameter_group_1..7`) each hold 20 signed 32-bit values. Marks in the table above:
+
+- ✔ **confirmed**: DP 118[0–4] are P01–P05 (writes change the pump's setpoints). DP 118[6–14] are P17–P25:
+  changing P18 in the Smart Life app from 23 to 22 changed DP 118[7] from 23 to 22 and nothing else in DP 118/119
+  (2026-12-03; set back to 23 and re-read), which pins the run of 9 values that already matched the manual's defaults in order.
+- ✔ **confirmed by label**: DP 119[2] to DP 122[9] follow the order of the Smart Life app's **Factory Parameters**
+  list one for one (§ Factory parameters below), with every value equal. P09–P16 are DP 119[2–9].
+- ? **guess**: a single matching number.
+- Still unidentified: DP 118[5], [15–19]; DP 119[0–1] (2, 80); DP 120[5] (0) and DP 124[12–13] (0, 180), which the
+  app list does not show.
+
+To confirm a position: change one harmless setting on the display, re-read the shadow, see which index
+moved, then set it back. The defrost and other engineering settings are in the Smart Life app under
+Factory Parameters (password 4180).
+
+## Factory parameters
+
+The Smart Life app shows them under **Factory Parameters** after password **4180** (screenshots 2026-12-04,
+`heatpump_factory_params_app_2026-12-04_1..16.png`). The list runs in Tuya order; values as read, nothing changed.
+
+| Tuya | App name | Value | Meaning |
+|---|---|---|---|
+| 119[2] | Defrosting frequency | 70 Hz | P09 |
+| 119[3] | Defrosting period | 45 min | P10 |
+| 119[4] | Defrosting enter temperature | −3 °C | P11 |
+| 119[5] | Defrosting time | 8 min | P12 |
+| 119[6] | Defrost exit temperature | 15 °C | P13 |
+| 119[7], [8] | Defrosting ambient − coil difference 1, 2 | 5, 5 °C | P14, P15 |
+| 119[9] | Ambient temperature for defrosting | 17 °C | P16 |
+| 119[10] – 120[1] | Frequency 1 … 12 | 30, 35 … 85 Hz (5 Hz steps) | the compressor's speed steps |
+| 120[2], [3] | Frequency low / up limit in constant | 40 / 80 Hz | limits in constant-frequency operation |
+| 120[4] | Hot water frequency compensation | −5 Hz | |
+| 120[6] | Exhaust temperature setting TP0 | 93 °C | discharge-gas limit (P07) |
+| 120[7–14] | "Frequency setting lower limit 01–04", listed twice | 125 Hz each | the label says lower limit, but 125 Hz is above every step: presumably upper limits per band (meaning unchecked) |
+| 120[15], [16] | Powerful heating frequency add; Silent heating maximum frequency | +15 Hz; 60 Hz | |
+| 120[17], [18] | Powerful cooling frequency add; Silent cooling maximum frequency | +10 Hz; 60 Hz | |
+| 120[19] | DC circulation pump adjustment cycle | 60 s | |
+| 121[0], [1], [2] | DC circulation pump maximum / minimum speed / adjustment step | 100 / 50 / 10 % | |
+| 121[3] | Inlet & outlet temp. difference of DC circulation pump | 5 °C | the pump's flow target (see below) |
+| 121[4] | Action period of main expansion valve | 30 s | |
+| 121[5–12] | Main EEV heating target superheat 1–8 | 7, 6, 6, 5, 4, 4, 4, 4 °C | |
+| 121[13–16] | Main EEV cooling target superheat 1–4 | 5, 4, 4, 4 °C | |
+| 121[17] – 122[4] | Heating main valve initial opening 00–07 | 350, 300, 300, 250, 200, 190, 120, 100 | **Tuya stores half** (175 … 50) |
+| 122[5–8] | Cooling main valve initial opening 00–03 | 450, 350, 300, 300 | Tuya stores half |
+| 122[9–12] | Hot water main valve initial opening 00–03 | 350, 300, 200, 150 | Tuya stores half |
+| 122[13] – 123[0] | Heating main valve automatic adjustment lower limit 00–07 | 100, 100, 90, 90, 90, 80, 60, 60 | Tuya stores half |
+| 123[1] | Exhaust temperature regulated by main expansion valve | 90 °C | |
+| 123[2], [3] | Main EEV opening for defrosting; minimum opening in hot water mode | 450; 80 | Tuya stores half |
+| 123[4], [5] | Mode selection of main EEV; manual steps | Table (2); 350 | steps stored half |
+| 123[6], [7] | Main EEV superheat ratio / differential coefficient | 5, 1 | |
+| 123[8], [9] | Mode selection of assistant EEV; manual steps | Auto (0); 350 | steps stored half |
+| 123[10] | Ambient temperature of starting assistant solenoid valve | 23 °C | |
+| 123[11–14] | Assistant EEV exhaust ratio / differential, superheat ratio / differential coefficients | 6, 1, 6, 1 | |
+| 123[15], [16], [17] | Assistant EEV regulation period; target exhaust temp; exhaust temp of closing | 20; 95 °C; 60 °C | |
+| 123[18], [19] | Assistant EEV opening during cooling; delay of opening | 150 (stored 75); 10 s | |
+| 124[0], [1], [2] | Cooling assistant circuit opening; exhaust gas difference of closing; assistant EEV control mode | Disable (1); 5 °C; enthalpy superheat (0) | |
+| 124[3], [4] | Max fan speed under silent mode, heating/DHW; cooling | 60, 60 | |
+| 124[5–11] | Target overheat correction value 1–7 | −5, 5, 10, 15, 20, 30, 30 °C | |
+| 124[12], [13] | not in the app list | 0, 180 | unidentified |
+| 124[14–17] | A-phase current, voltage, **water flow**, in/out temp difference compensation | 0 mA, 0 V, 0.0 m³/h, 0.0 °C | calibration offsets, all zero |
+| 124[18] | With expansion board or not | 1 | (Er73 = expansion board comms) |
+| 124[19] | **Power linear compensation coefficient** | 75 | feeds the pump's own power figure; meaning of 75 unchecked |
+| 126[0–17] | B/C-phase current comp., power comp., EEV initial opening hold time, max HW tank temp, compressor preheating (Disable), preheating power-down time, preheating times 1–5, low-pressure protection / recover, pressure switch (Invalid), DC fan 1/2 selection, DC pump type | all 0 | DP 126 is all zeros; DP 125 is not a parameter group |
+
+The list ends with a **Reset** button: do not press it (presumably the factory data reset, which restores every setting).
+
+What this settles:
+- **Compressor frequency.** The speed steps run 30–85 Hz; silent mode caps heating at 60 Hz; "powerful" adds
+  15 Hz. The observed 22–74 Hz (max 75 Hz) fits these steps. The highest step the pump may reach is set here,
+  not in the manuals.
+- **Water flow is regulated, not faulty.** The circulation pump adjusts its speed (50–100 %, 10 % steps every
+  60 s) to hold the inlet/outlet difference at **5 °C**. Flow therefore follows heat output:
+  5.9 kW ÷ (1.163 × 5 K) ≈ 1.0 m³/h, matching the measured 1.11 m³/h. The rated 3.78 m³/h is the same 5 K at
+  the full 22 kW (22.0 ÷ (1.163 × 5) = 3.78). Low flow at part load is by design.
+
+## Normal operating values
+
+Technical manual appendix C (p. 146–147), "for reference only": varies between units and with frost.
+
+**Heating**, by ambient band and outlet water temperature:
+
+| Ambient | Outlet water | Discharge gas | Return (suction) gas | Evaporator coil | Pressure (MPa) |
+|---|---|---|---|---|---|
+| 10–20 °C | 35 °C | 40–70 | 2–16 | 0–14 | 1.0–1.7 |
+| 10–20 °C | 45 °C | 50–80 | 3–17 | 1–15 | 1.3–2.0 |
+| 20–30 °C | 35 °C | 40–70 | 12–26 | 10–24 | 1.0–1.7 |
+| 20–30 °C | 45 °C | 50–80 | 13–27 | 11–25 | 1.3–2.0 |
+
+The discharge range is outlet water + 5 to +35 °C at every outlet temperature from 25 to 60 °C. The
+manual gives no band below 10 °C ambient. Full table, including cooling: appendix C.
+
+Other "normal" values:
+- **Flow minus return 4–7 °C** in heating once running 5 min (§ 7.2, p. 61; troubleshooting p. 105).
+  Larger means too little water flow.
+- After a stop, **the compressor waits 3 min** before restarting (§ 7.2). This is normal, not a fault.
+- **At most 4 on/off switchings per hour** (§ 8, p. 62).
+- **Er 04 (antifreeze)** clears by itself; it is protection, not a fault.
+- **Er 33** always comes with Er 32; Er 32 is shown first.
+
+**Compressor frequency.** No manual states the compressor's minimum or maximum (checked: text of all five manuals, and every
+image-only page by eye: drawings, wiring, parts lists, performance curves, screenshots). The only figure
+is P09, the defrost frequency, settable 30–120 Hz. Recorded on this pump (HA history 2026-12-02 03:20 to 2026-12-03
+22:20, frequency mode Smart, −4 to 0 °C outside): mostly 30–50 Hz, 1st–99th percentile 22–74 Hz, highest
+75 Hz; single readings of 10–20 Hz occur while it ramps.
+
+## Rated performance (PW060)
+
+Source: `heatpump_manual_EN_operating_PW-E_2023.pdf` § 9, p. 49–50 (table "PW060-DKZLRS-E/S For heating").
+Heating capacity (kW) and COP by outdoor temperature and flow (outlet) temperature, at the compressor's
+maximum and minimum speed. Rating point (§ 8): 7 °C outside, 30/35 °C water: 8.8–22.0 kW, COP 3.81–5.24.
+
+| Outside °C | −25 | −20 | −15 | −10 | −7 | −5 | 0 | 2 | 5 | 7 | 10 | 15 | 21 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 35 °C max: kW | 8.2 | 10.3 | 12.3 | 14.5 | 15.8 | 16.7 | 18.9 | 19.6 | 21.0 | 22.0 | 22.8 | 23.5 | 24.2 |
+| 35 °C max: COP | 1.69 | 2.09 | 2.44 | 2.83 | 3.07 | 3.23 | 3.62 | 3.74 | 4.00 | 4.16 | 4.29 | 4.63 | 5.02 |
+| 35 °C min: kW | 4.1 | 4.8 | 5.4 | 6.2 | 6.7 | 6.9 | 7.6 | 7.9 | 8.4 | 8.8 | 9.1 | 9.4 | 9.7 |
+| 35 °C min: COP | 2.69 | 3.08 | 3.45 | 3.83 | 4.11 | 4.26 | 4.65 | 4.79 | 5.11 | 5.30 | 5.46 | 5.90 | 6.40 |
+| 45 °C max: kW | 7.8 | 10.0 | 11.8 | 14.0 | 15.3 | 16.1 | 18.3 | 18.9 | 20.3 | 21.2 | 22.0 | 22.7 | 23.3 |
+| 45 °C max: COP | 1.42 | 1.78 | 2.08 | 2.41 | 2.62 | 2.75 | 3.09 | 3.19 | 3.41 | 3.55 | 3.66 | 3.95 | 4.29 |
+| 45 °C min: kW | 4.0 | 4.6 | 5.3 | 5.9 | 6.4 | 6.7 | 7.4 | 7.6 | 8.2 | 8.5 | 8.8 | 9.1 | 9.3 |
+| 45 °C min: COP | 2.28 | 2.61 | 2.92 | 3.24 | 3.48 | 3.60 | 3.93 | 4.06 | 4.33 | 4.49 | 4.62 | 4.99 | 5.42 |
+| 55 °C max: kW | 7.3 | 9.1 | 10.8 | 12.8 | 13.9 | 14.7 | 16.7 | 17.2 | 18.5 | 19.4 | 20.1 | 20.7 | 21.3 |
+| 55 °C max: COP | 1.20 | 1.48 | 1.73 | 2.01 | 2.18 | 2.29 | 2.57 | 2.65 | 2.84 | 2.95 | 3.04 | 3.28 | 3.56 |
+| 55 °C min: kW | 3.6 | 4.2 | 4.8 | 5.4 | 5.9 | 6.1 | 6.7 | 6.9 | 7.4 | 7.7 | 8.0 | 8.3 | 8.5 |
+| 55 °C min: COP | 1.90 | 2.17 | 2.43 | 2.69 | 2.89 | 3.00 | 3.27 | 3.37 | 3.60 | 3.73 | 3.85 | 4.15 | 4.51 |
+
+The manual also has rows for 60, 65, 70 and 75 °C flow (the higher ones start only from −20, −15 and −7 °C
+outside) and the columns −12 and 12 °C left out here.
+
+How to read it against the dashboard:
+- These are steady-state ratings with the compressor running, at the rated water flow (3.78 m³/h, § 8).
+- The "min" rows are not a floor: the pump runs down to about 18 Hz and was measured delivering
+  4.2 kW (5th percentile) at −4 to 0 °C outside, below the table's ~7 kW minimum.
+- The dashboard's COP spikes (up to ~67) occur with the compressor **stopped**: the pump still reports
+  heat output from the water's flow/return difference, divided by ~117 W standby power. Ignore COP
+  while the compressor frequency is 0.
+
+Measured against the table (24 h to 2026-12-03 22:15, compressor ≥ 30 Hz and > 500 W, 1-min samples from
+HA history): outside −4 to 0 °C, flow temperature 42–48 °C, median 40 Hz, 3.0 kW in, 5.9 kW out, **COP 1.7**.
+The table gives 2.75–3.09 at maximum and 3.60–3.93 at minimum speed for those conditions. The pump's own
+heat figure is consistent with its flow reading (1.11 m³/h × 5 K ≈ 6.4 kW). That flow is normal for this output:
+the circulation pump holds a 5 K difference (§ Factory parameters), so the rated 3.78 m³/h applies only at 22 kW. A PW060 owner on haustechnikdialog.de (thread 282851, 2025-02-13) reports the
+pump's **flow reading is badly wrong**, and with it the heat output and COP. He checked with two external heat meters in series,
+which agreed with each other. One report, not confirmed here, but it means the pump's own flow and COP should not be trusted
+without an external heat meter. Why COP is this far below the rating is not established: defrost,
+or the pump's own power and flow estimates (no external meter) are unchecked. The factory list has calibration offsets for
+exactly these (water flow, in/out temperature difference, phase currents, voltage, power: all 0) and a power
+coefficient (75); an external heat and electricity meter is what would show whether they need setting.
+- The technical manual's sizing example quotes 13.7 kW at −15 °C / 35 °C for the PW060. This table says
+  12.3 kW. The two disagree; the table is the more detailed source.
+
+## Sensors
+
+Technical manual § 6.2.12 (p. 53); resistance tables appendix D (p. 148).
+
+| Sensor | Measures | Where | Type |
+|---|---|---|---|
+| T1 | Evaporator ("heating") coil | Evaporator pipe | 5 kΩ |
+| T2 | Water tank | Shipped loose, 10 m cable, fitted in the tank | 5 kΩ |
+| T3 | Water inlet (return) | Inlet pipe | 5 kΩ |
+| T4 | Discharge gas | Compressor outlet | **50 kΩ** |
+| T5 | Return (suction) gas | Compressor inlet | 5 kΩ |
+| T6 | "Cooling coil" = condenser pipe | Condenser pipe | 5 kΩ |
+| T7 | Ambient | Side of the fin coil | 5 kΩ |
+| T8 | Water outlet (flow) | Outlet pipe | 5 kΩ |
+
+Resistance at 25 °C: 5 kΩ types read 5.000 kΩ, 50 kΩ types 50 kΩ. A 5 kΩ type reads 14.23 kΩ at 0 °C
+and 2.03 kΩ at 50 °C (appendix D).
+
+## Wiring facts
+
+Technical manual § 6.2 (p. 44–53).
+
+- **Smart Grid** (S1 = Yes; terminals SG, EVU, GND on the main board; module bought locally):
+
+  | SG | EVU | State | What the pump does |
+  |---|---|---|---|
+  | on | on | Boost (cheap or PV power) | DHW first, tank target 70 °C; tank heater on below 69 °C |
+  | off | on | Free power (PV) | DHW first; tank heater on below P03 − P02, off at P03 + 2 |
+  | on | off | Normal | Normal |
+  | off | off | Blocked (peak) | No DHW, no tank heater, no disinfection; heating/cooling stops after S2 minutes |
+
+  EVU must stay unconnected unless a tank electric heater is installed.
+- **Room thermostat**: linkage terminals 5–6 are bridged at the factory (unit always enabled). A thermostat
+  contact goes there instead.
+- **Cascade**: up to 8 units, addressed with main-board DIP switches SW1-2/3/4.
+- **Supply**: ±10 % of rated voltage. For three-phase, each phase to neutral should be within ±7 %
+  (troubleshooting p. 104). Wrong phase order gives **Er 01**: swap any two phases with the power off.
+- **Antifreeze**: the pump's own frost protection needs power. With a DHW tank only propylene glycol is
+  allowed (30 % freezes at −13 °C). Never automotive glycol, never galvanised pipe (§ 4.10, p. 28–29).
+- Before the heating season, power the unit for at least 12 h (crankcase heating; § 8, p. 62).
+
+## Operating parameters (status screen) and Tuya DP 140
+
+Technical manual § 9.5.6 (p. 80) lists 32 status values; the German manual stops at 23 and numbers them
+differently. Values 25–32 appear in the same order in Tuya DP 140 positions 0–7:
+
+| Status no. | Value | DP 140 |
+|---|---|---|
+| 15 / 16 | Compressor target / actual frequency | — (DP 101[13] is a frequency) |
+| 21 / 22 | EVU / SG signal | [8] / [9] |
+| 24 | DC bus voltage | DP 101[12] |
+| 25 | Heating (cooling) capacity | [0] ×0.1 kW |
+| 26 | Water flow | [1] ×0.01 m³/h |
+| 27 | **Current of the whole machine** | **[2] ×0.1 A per phase**: confirmed by the power check in § The unit. HA: `sensor.heat_pump_machine_current` |
+| 28 | Voltage | [3] V (phase to neutral) |
+| 29 | Power | [4] W |
+| 30 | COP | [5] ×0.1 |
+| 31 / 32 | Pump target / actual speed | [6] % / [7] ×0.1 % |
+
+Forced defrost: on the unit-status screen, hold the unit number about 8 s (technical manual p. 77).
+
+## Faults
+
+`custom_components/pw_heatpump/faults.py` holds the texts the dashboard shows, from the technical manual.
+The pump's fault bitmap (DP 15) has bits for Er03, Er73, Er05 … Er70 and Er01 (order in `faults.py`).
+Codes beyond the German manual:
+
+| Code | Meaning | Source |
+|---|---|---|
+| **Er 01** | Wrong phase order on the 400 V supply. Swap two phases with the power off. Cannot occur on 230 V units. In the fault bitmap. (The LWP manual calls it "power supply phase loss"; the technical manual lists phase loss as Er 20-258.) | p. 96, 104 |
+| Er 35 | Compressor over-current. Check supply voltage; compare the controller's compressor current with a clamp-meter reading. | p. 122 |
+| Er 46 | DC fan motor failure. Check phase order, then the capacitor. | p. 123 |
+| Er 72 | Fan drive board communication error | LWP p. 56 only |
+| **Er 73** | Expansion board communication error. In the fault bitmap. | LWP p. 56 only |
+| Er 74 / Er 75 | Refrigerant (leak) sensor failure / refrigerant leak protection (at 15 % LFL: compressor and heaters off, fan at lowest speed). Only on units with a leak sensor. | LWP p. 2, 56 only |
+
+Troubleshooting, condensed (technical manual § 10.3, p. 96–129):
+
+| Code | First checks |
+|---|---|
+| Er 03 water flow | Valves open; bleed air; clean filter; inlet/outlet pipes not swapped; flow − return 4–7 °C. An extra pump goes on the unit's *inlet*. |
+| Er 05 / Er 70 high pressure | Too little water flow, scaled plate exchanger, dirty fins, fan stopped, overcharge, inlet sensor fallen off. |
+| Er 06 / Er 69 low pressure | Dirty or iced evaporator fins, refrigerant leak, too little flow, very cold return water. |
+| Er 09 communication | Controller cable. The main board feeds the controller 12 V DC: present → replace the controller, absent → main board. |
+| Er 10 | Cable between main board and inverter board. |
+| Er 12 discharge too hot | Refrigerant leak or blockage; T4 sensor (50 kΩ at 25 °C). |
+| Er 14–29, 42, 62, 63 sensor faults | Plug, cable, then resistance against appendix D. |
+| Er 23 / Er 32 / Er 33 outlet too cold/hot | Low flow or pump not running; air; outlet sensor. |
+| Er 26 / Er 34 inverter hot | Fan stopped, blocked heat sink or air path. |
+| Er 64 / Er 66 fan | Fan plug, then the fan. |
+| Er 20 sub-codes | Table § 10.3.4 (p. 124–128): IPM, bus voltage, phase loss, current transformer, etc. |
+
+Symptom table without a code (heat pump does not run, low heating capacity, compressor noisy, no heating
+while compressor runs): technical manual § 10.3.5, p. 128–129.
+
+## B-series manual
+
+`heatpump_manual_EN_operating_B-series.pdf` is for the PW030–PW100-DKZLRS-**B**, an **R32** series
+(PW060-B: R32 2.7 kg, −30–43 °C). Same controller family: same menus, codes, Er list, Smart Grid logic and
+heating-curve formula. Different products, though, and its values differ: P03 28–55, P05 15–55, P21
+default 55, F02 default 2, F03 default 30, extra P30/P31, no Er 62–70. **Do not use its values for this pump.**
+Its disinfection text contradicts itself between p. 34 and p. 52. No password in it.
+
+## Rebadged (LWP) manual
+
+`heatpump_manual_EN_rebadge_LWP.pdf`. Same controller (its LWP 72/88/96 match PW055/060/070 in current and
+capacity). Useful beyond the access codes and the parameter list above:
+
+- **Compressor preheating** (H15 = 1, § 4.7, p. 52–53). After more than H16 hours (default 4) without
+  power, the compressor stays locked and its icon flashes while the crankcase warms:
+  above 10 °C ambient 30 min (H17), 10 to 0 °C 90 min (H18), 0 to −10 °C 120 min (H19), −10 to −20 °C 180 min
+  (H20), below −20 °C 240 min (H21). Holding the controller key for 8 s skips it. A pump that does not start
+  after a power cut may simply be preheating. That this firmware has the H parameters is not confirmed.
+- **Status values 33–39** (p. 39): 33 emergency switch, 34 linkage switch (terminals 5–6), 35 water flow switch,
+  36 low-pressure switch, 37 high-pressure switch, 38/39 heat pump and gas running costs.
+- **Cascade** (p. 23): unit 1 is master and does heating and DHW (the 3-way valve is on its circuit); units 2–8 heat only.
+- **Auxiliary heat source logic** (H01–H14, p. 49–51): rules for an external boiler, by fixed price,
+  peak/valley tariff or ambient temperature. Only relevant if one is wired; its text and table number the
+  modes differently.
+- **R290 safety** (p. 2, 5): microbubble air vent on the outlet; after a leak, ventilate, and pressure-test 24 h
+  after repair.
+
+Where it contradicts the technical manual, the technical manual applies:
+- **Smart Grid**: the LWP table gives the SG/EVU signals the opposite meaning (EVU on = blocked).
+  Wire to the technical manual's table above.
+- P25 reversed, P26 default −15, F04 default 3 ("control water flow"), F06 100 %, F08 70 %, S2 a DHW raise,
+  control address R41 1–128 (technical manual: P29 1–255).
+
+## Open
+
+These need someone at the pump:
