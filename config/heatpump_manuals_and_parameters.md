@@ -169,7 +169,8 @@ DP 118–124 (`parameter_group_1..7`) each hold 20 signed 32-bit values. Marks i
   list one for one (§ Factory parameters below), with every value equal. P09–P16 are DP 119[2–9].
 - ? **guess**: a single matching number.
 - ✔ **DP 119[1] is the circulation pump speed** (owner, 2026-12-04), in %. With the pump's water-pump mode on
-  Auto it is a live value the controller moves by itself (80, 70, 75 seen within three hours), not a setting.
+  Read 80 (2026-12-03 22:01), 70 (2026-12-04 00:37), 75 (00:52, after the owner switched the pump mode from Auto
+  to Manual). Whether the controller moves it in Auto mode and it holds the manual speed in Manual is unchecked.
   HA records it as `sensor.heat_pump_circulation_pump_speed_setting` (from the 15-min shadow poll).
 - Still unidentified: DP 118[5], [15–19]; DP 119[0] (2); DP 120[5] (0) and DP 124[12–13] (0, 180), which the
   app list does not show.
