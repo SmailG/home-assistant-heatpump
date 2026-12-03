@@ -168,7 +168,10 @@ DP 118–124 (`parameter_group_1..7`) each hold 20 signed 32-bit values. Marks i
 - ✔ **confirmed by label**: DP 119[2] to DP 122[9] follow the order of the Smart Life app's **Factory Parameters**
   list one for one (§ Factory parameters below), with every value equal. P09–P16 are DP 119[2–9].
 - ? **guess**: a single matching number.
-- Still unidentified: DP 118[5], [15–19]; DP 119[0–1] (2, 80); DP 120[5] (0) and DP 124[12–13] (0, 180), which the
+- ✔ **DP 119[1] is the circulation pump speed** (owner, 2026-12-04), in %. With the pump's water-pump mode on
+  Auto it is a live value the controller moves by itself (80, 70, 75 seen within three hours), not a setting.
+  HA records it as `sensor.heat_pump_circulation_pump_speed_setting` (from the 15-min shadow poll).
+- Still unidentified: DP 118[5], [15–19]; DP 119[0] (2); DP 120[5] (0) and DP 124[12–13] (0, 180), which the
   app list does not show.
 
 To confirm a position: change one harmless setting on the display, re-read the shadow, see which index
@@ -442,5 +445,3 @@ Where it contradicts the technical manual, the technical manual applies:
 ## Open
 
 These need someone at the pump:
-- DP 119[1] changed 80 → 70 between 2026-12-03 20:00 and 2026-12-04 00:40 with nobody changing it (owner).
-  It is not in the app's Factory Parameters list. Possibly a value the controller sets itself; unchecked.

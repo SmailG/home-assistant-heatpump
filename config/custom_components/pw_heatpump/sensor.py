@@ -34,6 +34,7 @@ MAP = [
  ("pump_target","Pump target",140,6,1,P,None),
  ("pump_actual","Pump actual",140,7,0.1,P,None),
  ("unknown_140_10","Unknown 140[10]",140,10,1,None,None),
+ ("pump_speed_setting","Circulation pump speed setting",119,1,1,P,None),  # changes by itself while running (owner-identified 2026-12-04); from the 15-min shadow poll
 ]
 
 # (key, name, dp): plain values; 0 = no fault. Filled by the shadow poll or an MQ push.
