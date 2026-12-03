@@ -96,15 +96,19 @@ frequency on PW050 units; the code is not posted there.
 ## Settings
 
 "EN" = technical manual appendix A (p. 139–143) and § 9.5.8 (p. 84–87). "DE" = German manual.
-"Live" = value read from the pump on 2026-12-03, with its Tuya position (§ Where settings sit in Tuya).
+"Live" = value read from the pump on 2026-12-03 unless noted, with its Tuya position (§ Where settings sit in Tuya).
+
+**A Smart Life (Tuya cloud) automation owned by the owner changes the heating target (P05) and the frequency
+mode (Silent/Smart) by outside temperature**, several times a day. These changes show in HA history with no HA
+user or service behind them; that is normal. A value set from HA stays only until the automation's next run.
 
 | Code | Setting | Range (EN) | Default EN | Default DE | Live | Tuya position |
 |---|---|---|---|---|---|---|
-| P01 | Restart differential, heating/cooling (return water vs target) | 2–18 °C | 2 | 2 | **5** | 118[0] ✔ |
+| P01 | Restart differential, heating/cooling (return water vs target) | 2–18 °C | 2 | 2 | 2 (owner set, 2026-12-04) | 118[0] ✔ |
 | P02 | Restart differential, hot water | 2–18 °C | 5 | 5 | 5 | 118[1] ✔ |
 | P03 | Hot water target | 28–70 °C (DE: 28–60) | 50 | 50 | 50 | 118[2] ✔ |
 | P04 | Cooling target | 7–30 °C | 12 | 12 | 12 | 118[3] ✔ |
-| P05 | Heating target | 15–70 °C (DE: 15–50) | 35 | 35 | **45** | 118[4] ✔ |
+| P05 | Heating target | 15–70 °C (DE: 15–50) | 35 | 35 | varies 43–49 (Tuya automation) | 118[4] ✔ |
 | P06 | Discharge-gas protection, trip | 50–125 °C | 120 | 120 | ? | not found |
 | P07 | Discharge-gas protection, recover | 50–125 °C | 93 | 95 | 93 | 120[6] ✔ (app: "Exhaust temperature setting TP0") |
 | P08 | Water temperature sensor offset (factory-set, do not change) | −5–15 °C | 1 | — | 1? | 118[5]? |
@@ -438,7 +442,5 @@ Where it contradicts the technical manual, the technical manual applies:
 ## Open
 
 These need someone at the pump:
-- Find what changes settings without anyone in HA: the heating target (P05) moved 43–49 °C several times a day
-  on 2026-12-02/03 (HA history; no HA user or service behind any change; lowest around 13:00 both days, often in
-  +1 steps minutes apart), P01 went 5 → 2 and DP 119[1] 80 → 70 between 2026-12-03 20:00 and 2026-12-04 00:40.
-  Candidates, all unchecked: another Smart Life app user, a climate curve or schedule in the controller.
+- DP 119[1] changed 80 → 70 between 2026-12-03 20:00 and 2026-12-04 00:40 with nobody changing it (owner).
+  It is not in the app's Factory Parameters list. Possibly a value the controller sets itself; unchecked.
