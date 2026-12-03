@@ -438,3 +438,7 @@ Where it contradicts the technical manual, the technical manual applies:
 ## Open
 
 These need someone at the pump:
+- Find what changes settings without anyone in HA: the heating target (P05) moved 43–49 °C several times a day
+  on 2026-12-02/03 (HA history; no HA user or service behind any change; lowest around 13:00 both days, often in
+  +1 steps minutes apart), P01 went 5 → 2 and DP 119[1] 80 → 70 between 2026-12-03 20:00 and 2026-12-04 00:40.
+  Candidates, all unchecked: another Smart Life app user, a climate curve or schedule in the controller.
