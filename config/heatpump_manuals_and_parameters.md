@@ -445,3 +445,6 @@ Where it contradicts the technical manual, the technical manual applies:
 ## Open
 
 These need someone at the pump:
+
+- Nothing open at the moment. Remaining unknowns: the unidentified Tuya positions (§ Where settings sit in Tuya)
+  and the low COP (§ Rated performance (PW060)), which needs an external heat meter and electricity meter.
