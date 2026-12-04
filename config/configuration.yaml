@@ -46,6 +46,37 @@ template:
         state: >
           {% set e = states('sensor.heat_pump_electricity_today')|float(0) %}
           {{ (states('sensor.heat_pump_heat_today')|float(0) / e)|round(2) if e > 0.2 else none }}
+      # Heating target the pump's own curve (P22) computes: technical manual appendix A, P23/P24.
+      - name: "Heat pump curve target"
+        unique_id: pw_hp_curve_target
+        unit_of_measurement: "°C"
+        state_class: measurement
+        icon: mdi:chart-bell-curve-cumulative
+        state: >
+          {% set p23 = states('number.heat_pump_curve_ambient_point_p23')|float %}
+          {% set p24 = states('number.heat_pump_curve_slope_p24')|float %}
+          {% set amb = states('sensor.heat_pump_ambient')|float %}
+          {{ ([20, ([70, 20 + p24 / 10 * (p23 - amb)]|min)]|max)|round(1) }}
+        availability: >
+          {{ has_value('number.heat_pump_curve_ambient_point_p23') and has_value('number.heat_pump_curve_slope_p24')
+             and has_value('sensor.heat_pump_ambient') }}
+      # Indoor minus outdoor: integrated below into degree-hours, the denominator of the consumption metric.
+      - name: "Heat pump indoor outdoor difference"
+        unique_id: pw_hp_in_out_diff
+        unit_of_measurement: "K"
+        state_class: measurement
+        state: "{{ (states('sensor.wifi_t_h_temperature')|float - states('sensor.heat_pump_ambient')|float)|round(1) }}"
+        availability: "{{ has_value('sensor.wifi_t_h_temperature') and has_value('sensor.heat_pump_ambient') }}"
+      # kWh of electricity per degree-day so far today (the metric that judges a settings change; the pump's
+      # heat and COP figures are not used). Meaningful once the day holds more than half a degree-day.
+      - name: "Heat pump electricity per degree day"
+        unique_id: pw_hp_kwh_per_degree_day
+        unit_of_measurement: "kWh/Kd"
+        state_class: measurement
+        icon: mdi:scale-balance
+        state: >
+          {% set dh = states('sensor.heat_pump_degree_hours_today')|float(0) %}
+          {{ (states('sensor.heat_pump_electricity_today')|float(0) / (dh / 24))|round(3) if dh > 12 else none }}
 
 sensor:
   - platform: integration
@@ -65,6 +96,15 @@ sensor:
     method: left
     max_sub_interval:
       minutes: 1
+  - platform: integration
+    source: sensor.heat_pump_indoor_outdoor_difference
+    name: Heat pump degree hours total
+    unique_id: pw_hp_degree_hours_total
+    round: 2
+    method: left
+    unit_time: h
+    max_sub_interval:
+      minutes: 5
   - platform: history_stats
     name: Heat pump starts last hour
     unique_id: pw_hp_starts_1h
@@ -89,6 +129,11 @@ utility_meter:
   heat_pump_heat_today:
     source: sensor.heat_pump_heat_total
     cycle: daily
+  heat_pump_degree_hours_today:
+    source: sensor.heat_pump_degree_hours_total
+    cycle: daily
+
+automation heatpump: !include heatpump_automations.yaml
 
 lovelace:
   resource_mode: yaml

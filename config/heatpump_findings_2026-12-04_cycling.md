@@ -215,6 +215,18 @@ What can reduce the boost:
 
 - Which factory parameter holds the 40 Hz floor in heating.
 - Which outside-temperature range each valve band (00–07) covers; band 03 matches the readings at about −2 °C.
-- Whether P01 = 2 shortens the boost, and how many more starts per hour it costs.
+- ~~Whether P01 = 2 shortens the boost, and how many more starts per hour it costs.~~ Answered below (12-04 morning).
 - Whether the slow valve closing is the controller chasing its superheat target (needs the controller's own
   superheat or the manufacturer's answer).
+
+## Follow-up, 2026-12-04 morning
+
+- **P01 = 2 does not shorten the boost.** Six clean cycles (02:44–07:15, pump in Manual at 1.53 m³/h, target 46):
+  restart at return 43 (target − 3), stop at 48 (target + 2), boost 9–10.5 min, runs 33–55 min, off 7–8 min,
+  1.1 starts per hour. With P01 = 5 the restart was at target − 4. So the setting moved the band by 1 K.
+- **Thermal mass** of the circuit from 56 off periods: about 570 kJ/K (136 L of water equivalent).
+- **Silent mode** gains nothing in the settled 40 Hz phase (fan 517 rpm in both modes, COP 2.09 vs 2.16) and its
+  60 Hz boost reports 7.5 kW at COP 1.64 against 10.5 kW at 1.89 for 70 Hz.
+- **P22 test** (08:50–08:52, restored): the curve applies at once and does not rewrite P05. P23 confirmed at
+  DP 118[12] by a change-and-restore.
+- What follows from this: `heatpump_configuration_plan_2026-12-04.md`.

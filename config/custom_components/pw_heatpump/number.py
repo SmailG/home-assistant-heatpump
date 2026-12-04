@@ -1,4 +1,4 @@
-"""Target temperatures. The pump applies them only via parameter group 1 (DP 118, P03-P05), as the
+"""User parameters held in parameter group 1 (DP 118). The pump applies setpoints only via this array, as the
 Smart Life app does; writing DP 110-112 is accepted by the cloud but ignored by the pump (tested 2026-12-02)."""
 from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.const import UnitOfTemperature
@@ -6,11 +6,16 @@ from homeassistant.const import UnitOfTemperature
 from .control import HPControl
 
 GROUP_CODE, GROUP_DP = "parameter_group_1", 118
-# (key, name, icon, index in DP 118, min, max) - ranges: EN technical manual p. 85, user parameters P03-P05
+C = UnitOfTemperature.CELSIUS
+# (key, name, icon, index in DP 118, min, max, unit) - ranges: EN technical manual appendix A (p. 139-141).
+# Indexes confirmed by change-and-read-back: P03-P05 (2026-12-02), P18 (2026-12-03), P23 (2026-12-04).
 NUMBERS = [
-    ("heating_target", "Heating target", "mdi:radiator", 4, 15, 70),
-    ("hot_water_target", "Hot water target", "mdi:water-boiler", 2, 28, 70),
-    ("cooling_target", "Cooling target", "mdi:snowflake", 3, 7, 30),
+    ("heating_target", "Heating target", "mdi:radiator", 4, 15, 70, C),
+    ("hot_water_target", "Hot water target", "mdi:water-boiler", 2, 28, 70, C),
+    ("cooling_target", "Cooling target", "mdi:snowflake", 3, 7, 30, C),
+    ("restart_differential_p01", "Restart differential P01", "mdi:delta", 0, 2, 18, C),
+    ("curve_ambient_point_p23", "Curve ambient point P23", "mdi:chart-bell-curve", 12, 0, 40, C),
+    ("curve_slope_p24", "Curve slope P24", "mdi:slope-uphill", 13, 1, 30, None),  # x0.1
 ]
 
 
@@ -20,13 +25,13 @@ async def async_setup_platform(hass, config, add, discovery_info=None):
 
 class HPNumber(HPControl, NumberEntity):
     _attr_native_step = 1
-    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
     _attr_mode = NumberMode.BOX
 
-    def __init__(self, hass, key, name, icon, index, lo, hi):
+    def __init__(self, hass, key, name, icon, index, lo, hi, unit):
         super().__init__(hass, key, name, icon)
         self._idx = index
         self._attr_native_min_value, self._attr_native_max_value = lo, hi
+        self._attr_native_unit_of_measurement = unit
 
     def _read(self):
         arr = self._data.get("dp%d" % GROUP_DP)

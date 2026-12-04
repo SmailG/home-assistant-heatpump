@@ -63,6 +63,29 @@ views:
             name: Cooling target
             features: [{type: numeric-input, style: buttons}]
 
+          - type: heading
+            heading: Heating curve and cycling
+            icon: mdi:chart-bell-curve-cumulative
+          - type: tile
+            entity: switch.heat_pump_heating_curve_p22
+            name: Heating curve (P22)
+            tap_action: {action: toggle}
+            features: [{type: toggle}]
+          - {type: tile, entity: sensor.heat_pump_curve_target, name: Curve target now, icon: mdi:thermometer-auto}
+          - type: tile
+            entity: number.heat_pump_curve_ambient_point_p23
+            name: Curve ambient point (P23)
+            features: [{type: numeric-input, style: buttons}]
+          - type: tile
+            entity: number.heat_pump_curve_slope_p24
+            name: Curve slope ×0.1 (P24)
+            features: [{type: numeric-input, style: buttons}]
+          - type: tile
+            entity: number.heat_pump_restart_differential_p01
+            name: Restart differential (P01)
+            features: [{type: numeric-input, style: buttons}]
+          - {type: tile, entity: sensor.heat_pump_electricity_per_degree_day, name: kWh per degree-day, icon: mdi:scale-balance}
+
       - type: grid
         column_span: 4
         cards:

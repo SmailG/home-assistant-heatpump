@@ -104,13 +104,16 @@ frequency on PW050 units; the code is not posted there.
 "EN" = technical manual appendix A (p. 139–143) and § 9.5.8 (p. 84–87). "DE" = German manual.
 "Live" = value read from the pump on 2026-12-03 unless noted, with its Tuya position (§ Where settings sit in Tuya).
 
-**A Smart Life (Tuya cloud) automation owned by the owner changes the heating target (P05) and the frequency
-mode (Silent/Smart) by outside temperature**, several times a day. These changes show in HA history with no HA
-user or service behind them; that is normal. A value set from HA stays only until the automation's next run.
+**A Smart Life (Tuya cloud) scene owned by the owner changes the heating target (P05) and the frequency mode
+(Silent/Smart) on a time schedule**: target 43 at about 13:00, 45–47 at 06–07 h and 18–20 h, Silent 00:00–06:15
+and 15:45–18:40, Smart otherwise (HA history 2026-12-02 to 12-04, outdoor −4 to 0 °C throughout). It writes
+only P05 and the mode: the other DP 118 values (P01, P22–P24) survive its runs (read 2026-12-04 08:48). These
+changes show in HA history with no HA user or service behind them; that is normal. A value set from HA stays
+only until the scene's next run. The plan to replace it: `heatpump_configuration_plan_2026-12-04.md`.
 
 | Code | Setting | Range (EN) | Default EN | Default DE | Live | Tuya position |
 |---|---|---|---|---|---|---|
-| P01 | Restart differential, heating/cooling (return water vs target) | 2–18 °C | 2 | 2 | 2 (owner set, 2026-12-04) | 118[0] ✔ |
+| P01 | Restart differential, heating/cooling (return water vs target). Measured: with 2 the compressor restarts at return = target − 3, with 5 at target − 4; it stops at target + 2 either way (2026-12-04) | 2–18 °C | 2 | 2 | 2 (owner set, 2026-12-04) | 118[0] ✔ (HA: `number.heat_pump_restart_differential_p01`) |
 | P02 | Restart differential, hot water | 2–18 °C | 5 | 5 | 5 | 118[1] ✔ |
 | P03 | Hot water target | 28–70 °C (DE: 28–60) | 50 | 50 | 50 | 118[2] ✔ |
 | P04 | Cooling target | 7–30 °C | 12 | 12 | 12 | 118[3] ✔ |
@@ -132,18 +135,18 @@ user or service behind them; that is normal. A value set from HA stays only unti
 | P20 | Disinfection tank temperature | 0–90 °C | 70 | 70 | 70 | 118[9] ✔ |
 | P21 | Heat pump's own target during disinfection | 40–65 °C | 65 | 53 | 65 | 118[10] ✔ |
 | — | °C/°F | 0/1 | 0 | 0 | ? | |
-| P22 | Heating curve (weather compensation) on | 0/1 | 0 | 0 | **0 (off)** | 118[11] ✔ |
-| P23 | Heating curve: ambient reference point | 0–40 | 23 | 20 | 23 | 118[12] ✔ |
-| P24 | Heating curve slope (×0.1) | 1–30 | 6 | 1 | 6 | 118[13] ✔ |
+| P22 | Heating curve (weather compensation) on: target = 20 + P24/10 × (P23 − ambient), clamped 20–70. Takes effect at once and does not rewrite P05 (test 2026-12-04: compressor stopped within a minute of P22 = 1 with the return 2 K below P05; DP 118[4] unchanged) | 0/1 | 0 | 0 | **0 (off)** | 118[11] ✔ (HA: `switch.heat_pump_heating_curve_p22`) |
+| P23 | Heating curve: ambient reference point | 0–40 | 23 | 20 | 23 | 118[12] ✔ (change test 2026-12-04; HA: `number.heat_pump_curve_ambient_point_p23`) |
+| P24 | Heating curve slope (×0.1) | 1–30 | 6 | 1 | 6 | 118[13] ✔ (HA: `number.heat_pump_curve_slope_p24`) |
 | P25 | Frequency after reaching target (app: "Frequency operating mode after constant temperature"): 0 = reduce frequency and keep running, 1 = no reduction, run at the target frequency until the water reaches target, then stop (technical manual p. 141) | 0/1 | 0 | 0 | 0 ("Decreased frequency", app screenshot `heatpump_app_P25_frequency_after_constant_temp.jpg`) | 118[14] ✔ |
 | P26 | Backup heater allowed below ambient | −20–20 °C | 0 | 0 | ? | |
 | P27 | Tank heater after compressor ran N min | 0–60 min | 30 | 30 | ? | |
 | F01 | Function: 1 heat, 2 heat+cool, 3 heat+DHW, 4 all | 1–4 | 4 | 4 | 4? | 118[15]? |
 | F02 | Pump at target: 0 intermittent, 1 always, 2 stop | 0–2 | 0 | 1 | ? | |
 | F03 | Intermittent pump: off N min, on 3 min | 1–120 min | 15 | 30 | ? | |
-| F04 | DC pump: 0 off, 1 auto, 2 manual | 0–2 | 1 | 1 | ? | |
+| F04 | DC pump: 0 off, 1 auto, 2 manual | 0–2 | 1 | 1 | 2 manual (owner, 2026-12-04 00:52) | ? (not in DP 118/119) |
 | F05 | Pump adjustment cycle | 10–120 s | 60 | — | ? | |
-| F06 | Pump manual speed (F04 = 2) | 10–100 % | 50 | 50 | ? | |
+| F06 | Pump manual speed (F04 = 2) | 10–100 % | 50 | 50 | 75 % → 1.53 m³/h, held through the off periods | 119[1] ✔ |
 | F08 | Pump minimum speed (F04 = 1) | 10–100 % | 60 | 40 | ? | |
 | P28 | Units in cascade | 1–8 | 1 | 1 | ? | |
 | P29 | Cascade address | 1–255 | 1 | 1 | ? | |
@@ -160,7 +163,8 @@ modulation) and uses S2 for a DHW raise in SG mode (0–30 °C): where it disagr
 the technical manual wins. What else it adds: § Rebadged (LWP) manual.
 
 Live-value notes:
-- **P01 = 5 and P05 = 45** differ from the default: set by the installer or by us. P05 is the dashboard's heating target.
+- **P05 = 45** differs from the default (the scene sets 43–47). P05 is the dashboard's heating target. P01 was 5
+  (installer) until the owner set 2 on 2026-12-04.
 - **Disinfection is off** (P17 = 0) and **the heating curve is off** (P22 = 0): the pump heats to the fixed P05 target.
 - Home Assistant's target controls allow P03 and P05 up to 70 °C (technical manual ranges).
 
@@ -174,10 +178,14 @@ DP 118–124 (`parameter_group_1..7`) each hold 20 signed 32-bit values. Marks i
 - ✔ **confirmed by label**: DP 119[2] to DP 122[9] follow the order of the Smart Life app's **Factory Parameters**
   list one for one (§ Factory parameters below), with every value equal. P09–P16 are DP 119[2–9].
 - ? **guess**: a single matching number.
-- ✔ **DP 119[1] is the circulation pump speed** (owner, 2026-12-04), in %. With the pump's water-pump mode on
-  Read 80 (2026-12-03 22:01), 70 (2026-12-04 00:37), 75 (00:52, after the owner switched the pump mode from Auto
-  to Manual). Whether the controller moves it in Auto mode and it holds the manual speed in Manual is unchecked.
-  HA records it as `sensor.heat_pump_circulation_pump_speed_setting` (from the 15-min shadow poll).
+- ✔ **DP 119[1] is the circulation pump speed setting** (owner, 2026-12-04), in %: 75 since the owner switched the
+  pump from Auto to Manual (00:52). In Manual the pump holds it (flow 1.53 m³/h, pump "actual" 27, running and
+  off periods alike, 02:44 onward). In Auto the controller drove the pump itself: target 40–50 % while settled
+  (1.1 m³/h) and 95–100 % in every off period (2.07 m³/h, the circuit's maximum). The pump "actual" reading
+  (DP 140[7]) is on another scale than the target: 20 at target 40, 36.5 at target 80 and above.
+  HA records the setting as `sensor.heat_pump_circulation_pump_speed_setting` (from the 15-min shadow poll).
+- **Writable from HA** (`number.py`, `switch.py`, by read-modify-write of DP 118): indexes 0 (P01), 2–4 (P03–P05),
+  11 (P22), 12 (P23), 13 (P24). Any other index: `tools/param_write.py`, one value with read-back.
 - Still unidentified: DP 118[5], [15–19]; DP 119[0] (2); DP 120[5] (0) and DP 124[12–13] (0, 180), which the
   app list does not show.
 

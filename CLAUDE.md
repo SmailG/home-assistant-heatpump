@@ -28,6 +28,7 @@ not in this folder:
 | Tuya device identity, local mode, cloud project, host and network setup, the Mac rollback copy | `config/heatpump_tuya_device_and_hosting.md` |
 | Change the "Compare parameters" chart card | `config/www/hp-compare/README.md` |
 | How the pump cycles and modulates (48 h analysis, settings test, what to try) | `config/heatpump_findings_2026-12-04_cycling.md` |
+| The settings to run, the rollout order and the metric that judges each change | `config/heatpump_configuration_plan_2026-12-04.md` |
 | See the parameter values as first read | `config/heatpump_params_snapshot_2026-12-03.json` |
 
 `config/heatpump_manual_params.md` is the older German-manual transcription, superseded (banner at its top).
@@ -43,11 +44,13 @@ Data path, `config/custom_components/pw_heatpump/`:
 2. **Settings (poll).** With `access_id`/`access_secret` (from `secrets.yaml`), `api.py` (a minimal Tuya OpenAPI client,
    simple mode) reads the device shadow every 15 min, which fills DPs the MQ only pushes on change.
 3. **Controls (write).** `select.py` writes DP 2 (frequency mode) and DP 5 (work mode) directly. `number.py` sets
-   the P03–P05 targets by rewriting **DP 118** (`parameter_group_1`, indexes 2–4): read the array, change one index, send the whole
-   array, as the Smart Life app does. The pump ignores writes to DP 110–112 although the cloud reports success.
-   `control.py` re-reads the shadow 6 s after every write.
-4. **Derived values.** `configuration.yaml` adds template sensors (superheat, approach, compressor running, COP today),
-   Riemann integrals of power and heat, daily utility meters and history_stats.
+   P01, P03–P05, P23 and P24, and `switch.py` P22, by rewriting **DP 118** (`parameter_group_1`, indexes 0, 2–4, 11–13):
+   read the array, change one index, send the whole array, as the Smart Life app does. The pump ignores writes to
+   DP 110–112 although the cloud reports success. `control.py` re-reads the shadow 6 s after every write.
+4. **Derived values.** `configuration.yaml` adds template sensors (superheat, approach, compressor running, COP today,
+   the curve's computed target, indoor − outdoor), Riemann integrals of power, heat and degree-hours, daily utility
+   meters, electricity per degree-day and history_stats. `heatpump_automations.yaml` (included as `automation heatpump:`)
+   holds the fault/short-cycling notification and the outdoor-temperature mode switch (shipped disabled).
 5. **Dashboard.** `heatpump_dashboard.yaml` (YAML-mode Lovelace) plus the custom card `www/hp-compare/` (uPlot,
    per-user state via `frontend/set_user_data`), loaded as a resource in `configuration.yaml`.
 
@@ -74,6 +77,9 @@ ssh odroid 'tail -50 /srv/nvme/docker-apps/homeassistant/config/home-assistant.l
 
 # Read the pump's parameter groups (DP 118–124, 126), read-only; credentials stay in the container
 ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < tools/shadow_read.py
+
+# Write ONE parameter value with read-back (prints before / sent / after and which index moved)
+ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <value>' < tools/param_write.py
 ```
 
 - **Card or dashboard edits need no restart.** For `www/hp-compare/*`, bump `?v=N` on the resource URL in
@@ -115,8 +121,9 @@ ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < to
 - **COP spikes happen with the compressor stopped** (heat from the flow/return difference divided by standby
   power). The chart pins the COP axis to 1–4 for this reason.
 - **Low water flow at part load is normal.** The circulation pump holds a 5 K flow/return difference.
-- **A Smart Life automation (outside the HA install) sets the heating target and Silent/Smart mode** by
-  outside temperature. Changes with no HA context in the logbook come from it; HA writes last until its next run.
+- **A Smart Life scene (outside the HA install) sets the heating target and Silent/Smart mode on a time
+  schedule** (not by outside temperature: measured 2026-12-04). Changes with no HA context in the logbook come
+  from it; HA writes to P05 and the mode last until its next run. It leaves P01 and P22–P24 alone.
 
 ## Documentation conventions
 

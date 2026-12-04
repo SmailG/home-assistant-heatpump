@@ -1,0 +1,72 @@
+# Heat pump automations (included from configuration.yaml as `automation heatpump:`).
+# Plan and reasons: heatpump_configuration_plan_2026-12-04.md.
+
+- id: heat_pump_frequency_mode_by_outdoor
+  alias: "Heat pump: Power mode below -9 °C, back to Smart above -6 °C"
+  description: >
+    By the pump's own output figures, 70 Hz (Smart) covers the house down to about -12 °C and Power (+15 Hz)
+    to about -15 °C. Disabled until the Smart Life scene no longer sets the frequency mode: two controllers
+    on one setting fight. Enable from Settings > Automations.
+  initial_state: false
+  mode: single
+  triggers:
+    - trigger: numeric_state
+      entity_id: sensor.heat_pump_ambient
+      below: -9
+      for: {minutes: 30}
+      id: cold
+    - trigger: numeric_state
+      entity_id: sensor.heat_pump_ambient
+      above: -6
+      for: {minutes: 30}
+      id: mild
+  actions:
+    - choose:
+        - conditions:
+            - condition: trigger
+              id: cold
+            - condition: not
+              conditions:
+                - condition: state
+                  entity_id: select.heat_pump_frequency_mode
+                  state: Power
+          sequence:
+            - action: select.select_option
+              target: {entity_id: select.heat_pump_frequency_mode}
+              data: {option: Power}
+        - conditions:
+            - condition: trigger
+              id: mild
+            - condition: state
+              entity_id: select.heat_pump_frequency_mode
+              state: Power
+          sequence:
+            - action: select.select_option
+              target: {entity_id: select.heat_pump_frequency_mode}
+              data: {option: Smart}
+
+- id: heat_pump_fault_notification
+  alias: "Heat pump: notify on a fault or on short cycling"
+  description: >
+    A fault stops heating without anyone watching the dashboard; more than 3 starts in an hour is past
+    the manual's limit of 4 switchings per hour and means a setting change went wrong.
+  mode: queued
+  triggers:
+    - trigger: state
+      entity_id: sensor.heat_pump_faults
+      not_to: ["OK", "unknown", "unavailable"]
+      for: {minutes: 2}
+      id: fault
+    - trigger: numeric_state
+      entity_id: sensor.heat_pump_starts_last_hour
+      above: 3
+      id: cycling
+  actions:
+    - action: persistent_notification.create
+      data:
+        notification_id: "heat_pump_{{ trigger.id }}"
+        title: "Heat pump: {{ 'fault' if trigger.id == 'fault' else 'short cycling' }}"
+        message: >
+          {% if trigger.id == 'fault' %}{{ states('sensor.heat_pump_faults') }}
+          {% else %}{{ states('sensor.heat_pump_starts_last_hour') }} compressor starts in the last hour
+          (outdoor {{ states('sensor.heat_pump_ambient') }} °C, target {{ states('number.heat_pump_heating_target') }} °C).{% endif %}

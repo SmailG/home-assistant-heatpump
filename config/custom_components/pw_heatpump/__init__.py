@@ -77,7 +77,7 @@ async def async_setup(hass: HomeAssistant, config):
 
         async_track_time_interval(hass, poll, SHADOW_POLL)
         hass.async_create_task(poll())
-        for platform in ("select", "number"):
+        for platform in ("select", "number", "switch"):
             hass.async_create_task(async_load_platform(hass, platform, DOMAIN, {}, config))
     return True
 
