@@ -518,6 +518,28 @@ Where it contradicts the technical manual, the technical manual applies:
 - P25 reversed, P26 default −15, F04 default 3 ("control water flow"), F06 100 %, F08 70 %, S2 a DHW raise,
   control address R41 1–128 (technical manual: P29 1–255).
 
+## Display factory menu, group A (photos `heatpump_display_factory_A*_2026-12-04.jpg`)
+
+The unit's own display has a Factory parameters menu with groups A, B, C, D, F, R; it reads the controller
+directly, so it is the authority when the cloud copy is in doubt. Group A on 2026-12-04 (values only, the
+display shows no names; alignment with the app list by value sequence):
+
+| Display | Value | App entry (by sequence) |
+|---|---|---|
+| A01 | 30 s | EEV adjustment period (? no app match checked) |
+| A02–A09 | 7, 6, 6, 6, 5, 4, 4, 4 | ≈ heating target superheat 1–8 (app: 7, 6, 6, 5, 4, 4, 4, 4; A04/A05 differ by one position, photo read) |
+| A10–A13 | 5, 4, 4, 4 | ✔ cooling target superheat 1–4 |
+| A14–A21 | 350, 300, 300, 250, 200, 190, 120, 100 P | ✔ heating main valve initial opening 00–07 (full steps, as the app) |
+| A22–A25 | 450, 350, 300, 300 P | ✔ cooling initial opening 00–03 |
+| A26–A29 | 350, 300, 200, 150 P | ✔ hot-water initial opening 00–03 |
+| A30–A37 | 100, 100, 90, 90, 90, 80, 60, 60 P | ✔ heating valve lower limit 00–07 |
+| A38 | 90 °C | ? (app shows no 90 °C entry nearby; not the 95 °C assistant target) |
+| A39–A48 | 450 P, 80 P, 2, 350 P, 5, 1, 1, 1, 1, 5 | ? sequence does not follow the app list; A43 = 5 and A48 = 5 are unlabeled |
+
+**No 16 appears in group A**, and none of the assistant-valve entries (95, 60, 150, 10 s) is recognisable
+there either, so the assistant-valve block sits in another group (B–F, not yet photographed). Whether DP 124[1]
+is 5 or 16 is therefore still open from the display side.
+
 ## Open
 
 These need someone at the pump:
