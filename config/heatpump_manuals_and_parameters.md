@@ -149,7 +149,7 @@ only until the scene's next run. The plan to replace it: `heatpump_configuration
 | F03 | Intermittent pump: off N min, on 3 min | 1–120 min | 15 | 30 | ? | |
 | F04 | DC pump: 0 off, 1 auto, 2 manual | 0–2 | 1 | 1 | 2 manual (owner, 2026-12-04 00:52) | ? (not in DP 118/119) |
 | F05 | Pump adjustment cycle | 10–120 s | 60 | — | ? | |
-| F06 | Pump manual speed (F04 = 2) | 10–100 % | 50 | 50 | 75 % → 1.53 m³/h, held through the off periods | 119[1] ✔ |
+| F06 | Pump manual speed (F04 = 2) | 10–100 % | 50 | 50 | 80 % → 1.82 m³/h (since 2026-12-04 10:29; 75 % gave 1.53), held through the off periods. **The controller applies it in 10 % steps** (factory "DC circulation pump adjustment step" = 10, DP 121[2]): a setting of 75 ran the pump at target 70 | 119[1] ✔ |
 | F08 | Pump minimum speed (F04 = 1) | 10–100 % | 60 | 40 | ? | |
 | P28 | Units in cascade | 1–8 | 1 | 1 | ? | |
 | P29 | Cascade address | 1–255 | 1 | 1 | ? | |
@@ -182,9 +182,9 @@ DP 118–124 (`parameter_group_1..7`) each hold 20 signed 32-bit values. Marks i
 - ✔ **confirmed by label**: DP 119[2] to DP 122[9] follow the order of the Smart Life app's **Factory Parameters**
   list one for one (§ Factory parameters below), with every value equal. P09–P16 are DP 119[2–9].
 - ? **guess**: a single matching number.
-- ✔ **DP 119[1] is the circulation pump speed setting** (owner, 2026-12-04), in %: 75 since the owner switched the
-  pump from Auto to Manual (00:52). In Manual the pump holds it (flow 1.53 m³/h, pump "actual" 27, running and
-  off periods alike, 02:44 onward). In Auto the controller drove the pump itself: target 40–50 % while settled
+- ✔ **DP 119[1] is the circulation pump speed setting** (owner, 2026-12-04), in %, applied in 10 % steps (a setting of 75 ran as target 70). 80 since 2026-12-04 10:29 (flow 1.82 m³/h,
+  pump "actual" 32); 75 before that (target 70, flow 1.53, "actual" 27, running and off periods alike, 02:44
+  onward). In Manual the pump holds the speed. In Auto the controller drove the pump itself: target 40–50 % while settled
   (1.1 m³/h) and 95–100 % in every off period (2.07 m³/h, the circuit's maximum). The pump "actual" reading
   (DP 140[7]) is on another scale than the target: 20 at target 40, 36.5 at target 80 and above.
   HA records the setting as `sensor.heat_pump_circulation_pump_speed_setting` (from the 15-min shadow poll).
@@ -212,7 +212,7 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 119[7], [8] | Defrosting ambient − coil difference 1, 2 | 5, 5 °C | P14, P15 |
 | 119[9] | Ambient temperature for defrosting | 17 °C | P16 |
 | 119[10] – 120[1] | Frequency 1 … 12 | 30, 35 … 85 Hz (5 Hz steps) | the compressor's speed steps |
-| 120[2], [3] | Frequency low / up limit in constant | 40 / 80 Hz | ≈ [2] is the heating floor: set to 39 on 2026-12-04 10:14 while settled at 40 Hz, the reading fell to 38 within 90 s and stayed 38–39 until the restore at 10:19, then 39–40. The reading jitters by 1 Hz, so a 1 Hz test is suggestive, not proof; a 2 Hz change-and-restore would settle it. [3] by analogy the ceiling, unchecked |
+| 120[2], [3] | Frequency low / up limit in constant | 40 / 80 Hz | ? [2] is presumably the heating floor; a 1 Hz test on 2026-12-04 10:14–10:19 was uninformative (the reading alternated 39/40 for the whole settled phase, before and after; one 38 sample during the test). A 2 Hz change-and-restore is the test that can fail. [3] by analogy the ceiling, unchecked |
 | 120[4] | Hot water frequency compensation | −5 Hz | |
 | 120[6] | Exhaust temperature setting TP0 | 93 °C | discharge-gas limit (P07) |
 | 120[7–14] | "Frequency setting lower limit 01–04", listed twice | 125 Hz each | the label says lower limit, but 125 Hz is above every step: presumably upper limits per band (meaning unchecked) |
