@@ -14,16 +14,17 @@ Two documents, both for this exact model, carry the same table:
 
 - `heatpump_capacity_PD60-CRL-DC-E.pdf`: the factory capacity table for the nameplate code PD60-CRL-DC-E, 2 pages:
   heating capacity, input power and COP at MAX and MIN compressor speed, outlet 35–75 °C, −25 to 21 °C ambient, with
-  the two curves on page 2. The only source with input power.
-- `heatpump_manual_EN_operating_PW-E_2023.pdf` § 9, p. 49–50, table "PW060-DKZLRS-E/S For heating": identical
-  capacity and COP figures, no input power.
+  the two curves on page 2.
+- `heatpump_manual_EN_operating_PW-E_2023.pdf` § 9, p. 49–50, table "PW060-DKZLRS-E/S For heating": the same table
+  (compared by extracted text 2026-12-04: every capacity, input power and COP figure equal, the −12 and 12 °C columns included).
 
 Neither document, nor the technical manual (`heatpump_manual_EN_technical_PW030-070-E.pdf`), names the compressor
 model or says what frequency MAX and MIN are. "Highly" as the compressor maker comes from the boxed paper manual and
-Power World's catalogs (reference doc § Identity), with no model number and no speed range. The 30 and 85 Hz in
-the factory list ("Frequency 1–7" = 30 … 85) are the controller's speed table; 40 Hz "low limit in constant" and
-70 Hz Smart maximum are its limits for this unit. **No document of this pump states a permitted compressor range**,
-so "MIN" in the table cannot be read as 30 Hz, and a 30–70 Hz claim has no source. The compressor's own label
+Power World's catalogs (reference doc § The unit), with no model number and no speed range. The 30 and 85 Hz in
+the factory list ("Frequency 1–12" = 30 … 85) are the controller's speed table; the factory "Frequency low limit in
+constant" (40 Hz) is not what holds the floor (item 1). **No document of this pump states a permitted compressor range**,
+so a 30–70 Hz claim has no source, and "MIN = 30 Hz" is an inference (≈, below: the reported input at 40 Hz and the
+utility's monthly figures), not a stated figure. The compressor's own label
 (inside the unit, on the compressor shell) carries the Highly model number; Highly's datasheet for that model
 gives the permitted speed envelope, which is the authoritative answer to the floor question, with or without
 Power World.
@@ -38,10 +39,10 @@ Power World.
 | Measured boost, 70 Hz | 9.7–10.9 kW | 5.2–5.5 kW | 1.85 |
 
 The reported input scales with the datasheet (MIN 1.87 kW scaled to 40 Hz plus pump and fans ≈ 2.7 kW against 2.9
-reported). The reported heat is about a third below what the datasheet implies at those speeds. Both pump figures
+reported). The reported heat is 25–30 % below what the datasheet implies at those speeds (6.5 kW against ≈ 9.5 at 40 Hz, 10.5 against ≈ 15 at 70 Hz). Both pump figures
 are uncalibrated (flow reading especially: one PW060 owner found it badly wrong against two heat meters). The
 refrigerant side does not show a sick machine: evaporating 6–8 K below ambient (lab units about 5), condensing
-about 2 K above the outlet, suction superheat 2–5 K. Those explain 10–15 % against the rating, not 40 %.
+about 2 K above the outlet, suction superheat 2–5 K. Those explain 10–15 % against the rating, not the 25–30 % found (item 15).
 
 Independent cross-checks (2026-12-04): utility monthly figures put the power figure about right; the radiator
 inventory puts the delivered heat at 7.0–7.5 kW against 6.3–6.8 reported (item 5). The shortfall is real, item 15.
@@ -53,8 +54,8 @@ no start transient and no valve transient. None of that is in the user menu.
 
 ## Can the datasheet efficiency be reached at a 40 Hz floor?
 
-Steady state: nearly. If 40 Hz is the table's MIN, a healthy unit held at 40 Hz in this installation should come
-within 12–15 % of the MIN row (condensing 2–3 K higher because the outlet climbs to 47–49 °C by the end of a run;
+Steady state: nearly. A healthy unit held at 40 Hz in this installation should come within 12–15 % of the MIN row
+(a little less if MIN is 30 Hz, since COP falls slightly with speed) (condensing 2–3 K higher because the outlet climbs to 47–49 °C by the end of a run;
 evaporator approach 7 K against a lab coil's 5): COP about 3.3 at 0 °C, 3.1 at −5. The pump's own figures give 2.3
 in the last ten minutes of a run. The reported input at 40 Hz (2.9 kW) fits MIN = 30 Hz scaled up, and does not fit
 MIN = 40 Hz (1.87 kW rated). The owner's utility figures settle it (2026-12-04): November 2026 total 1899 kWh, the
@@ -81,17 +82,17 @@ logic and not ours to change.
 | 4 | **Comfort P23** | **wait** | Room 23.5–23.6 all day at the curve; the noon dip was the unit off for the factory menu. One step = ~0.5 K room. | 24 h at P01 = 3 (from 2026-12-04 13:10). Off target tomorrow afternoon → one step. |
 | 5 | **Instrument the pump properly** | **done** (by proxy) | Power: the utility's monthly figures (above) put the pump's power figure about right. Heat: the radiator inventory (owner, 2026-12-04: type 22 H600 at 0.8 + 0.6 + 4 × 1.4 + 1.8 m, two 1800 × 500 towel rails; heads at 4.5–5 open in a 23.5 °C room, one rail at 3.7) emits 6.8 kW at the logged 48 / 45 / 23.5 °C (1,900 W/m and 950 W per rail at ΔT 50, exponent 1.3, factor 0.364 at ΔT 23); with pipe losses the house receives 7.0–7.5 kW against 6.3–6.8 reported. **The flow reading is at most 10 % low; the pump's COP figures are close to real.** An external heat meter would tighten this, not overturn it. | Nothing on the instruments. The open question moved to item 15. |
 | 6 | **Fan speed at the floor** (factory tables D29–D32 80/70/60/50 by ambient band) | **leave** for now | Fan 510 rpm at 40 Hz against 700 in the boost; a higher fan speed raises evaporating temperature a little at the cost of fan power and noise. Gain is a few percent at most and the table semantics are unconfirmed. | Only after item 1 is answered, as part of the same manufacturer conversation. |
-| 7 | **Pump speed F06** | **done** | Manual 80 % (10 % steps; 75 ran as 70), ~100 W at any speed, spread 2.9 K at the floor and ~4.7 K in the boost, inside the manual's 4–7 K for the boost. Auto ran 95–100 % in off periods and 40–50 % settled, worse on both counts. | Boost spread above 7 K on a cold day → 90 %. |
+| 7 | **Pump speed F06** | **done** | Manual 80 % (10 % steps; 75 ran as 70), ~100 W at any speed, expected spread 2.9 K at the floor and ~4.7 K in the boost (scaled from the 75 % measurements, not yet measured at 80 %), inside the manual's 4–7 K for the boost. Auto ran 95–100 % in off periods and 40–50 % settled, worse on both counts. | Boost spread above 7 K on a cold day → 90 %. |
 | 8 | **Restart band P01** | **done** | 3 since 13:10: restart at target − 4 (rule target − P01 − 1), off ~10 min, confirmed 13:56–14:07. | Room swing complaints → 2; too many starts → 4. |
 | 9 | **In/out temperature compensation** | **done** | −0.6 K (DP 124[17] = −6, display C10), confirmed in a circulating off period (heat figure 0.6 → 0.0 kW against 1.2–1.7 before). Flow and power compensations stay 0: nothing to set them against until item 5. | An external meter (item 5). |
 | 10 | **Defrost settings** | **leave** | 6 defrosts in 3 days, ~2 min each, discharge never above 73 °C, heating resumes normally. | A defrost longer than 5 min or discharge toward 95 °C in the log. |
 | 11 | **Silent mode** | **leave** | Same noise as Smart (owner), lower boost (60 Hz) with no efficiency gain. Cloud schedule for it is off. | Nothing. |
 | 12 | **Backup heater logic (P26 0, P27 30)** | **leave** | Needs 30 min of compressor running below target − P01 (technical manual, 5 conditions); stays off in normal cycling, fires only when the compressor cannot keep up (~−13 °C and colder). | Nothing; it is the backstop the capacity table says is needed on the design day. |
 | 13 | **Design-day capacity** (−15 °C marginal even in Power mode) | **leave** (not a setting) | Capacity table 11.8 kW max at −15/45; house 0.214 kW/K × 38 K ≈ 8 kW plus the radiators' 51 °C need. Radiator area or envelope, not parameters. | Owner's decision on radiators or insulation. |
-| 15 | **Capacity 25–30 % below the table at both speeds** (6.5 kW at 40 Hz against ≈ 9.5; 10.5 kW at 70 Hz against ≈ 15; power at or slightly above the table) | **do** (technician) | Same shortfall at both speeds, with power right (utility figures) and heat nearly right (radiators), so it is the refrigerant circuit or the table itself. Part is explainable: tables of this kind run 10–15 % above an EN 14511 test, and the 7 K evaporator approach, half-speed fan at the floor and 47–49 °C outlet cost another 10–15 %. A charge or restriction fault has the same signature and only gauges separate them. | Installer or Power World service: subcooling and superheat with gauges at 40 and 70 Hz, under warranty with these numbers. One follow-up to Power World covering this and the floor (drafted in the email file, § Follow-up). Until then no setting changes anything here. |
 | 14 | **B63 (assistant valve closing difference)** | **done**, closed | Was 5; every cloud write to DP 124 sets it to 16; restored on the display. No public default exists; the assistant valve has not opened in heating since logging began. | Nothing. Never write factory groups from outside. |
+| 15 | **Capacity 25–30 % below the table at both speeds** (6.5 kW at 40 Hz against ≈ 9.5; 10.5 kW at 70 Hz against ≈ 15; power at or slightly above the table) | **do** (technician) | Same shortfall at both speeds, with power right (utility figures) and heat nearly right (radiators), so it is the refrigerant circuit or the table itself. Part is explainable: tables of this kind run 10–15 % above an EN 14511 test, and the 7 K evaporator approach, half-speed fan at the floor and 47–49 °C outlet cost another 10–15 %. A charge or restriction fault has the same signature and only gauges separate them. | Installer or Power World service: subcooling and superheat with gauges at 40 and 70 Hz, under warranty with these numbers. One follow-up to Power World covering this and the floor (drafted in the email file, § Follow-up; not yet sent). Until then no setting changes anything here. |
 
-## Questions with the manufacturer (sent 2026-12-04, `powerworld_email_2026-12-04.md`)
+## Questions with the manufacturer (sent 2026-12-04, `powerworld_email_2026-12-04.md`; one consolidated follow-up on the capacity shortfall and the floor's parameter is drafted in its § Follow-up, not yet sent)
 
 1. Which parameter sets the 40 Hz heating floor, and is 30 or 35 Hz permitted (item 1).
 2. Outdoor bands of the valve tables, and whether 250 / 90 are right for band 03 (item 2).

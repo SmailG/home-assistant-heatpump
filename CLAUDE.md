@@ -30,8 +30,8 @@ not in this folder:
 | Change the "Compare parameters" chart card | `config/www/hp-compare/README.md` |
 | How the pump cycles and modulates (48 h analysis, settings test, what to try) | `config/heatpump_findings_2026-12-04_cycling.md` |
 | The settings to run, the rollout state (steps 1–5 done 2026-12-04; still pending: step 2's schedule check at 15:45 / 18:40 / 00:00 and step 6, judging from 12-05) and the metric that judges each change | `config/heatpump_configuration_plan_2026-12-04.md` |
-| What could still be optimised, with a verdict per item and what would change it; where the datasheet figures come from | `config/heatpump_potential_optimisations.md` (tracker) |
-| What was asked of the manufacturer (four questions, sent 2026-12-04) | `config/powerworld_email_2026-12-04.md` |
+| What could still be optimised, with a verdict per item and what would change it; where the datasheet figures come from; the capacity shortfall against the table (item 15) | `config/heatpump_potential_optimisations.md` (tracker) |
+| What was asked of the manufacturer (four questions, sent 2026-12-04; one consolidated follow-up on the capacity shortfall and the floor, drafted, not sent) | `config/powerworld_email_2026-12-04.md` |
 | Write one user parameter (DP 118) from outside HA, with read-back | `tools/param_write.py` (command under § Commands) |
 | See the parameter values as first read | `config/heatpump_params_snapshot_2026-12-03.json` |
 
@@ -123,10 +123,12 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
     so keep polling slow.
 - **Network.** Remote access is ZeroTier only (network `f40342c29e74f7ce`). Never route this setup through the
   COMEX WireGuard mesh or comex-central.
-- **The pump's own heat, flow and COP figures are uncalibrated.** Every compensation offset in the factory list
+- **The pump's own heat, flow and COP figures have no external meter, but are cross-checked** (2026-12-04): power is about
+  right against the utility's monthly figures, heat at most 10 % low against the radiator inventory, so its COP is close to real
+  (`heatpump_potential_optimisations.md` item 5). Every compensation offset in the factory list
   is 0 except the in/out temperature difference, −0.6 K since 2026-12-04 11:45 (owner's decision; heat and COP figures
-  before and after that moment are not comparable), and one PW060 owner found the flow reading wrong against external heat meters. Do not treat COP from
-  DP 140 as measured.
+  before and after that moment are not comparable). One PW060 owner found the flow reading wrong against external heat meters: a
+  single report, not reproduced here. Capacity is 25–30 % below the datasheet table (item 15); judge changes by kWh per degree-day.
 - **COP spikes happen with the compressor stopped** (heat from the flow/return difference divided by standby
   power). The chart pins the COP axis to 1–4 for this reason.
 - **Water flow follows the circulation-pump setting, not the load.** F04 = Manual, 80 % since 2026-12-04 10:29

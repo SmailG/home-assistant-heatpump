@@ -193,7 +193,7 @@ What can reduce the boost:
    the target. The gain available is the settled 40 Hz state (COP about 2.1 against 1.87 per cycle), and the
    slow valve keeps every cycle from reaching it early, whether or not it boosts.
 5. **The COP of about 2.0 is unconfirmed.** Only an external heat meter and electricity meter can show the
-   real figure; the pump's own flow reading is suspected wrong by another PW060 owner.
+   real figure; the pump's own flow reading is suspected wrong by another PW060 owner. (Partly superseded by the 19:00 entry: utility and radiator figures bound it, flow reading at most 10 % low.)
 
 ## What to try, best first
 
@@ -206,7 +206,7 @@ What can reduce the boost:
    Do not change those by guesswork.
 3. **Keep water flow moderate** (about 1.1–1.5 m³/h); the run length did not depend on it.
 4. **Check the Smart Life automation** so that it does not lower the target in the middle of a cycle.
-5. **Fit an external heat meter and electricity meter** to settle the COP.
+5. **Fit an external heat meter and electricity meter** to settle the COP. (Partly superseded by the 19:00 entry: the utility and radiator cross-checks bound it; the open step is the gauge check, tracker item 15.)
 6. **A buffer tank is low priority.** It would add stored water and lengthen both runs and off times (fewer
    starts), but it does not lower the 40 Hz floor or fix the slow valve, and at 1.1 starts per hour (the manual
    allows 4) the gain would be small.
@@ -276,7 +276,7 @@ rollout state: `heatpump_configuration_plan_2026-12-04.md`.
 - **DP 124[17] "in/out temp difference compensation" set to −6 (−0.6 K) at 11:45, pump running** (owner's decision).
   Implied ΔT behind the heat figure fell from 5.1 to 4.7 K within 30 s; the "0.0 kW from 12:01" first logged here
   was the unit switched off (flow 0.0 from 12:01:31) and is not evidence; the live ΔT step and display C10 = −0.6
-  are. **Factory parameters take effect without a restart.** Clean off-period check still pending (13:05). Heat and COP
+  are. **Factory parameters take effect without a restart.** Clean off-period check still pending (13:05; passed, entry of 13:00, bullet 14:10). Heat and COP
   figures before and after 11:45 are not comparable (about 1.3 kW lower at this flow).
 - **DP 124[1] reads 16, not 5:** changed in the device's report after that write; refused 5 from the API (twice)
   and from the app's factory menu with the unit off (12:10). The app shows 16 for "exhaust gas temperature
@@ -332,7 +332,7 @@ Dated record; corrections to the entries above, which carry pointers to this one
   9.7–10.9 kW out, COP 1.85. Floor 40 Hz: 2.9 kW in, 4.8 → 6.8 kW out, COP 1.5 → 2.3. Datasheet 45 °C row at 0 °C:
   max speed 18.3 kW / 5.9 kW in / 3.09; min speed 7.4 kW / 1.9 kW in / 3.93. The reported input scales with the
   datasheet (1.9 kW at min speed → about 2.7 kW at 40 Hz with pump and fans); the reported heat is about 35 % below
-  what the datasheet implies at 40 Hz. Either the flow reading (uncalibrated) is low or the capacity is. Evaporating
+  what the datasheet implies at 40 Hz. Either the flow reading (uncalibrated) is low or the capacity is (settled by the 19:00 bullet: the flow reading is at most 10 % low). Evaporating
   −6 to −8 °C at ambient −0.5 (approach 6–8 K, lab units about 5), condensing about 2 K above the outlet, fan 510 rpm
   at the floor against 700 in the boost.
 - **Valve-closing cost, same run:** after the drop to 40 Hz the main valve re-opened to 236 and closed to 90 over 35 min
@@ -347,4 +347,54 @@ Dated record; corrections to the entries above, which carry pointers to this one
   7.0–7.5 with pipe losses, against 6.3–6.8 reported → flow reading at most 10 % low. Capacity therefore 25–30 % below
   the table at both 40 and 70 Hz with power at the table: refrigerant circuit or the table; a gauge check is the next step
   (`heatpump_potential_optimisations.md` item 15).
+- **19:40, owner-report research (web agent + the one forum thread read directly).** No owner anywhere publishes measured
+  heat, input, COP or compressor frequency for the PW0xx-DKZLRS family; searches in EN/DE/NL/PL returned vendor and
+  registry material only (RVO lists PW060-E at 12 kW subsidiable; BAFA-based listing gives PW050-E1 SCOP 4.99; an EN 14825
+  report exists for the R32 A-series PW050/060 at 3.93 / 4.75 kW rated input; e-powerworld.de names the compressor
+  "Highly" with no model). haustechnikdialog.de thread 282851 (read 2026-12-04): a PW050-DKZLRS-A (R32 EVI) owner saw
+  Silent go no lower than **64 Hz**, got the factory PIN, lowered the frequency, "runs as expected", no numbers; a PW060
+  owner (2025-02-13) calls the flow reading "grundfalsch" against two external heat meters in series; a 2026-09 post gives
+  a user code 666 and points at michl.com (a German importer) for manuals; that downloads page holds only manual and
+  support-request forms. No compressor model, no board-revision reports, no capacity complaints with numbers. The one
+  comparable frequency figure, 35–85 Hz with cycling at 35 Hz, is from an AVARMA R290 monoblock (akkudoktor.net 16194),
+  hardware relationship unknown. Net: nothing to compare our 40 Hz floor or 6.5 kW against; our logs are the only data set.
+
+## Follow-up, 2026-12-04 evening: documentation pass
+
+Dated record of what the reference doc, plan and tracker were corrected to after the 19:00 entry; current values are in those
+files. Open items stay in `heatpump_potential_optimisations.md` and the reference doc's § Open.
+
+- **Power World follow-up consolidated.** The three follow-up notes drafted earlier were replaced by one message
+  (`powerworld_email_2026-12-04.md` § Follow-up, drafted 19:30, not sent). It covers the capacity shortfall against the PD60-CRL-DC-E
+  table and the heating minimum frequency (display group D). B63 is not in it: it was restored on the display (12:44) and the cloud read 5
+  at 12:58.
+- **Datasheet provenance corrected.** The capacity PDF and the 2023 operating manual's § 9 PW060 table are the same table: 24 rows of
+  15 columns, every capacity, input power and COP figure equal (both texts extracted and compared 2026-12-04), the −12 and 12 °C columns
+  and the input-power rows included. The earlier wording that only the PDF carries input power was wrong. Neither document names the
+  compressor model or says what frequency MAX and MIN are.
+- **P01 history corrected.** The reference doc called P01 = 3 "installer value, restored 2026-12-04 after a day at 2". The first read
+  (`heatpump_params_snapshot_2026-12-03.json`, 2026-12-03 20:00) has P01 = 5; the owner set 2 that evening, 5 again at 09:25 on 12-04
+  and 3 at 13:10.
+- **Superseded by the 19:00 entry above:** the 15:20 reading "either the flow reading is low or the capacity is" (the radiator check puts
+  the flow reading at most 10 % low); Conclusion 5 and "What to try" 5 (external meters needed to judge COP; utility and radiator figures
+  now bound it); the 12:15 "clean off-period check still pending" (passed, 14:10 entry).
+- **Moved here from the reference doc § Rated performance (it read as the current verdict, "COP 1.7 ... not established"; replaced by the
+  cross-checks of 19:00).** Verbatim:
+
+  > Measured against the table (24 h to 2026-12-03 22:15, before the 11:45 in/out compensation of 12-04, which lowers the heat figure by about 1.3 kW at the same flow; compressor ≥ 30 Hz and > 500 W, 1-min samples from
+  > HA history): outside −4 to 0 °C, flow temperature 42–48 °C, median 40 Hz, 3.0 kW in, 5.9 kW out, **COP 1.7**.
+  > The table gives 2.75–3.09 at maximum and 3.60–3.93 at minimum speed for those conditions. The pump's own
+  > heat figure is consistent with its flow reading (1.11 m³/h × 5 K ≈ 6.4 kW). That flow is normal for this output:
+  > the circulation pump holds a 5 K difference (§ Factory parameters), so the rated 3.78 m³/h applies only at 22 kW. A PW060 owner on haustechnikdialog.de (thread 282851, 2025-02-13) reports the
+  > pump's **flow reading is badly wrong**, and with it the heat output and COP. He checked with two external heat meters in series,
+  > which agreed with each other. One report, not confirmed here, but it means the pump's own flow and COP should not be trusted
+  > without an external heat meter. Why COP is this far below the rating is not established. Defrost is ruled out (4 short defrosts in 48 h,
+  > `heatpump_findings_2026-12-04_cycling.md`); still open are whether the expansion valve, running below its
+  > superheat target for most of each cycle, costs output, and whether the pump's own power and flow estimates are
+  > right (no external meter). The factory list has calibration offsets for
+  > exactly these (water flow, in/out temperature difference, phase currents, voltage, power: all 0 except the in/out difference, −0.6 K
+  > since 2026-12-04 11:45) and a power coefficient (75); an external heat and electricity meter is what would show whether they need setting.
+
+  > The "min" rows are not this pump's floor: at −4 to 0 °C it settles at 40 Hz and delivers 4–6.5 kW
+  > (rising as the expansion valve closes), below the table's ~7 kW minimum.
 

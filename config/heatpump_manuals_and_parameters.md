@@ -27,11 +27,11 @@ All files are in this config folder.
 | File | What it is | Trust |
 |---|---|---|
 | `heatpump_manual_EN_technical_PW030-070-E.pdf` | Power World **Technical Manual** v1.4 (2024-08-20), PW030–PW070 DKZLRS-E and -E/S, 162 p. (ManualsLib print). Settings with explanations (appendix A), commissioning checklist (B), normal operating values (C), sensor resistance tables (D), full troubleshooting. | **Primary.** Its defaults match the live pump (see § Settings). |
-| `heatpump_manual_EN_operating_PW-E_2023.pdf` | Power World installation and operating manual, PW030–PW070 DKZLRS-E/S, 77 p. (PDF dated 2023-08-08). | Only source for the **rated performance tables** (§ Rated performance). Its settings defaults are the older set, as in the German manual. Smart Grid table agrees with the technical manual. |
+| `heatpump_manual_EN_operating_PW-E_2023.pdf` | Power World installation and operating manual, PW030–PW070 DKZLRS-E/S, 77 p. (PDF dated 2023-08-08). | Holds the **rated performance tables** (§ Rated performance); the factory capacity PDF below carries the same table. Its settings defaults are the older set, as in the German manual. Smart Grid table agrees with the technical manual. |
 | `heatpump_manual_R290_DE.pdf` | German Power World manual, 64 p. English transcription of pp. 41–57: `heatpump_manual_params.md`. | Its defaults are an older firmware's set (the 2023 English operating manual has the same); the live pump has the technical manual's. Use the technical manual's values. |
 | `heatpump_manual_EN_rebadge_LWP.pdf` | "LWP Monobloc R290 DC Inverter" manual: another brand selling the same controller (same menus, same P01–P05 table, same factory-reset screen). | Only source for the **access codes** and for the P30–P36, S3–S4, H01–H21 and R41 settings. Its defaults are the other brand's. |
 | `heatpump_manual_EN_operating_B-series.pdf` | Power World Operating Instructions, PW030-DKZLRS-**B** (another series). | See § B-series manual. |
-| `heatpump_capacity_PD60-CRL-DC-E.pdf` | Factory capacity table for the nameplate model, 2 p.: heating capacity, **input power** and COP at max and min compressor speed, outlet 35–75 °C, −25 to 21 °C outside. | Same capacity and COP figures as the 2023 operating manual's PW060 table, plus input power and the −12 and 12 °C columns. |
+| `heatpump_capacity_PD60-CRL-DC-E.pdf` | Factory capacity table for the nameplate model, 2 p.: heating capacity, **input power** and COP at max and min compressor speed, outlet 35–75 °C, −25 to 21 °C outside. | Identical to the 2023 operating manual's PW060 table, § 9 (every capacity, input power and COP figure, the −12 and 12 °C columns included; compared 2026-12-04). Neither names the compressor model or says what frequency MAX and MIN are. |
 | `heatpump_manual_EN_operating_R290_2023-06.pdf` | Power World R290 full-inverter operating manual, PW030–PW060 DKZLRS(-E), 53 p. (PDF dated 2023-06-14). Includes the app's energy-consumption-curve and power-statistics screens. | An earlier edition of the operating manual; prefer the technical manual. |
 | `heatpump_manual_EN_operating_R32_B-series_upgraded-controller.pdf` | Power World R32 EVI operating manual, PW030–PW100 DKZLRS-B, 59 p. | Same text as the B-series manual above (a different print); another series. |
 | `heatpump_manual_DE_technical_2023.pdf` | German "Technisches Handbuch" R290, PW030–PW060 DKZLRS-E, 57 p. (e-powerworld.de, 2023-10). | Older edition of the German manual; not used for any value here. |
@@ -68,7 +68,7 @@ Photo: `heatpump_nameplate_2026-12-03.jpg`. The serial label above it is partly 
   catalog PDF dated 2022-12-05). Only the weight differs there (165 kg vs 170 kg on this plate).
 - Maker: Power World Machinery Equipment Co., Ltd., factory in Liaobu, Dongguan, China. Global after-sales:
   `technical@powerworld-e.com` (catalog 2025-01-13).
-- Compressor: **Highly**, per the boxed paper manual (owner, 2026-12-03) and Power World's catalogs; no model or frequency range given.
+- Compressor: **Highly**, per the boxed paper manual (owner, 2026-12-03) and Power World's catalogs; no document gives a model number, the MAX/MIN frequency of the capacity table, or a permitted 30–70 Hz range.
 - BOM code: the Cleanlife Plus manual (below) lists PW060-DKZLRS-E(ODU) as `CP-RW0600058`; this unit's label
   reads `CP-R…0600069-02`, the same numbering, so presumably another PW060 build (inferred).
 - Controller: a Power World catalog file is titled "R290 简版（智科电控）", i.e. "R290, Chico electronic control"
@@ -99,8 +99,10 @@ Before changing anything there:
 - Note the old value first. The full pre-change state is in `heatpump_params_snapshot_2026-12-03.json`.
 - Change one value at a time and read it back (as with P18), so its Tuya position can be confirmed.
 
-Forum context (haustechnikdialog.de thread 282851): owners have used the factory PIN to lower the compressor
-frequency on PW050 units; the code is not posted there.
+Forum context (haustechnikdialog.de thread 282851, read 2026-12-04): a PW050-DKZLRS-A (R32 EVI) owner saw Silent go no
+lower than 64 Hz, obtained the factory PIN and lowered the frequency (no parameter or value given); a PW060 owner found the
+flow reading wrong against two heat meters (not reproduced here, § Rated performance); a 2026-09 post gives a user code 666,
+not the factory PIN. No owner publishes measured performance or frequencies for this family.
 
 ## Settings
 
@@ -118,7 +120,7 @@ automations did, and the plan that replaced them: `heatpump_findings_2026-12-04_
 
 | Code | Setting | Range (EN) | Default EN | Default DE | Live | Tuya position |
 |---|---|---|---|---|---|---|
-| P01 | Restart differential, heating/cooling (return water vs target). Measured 2026-12-04 (P05 fixed, then the curve): the compressor restarts at **return = target − P01 − 1** (42 at target 45 with P01 = 2; 38 at target 44–44.8 with P01 = 5) and stops at target + 2 either way; an earlier 12-03 reading of target − 4 at P01 = 5 came from the pump's Auto period and is superseded | 2–18 °C | 2 | 2 | 3 (5 from 2026-12-04 09:25, 3 from 13:10) | 118[0] ✔ (HA: `number.heat_pump_restart_differential_p01`) |
+| P01 | Restart differential, heating/cooling (return water vs target). Measured 2026-12-04 (P05 fixed, then the curve): the compressor restarts at **return = target − P01 − 1** (42 at target 45 with P01 = 2; 40 at target 44.0 with P01 = 3; 38 at target 44–44.8 with P01 = 5) and stops at target + 2 in every case; "target − 4 at P01 = 5" (12-03) came from the pump's Auto period and is wrong | 2–18 °C | 2 | 2 | 3 (set 2026-12-04 13:10; first read 5) | 118[0] ✔ (HA: `number.heat_pump_restart_differential_p01`) |
 | P02 | Restart differential, hot water | 2–18 °C | 5 | 5 | 5 | 118[1] ✔ |
 | P03 | Hot water target | 28–70 °C (DE: 28–60) | 50 | 50 | 50 | 118[2] ✔ |
 | P04 | Cooling target | 7–30 °C | 12 | 12 | 12 | 118[3] ✔ |
@@ -169,15 +171,15 @@ the technical manual wins. What else it adds: § Rebadged (LWP) manual.
 
 Live-value notes:
 - **P05 = 45** differs from the default (the cloud automations wrote 43–47). It was the dashboard's heating target until P22
-  went on; the target the pump now follows is `sensor.heat_pump_curve_target`. P01 = 3 (installer value,
-  restored 2026-12-04 after a day at 2).
+  went on; the target the pump now follows is `sensor.heat_pump_curve_target`. P01 = 3 (owner, 2026-12-04
+  13:10; the first read was 5).
 - **Disinfection is off** (P17 = 0) and **the heating curve is on** (P22 = 1): the pump heats to the curve's
   target (`sensor.heat_pump_curve_target`), clamped 20–70 °C. Comfort knob: P23, one step ≈ 0.8 K of water ≈
   0.5 K of room (dashboard tile "Comfort (P23, 1 step ≈ 0.5 K room)"). The curve's saving is measured by
   alternating P22 on and off on mild days (plan § Rollout 6).
 - **Controller rule** (measured, 2026-12-04): boost at 70 Hz (60 in Silent) until the return reaches the
-  target, then the 40 Hz floor; stop at return = target + 2; restart at return = target − P01 − 1 (4 restarts on
-  12-04, two P01 values). P01 moves only the restart point.
+  target, then the 40 Hz floor; stop at return = target + 2; restart at return = target − P01 − 1 (measured at P01 = 2, 3
+  and 5). P01 moves only the restart point.
 - **A backup heater is wired** (owner, 2026-12-04). Start conditions, all required (technical manual
   `heatpump_manual_EN_technical_PW030-070-E.pdf`, "Auxiliary electric heater for space heating", enable
   conditions 1–5): heating mode; ambient < P26 (0 °C) or ambient sensor fault; heating demand and **return ≤
@@ -289,7 +291,8 @@ measured at about −2 °C outdoor, the curve target then about 45.6 °C; model 
 - **Cycle:** restart at return = curve target − 4 (P01 = 3: target − P01 − 1; measured at P01 = 2, 3 and 5:
   13:56 stop at 46 with target 44.8, 14:07 restart at 40 with target 44.0, off 10.5 min); boost to 70 Hz (60 in Silent)
   for about 10 min until the return reaches the target; then the 40 Hz floor; stop at return = target + 2.
-  Measured 12-04 09:52–11:23 at −1 °C: runs 34–41 min, off 16–18 min, about 1 start per 55 min. Above 0 °C outdoors the runs shorten and
+  Off period at P01 = 3: 10.5 min (one measured); run length at P01 = 3 is not yet measured (P01 = 5 at −1 °C: runs 34–41 min, off 16–18 min,
+  about 1 start per 55 min). Above 0 °C outdoors the runs shorten and
   starts rise (model: 1.7 per hour at +2 °C, 2.2 at +10 °C); the manual's limit is 4 per hour, and the
   notification automation fires above 3.
 - **Circulation pump:** 80 % setting, 1.82 m³/h, pump "actual" about 32, running through the off periods.
@@ -308,6 +311,7 @@ measured at about −2 °C outdoor, the curve target then about 45.6 °C; model 
 | P05 (45) differs from `sensor.heat_pump_curve_target` | P05 is inert while P22 = 1; the curve sensor is the target the pump follows. |
 | Pump "actual" speed (32) is far below the setting (80) | Another scale (§ Where settings sit in Tuya); the setting is applied in 10 % steps. |
 | Outlet 1 K above inlet for a few minutes after a stop | Settles to 0 within minutes (P08 = 1 is unexplained, § Open). |
+| Heat output about 4.8 kW right after the drop to 40 Hz, rising to 6.8 kW at constant input | The main valve re-opens to about 236 after the boost and closes to 90 over 35 min: heat 4.8 → 6.8 kW at a constant 2.9 kW input, discharge gas 51 → 60 °C. It costs about 0.5 kWh per cycle (about 8 %). Factory values: band 03 initial opening 250, A01 adjustment period 30 s; display-only (`heatpump_potential_optimisations.md` item 2). |
 | Compressor idle 3 min after a stop | The manual's restart delay. |
 | `sensor.heat_pump_aux_eev` (assistant EEV) is 0 while the compressor runs, defrosts included | Normal: it reads 0 through all 6 defrosts of 12-02 to 12-04. Its only non-zero readings are one sample (13–549 steps) 2–3 min after a stop, a shutdown stroke. |
 
@@ -338,8 +342,8 @@ Other "normal" values:
 - **Er 04 (antifreeze)** clears by itself; it is protection, not a fault.
 - **Er 33** always comes with Er 32; Er 32 is shown first.
 
-**Compressor frequency.** No manual states the compressor's minimum or maximum (checked: text of all five manuals, and every
-image-only page by eye: drawings, wiring, parts lists, performance curves, screenshots). The only figure
+**Compressor frequency.** No manual or capacity table states the compressor's minimum or maximum, or says what frequency the table's MAX and MIN columns are (checked: text of all five manuals, and every
+image-only page by eye: drawings, wiring, parts lists, performance curves, screenshots; no document states a 30–70 Hz range). The only figure
 is P09, the defrost frequency, settable 30–120 Hz. In heating this pump holds **40–70 Hz**: 40 Hz is the working floor
 (39 is only the control hunting), 69–70 Hz the usual top in Smart mode, 60 Hz in Silent, 75 Hz at most.
 Readings of 10–30 Hz occur only during a start ramp. Detail and cycle pattern:
@@ -347,9 +351,12 @@ Readings of 10–30 Hz occur only during a start ramp. Detail and cycle pattern:
 
 ## Rated performance (PW060)
 
-Source: `heatpump_manual_EN_operating_PW-E_2023.pdf` § 9, p. 49–50 (table "PW060-DKZLRS-E/S For heating").
+Source: `heatpump_manual_EN_operating_PW-E_2023.pdf` § 9, p. 49–50 (table "PW060-DKZLRS-E/S For heating"); the same table, also with
+input power (e.g. 0 °C / 45 °C: MIN 1.87 kW, MAX 5.92 kW), is `heatpump_capacity_PD60-CRL-DC-E.pdf`.
 Heating capacity (kW) and COP by outdoor temperature and flow (outlet) temperature, at the compressor's
 maximum and minimum speed. Rating point (§ 8): 7 °C outside, 30/35 °C water: 8.8–22.0 kW, COP 3.81–5.24.
+No document gives the speeds in Hz. ≈ **The MIN column is the 30 Hz point, not 40** (matching the reported input
+and the utility's monthly figures; tracker § Can the datasheet efficiency be reached at a 40 Hz floor?).
 
 | Outside °C | −25 | −20 | −15 | −10 | −7 | −5 | 0 | 2 | 5 | 7 | 10 | 15 | 21 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -371,25 +378,27 @@ outside) and the columns −12 and 12 °C left out here.
 
 How to read it against the dashboard:
 - These are steady-state ratings with the compressor running, at the rated water flow (3.78 m³/h, § 8).
-- The "min" rows are not this pump's floor: at −4 to 0 °C it settles at 40 Hz and delivers 4–6.5 kW
-  (rising as the expansion valve closes), below the table's ~7 kW minimum.
+- The MIN rows are the 30 Hz point; this pump's floor is 40 Hz. At −4 to 0 °C it settles at 40 Hz and delivers
+  4.8–6.8 kW (rising as the expansion valve closes), against about 9.5 kW the table implies at 40 Hz (§ below).
 - The dashboard's COP spikes (up to ~67) occur with the compressor **stopped**: the pump still reports
   heat output from the water's flow/return difference, divided by ~117 W standby power. Ignore COP
   while the compressor frequency is 0.
 
-Measured against the table (24 h to 2026-12-03 22:15, before the 11:45 in/out compensation of 12-04, which lowers the heat figure by about 1.3 kW at the same flow; compressor ≥ 30 Hz and > 500 W, 1-min samples from
-HA history): outside −4 to 0 °C, flow temperature 42–48 °C, median 40 Hz, 3.0 kW in, 5.9 kW out, **COP 1.7**.
-The table gives 2.75–3.09 at maximum and 3.60–3.93 at minimum speed for those conditions. The pump's own
-heat figure is consistent with its flow reading (1.11 m³/h × 5 K ≈ 6.4 kW). That flow is normal for this output:
-the circulation pump holds a 5 K difference (§ Factory parameters), so the rated 3.78 m³/h applies only at 22 kW. A PW060 owner on haustechnikdialog.de (thread 282851, 2025-02-13) reports the
-pump's **flow reading is badly wrong**, and with it the heat output and COP. He checked with two external heat meters in series,
-which agreed with each other. One report, not confirmed here, but it means the pump's own flow and COP should not be trusted
-without an external heat meter. Why COP is this far below the rating is not established. Defrost is ruled out (4 short defrosts in 48 h,
-`heatpump_findings_2026-12-04_cycling.md`); still open are whether the expansion valve, running below its
-superheat target for most of each cycle, costs output, and whether the pump's own power and flow estimates are
-right (no external meter). The factory list has calibration offsets for
-exactly these (water flow, in/out temperature difference, phase currents, voltage, power: all 0 except the in/out difference, −0.6 K
-since 2026-12-04 11:45) and a power coefficient (75); an external heat and electricity meter is what would show whether they need setting.
+**Measured against the table** (cross-checked 2026-12-04 without an external meter; the in/out compensation of 11:45 lowers the heat
+figure by about 1.3 kW at the same flow, so figures before and after it are not comparable):
+- **Power about right** (≈). The utility's monthly figures (November total 1899 kWh, the pump's own meter 804 kWh, non-heating
+  months 890–930 kWh) leave about 1000 kWh for heating; the pump's power figure cannot be 55 % high.
+- **Heat nearly right** (≈). The radiator inventory emits 6.8 kW at 48/45/23.5 °C, 7.0–7.5 kW with pipe losses, against 6.3–6.8 kW
+  reported: the flow reading is at most 10 % low and the pump's COP figures are close to real (detail: tracker item 5). A PW060 owner on
+  haustechnikdialog.de (thread 282851, 2025-02-13) reports the flow reading badly wrong against two external heat meters; one report, not
+  reproduced here.
+- **Capacity is 25–30 % below the table at both speeds, with power at the table:** 6.5 kW at 40 Hz against ≈ 9.5 kW, 10.5 kW at 70 Hz
+  against ≈ 15 kW (0 °C / 45 °C row). ? Cause not established: the refrigerant circuit or the table itself. Next step: a technician's
+  gauge check (subcooling and superheat at 40 and 70 Hz), tracker item 15. Defrost is ruled out (6 defrosts in 3 days, about 2 min each).
+  The factory calibration offsets (water flow, in/out difference, phase currents, voltage, power) are all 0 except the in/out difference,
+  −0.6 K since 2026-12-04 11:45, and the power coefficient is 75.
+- That flow is normal for this output: the circulation pump holds a 5 K difference in Auto (§ Factory parameters), so the rated
+  3.78 m³/h applies only at 22 kW.
 - The technical manual's sizing example quotes 13.7 kW at −15 °C / 35 °C for the PW060. This table says
   12.3 kW. The two disagree; the table is the more detailed source.
 
@@ -568,19 +577,19 @@ heating floor. Not tested; it goes to Power World as a question, not to a change
 Not settled yet (most need someone at the pump):
 
 - **Which parameter sets the 40 Hz heating floor.** Not DP 120[2] (§ Factory parameters, row 120[2], [3]). ? Candidate:
-  display D21 = 40 in the group D frequency-versus-ambient table (§ Display factory menu); untested, and to go to Power World as a
-  follow-up to question 1 (draft in `powerworld_email_2026-12-04.md`, not yet sent). Otherwise the speed table's "Frequency 3" or firmware.
+  display D21 = 40 in the group D frequency-versus-ambient table (§ Display factory menu); untested, and to go to Power World in the
+  one consolidated follow-up (`powerworld_email_2026-12-04.md` § Follow-up, not yet sent). Otherwise the speed table's "Frequency 3" or firmware.
 - **Power World's answers** to the four questions in `powerworld_email_2026-12-04.md` (sent 2026-12-04): which
   parameter sets the floor, which outdoor band each valve entry covers, a per-mode maximum, whether flow/COP
-  are calibrated. The owner doubts a full reply.
+  are calibrated. The owner doubts a full reply. The follow-up (capacity shortfall against the table, the floor's parameter) is drafted, not sent.
 - **Backup heater** (§ Settings, Live-value notes): whether its "target" is P05 or the curve target with P22
   on, and whether it ever drew power. Needs an external meter on its feed or a status bit.
 - **P08 = 1**: which sensors it offsets (inlet, outlet, tank).
-- The unidentified Tuya positions (§ Where settings sit in Tuya) and the low COP (§ Rated performance
-  (PW060)), which needs an external heat meter and electricity meter.
+- The unidentified Tuya positions (§ Where settings sit in Tuya).
+- **Capacity 25–30 % below the table at 40 and 70 Hz** (§ Rated performance (PW060)): the radiator and utility cross-checks are
+  done; the gauge check (subcooling, superheat at both speeds) by a technician is pending (tracker item 15).
 - Whether the curve saves electricity: kWh per degree-day with P22 alternating on/off on mild days (plan § Rollout 6). The
   metric's first valid day is 2026-12-05.
+- **Comfort at P01 = 3:** indoor temperature over 24 h from 2026-12-04 13:10, then P23 if needed (tracker item 4).
 - **Cloud schedule check** (needs only HA history): no Silent/Smart change without HA context at 15:45 and 18:40 on 12-04 and at
   00:00 on 12-05 (plan § Rollout 2). Until it passes, the Silent/Smart schedule is not confirmed off.
-- **DP 124[1] (display B63) on the display:** the cloud reads 5 at 12:58, but the display was not re-read after the 12:50 test.
-  Settled by looking at B63 on the display.

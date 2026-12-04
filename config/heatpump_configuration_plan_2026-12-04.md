@@ -14,10 +14,10 @@ live parameter reads and two change-and-restore tests on 2026-12-04 08:49–08:5
   two-tariff meter or has quiet hours, say so**. The Smart Life target automations reacted to outdoor
   temperature, one automation per step (owner, screenshot 2026-12-04 09:44); the 48 h could not show it, because
   outdoor stayed within −4 to 0 °C and peaked at about 13:00, exactly when the 43 °C target appears.
-- **The pump's own energy figures are the instrument** for every comparison here: heat, flow and COP are
-  uncalibrated (all compensation offsets 0, except the in/out difference: −0.6 K since 11:45, § C), electrical power is
-  computed from current and voltage. Ratios between two states of the same pump are meaningful; absolute COP is not, and
-  heat and COP figures before and after 11:45 are not comparable. The metric that judges a
+- **The pump's own energy figures are the instrument** for every comparison here: heat, flow and COP come from the pump with
+  no external meter (all compensation offsets 0, except the in/out difference: −0.6 K since 11:45, § C), electrical power is
+  computed from current and voltage. Cross-checked 2026-12-04 without a meter: power about right (utility monthly figures), heat at
+  most 10 % low (radiator inventory), so its COP figures are close to real (tracker items 5 and 15). Heat and COP figures before and after 11:45 are not comparable. The metric that judges a
   change is the pump's **electricity per degree-day** (new sensor, § HA additions), never its heat or COP.
 - The house is in central Bosnia (January mean about +1 °C, mean daily minimum −2 to −3 °C, record −22 °C;
   weatherapi.com and aqi.in climate pages for Doboj). Design outdoor temperature taken as **−15 °C
@@ -32,7 +32,7 @@ live parameter reads and two change-and-restore tests on 2026-12-04 08:49–08:5
 | Radiator constant | Q = 0.097 kW · ΔT^1.3 (water mean − room) | hourly heat vs water temperature, median over 48 h; equals about 15.7 kW at the 75/65/20 rating point |
 | A return target of 45 °C holds 23.5 °C at −2 °C | anchor point of the curve | 48 h of targets 43–47 around that, indoor flat |
 | Circuit thermal mass (water + radiators) | about 570 kJ/K (136 L water equivalent) | return drop during 56 off periods against radiator emission |
-| Controller rule | boost to 70 Hz (60 in Silent) until **return = target**; then floor at 40 Hz; **stop at return = target + 2**; restart at **return = target − P01 − 1** (42 at 45 with P01 = 2; 38 at 44–44.8 with P01 = 5) | 6 clean cycles at P01 = 2 (12-04 02:44–07:15) and 4 restarts 08:38–10:42 across both values; the 12-03 "target − 4" at P01 = 5 came from the Auto-pump period and is superseded |
+| Controller rule | boost to 70 Hz (60 in Silent) until **return = target**; then floor at 40 Hz; **stop at return = target + 2**; restart at **return = target − P01 − 1** (42 at 45 with P01 = 2; 40 at 44.0 with P01 = 3; 38 at 44–44.8 with P01 = 5) | 6 clean cycles at P01 = 2 (12-04 02:44–07:15), 4 restarts 08:38–10:42 at P01 = 2 and 5, and the 13:56–14:07 off period at P01 = 3 (stop at 46, target 44.8; restart at 40, target 44.0, off 10.5 min); the 12-03 "target − 4" at P01 = 5 came from the Auto-pump period and is superseded |
 | P01 effect | moves the restart point 1 K per K of P01 (the rule above); boost length unchanged (10 min) | same cycles |
 | Output at the 40 Hz floor | 6.3 kW settled (5.9 median over all 40 Hz minutes) at 3.0 kW in | minute samples |
 | Output at 70 Hz / 60 Hz | 10.5 kW at 5.5 kW in / 7.5 kW at 4.6 kW in (COP by the pump 1.89 / 1.64) | steady samples ≥ 3 min at one frequency |
@@ -126,8 +126,9 @@ The remaining losses sit here, and the two mechanisms interact:
   at 90 in every cycle while the computed suction superheat sits at 1–3 K, below the 4–7 K targets. A lower
   compressor speed with the same valve floor would push superheat towards 0 (liquid to the compressor), so
   the floor cannot be lowered alone.
-- "Heating main valve initial opening" band 03 = 250: the valve starts fully open and needs 30 min to close,
-  which is the slow low-output phase of every cycle.
+- "Heating main valve initial opening" band 03 = 250 (adjustment period A01 = 30 s): after the boost the valve re-opens to
+  about 236 and needs 35 min to close to 90 (run 12:56–13:56). In that slow low-output phase heat rises 4.8 → 6.8 kW at a
+  constant 2.9 kW input, which costs about 0.5 kWh per cycle (about 8 %). Display-only; Power World question 2.
 - **Discharge superheat is low at the floor** (pump's own sensors, 03:00–07:00 on 12-04 while at 40 Hz:
   discharge gas 57 °C mean, water outlet 48.7, so the condensing temperature is about 51 and the discharge
   superheat about 6 K; suction superheat reads 2.6 K mean, 0 at times). A discharge superheat this small means
@@ -141,6 +142,9 @@ the heating floor of 40 Hz, and is 30 or 35 Hz allowed for this compressor at �
 bands do valve entries 00–07 cover, and are 250 / 90 right for band 03 given suction superheat 1–3 K and
 discharge superheat about 6 K at 40 Hz? (3) Can the heating maximum be set per mode? (4) Is the water-flow
 figure from DP 140 calibrated, and what does "Power linear compensation coefficient 75" scale?
+
+A consolidated follow-up (capacity 25–30 % below the datasheet table, the floor's parameter; `powerworld_email_2026-12-04.md`
+§ Follow-up) is drafted and not yet sent.
 
 What can be done without them: everything in the user menu (done, § A). Not without them: the floor and the
 valve limits, for the reason above. **Done 2026-12-04 10:14–10:19 (owner's go-ahead):** "Frequency low limit
@@ -212,9 +216,10 @@ metric is unaffected.
    of mild days, P22 on and off on alternate days, kWh per degree-day compared. The commonly quoted 2 % less
    electricity per K of flow temperature (Kensa, 2015, one vendor source) would make 4–11 K worth 8–20 % on such
    days. Measure it; do not quote it.
-7. **Later:** external heat and electricity meters; Power World's answers (email sent 2026-12-04; the floor parameter is
-   still unidentified, § C); then, and only then, the floor and
-   valve experiment, one change at a time with superheat and discharge temperature watched.
+7. **Later:** a technician's gauge check (subcooling and superheat at 40 and 70 Hz; tracker item 15); Power World's answers
+   (email sent 2026-12-04, follow-up drafted and not yet sent; the floor parameter is still unidentified, § C); external
+   heat and electricity meters would tighten the cross-checks of 2026-12-04, not overturn them; then, and only then, the
+   floor and valve experiment, one change at a time with superheat and discharge temperature watched.
 
 ## Unverified or open
 
@@ -223,5 +228,7 @@ metric is unaffected.
 - The backup heater (wired, owner): whether § 11.10's "target" is P05 or the curve target with P22 on; whether it
   drew power on 12-03/12-04 (no status bit, no meter on its feed).
 - P08 = 1: which sensors it offsets (reference doc, § Settings).
-- The restart rule (target − P01 − 1) is measured at P01 = 2 and 5; what P01 = 8 would give is not.
+- The restart rule (target − P01 − 1) is measured at P01 = 2, 3 and 5; what P01 = 8 would give is not.
+- Capacity 25–30 % below the datasheet table at 40 and 70 Hz: cause unknown, gauge check pending (tracker item 15).
+- Comfort at P01 = 3: indoor over 24 h from 2026-12-04 13:10, then P23 (tracker item 4).
 - The meaning of the factory entries named in § C.
