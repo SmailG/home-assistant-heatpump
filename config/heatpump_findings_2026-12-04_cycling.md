@@ -321,3 +321,8 @@ Dated record; corrections to the entries above, which carry pointers to this one
   heating floor (a question for Power World, not a change-and-restore).
 - **Still open, not closed by anything above:** the parameter behind the 40 Hz floor; the cloud schedule check at 15:45 / 18:40 /
   00:00 (plan § Rollout 2); the first valid kWh-per-degree-day day (12-05); alternating P22 on/off on mild days.
+- **13:10, P01 = 3** (owner: set the band before judging comfort). The plan designed for a restart 4 K below target; with the
+  measured rule (target − P01 − 1) that is P01 = 3, not 5. At 5 the cycle-mean return ran about 1.5 K below the anchor's
+  assumption. Indoor had held 23.5–23.6 all morning at P01 = 5; the 23.2 at noon was the hour the unit was off for
+  the factory menu. To confirm: first restarts after 13:10 at return = target − 4, off about 10 min.
+

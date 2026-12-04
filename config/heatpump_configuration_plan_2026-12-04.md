@@ -92,7 +92,7 @@ A capped mode on a cold day is also when P26 would switch on the electric backup
 | **P24** curve slope | 6 | **8** (0.8 K per K), **loaded 2026-12-04 09:10** | With P23 below: 45.8 °C at −2.3 °C (anchor, see P23), 40 at +5, 36 at +10, 52 at −10, 56 at −15. The radiator law wants 45 / 38 / 35 / 48.5 / 51.5 for the Auto-mode spread: the line fits the mild side, where the hours are, and runs 2–4 K warm on the few cold days (safe side, and the capacity limit above). |
 | **P23** curve ambient point | 23 | **30**, **loaded 2026-12-04 09:10** | Anchor: 20 + 0.8 × (30 + 2.3) = 45.8. The measured anchor (return 45 holds 23.5 °C) was taken with the pump in Auto at a 5 K spread; in Manual the spread is 3.5 K, so the same return gives 0.75 K lower mean radiator water, hence one step up. Range 0–40 leaves 10 steps each way. **This is the comfort knob**: one step of P23 is 0.8 K of water and about 0.5 K of room (room sensitivity 0.6 K per K of water, from the loss and radiator constants). For a 22 °C house start at **P23 = 27**. Both are inert until P22 = 1. |
 | **P05** heating target | 45 (scene) | leave 45 | Ignored while P22 = 1; stays the fallback if the curve is switched off. |
-| **P01** restart differential | 2 | **5** (set 2026-12-04 09:25) | Measured: 2 gives a restart 3 K below target, 5 gives 6 K (target − P01 − 1); the boost is 10 min either way. 5 means fewer starts (model: 6–13 %, ? not recomputed with the 3 K shift); electricity per unit of heat differs by under 1 % in the model. Second-order; skip if the extra 3 K water swing is not wanted. |
+| **P01** restart differential | 2 | **3** (5 from 09:25, 3 from 13:10) | Measured rule: restart at return = target − P01 − 1, stop at target + 2. The plan was designed for a restart 4 K below target, which the manual's rule (target − P01) gave at P01 = 5; the measured rule gives it at **P01 = 3**, a 6 K band. At 5 the band was 7 K and the cycle-mean return about 1.5 K lower than the anchor assumed, which costs room temperature over a day; at 2 the band is 5 K with starts about every 20 min. Owner chose to set the band before judging comfort (13:06). Judge over 24 h by the indoor sensor, then P23 if needed. |
 | P25 frequency after target | 0 | keep 0 | 1 was tested on 12-03: 70 Hz held, runs halved, more energy at the worst COP. |
 | P09–P16 defrost | factory | keep | 4 defrosts in 48 h at −2 °C, 1–2 min each. Nothing to gain. |
 | P17 disinfection | 0 | keep 0 | No tank. |
@@ -197,9 +197,10 @@ metric is unaffected.
    design, so the behaviour test is the first mild day (+5 °C: target 40). Then the pivot rule: room steadily
    low or high → P23 ± 2 per K of room; right at −2 °C but low on colder days → P24 + 1 and P23 − 3 (keeps the
    anchor). Mild days need the opposite sign.
-4. **Done (09:25):** P01 = 5, written and read back. Measured 09:52–11:23: restart at return 38 = curve target − 6 (the rule is
-   target − P01 − 1), off 16–18 min, runs 34–41 min, about 1 start per 55 min. A 7 K water band; the room has
-   not been checked against it yet.
+4. **Done (09:25, revised 13:10):** P01 = 5 at 09:25; measured 09:52–11:23: restart at return 38 = curve target − 6
+   (the rule is target − P01 − 1), off 16–18 min, runs 34–41 min, about 1 start per 55 min. **P01 = 3 since 13:10**
+   (read back), to get the 4 K restart the plan was designed for. Check at the next restarts: return = curve
+   target − 4, off about 10 min; indoor over 24 h.
 5. **Done (09:30):** mode automation on with `initial_state: true`. Check at the first cold spell below −9 °C:
    mode flips to Power within 30 min, and back to Smart above −6 °C.
 6. **Judge** with kWh per degree-day over at least 3 whole days per state, same instrument, days with similar

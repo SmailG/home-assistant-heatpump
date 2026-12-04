@@ -117,7 +117,7 @@ automations did, and the plan that replaced them: `heatpump_findings_2026-12-04_
 
 | Code | Setting | Range (EN) | Default EN | Default DE | Live | Tuya position |
 |---|---|---|---|---|---|---|
-| P01 | Restart differential, heating/cooling (return water vs target). Measured 2026-12-04 (P05 fixed, then the curve): the compressor restarts at **return = target − P01 − 1** (42 at target 45 with P01 = 2; 38 at target 44–44.8 with P01 = 5) and stops at target + 2 either way; an earlier 12-03 reading of target − 4 at P01 = 5 came from the pump's Auto period and is superseded | 2–18 °C | 2 | 2 | 5 (set 2026-12-04 09:25) | 118[0] ✔ (HA: `number.heat_pump_restart_differential_p01`) |
+| P01 | Restart differential, heating/cooling (return water vs target). Measured 2026-12-04 (P05 fixed, then the curve): the compressor restarts at **return = target − P01 − 1** (42 at target 45 with P01 = 2; 38 at target 44–44.8 with P01 = 5) and stops at target + 2 either way; an earlier 12-03 reading of target − 4 at P01 = 5 came from the pump's Auto period and is superseded | 2–18 °C | 2 | 2 | 3 (5 from 2026-12-04 09:25, 3 from 13:10) | 118[0] ✔ (HA: `number.heat_pump_restart_differential_p01`) |
 | P02 | Restart differential, hot water | 2–18 °C | 5 | 5 | 5 | 118[1] ✔ |
 | P03 | Hot water target | 28–70 °C (DE: 28–60) | 50 | 50 | 50 | 118[2] ✔ |
 | P04 | Cooling target | 7–30 °C | 12 | 12 | 12 | 118[3] ✔ |
@@ -168,7 +168,7 @@ the technical manual wins. What else it adds: § Rebadged (LWP) manual.
 
 Live-value notes:
 - **P05 = 45** differs from the default (the cloud automations wrote 43–47). It was the dashboard's heating target until P22
-  went on; the target the pump now follows is `sensor.heat_pump_curve_target`. P01 = 5 (installer value,
+  went on; the target the pump now follows is `sensor.heat_pump_curve_target`. P01 = 3 (installer value,
   restored 2026-12-04 after a day at 2).
 - **Disinfection is off** (P17 = 0) and **the heating curve is on** (P22 = 1): the pump heats to the curve's
   target (`sensor.heat_pump_curve_target`), clamped 20–70 °C. Comfort knob: P23, one step ≈ 0.8 K of water ≈
@@ -281,11 +281,12 @@ What this settles:
 
 ## What is normal now
 
-State of this unit since 2026-12-04 10:29 (P22 = 1, P23 = 30, P24 = 8, P01 = 5, circulation pump Manual 80 %;
+State of this unit since 2026-12-04 13:10 (P22 = 1, P23 = 30, P24 = 8, P01 = 3, circulation pump Manual 80 %;
 measured at about −2 °C outdoor, the curve target then about 45.6 °C; model and measurements:
 `heatpump_configuration_plan_2026-12-04.md`).
 
-- **Cycle:** restart at return = curve target − 6 (P01 = 5: target − P01 − 1); boost to 70 Hz (60 in Silent)
+- **Cycle:** restart at return = curve target − 4 (P01 = 3: target − P01 − 1; measured at P01 = 2 and 5, the
+  P01 = 3 point itself is to be confirmed at the first restarts after 13:10); boost to 70 Hz (60 in Silent)
   for about 10 min until the return reaches the target; then the 40 Hz floor; stop at return = target + 2.
   Measured 12-04 09:52–11:23 at −1 °C: runs 34–41 min, off 16–18 min, about 1 start per 55 min. Above 0 °C outdoors the runs shorten and
   starts rise (model: 1.7 per hour at +2 °C, 2.2 at +10 °C); the manual's limit is 4 per hour, and the
