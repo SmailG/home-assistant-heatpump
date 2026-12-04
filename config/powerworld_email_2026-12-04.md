@@ -1,0 +1,50 @@
+# Email to Power World technical support, drafted 2026-12-04
+
+To: technical@powerworld-e.com
+Subject: PW060-DKZLRS-E (R290, 3-phase, board CC1010B): questions on the 40 Hz heating floor and the EEV limits
+
+Attachments: heatpump_nameplate_2026-12-03.jpg; factory-parameter screenshots _2, _3, _8, _9, _10;
+heatpump_findings_2026-12-04_cycling.md; heatpump_configuration_plan_2026-12-04.md.
+
+---
+
+Dear Power World technical team,
+
+I own a PW060-DKZLRS-E (nameplate code PD60-CRL-DC-E, three-phase, R290, main board CC1010B; nameplate photo
+attached). It heats a radiator system with no buffer tank in Bosnia and Herzegovina, in heating-only mode,
+with the circulation pump in manual mode at 75 % (about 1.5 m³/h). I log every data point the unit reports
+through the Tuya cloud at one-minute resolution and have analysed about three days of operation, so I can
+describe its behaviour precisely. The two analysis documents are attached.
+
+What I see in heating mode at −4 to 0 °C outdoor, heating target 45 °C (return water):
+
+- Every run starts with a boost at 70 Hz until the return reaches the target, then the compressor drops to
+  40 Hz and stays there; it never goes lower. It stops at target + 2 K and restarts 3–4 K below target.
+- At 40 Hz the unit delivers about 6 kW, which is more than the house needs above about 0 °C outdoor, so in
+  mild weather it cycles roughly twice an hour with runs of 10–25 minutes.
+- At 40 Hz the main expansion valve closes slowly to 90 steps (displayed value) and stays there, while the
+  unit's own sensors show a suction superheat of 1–3 K and a discharge temperature only about 6 K above the
+  condensing temperature (discharge gas 57 °C, water outlet 49 °C). I have therefore not changed any factory
+  parameter myself.
+
+My questions:
+
+1. The factory list shows "Frequency 1" = 30 Hz as the lowest step, but "Frequency low limit in constant" is
+   40 Hz, and 40 Hz is the lowest frequency I ever see in heating. Is this parameter what sets the heating
+   floor? For this compressor, is 30 or 35 Hz permitted in constant-temperature heating at −5 to +10 °C
+   outdoor, and what else has to change with it (valve limits, oil return)?
+2. "Heating main valve initial opening 00–07" (350, 300, 300, 250, 200, 190, 120, 100) and "Heating main valve
+   automatic adjustment lower limit 00–07" (100, 100, 90, 90, 90, 80, 60, 60): which outdoor-temperature range
+   does each band 00–07 cover? At about −2 °C the unit appears to use band 03 (initial 250, lower limit 90).
+   Given the superheat readings above at 40 Hz, are 250 and 90 the intended values for that band?
+3. Can the heating maximum frequency be set separately for Smart mode (currently 70 Hz) and Power mode
+   (+15 Hz), or only through "Powerful heating frequency add"?
+4. Is the water-flow figure the unit reports (status screen, about 1.5 m³/h at pump 75 %) a measured value or a
+   calculated one? What does "Power linear compensation coefficient" = 75 scale, and is the reported heat
+   output / COP calibrated for this model?
+
+If you prefer, I can send the one-minute logs for any period as CSV.
+
+Thank you for your help.
+
+Kind regards,
