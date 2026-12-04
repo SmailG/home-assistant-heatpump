@@ -83,7 +83,8 @@ ssh odroid 'tail -50 /srv/nvme/docker-apps/homeassistant/config/home-assistant.l
 # Read the pump's parameter groups (DP 118–124, 126), read-only; credentials stay in the container
 ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < tools/shadow_read.py
 
-# Write ONE parameter value with read-back (prints before / sent / after and which index moved)
+# Write ONE parameter value with read-back and a whole-set diff (prints before / sent / after, which index moved,
+# and "other groups: no change" or SIDE EFFECTS)
 ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <value>' < tools/param_write.py
 ```
 
@@ -103,9 +104,14 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   is a rollback until about 2026-12-09 and must not start while the Odroid one runs.
 - **Never touch reset.** Never expose or write DP 125 (`reset`, factory defaults). Never press "Reset" in the app's
   Factory Parameters, nor "Factory data reset" on the display.
+- **Every write is followed by a whole-set diff** (owner rule, 2026-12-04 22:30). `tools/param_write.py` snapshots all
+  parameter groups (DP 118–124, 126) before the write and again after it, and prints every index that moved outside the
+  target as `SIDE EFFECTS`; a write made any other way (the display, the app) is followed by a full shadow read diffed
+  against the last snapshot. A side effect is reported before anything else is written. Why: a cloud write to DP 124[17]
+  silently set DP 124[1] (B63) from 5 to 16 on 2026-12-04 and was only noticed hours later.
 - **Test a write by change, read back, restore.** A write of the same value cannot fail, so it proves nothing.
   Changing one setting and seeing which array index moves is also how Tuya positions get confirmed
-  (P18 → DP 118[7] was confirmed this way). **Never write a factory group (DP 119–126) from outside.** Every cloud write to DP 124
+  (P18 → DP 118[7] was confirmed this way). **Never write a factory group (DP 119–126) from outside, except a test the owner asked for on a DP 119–123 index, with the whole-set diff** (two DP 120[2] writes on 2026-12-04 showed no side effect; DP 124 writes always do). Every cloud write to DP 124
   (2026-12-04 11:45 for [17], reproduced 12:50) sets [1] from 5 to 16 whatever the array carries, and neither the API nor
   the app can set it back; only the unit's display can (B63). Detail: findings file, entries of 12:15 and 13:00. `tools/param_write.py` stays for DP 118 (user
   parameters). A factory change goes through the display's Factory parameters menu, which works with the unit running (the

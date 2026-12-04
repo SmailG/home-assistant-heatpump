@@ -451,4 +451,9 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   "≤ 1 K for 3 min" rule would fire at baseline, so the rules are relative (tracker F1). Hourly 2–5 min excursions to
   50–51 Hz during continuous running on 12-03 (09:14, 10:06, 11:00, 12:02) and once 12-04 13:30: unexplained, noted as a
   possible firmware oil-return routine. No "oil" or "resonance" text in the Modbus protocol.
+- **22:35, F1 started by the owner's instruction ("you run the test"), as a cloud write to DP 120[2] with the new whole-set
+  diff in `tools/param_write.py`.** The script waits for 10 consecutive samples at 38–41 Hz, takes a 10-min baseline
+  (superheat median, discharge − outlet mean), writes R12 = 35, watches 30-s samples for up to 10 min with the relative
+  abort rules plus the fault code, restores 40, and watches 3 more minutes. The heating fan table (F4) is not in any Tuya
+  array, so that step is the owner's at the display. Result: next entry.
 

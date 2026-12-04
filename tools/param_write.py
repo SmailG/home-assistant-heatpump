@@ -1,4 +1,7 @@
-"""Write ONE value of a Tuya parameter group (DP 118-124), then read it back.
+"""Write ONE value of a Tuya parameter group (DP 118-124), then read it back and diff EVERY group.
+
+Before the write it snapshots all parameter groups (DP 118-124, 126); after it, it snapshots again and prints any index
+that moved outside the target (the 2026-12-04 lesson: a write to DP 124[17] silently set DP 124[1] from 5 to 16).
 
 Runs inside the HA container, which holds the credentials; prints only the arrays, never a secret.
     ssh odroid 'docker exec -i homeassistant python3 - <group_code> <index> <value>' < tools/param_write.py
@@ -15,6 +18,7 @@ sys.path.insert(0, "/config/custom_components/pw_heatpump")
 from api import TuyaOpenAPI, decode_ints  # noqa: E402
 
 GROUPS = {"parameter_group_%d" % i: dp for i, dp in zip(range(1, 8), (118, 119, 120, 121, 122, 123, 124))}
+ALL_GROUPS = dict(GROUPS, parameter_group_8=126)
 READBACK_DELAY_S = 6
 
 
@@ -26,13 +30,32 @@ SecretLoader.add_constructor("!secret", lambda l, n: yaml.safe_load(open("/confi
 SecretLoader.add_multi_constructor("!", lambda l, s, n: None)
 
 
+async def snapshot(api):
+    shadow = await api.get_shadow(list(ALL_GROUPS))
+    return {dp: decode_ints(shadow[dp]) for dp in ALL_GROUPS.values() if isinstance(shadow.get(dp), str)}
+
+
+def side_effects(before, after, dp, index):
+    out = []
+    for g in sorted(set(before) | set(after)):
+        a, b = before.get(g), after.get(g)
+        if a is None or b is None:
+            out.append((g, "missing in one snapshot"))
+            continue
+        for i, (x, y) in enumerate(zip(a, b)):
+            if x != y and not (g == dp and i == index):
+                out.append((g, i, x, y))
+    return out
+
+
 async def main(code, index, value):
     dp = GROUPS[code]
     conf = yaml.load(open("/config/configuration.yaml"), Loader=SecretLoader)["pw_heatpump"]
     async with aiohttp.ClientSession() as session:
         api = TuyaOpenAPI(session, conf.get("endpoint", "https://openapi.tuyaeu.com"),
                           conf["access_id"], conf["access_secret"], conf["device_id"])
-        before = decode_ints((await api.get_shadow([code]))[dp])
+        snap_before = await snapshot(api)
+        before = snap_before[dp]
         print("before", dp, before)
         if before[index] == value:
             print("unchanged: value already", value)
@@ -40,10 +63,13 @@ async def main(code, index, value):
         sent = await api.set_param(code, dp, index, value)
         print("sent  ", dp, sent)
         await asyncio.sleep(READBACK_DELAY_S)
-        after = decode_ints((await api.get_shadow([code]))[dp])
+        snap_after = await snapshot(api)
+        after = snap_after[dp]
         print("after ", dp, after)
         diff = [i for i, (x, y) in enumerate(zip(before, after)) if x != y]
         print("changed indexes:", diff, "OK" if diff == [index] else "UNEXPECTED")
+        side = side_effects(snap_before, snap_after, dp, index)
+        print("other groups:", "no change in DP 118-124, 126" if not side else "SIDE EFFECTS " + repr(side))
 
 
 code, index, value = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
