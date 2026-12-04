@@ -23,12 +23,15 @@ not in this folder:
 
 | To … | Read |
 |---|---|
-| Know the pump: manuals, settings with live values and Tuya positions, factory parameters, normal values, faults | `config/heatpump_manuals_and_parameters.md` (the reference doc; has its own routing table) |
+| Know the pump: manuals, settings with live values and Tuya positions, factory parameters, faults | `config/heatpump_manuals_and_parameters.md` (the reference doc; has its own routing table) |
+| Judge whether a reading is normal now (cycle pattern, pump flow, "looks broken, isn't"); see what is open | same doc, § What is normal now and § Open |
 | Decode the raw Tuya data points (DP 101 / 140, thing model, what is writable) | `config/heatpump_dp_map.md` |
 | Tuya device identity, local mode, cloud project, host and network setup, the Mac rollback copy | `config/heatpump_tuya_device_and_hosting.md` |
 | Change the "Compare parameters" chart card | `config/www/hp-compare/README.md` |
 | How the pump cycles and modulates (48 h analysis, settings test, what to try) | `config/heatpump_findings_2026-12-04_cycling.md` |
-| The settings to run, the rollout order and the metric that judges each change | `config/heatpump_configuration_plan_2026-12-04.md` |
+| The settings to run, the rollout state (steps 1–5 done 2026-12-04, step 6 judging pending) and the metric that judges each change | `config/heatpump_configuration_plan_2026-12-04.md` |
+| What was asked of the manufacturer (four questions, sent 2026-12-04) | `config/powerworld_email_2026-12-04.md` |
+| Write one parameter (DP 118–124) from outside HA, with read-back | `tools/param_write.py` (command under § Commands) |
 | See the parameter values as first read | `config/heatpump_params_snapshot_2026-12-03.json` |
 
 `config/heatpump_manual_params.md` is the older German-manual transcription, superseded (banner at its top).
@@ -120,12 +123,16 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   DP 140 as measured.
 - **COP spikes happen with the compressor stopped** (heat from the flow/return difference divided by standby
   power). The chart pins the COP axis to 1–4 for this reason.
-- **Low water flow at part load is normal.** The circulation pump holds a 5 K flow/return difference.
-- **Smart Life cloud automations (outside the HA install) used to write the heating target (one automation per
-  outdoor step, all switched off 2026-12-04) and the Silent/Smart mode (a time schedule, disabled 2026-12-04 in the
-  app's Routine screen).**
-  A change with no HA context in the logbook comes from one of them. They leave P01 and P22–P24 alone. With
-  P22 on, the pump's target comes from the curve and P05 is inert.
+- **Water flow follows the circulation-pump setting, not the load.** F04 = Manual, 80 % since 2026-12-04 10:29
+  (1.82 m³/h); the controller applies the setting in 10 % steps (75 ran as 70). Only in Auto does the pump hold a
+  5 K flow/return difference (low flow at part load).
+- **Nothing in the Smart Life cloud writes to the pump any more.** The owner's cloud automations (heating target
+  per outdoor step; Silent/Smart schedule among the app's Comfort Space routines) were switched off 2026-12-04
+  (09:44, 09:58). A target or mode change with no HA context in the logbook now means one has come back. With
+  P22 on (since 09:25) the pump's target is the curve's (`sensor.heat_pump_curve_target`) and P05 is inert.
+- **A backup heater is wired** (owner), and nothing here can see it: no status bit in the DP map, and the pump's
+  meter does not see an externally fed heater. Its start condition and the open questions are in the reference
+  doc § Settings, Live-value notes.
 
 ## Documentation conventions
 

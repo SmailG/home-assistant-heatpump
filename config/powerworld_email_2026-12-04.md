@@ -1,5 +1,8 @@
 # Email to Power World technical support, drafted 2026-12-04
 
+Sent by the owner 2026-12-04. The text below is the email text; its pump setting (75 %, about 1.5 m³/h) was
+80 % (1.82 m³/h) from 10:29 that day. No reply yet; the owner doubts a full one.
+
 To: technical@powerworld-e.com
 Subject: PW060-DKZLRS-E (R290, 3-phase, board CC1010B): questions on the 40 Hz heating floor and the EEV limits
 

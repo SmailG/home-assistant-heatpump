@@ -11,9 +11,9 @@ live parameter reads and two change-and-restore tests on 2026-12-04 08:49–08:5
 - **Optimise for electricity per unit of heating need** (kWh per degree-day), at the comfort the house has
   now (indoor 23.1–23.8 °C, one sensor `sensor.wifi_t_h_temperature`), with compressor starts kept well
   under the manual's 4 per hour. Nothing else is known to constrain the schedule: **if the house is on a
-  two-tariff meter or has quiet hours, say so**. What the Smart Life scene reacts to is **unresolved**: the owner
-  says outdoor temperature; the 48 h cannot tell, because outdoor stayed within −4 to 0 °C and peaked at about
-  13:00, exactly when the 43 °C target appears. Reading the scene in the app settles it.
+  two-tariff meter or has quiet hours, say so**. The Smart Life target automations reacted to outdoor
+  temperature, one automation per step (owner, screenshot 2026-12-04 09:44); the 48 h could not show it, because
+  outdoor stayed within −4 to 0 °C and peaked at about 13:00, exactly when the 43 °C target appears.
 - **The pump's own energy figures are the instrument** for every comparison here: heat, flow and COP are
   uncalibrated (all compensation offsets 0), electrical power is computed from current and voltage.
   Ratios between two states of the same pump are meaningful; absolute COP is not. The metric that judges a
@@ -38,11 +38,12 @@ live parameter reads and two change-and-restore tests on 2026-12-04 08:49–08:5
 | Silent vs Smart in the settled 40 Hz phase | same fan speed (517 rpm), same approach, COP 2.09 vs 2.16 | 84 vs 304 settled minutes |
 | Water flow follows the circulation pump linearly | 20 % → 1.11 m³/h, 27 % → 1.53, 37 % → 2.07 (max) | pump "actual" vs flow |
 | Auto pump mode | runs the pump at maximum (2.07 m³/h) in every off period, 40 % while settled | pump target series, 12-02 to 12-03 20:00 |
-| Manual 75 % (since 12-04 00:52) | 1.53 m³/h continuously, ΔT 3.5 K at 40 Hz and 5.6 K at 70 Hz | overnight cycles |
+| Manual 75 % (12-04 00:52 to 10:29; ran as target 70) | 1.53 m³/h continuously, ΔT 3.5 K at 40 Hz and 5.6 K at 70 Hz | overnight cycles |
+| Manual 80 % (since 12-04 10:29) | target 80, 1.82 m³/h, pump "actual" 32; the controller applies the setting in 10 % steps (factory step 10, DP 121[2]); the pump draws about 100 W at any speed (owner) | live reading after the change |
 | P22 = 1 acts at once and does not rewrite P05 | compressor stopped within a minute of P22 on, return 2 K below P05; DP 118[4] unchanged | test 08:50–08:52, restored |
 | P23 is DP 118[12] | changed 23 → 24 → 23, only that index moved | test 08:49 |
 | The Smart Life scene leaves the rest of DP 118 alone | P01 = 2 still there after the scene's morning run | DP 118 read 08:48 |
-| What the Smart Life scene did | target 43 at about 13:00, 45–47 at 06–07 and 18–20 h, Silent 00:00–06:15 and 15:45–18:40, Smart otherwise. Consistent with a clock **and** with the owner's description (outdoor temperature): outdoor stayed −4 to 0 °C and was warmest at 13:00 | target and mode change log; unresolved |
+| What the Smart Life automations did | target 43 at about 13:00, 45–47 at 06–07 and 18–20 h, Silent 00:00–06:15 and 15:45–18:40, Smart otherwise. The target followed outdoor temperature (one automation per step, owner); the mode followed a time schedule set for noise reduction | target and mode change log; the owner's screens 09:44 and 09:58 |
 
 **Cycle model** (measured constants above; boost and floor output scaled to other outdoor temperatures with the
 rated table's ratios). It reproduces the −2 °C day (run 53 min, off 9, 1.0 start/h, 24 settled minutes per
@@ -77,16 +78,16 @@ the curve's target plus the measured spread at 1.53 m³/h, 5.6 K at 70 Hz and 7.
 Smart mode runs out at about −11 °C, Power at about −13 °C: **the −15 °C design day is marginal even in Power
 mode**, before defrost. The house would then drift below 23.5 °C by a degree or so until the cold passes, which
 in this climate is a few days a decade (record −22 °C). Silent (60 Hz, 7.5 kW at −2 °C) runs out at about −7 °C.
-A capped mode on a cold day is also when P26/P27 would switch on an electric backup heater, if one is wired
-(unknown; the power data shows no sign of one).
+A capped mode on a cold day is also when P26 would switch on the electric backup heater, which is wired
+(owner, 2026-12-04; § A, P26 row).
 
 ## The configuration
 
 ### A. User parameters (display or Smart Life app; P01, P22–P24 also from the HA dashboard now)
 
-| Setting | Now | Set to | Why |
+| Setting | Before 2026-12-04 | Set to | Why |
 |---|---|---|---|
-| **P22** heating curve | 0 | **1** (on since 2026-12-04 09:25) | The controller then sets the target from its own outdoor sensor, continuously, offline, instead of a cloud scene that changes the target in the middle of cycles (12-03 22:44: target dropped while running, compressor stopped at once). Lower water in mild weather is the main saving available; how much lower than the scene depends on what the scene does above 0 °C (unknown, § B). In the 48 h seen it held 43–47 °C. |
+| **P22** heating curve | 0 | **1** (on since 2026-12-04 09:25) | The controller then sets the target from its own outdoor sensor, continuously, offline, instead of a cloud scene that changes the target in the middle of cycles (12-03 22:44: target dropped while running, compressor stopped at once). Lower water in mild weather is the main saving available; how much lower than the scene depends on what the automations set above 0 °C (not observed: outdoor stayed −4 to 0 °C, § B). In the 48 h seen it held 43–47 °C. |
 | **P24** curve slope | 6 | **8** (0.8 K per K), **loaded 2026-12-04 09:10** | With P23 below: 45.8 °C at −2.3 °C (anchor, see P23), 40 at +5, 36 at +10, 52 at −10, 56 at −15. The radiator law wants 45 / 38 / 35 / 48.5 / 51.5 for the Auto-mode spread: the line fits the mild side, where the hours are, and runs 2–4 K warm on the few cold days (safe side, and the capacity limit above). |
 | **P23** curve ambient point | 23 | **30**, **loaded 2026-12-04 09:10** | Anchor: 20 + 0.8 × (30 + 2.3) = 45.8. The measured anchor (return 45 holds 23.5 °C) was taken with the pump in Auto at a 5 K spread; in Manual the spread is 3.5 K, so the same return gives 0.75 K lower mean radiator water, hence one step up. Range 0–40 leaves 10 steps each way. **This is the comfort knob**: one step of P23 is 0.8 K of water and about 0.5 K of room (room sensitivity 0.6 K per K of water, from the loss and radiator constants). For a 22 °C house start at **P23 = 27**. Both are inert until P22 = 1. |
 | **P05** heating target | 45 (scene) | leave 45 | Ignored while P22 = 1; stays the fallback if the curve is switched off. |
@@ -95,24 +96,22 @@ A capped mode on a cold day is also when P26/P27 would switch on an electric bac
 | P09–P16 defrost | factory | keep | 4 defrosts in 48 h at −2 °C, 1–2 min each. Nothing to gain. |
 | P17 disinfection | 0 | keep 0 | No tank. |
 | P26 backup heater below | 0 °C | **keep 0** | A backup heater is wired (owner, 2026-12-04, "yes but" read as yes). Manual § 11.10 (`heatpump_manual_params.md` line 123): it starts when all hold: heating mode; ambient < P26 (or ambient sensor fault); heating demand and **return ≤ target − P01**; pump running. It stops at ambient > P26 + 1, no demand, or a flow or sensor fault. P27 is the **tank** heater's timer and plays no part. So the heater's threshold sits 1 K below the measured compressor restart point (target − 4 with P01 = 5): it fires only when the compressor cannot hold the return, the undersized case the capacity table predicts near −13 °C and colder. **With P01 = 2 the threshold (target − 2) was above the restart point (target − 3), so the heater's condition was met in every off period below 0 °C on 12-03/12-04**; whether it drew power is unknown (the pump's meter would not see an externally fed heater, and no heater status bit is known in the DP map). Whether "target" means the curve target when P22 is on: unchecked. |
-| **F04 / F06** circulation pump | Manual, 80 % (owner, 2026-12-04 10:29; the controller applies the setting in 10 % steps, so 75 ran as 70) | **keep Manual** | At 75 (target 70), 1.53 m³/h gave ΔT 3.5 K at the floor and 5.6 K in the boost (manual: 4–7 K normal); at 80, 1.82 m³/h, expect about 2.9 and 4.7 K and a slightly lower flow temperature for the same return. Against Auto's 5 K the flow temperature is 1.5 K lower for the same return, but the radiators' mean temperature is 0.75 K lower too, so after the return target is raised to compensate the net gain is about 0.75 K of flow temperature. The pump runs through the off period so the return sensor stays live. Auto ran the pump at maximum during every off period and at 1.1 m³/h while settled. Raise to 80 % only if the boost ΔT exceeds 7 K in cold weather. |
+| **F04 / F06** circulation pump | Manual, 75 % (ran as 70: the controller applies the setting in 10 % steps) | **keep Manual; 80 % since 2026-12-04 10:29 (owner)** | At 75 (target 70), 1.53 m³/h gave ΔT 3.5 K at the floor and 5.6 K in the boost (manual: 4–7 K normal); at 80, 1.82 m³/h, expect about 2.9 and 4.7 K and a slightly lower flow temperature for the same return. Against Auto's 5 K the flow temperature is 1.5 K lower for the same return, but the radiators' mean temperature is 0.75 K lower too, so after the return target is raised to compensate the net gain is about 0.75 K of flow temperature. The pump runs through the off period so the return sensor stays live. Auto ran the pump at 95–100 % during every off period and at 40–50 % (1.1 m³/h) while settled. The owner set 80 % at 10:29; the ΔT at 80 % is not yet measured (expected about 2.9 K at the floor, 4.7 K in the boost): read it before moving the setting again. |
 | F02 pump after target | ? | 1 (keep running) if F04 ever goes back to Auto | A stopped pump in the off period made the controller read stagnant water (12-03 23:20–00:22: off periods of 17–18 min, restarts at target − 7). |
 | **Frequency mode** | scene: Smart by day, Silent at night and 15:45–18:40 | **Smart**; **Power below −9 °C** (automation, step 5); **Silent only where noise matters** | Silent has no settled-phase advantage (same fan speed, COP 2.09 vs 2.16) and its 60 Hz boost reports COP 1.64 against 1.89 at 70 Hz; it also runs out of capacity at about −7 °C. If night quiet is wanted, the pump's own "Timing Silent" (display, § 11.4.5 of the manual) does it offline; the cost is the boost at COP 1.64 instead of 1.89 for the night's cycles, not quantified further. |
 
-### B. The Smart Life scene
+### B. The Smart Life automations: off
 
-Two parts. **Target:** one Smart Life automation per outdoor step (<−8, −8, −6, −4, −2, 0 °C …), each writing
-P05; all switched off by the owner 2026-12-04 09:44 (screenshot). **Mode:** a time schedule set for noise
-reduction in the app's old "Routines" menu (Comfort Space); the app has replaced that menu with a new
-"Routine" feature and the old schedule is no longer visible, so whether it still runs is unknown. The owner
-found the noise level similar in both modes, which matches the fan-speed data: Silent lowers the compressor
-ceiling, not the fan. **Check from HA history:** the schedule's next writes would be Silent at 15:45 and Smart
-at 18:40 on 12-04, Silent at 00:00. No change at those times means it is gone; a change means the migrated
-routine still runs and must be found in the new Routine screen or through Tuya support. Until then the mode
-automation in HA and the schedule can both act on the mode. Why they go: with P22 on,
-its target writes to P05 are overridden by the curve but muddle the history, and its mode writes fight the HA
-automation (two controllers on one setting). If night quiet is ever wanted, use the pump's own "Timing
-Silent" (display, § 11.4.5) or an HA schedule, not the cloud scene.
+Two parts, both switched off by the owner on 2026-12-04. **Target:** one Smart Life automation per outdoor step
+(<−8, −8, −6, −4, −2, 0 °C …), each writing P05; off at 09:44 (screenshot). **Mode:** a time schedule set for
+noise reduction among the app's Comfort Space routines (the menu changed with an app update; the owner found and disabled it at 09:58). The owner
+finds the noise similar in both modes, which matches the fan-speed data: Silent lowers the compressor ceiling,
+not the fan. Nothing in the cloud writes to the pump any more. **Check from HA history:** the schedule's
+writes would have been Silent at 15:45 and Smart at 18:40 on 12-04, Silent at 00:00; a mode change at those
+times with no HA context means a migrated routine still runs (look in the app's Comfort Space routines, or ask
+Tuya support). Why they stay off: with P22 on, target writes to P05 are overridden by the curve but muddle the
+history, and mode writes fight the HA automation (two controllers on one setting). If night quiet is ever
+wanted, use the pump's own "Timing Silent" (display, § 11.4.5) or an HA schedule, not the cloud.
 
 ### C. Factory parameters (password 4180): change nothing without Power World
 
@@ -134,7 +133,8 @@ The remaining losses sit here, and the two mechanisms interact:
   reason no floor or valve test is run without the manufacturer: the only abort signal would be a superheat
   figure that already sits at its limit, from uncalibrated sensors.
 
-Questions for `technical@powerworld-e.com` (with the two findings files attached): (1) Which parameter sets
+Questions for `technical@powerworld-e.com` (sent 2026-12-04, text in `powerworld_email_2026-12-04.md`; the
+owner doubts a full reply; with the two findings files attached): (1) Which parameter sets
 the heating floor of 40 Hz, and is 30 or 35 Hz allowed for this compressor at −5 to +10 °C? (2) Which outdoor
 bands do valve entries 00–07 cover, and are 250 / 90 right for band 03 given suction superheat 1–3 K and
 discharge superheat about 6 K at 40 Hz? (3) Can the heating maximum be set per mode? (4) Is the water-flow
@@ -145,7 +145,7 @@ valve limits, for the reason above. **Done 2026-12-04 10:14–10:19 (owner's go-
 in constant" (DP 120[2]) set 40 → 39 while settled at 40 Hz; no fault; restored to 40. Uninformative: the reading
 alternated 39/40 through the whole settled phase before and after, with one 38 sample during the test. A 2 Hz
 test (40 → 38) at 10:27 landed in an off period (compressor stopped 10:26:31) and was restored at once; it is
-repeated in the next settled phase; what 30–35 Hz would do to superheat and oil
+repeated in the next settled phase, **result pending (2026-12-04 10:50)**; what 30–35 Hz would do to superheat and oil
 return is still the manufacturer's question (email sent 2026-12-04, `powerworld_email_2026-12-04.md`).
 
 ### D. HA additions (deployed 2026-12-04, repo commit of the same date)
@@ -161,15 +161,18 @@ return is still the manufacturer's question (email sent 2026-12-04, `powerworld_
   `initial_state: true` (without the key HA restores the last state, which was "off" from the staged rollout;
   community.home-assistant.io thread 17334). Park it by setting the key to false and restarting. Notification
   on a fault or more than 3 starts in an hour.
-- `tools/param_write.py`: one-index write with read-back, for settings the dashboard does not expose.
+- Dashboard, Controls: the P23 tile "Comfort (P23, 1 step ≈ 0.5 K room)" replaced the heating-target tile (P05
+  is inert while P22 = 1).
+- `tools/param_write.py`: one-index write of DP 118–124 with read-back (`parameter_group_N` ↔ DP 118+N−1), for
+  settings the dashboard does not expose.
 
 ## Rollout, each step with its check
 
 1. **Done (2026-12-04 09:00–09:10):** entities, metric and automations deployed; P24 = 8 and P23 = 30 loaded on
    the pump; the two test writes restored and verified by read-back. The P22 test stopped one compressor run
    early at 08:51; the pump restarted on its own.
-2. **Done (owner, 09:44 and 09:58):** target automations off; the mode routine found in the new Routine screen
-   and disabled. Check: no mode change in HA history at 15:45, 18:40 or 00:00 on 12-04/05.
+2. **Done (owner, 09:44 and 09:58):** target automations off; the mode schedule found among the Comfort Space
+   routines and disabled. Pending check: no mode change in HA history at 15:45, 18:40 or 00:00 on 12-04/05.
 3. **Done (09:25):** P22 on, written and read back. Live at 09:28: curve target 45.6 at −2 °C, pump settled at
    40 Hz, P05 still 45 (unchanged, now inert). Checks: the pump stops at return = curve target + 2 and restarts
    4 K below it; over 24 h indoor within 0.5 K of before. At −2 °C the curve and the old target coincide by
@@ -182,21 +185,24 @@ return is still the manufacturer's question (email sent 2026-12-04, `powerworld_
    mode flips to Power within 30 min, and back to Smart above −6 °C.
 6. **Judge** with kWh per degree-day over at least 3 whole days per state, same instrument, days with similar
    wind and sun. **2026-12-04 itself is not a valid day**: electricity counts from midnight, degree-hours only
-   from 09:06; the first whole day is 2026-12-05, and only if the scene is off by midnight (its Silent periods
-   otherwise still shape the night). **The 2.59 baseline cannot show the curve's saving**: it was taken at −4 to
+   from 09:06; the first whole day is 2026-12-05, provided the check in step 2 shows no cloud mode change at 00:00 (the
+   Silent schedule would otherwise still shape the night). Pending. **The 2.59 baseline cannot show the curve's saving**: it was taken at −4 to
    0 °C, where the curve was fitted to leave the target unchanged. The saving lives on mild days (the curve
    asks 40 °C at +5 °C and 36 at +10, against the 43–47 the scene held), so the test is alternation: on a run
    of mild days, P22 on and off on alternate days, kWh per degree-day compared. The commonly quoted 2 % less
    electricity per K of flow temperature (Kensa, 2015, one vendor source) would make 4–11 K worth 8–20 % on such
    days. Measure it; do not quote it.
-7. **Later:** external heat and electricity meters; Power World's answers; then, and only then, the floor and
+7. **Later:** external heat and electricity meters; Power World's answers (email sent 2026-12-04; the 2 Hz
+   floor test result is pending, § C); then, and only then, the floor and
    valve experiment, one change at a time with superheat and discharge temperature watched.
 
 ## Unverified or open
 
 - The loss coefficient was measured over a 4 K span of outdoor temperature; the curve's cold end is
   extrapolated from it and from the radiator law. The first week below −5 °C is the test.
-- The backup heater's full set of conditions (owner: wired, needs heating-only mode; the rest unread).
+- The backup heater (wired, owner): whether § 11.10's "target" is P05 or the curve target with P22 on; whether it
+  drew power on 12-03/12-04 (no status bit, no meter on its feed).
+- P08 = 1: which sensors it offsets (reference doc, § Settings).
 - The restart rule's exact form: target − 3 at P01 = 2 and − 4 at P01 = 5 are measured; what P01 = 8 would give
   is not.
 - The meaning of the factory entries named in § C.

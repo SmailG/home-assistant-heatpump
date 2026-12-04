@@ -198,8 +198,8 @@ What can reduce the boost:
 ## What to try, best first
 
 1. **Lower the water temperature as far as the radiators allow.** A heating target of 38–42 °C (try it and watch
-   the indoor temperature on the coldest days), or the built-in weather curve (P22, now off)
-   instead of the Smart Life automation. It raises efficiency and brings demand closer to the 40 Hz output.
+   the indoor temperature on the coldest days), or the built-in weather curve (P22; off when this
+   was written, on since 2026-12-04 09:25) instead of the Smart Life automation. It raises efficiency and brings demand closer to the 40 Hz output.
 2. **Ask Power World** which factory parameter sets the 40 Hz floor in heating, whether it can go lower (the
    speed steps start at 30 Hz), whether the EEV start opening (250), lower limits and superheat targets are right for this unit, and whether a lower
    maximum frequency for heating can be set.
@@ -213,7 +213,7 @@ What can reduce the boost:
 
 ## Open
 
-- Which factory parameter holds the 40 Hz floor in heating.
+- Which factory parameter holds the 40 Hz floor in heating (candidate DP 120[2]; 2 Hz test pending, see the 10:50 entry).
 - Which outside-temperature range each valve band (00–07) covers; band 03 matches the readings at about −2 °C.
 - ~~Whether P01 = 2 shortens the boost, and how many more starts per hour it costs.~~ Answered below (12-04 morning).
 - Whether the slow valve closing is the controller chasing its superheat target (needs the controller's own
@@ -230,3 +230,38 @@ What can reduce the boost:
 - **P22 test** (08:50–08:52, restored): the curve applies at once and does not rewrite P05. P23 confirmed at
   DP 118[12] by a change-and-restore.
 - What follows from this: `heatpump_configuration_plan_2026-12-04.md`.
+
+## Follow-up, 2026-12-04 10:50
+
+Dated measurements and events after the morning follow-up. Current values: `heatpump_manuals_and_parameters.md`;
+rollout state: `heatpump_configuration_plan_2026-12-04.md`.
+
+- **What the Smart Life automations did** (HA history 2026-12-02 to 12-04): heating target 43 at about 13:00,
+  45–47 at 06–07 h and 18–20 h; Silent 00:00–06:15 and 15:45–18:40, Smart otherwise. They wrote only P05 and
+  the mode (P01, P22–P24 survived their runs, DP 118 read 08:48). The owner found the target written by one
+  automation per outdoor step (<−8, −8, −6, −4, −2, 0 °C …) and switched them off at 09:44; the Silent/Smart
+  schedule was among the app's Comfort Space routines, set for noise reduction, and was disabled at
+  09:58. The owner finds the noise similar in Silent and Smart.
+- **State change:** P24 = 8 and P23 = 30 loaded 09:10; P22 on and P01 = 5 at 09:25 (P05 = 45 now inert; P22 acts
+  at once and does not rewrite P05). The curve target was 45.6 °C at −2 °C at 09:28.
+- **Circulation pump speed is applied in 10 % steps** (factory step 10, DP 121[2]): the setting 75 ran as target
+  70 (flow 1.53 m³/h, "actual" 27). The owner set 80 at 10:29: target 80, flow 1.82 m³/h, "actual" 32. The pump
+  draws about 100 W at any speed (owner). Auto had run it at 95–100 % in every off period and 40–50 % settled.
+- **Backup heater:** wired (owner). Manual § 11.10 (`heatpump_manual_params.md`): start needs return ≤ target −
+  P01 with ambient < P26 (0 °C). With P01 = 2 that condition was met in every off period below 0 °C on 12-03 and
+  12-04; at P01 = 5 it sits 1 K below the restart point. Whether it drew power is unknown (no status bit; the
+  pump's meter would not see it).
+- **Floor test, DP 120[2]:** 40 → 39 → 40 at 10:14–10:19 was uninformative (the reading alternates 39/40 at the
+  floor anyway). 40 → 38 attempted 10:27 fell in an off period (stopped 10:26:31) and was restored. To be
+  repeated in the next settled phase: **result pending**.
+- **Floor safety margin:** at 40 Hz (03:00–07:00 on 12-04) suction superheat 2.6 K mean (0 at times), discharge gas
+  57 °C against water outlet 48.7 °C, so discharge superheat about 6 K. Reason not to lower the floor or the EEV
+  lower limit (90 steps, band 03) without the manufacturer.
+- **P08 = 1 and the in/out difference:** outlet − inlet in long off periods over 36 h: 111 samples 0, 50 samples
+  1, 8 samples 2; 1 K only in the first minutes after a stop. Factory in/out temp difference compensation (DP
+  124[17]) is 0.0. Which sensors P08 touches is unconfirmed.
+- **Capacity** (pump's uncalibrated figures scaled with the rated table across outdoor and flow temperature):
+  Smart (70 Hz) covers to about −11 °C, Power (85 Hz) to about −13 °C, the −15 °C design day is marginal even in
+  Power; Silent runs out at about −7 °C. Table in the plan.
+- **Email** with four questions sent to technical@powerworld-e.com (text: `powerworld_email_2026-12-04.md`); the
+  owner doubts a full reply.

@@ -2,7 +2,8 @@
 
 What this file is: the one place that says which manual holds what, what the controller settings
 are, where each one sits in the pump's Tuya data, and what "normal" looks like. Everything
-below names its source. Live values come from `heatpump_params_snapshot_2026-12-03.json`.
+below names its source. Live values are in § Settings; the values as first read (2026-12-03) are in
+`heatpump_params_snapshot_2026-12-03.json`.
 
 ## Start here
 
@@ -11,7 +12,8 @@ below names its source. Live values come from `heatpump_params_snapshot_2026-12-
 | Know which document to trust | § Sources |
 | Get into the factory menu | § Access codes, § Factory parameters |
 | See a setting's range, default and live value | § Settings |
-| Check whether a reading is normal | § Normal operating values |
+| Check whether a reading is normal on this pump now | § What is normal now (then § Normal operating values, the manual's) |
+| Know what is still open | § Open |
 | Know what COP and output to expect | § Rated performance (PW060) |
 | Look up a fault | § Faults (texts in `custom_components/pw_heatpump/faults.py`) |
 | Wire Smart Grid / a room thermostat | § Wiring facts |
@@ -104,15 +106,14 @@ frequency on PW050 units; the code is not posted there.
 "EN" = technical manual appendix A (p. 139–143) and § 9.5.8 (p. 84–87). "DE" = German manual.
 "Live" = value read from the pump on 2026-12-03 unless noted, with its Tuya position (§ Where settings sit in Tuya).
 
-**Smart Life (Tuya cloud) automations owned by the owner wrote the heating target (P05), one automation per
-outdoor-temperature step (<−8, −8, −6, −4, −2, 0 °C …; all switched off 2026-12-04 09:44), and the frequency
-mode (Silent/Smart) on a time schedule set for noise in the app's old "Routines" menu, which the app has
-replaced; the owner found and disabled it there, 2026-12-04 09:58).** What HA saw 2026-12-02 to 12-04: target 43 at about 13:00, 45–47 at 06–07 h and 18–20 h, Silent 00:00–06:15 and
-15:45–18:40, Smart otherwise. It writes only P05 and the mode: the other DP 118 values (P01, P22–P24) survive
-its runs (read 2026-12-04 08:48). Since P22 = 1 (2026-12-04 09:25) the pump's heating target is the curve's
-and P05 is inert. These
-changes show in HA history with no HA user or service behind them; that is normal. A value set from HA stays
-only until the scene's next run. The plan to replace it: `heatpump_configuration_plan_2026-12-04.md`.
+**Nothing in the Smart Life cloud writes to the pump any more.** Until 2026-12-04 the owner's cloud automations
+wrote the heating target (P05, one automation per outdoor step) and the Silent/Smart mode (a schedule in the
+app's Comfort Space routines); the owner switched all of them off (targets 09:44, schedule 09:58). They never
+touched P01 or P22–P24. The heating target the pump follows is the curve's (P22 = 1 since 2026-12-04 09:25),
+and P05 is inert. A change of target or mode with **no HA context** in the logbook therefore means a cloud
+write that should no longer happen: look in the app's Automation list and Comfort Space routines. What the
+automations did, and the plan that replaced them: `heatpump_findings_2026-12-04_cycling.md`,
+`heatpump_configuration_plan_2026-12-04.md`.
 
 | Code | Setting | Range (EN) | Default EN | Default DE | Live | Tuya position |
 |---|---|---|---|---|---|---|
@@ -120,10 +121,10 @@ only until the scene's next run. The plan to replace it: `heatpump_configuration
 | P02 | Restart differential, hot water | 2–18 °C | 5 | 5 | 5 | 118[1] ✔ |
 | P03 | Hot water target | 28–70 °C (DE: 28–60) | 50 | 50 | 50 | 118[2] ✔ |
 | P04 | Cooling target | 7–30 °C | 12 | 12 | 12 | 118[3] ✔ |
-| P05 | Heating target | 15–70 °C (DE: 15–50) | 35 | 35 | 45; inert while P22 = 1 (the scene still writes it until disabled) | 118[4] ✔ |
+| P05 | Heating target | 15–70 °C (DE: 15–50) | 35 | 35 | 45; inert while P22 = 1 (nothing writes it now) | 118[4] ✔ |
 | P06 | Discharge-gas protection, trip | 50–125 °C | 120 | 120 | ? | not found |
 | P07 | Discharge-gas protection, recover | 50–125 °C | 93 | 95 | 93 | 120[6] ✔ (app: "Exhaust temperature setting TP0") |
-| P08 | Water temperature sensor offset (factory-set, do not change) | −5–15 °C | 1 | — | 1? | 118[5]? |
+| P08 | Water temperature compensation (factory-set, do not change). The manual calls it a water sensor offset "(inlet/outlet and tank)"; **which sensors it touches is unconfirmed**. Outlet − inlet in long off periods is mostly 0 (36 h: 111 samples 0, 50 samples 1, 8 samples 2; 1 K only in the first minutes after a stop), and the factory "in/out temp difference compensation" (DP 124[17]) is 0.0 | −5–15 °C | 1 | — | 1? | 118[5]? |
 | P09 | Compressor frequency during defrost | 30–120 Hz | 70 | 60 | 70 | 119[2] ✔ |
 | P10 | Interval between defrosts | 20–90 min | 45 | 45 | 45 | 119[3] ✔ |
 | P11 | Defrost starts when coil below | −15 to −1 °C | −3 | −3 | −3 | 119[4] ✔ |
@@ -142,8 +143,8 @@ only until the scene's next run. The plan to replace it: `heatpump_configuration
 | P23 | Heating curve: ambient reference point | 0–40 | 23 | 20 | 30 | 118[12] ✔ (change test 2026-12-04; HA: `number.heat_pump_curve_ambient_point_p23`) |
 | P24 | Heating curve slope (×0.1) | 1–30 | 6 | 1 | 8 | 118[13] ✔ (HA: `number.heat_pump_curve_slope_p24`) |
 | P25 | Frequency after reaching target (app: "Frequency operating mode after constant temperature"): 0 = reduce frequency and keep running, 1 = no reduction, run at the target frequency until the water reaches target, then stop (technical manual p. 141) | 0/1 | 0 | 0 | 0 ("Decreased frequency", app screenshot `heatpump_app_P25_frequency_after_constant_temp.jpg`) | 118[14] ✔ |
-| P26 | Backup heater allowed below ambient | −20–20 °C | 0 | 0 | ? | |
-| P27 | Tank heater after compressor ran N min | 0–60 min | 30 | 30 | ? | |
+| P26 | Space-heating backup heater allowed below ambient (manual § 11.10: see Live-value notes) | −20–20 °C | 0 | 0 | ? (default 0 °C assumed, ≈; not read) | not found |
+| P27 | **Tank** heater after compressor ran N min (§ 11.9; plays no part in the space-heating heater) | 0–60 min | 30 | 30 | ? | |
 | F01 | Function: 1 heat, 2 heat+cool, 3 heat+DHW, 4 all | 1–4 | 4 | 4 | 4? | 118[15]? |
 | F02 | Pump at target: 0 intermittent, 1 always, 2 stop | 0–2 | 0 | 1 | ? | |
 | F03 | Intermittent pump: off N min, on 3 min | 1–120 min | 15 | 30 | ? | |
@@ -166,10 +167,23 @@ modulation) and uses S2 for a DHW raise in SG mode (0–30 °C): where it disagr
 the technical manual wins. What else it adds: § Rebadged (LWP) manual.
 
 Live-value notes:
-- **P05 = 45** differs from the default (the scene wrote 43–47). It was the dashboard's heating target until P22
+- **P05 = 45** differs from the default (the cloud automations wrote 43–47). It was the dashboard's heating target until P22
   went on; the target the pump now follows is `sensor.heat_pump_curve_target`. P01 = 5 (installer value,
   restored 2026-12-04 after a day at 2).
-- **Disinfection is off** (P17 = 0) and **the heating curve is off** (P22 = 0): the pump heats to the fixed P05 target.
+- **Disinfection is off** (P17 = 0) and **the heating curve is on** (P22 = 1): the pump heats to the curve's
+  target (`sensor.heat_pump_curve_target`), clamped 20–70 °C. Comfort knob: P23, one step ≈ 0.8 K of water ≈
+  0.5 K of room (dashboard tile "Comfort (P23, 1 step ≈ 0.5 K room)"). The curve's saving is measured by
+  alternating P22 on and off on mild days (plan § Rollout 6).
+- **Controller rule** (measured, 2026-12-04): boost at 70 Hz (60 in Silent) until the return reaches the
+  target, then the 40 Hz floor; stop at return = target + 2; restart at target − 3 with P01 = 2, at target − 4
+  with P01 = 5. P01 moves only the restart point.
+- **A backup heater is wired** (owner, 2026-12-04). Manual § 11.10 (`heatpump_manual_params.md`): it starts
+  when heating mode, ambient < P26 (0 °C) or ambient sensor fault, heating demand, **return ≤ target − P01**
+  (the manual says "P05"), and the pump running; stops at ambient > P26 + 1, no demand, or a flow or sensor
+  fault. With P01 = 2 the condition was met in every off period below 0 °C; with P01 = 5 it sits 1 K below
+  the restart point, so it should fire only when the compressor cannot hold the return. ? Whether "target" is
+  P05 or the curve target with P22 on is unchecked. ? Whether it ever drew power is unknown: no heater status
+  bit is known in `heatpump_dp_map.md`, and the pump's meter would not see an externally fed heater.
 - Home Assistant's target controls allow P03 and P05 up to 70 °C (technical manual ranges).
 
 ## Where settings sit in Tuya
@@ -212,7 +226,7 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 119[7], [8] | Defrosting ambient − coil difference 1, 2 | 5, 5 °C | P14, P15 |
 | 119[9] | Ambient temperature for defrosting | 17 °C | P16 |
 | 119[10] – 120[1] | Frequency 1 … 12 | 30, 35 … 85 Hz (5 Hz steps) | the compressor's speed steps |
-| 120[2], [3] | Frequency low / up limit in constant | 40 / 80 Hz | ? [2] is presumably the heating floor; a 1 Hz test on 2026-12-04 10:14–10:19 was uninformative (the reading alternated 39/40 for the whole settled phase, before and after; one 38 sample during the test). A 2 Hz change-and-restore is the test that can fail. [3] by analogy the ceiling, unchecked |
+| 120[2], [3] | Frequency low / up limit in constant | 40 / 80 Hz | ? [2] is presumably the heating floor; a 1 Hz change-and-restore on 2026-12-04 10:14–10:19 was uninformative (the reading alternates 39/40 at the floor anyway). A 2 Hz test (40 → 38) at 10:27 fell in an off period and was restored; **repeated in the next settled phase, result pending (2026-12-04 10:50)**. [3] by analogy the ceiling, unchecked |
 | 120[4] | Hot water frequency compensation | −5 Hz | |
 | 120[6] | Exhaust temperature setting TP0 | 93 °C | discharge-gas limit (P07) |
 | 120[7–14] | "Frequency setting lower limit 01–04", listed twice | 125 Hz each | the label says lower limit, but 125 Hz is above every step: presumably upper limits per band (meaning unchecked) |
@@ -252,10 +266,47 @@ What this settles:
 - **Compressor frequency.** The speed steps run 30–85 Hz; silent mode caps heating at 60 Hz; "powerful" adds
   15 Hz. The pump holds 40–70 Hz in heating (max 75 Hz); the 30–35 Hz steps are not used. The highest step the pump may reach is set here,
   not in the manuals.
-- **Water flow is regulated, not faulty.** The circulation pump adjusts its speed (50–100 %, 10 % steps every
-  60 s) to hold the inlet/outlet difference at **5 °C**. Flow therefore follows heat output:
-  5.9 kW ÷ (1.163 × 5 K) ≈ 1.0 m³/h, matching the measured 1.11 m³/h. The rated 3.78 m³/h is the same 5 K at
-  the full 22 kW (22.0 ÷ (1.163 × 5) = 3.78). Low flow at part load is by design.
+- **Water flow is regulated in Auto, set in Manual; neither is faulty.** In Auto (F04 = 1) the circulation pump
+  adjusts its speed (50–100 %, 10 % steps every 60 s) to hold the inlet/outlet difference at **5 °C**. Flow
+  then follows heat output: 5.9 kW ÷ (1.163 × 5 K) ≈ 1.0 m³/h, matching the measured 1.11 m³/h. The rated
+  3.78 m³/h is the same 5 K at the full 22 kW (22.0 ÷ (1.163 × 5) = 3.78). Low flow at part load is by design.
+  This pump runs in Manual at 80 % since 2026-12-04 10:29 (§ F06), where the speed does not follow the output.
+- **Do not lower the 40 Hz floor or the EEV lower limit (band 03, 90 steps) without the manufacturer.** At the
+  floor the pump's own sensors read suction superheat 2.6 K mean (0 at times) and discharge gas 57 °C against
+  water outlet 48.7 °C (discharge superheat about 6 K, 2026-12-04 03:00–07:00): the compressor is already
+  close to wet suction, and the only abort signal available would be a superheat that already sits at its limit.
+
+## What is normal now
+
+State of this unit since 2026-12-04 10:29 (P22 = 1, P23 = 30, P24 = 8, P01 = 5, circulation pump Manual 80 %;
+measured at about −2 °C outdoor, the curve target then about 45.6 °C; model and measurements:
+`heatpump_configuration_plan_2026-12-04.md`).
+
+- **Cycle:** restart at return = curve target − 4 (P01 = 5); boost to 70 Hz (60 in Silent) for about 10 min
+  until the return reaches the target; then the 40 Hz floor; stop at return = target + 2. Run about 53 min
+  (measured 43–55), off about 9 min (7–10), about 1 start per hour. Above 0 °C outdoors the runs shorten and
+  starts rise (model: 1.7 per hour at +2 °C, 2.2 at +10 °C); the manual's limit is 4 per hour, and the
+  notification automation fires above 3.
+- **Circulation pump:** 80 % setting, 1.82 m³/h, pump "actual" about 32, running through the off periods.
+  The pump draws about 100 W at any speed (owner). Flow does not follow the heat output (that is Auto).
+- **Outlet − inlet:** 0–1 K while the compressor is off; about 3 K at the floor and 5 K in the boost expected
+  at this flow (scaled from the 75 % measurements: 3.5 and 5.6 K; ? not yet measured at 80 %).
+- **Frequency at the floor:** the reading alternates 39 and 40 Hz. Readings of 10–30 Hz appear only in a start ramp.
+- **Mode:** Smart; the HA automation moves it to Power after 30 min below −9 °C and back to Smart above −6 °C
+  (an HA-context change, normal). Capacity (pump's uncalibrated figures): Smart covers to about −11 °C, Power
+  to about −13 °C, Silent runs out at about −7 °C.
+
+| Looks broken, isn't | Why |
+|---|---|
+| COP shows 20–67 for minutes | The compressor is stopped: heat from the flow/return difference over standby power. Ignore COP at 0 Hz. |
+| Compressor stops while the return is above the target | It stops at target + 2. |
+| P05 (45) differs from `sensor.heat_pump_curve_target` | P05 is inert while P22 = 1; the curve sensor is the target the pump follows. |
+| Pump "actual" speed (32) is far below the setting (80) | Another scale (§ Where settings sit in Tuya); the setting is applied in 10 % steps. |
+| Outlet 1 K above inlet for a few minutes after a stop | Settles to 0 within minutes (P08 = 1 is unexplained, § Open). |
+| Compressor idle 3 min after a stop | The manual's restart delay. |
+
+**Looks harmless, is not:** a target or mode change in the history with **no HA context**. It means a cloud
+write that should no longer happen (§ Settings).
 
 ## Normal operating values
 
@@ -468,5 +519,14 @@ Where it contradicts the technical manual, the technical manual applies:
 
 These need someone at the pump:
 
-- Nothing open at the moment. Remaining unknowns: the unidentified Tuya positions (§ Where settings sit in Tuya)
-  and the low COP (§ Rated performance (PW060)), which needs an external heat meter and electricity meter.
+- **2 Hz floor test** (DP 120[2], 40 → 38 Hz, restore): repeated in the next settled phase; result pending
+  (2026-12-04 10:50). Settles whether [2] is the heating floor.
+- **Power World's answers** to the four questions in `powerworld_email_2026-12-04.md` (sent 2026-12-04): which
+  parameter sets the floor, which outdoor band each valve entry covers, a per-mode maximum, whether flow/COP
+  are calibrated. The owner doubts a full reply.
+- **Backup heater** (§ Settings, Live-value notes): whether its "target" is P05 or the curve target with P22
+  on, and whether it ever drew power. Needs an external meter on its feed or a status bit.
+- **P08 = 1**: which sensors it offsets (inlet, outlet, tank).
+- The unidentified Tuya positions (§ Where settings sit in Tuya) and the low COP (§ Rated performance
+  (PW060)), which needs an external heat meter and electricity meter.
+- Whether the curve saves electricity: kWh per degree-day with P22 alternating on/off on mild days (plan § Rollout 6).
