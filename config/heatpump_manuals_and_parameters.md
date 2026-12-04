@@ -104,9 +104,10 @@ frequency on PW050 units; the code is not posted there.
 "EN" = technical manual appendix A (p. 139–143) and § 9.5.8 (p. 84–87). "DE" = German manual.
 "Live" = value read from the pump on 2026-12-03 unless noted, with its Tuya position (§ Where settings sit in Tuya).
 
-**A Smart Life (Tuya cloud) scene owned by the owner changes the heating target (P05) and the frequency mode
-(Silent/Smart) on a time trigger** (owner, 2026-12-04: set for noise reduction; to be disabled, plan § B). What
-HA saw 2026-12-02 to 12-04: target 43 at about 13:00, 45–47 at 06–07 h and 18–20 h, Silent 00:00–06:15 and
+**Smart Life (Tuya cloud) automations owned by the owner wrote the heating target (P05), one automation per
+outdoor-temperature step (<−8, −8, −6, −4, −2, 0 °C …; all switched off 2026-12-04 09:44), and the frequency
+mode (Silent/Smart) on a time schedule set for noise in the app's old "Routines" menu, which the app has
+replaced (the owner cannot find it; plan § B says how it is checked).** What HA saw 2026-12-02 to 12-04: target 43 at about 13:00, 45–47 at 06–07 h and 18–20 h, Silent 00:00–06:15 and
 15:45–18:40, Smart otherwise. It writes only P05 and the mode: the other DP 118 values (P01, P22–P24) survive
 its runs (read 2026-12-04 08:48). Since P22 = 1 (2026-12-04 09:25) the pump's heating target is the curve's
 and P05 is inert. These

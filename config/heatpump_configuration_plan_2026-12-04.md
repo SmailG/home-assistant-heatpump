@@ -101,10 +101,15 @@ A capped mode on a cold day is also when P26/P27 would switch on an electric bac
 
 ### B. The Smart Life scene
 
-The owner set the mode part for noise reduction, on a time trigger, and found the noise level similar in both
-modes (2026-12-04), which matches the fan-speed data: Silent lowers the compressor ceiling, not the fan. What
-the target part triggers on is not stated (an earlier description said outdoor temperature). **Disable every
-Smart Life automation that writes the target or the mode** (notification-only ones can stay): with P22 on,
+Two parts. **Target:** one Smart Life automation per outdoor step (<−8, −8, −6, −4, −2, 0 °C …), each writing
+P05; all switched off by the owner 2026-12-04 09:44 (screenshot). **Mode:** a time schedule set for noise
+reduction in the app's old "Routines" menu (Comfort Space); the app has replaced that menu with a new
+"Routine" feature and the old schedule is no longer visible, so whether it still runs is unknown. The owner
+found the noise level similar in both modes, which matches the fan-speed data: Silent lowers the compressor
+ceiling, not the fan. **Check from HA history:** the schedule's next writes would be Silent at 15:45 and Smart
+at 18:40 on 12-04, Silent at 00:00. No change at those times means it is gone; a change means the migrated
+routine still runs and must be found in the new Routine screen or through Tuya support. Until then the mode
+automation in HA and the schedule can both act on the mode. Why they go: with P22 on,
 its target writes to P05 are overridden by the curve but muddle the history, and its mode writes fight the HA
 automation (two controllers on one setting). If night quiet is ever wanted, use the pump's own "Timing
 Silent" (display, § 11.4.5) or an HA schedule, not the cloud scene.
@@ -160,9 +165,8 @@ parameter's meaning without moving the operating point.
 1. **Done (2026-12-04 09:00–09:10):** entities, metric and automations deployed; P24 = 8 and P23 = 30 loaded on
    the pump; the two test writes restored and verified by read-back. The P22 test stopped one compressor run
    early at 08:51; the pump restarted on its own.
-2. **Owner, pending:** disable every trigger of the Smart Life scene (§ B). Check: no target or mode change in
-   HA history at 00:00, 05–07, 13, 15:45 or 18–20 h the next day. Until then the scene's mode writes and the
-   HA automation can both act on the mode, and its 43 °C write at 13:00 has no effect on the pump (P22 wins).
+2. **Target automations off (owner, 09:44). Mode schedule: unverified** (§ B). Check: no mode change in HA
+   history at 15:45, 18:40 or 00:00 on 12-04/05.
 3. **Done (09:25):** P22 on, written and read back. Live at 09:28: curve target 45.6 at −2 °C, pump settled at
    40 Hz, P05 still 45 (unchanged, now inert). Checks: the pump stops at return = curve target + 2 and restarts
    4 K below it; over 24 h indoor within 0.5 K of before. At −2 °C the curve and the old target coincide by
