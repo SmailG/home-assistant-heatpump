@@ -103,7 +103,10 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   Factory Parameters, nor "Factory data reset" on the display.
 - **Test a write by change, read back, restore.** A write of the same value cannot fail, so it proves nothing.
   Changing one setting and seeing which array index moves is also how Tuya positions get confirmed
-  (P18 → DP 118[7] was confirmed this way).
+  (P18 → DP 118[7] was confirmed this way). **A shadow read can be stale for a group nobody has written**: DP 124[1]
+  read 5 for days and 16 after the first write to that group (2026-12-04); treat the first write's read-back as the
+  truth, and expect `tools/param_write.py` to report UNEXPECTED indexes then. Factory parameters take effect
+  without a restart (DP 124[17], 2026-12-04).
 - **Factory parameters** open with password **4180** (Smart Life app → Factory Parameters; the display's factory menu is
   password-protected too, code there unconfirmed).
   The app lists DP 119[2] through DP 126 in Tuya order. Valve openings (EEV steps) are stored at **half** the

@@ -213,7 +213,7 @@ What can reduce the boost:
 
 ## Open
 
-- Which factory parameter holds the 40 Hz floor in heating. DP 120[2] "Frequency low limit in constant" at 38 for 5 min while settled changed nothing (11:03); it is either not the floor or read only at a start.
+- Which factory parameter holds the 40 Hz floor in heating. DP 120[2] "Frequency low limit in constant" at 38 for 5 min while settled changed nothing (11:03); since factory writes apply at once (11:45 test), it is not the floor.
 - Which outside-temperature range each valve band (00–07) covers; band 03 matches the readings at about −2 °C.
 - ~~Whether P01 = 2 shortens the boost, and how many more starts per hour it costs.~~ Answered below (12-04 morning).
 - Whether the slow valve closing is the controller chasing its superheat target (needs the controller's own
@@ -255,7 +255,7 @@ rollout state: `heatpump_configuration_plan_2026-12-04.md`.
 - **Floor test, DP 120[2]:** 40 → 39 → 40 at 10:14–10:19 was uninformative (the reading alternates 39/40 at the
   floor anyway). 40 → 38 attempted 10:27 fell in an off period (stopped 10:26:31) and was restored. Repeated
   10:57–11:03 while settled at 40 Hz: **38 for 5 min changed nothing, the reading stayed 39–40**; restored.
-  So DP 120[2] is not the running floor, or is read only at a compressor start.
+  So DP 120[2] is not the heating floor (factory writes apply live: next entry).
 - **Floor safety margin:** at 40 Hz (03:00–07:00 on 12-04) suction superheat 2.6 K mean (0 at times), discharge gas
   57 °C against water outlet 48.7 °C, so discharge superheat about 6 K. Reason not to lower the floor or the EEV
   lower limit (90 steps, band 03) without the manufacturer.
@@ -267,3 +267,20 @@ rollout state: `heatpump_configuration_plan_2026-12-04.md`.
   Power; Silent runs out at about −7 °C. Table in the plan.
 - **Email** with four questions sent to technical@powerworld-e.com (text: `powerworld_email_2026-12-04.md`); the
   owner doubts a full reply.
+
+## Follow-up, 2026-12-04 12:15: in/out compensation, factory writes apply live
+
+- **Sensor offset measured from the pump's own decimals:** with the compressor off and 1.83 m³/h, the heat figure
+  read 1.2–1.7 kW (11:31–11:39), i.e. outlet − inlet = 0.56–0.80 K. The integer temperatures show it as the outlet
+  stepping down about a minute before the inlet.
+- **DP 124[17] "in/out temp difference compensation" set to −6 (−0.6 K) at 11:45, pump running** (owner's decision).
+  Implied ΔT behind the heat figure fell from 5.1 to 4.7 K within 30 s; off-period heat read 0.0 kW from 12:01
+  (24 samples) against 1.2–1.7 before. **Factory parameters take effect without a restart.** Heat and COP
+  figures before and after 11:45 are not comparable (about 1.3 kW lower at this flow).
+- **DP 124[1] reads 16, not 5:** changed in the device's report after that write; refused 5 from the API (twice)
+  and from the app's factory menu with the unit off (12:10). The app shows 16 for "exhaust gas temperature
+  difference of closing assistant expansion valve", which confirms the position. 5 was a stale cloud copy.
+- **Consequence for the floor:** DP 120[2] at 38 Hz changed nothing while running, and factory writes apply live,
+  so it is not the heating floor.
+- Owner switched the unit off at 12:01 for the factory menu; off period logged from then.
+

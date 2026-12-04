@@ -145,10 +145,20 @@ valve limits, for the reason above. **Done 2026-12-04 10:14–10:19 (owner's go-
 in constant" (DP 120[2]) set 40 → 39 while settled at 40 Hz; no fault; restored to 40. Uninformative: the reading
 alternated 39/40 through the whole settled phase before and after, with one 38 sample during the test. A 2 Hz
 test (40 → 38) at 10:27 landed in an off period (compressor stopped 10:26:31) and was restored at once; repeated
-10:57–11:03 in a settled phase: **38 for 5 min changed nothing, the reading stayed 39–40**. So this parameter is
-not the running floor, or is read only at a compressor start (a full cycle at 38 would tell; not done). What
+10:57–11:03 in a settled phase: **38 for 5 min changed nothing, the reading stayed 39–40**. A factory write proved at
+11:45 to take effect without a restart (DP 124[17], below), so this parameter is not the heating floor. What
 30–35 Hz would do to superheat and oil
 return is still the manufacturer's question (email sent 2026-12-04, `powerworld_email_2026-12-04.md`).
+
+**Factory parameters take effect at once, no restart needed** (owner's hypothesis, tested 2026-12-04 11:45):
+"Inlet & outlet water temp difference compensation" (DP 124[17]) set to −0.6 K (stored −6) while running; the
+pump's heat figure moved within 30 s and read 0.0 kW through the next off period, against 1.2–1.7 kW before (the
+0.6 K outlet-high sensor offset the pump's own decimals had shown). The write also made DP 124[1] ("exhaust gas
+temperature difference of closing assistant expansion valve") read 16 instead of the 5 every earlier shadow read
+had shown; the device refused 5 from the API and from the app with the unit off, so 16 is the controller's real
+value and 5 was a stale cloud copy. Lesson: a shadow read of a group nobody has written can be stale; the
+first write refreshes it. The heat/COP figures before and after 11:45 are not comparable; the kWh-per-degree-day
+metric is unaffected.
 
 ### D. HA additions (deployed 2026-12-04, repo commit of the same date)
 
