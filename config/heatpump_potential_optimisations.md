@@ -48,6 +48,23 @@ To match the datasheet at 0 or −5 °C the unit would need: the compressor at t
 ambient (clean coil, fan above the 510 rpm it runs at the floor); rated water flow 3.78 m³/h; steady state with
 no start transient and no valve transient. None of that is in the user menu.
 
+## Can the datasheet efficiency be reached at a 40 Hz floor?
+
+Steady state: nearly. If 40 Hz is the table's MIN, a healthy unit held at 40 Hz in this installation should come
+within 12–15 % of the MIN row (condensing 2–3 K higher because the outlet climbs to 47–49 °C by the end of a run;
+evaporator approach 7 K against a lab coil's 5): COP about 3.3 at 0 °C, 3.1 at −5. The pump's own figures give 2.3
+in the last ten minutes of a run. The reported input at 40 Hz (2.9 kW) fits MIN = 30 Hz scaled up, and does not fit
+MIN = 40 Hz (1.87 kW rated): if 40 Hz is MIN the unit draws 55 % more than rated, a fault or an instrument error.
+The house-meter check (item 5) decides which.
+
+Season average: no, by the controller's design, whatever the settings. (1) Above about −2 °C the house load (4–5 kW)
+is below the floor's output (6–7 kW), so the pump cycles. (2) Every cycle starts with a 70 Hz boost to the target,
+COP about 1.85, about 20 of a 65-minute run, regardless of load. (3) The 35-minute valve-closing phase runs at
+about 85 % of the final efficiency. Weighted by minutes the cycle COP is about 0.85 × steady state: about 2.8 at
+0 °C on a perfect machine, 2.6–2.7 with standby and defrost. A 30 Hz floor (about 4.5 kW) would run continuously
+down to about +2 °C and remove most boosts, closing perhaps half the gap; the boost itself is the controller's start
+logic and not ours to change.
+
 ## The list
 
 | # | Item | Verdict | Evidence and reasoning | What would change it |
