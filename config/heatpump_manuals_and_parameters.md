@@ -541,7 +541,7 @@ Where it contradicts the technical manual, the technical manual applies:
 ## Display factory menu (groups A–D; photos `heatpump_display_factory_[A-D]*_2026-12-04.jpg`)
 
 The unit's own display has a Factory parameters menu with groups A, B, C, D, F, R; it reads the controller
-directly, so it is the authority when the cloud copy is in doubt. All six groups photographed 2026-12-04 (R17–R24 and F01–F03 pages missing); **every photographed value that has an app counterpart equals the app's / shadow's DP 119–124 copy** (scripted diff 2026-12-04 22:20; one photo-read ambiguity at A04/A05), so the cloud copy of the factory list is the controller's, DP 126 excepted (§ Open). The display's factory menu works with the unit running; its "data reset" button is never touched. The display shows values only, no names; alignment with the app list is by value sequence. Group A on 2026-12-04:
+directly, so it is the authority when the cloud copy is in doubt. All six groups photographed 2026-12-04 (R17–R24 and F01–F03 pages missing); **every photographed value that has an app counterpart equals the app's / shadow's DP 119–124 copy** (scripted diff 2026-12-04 22:20; one photo-read ambiguity at A05/A06), so the cloud copy of the factory list is the controller's, DP 126 excepted (§ Open). The display's factory menu works with the unit running; its "data reset" button is never touched. The display shows values only, no names; alignment with the app list is by value sequence. Group A on 2026-12-04:
 
 | Display | Value | App entry (by sequence) |
 |---|---|---|
@@ -569,15 +569,21 @@ compensation coefficient, 124[19])**, C09 0.0 m³/h (flow compensation, 124[16])
 difference compensation, 124[17]: the value written from HA at 11:45 is in the controller)**, C11 0 V, C12–C14
 0.0 A (A/B/C-phase current compensation), C15 0 W (power compensation).
 
-Group D (photos `heatpump_display_factory_D*_2026-12-04.jpg`) is the **fan** group: D01, D02 = 1 (DC fan 1 / 2
-selected); **D03–D08 = 35, 55, 65, 80, 78, 85 heating fan speeds 1–6** (D06 was 70 until 2026-12-04 22:36, raised to 80 at the display by the owner, tracker step F4) (displayed "rpm", a 0–100 scale: registers
-0x0085–0x008A "0–100, n×10") against the **ambient breakpoints D11–D16 = 18, 10, 4, −5, −15, −25 °C**; D09, D10 = 60 ✔
-Silent maxima heating / cooling (124[3], [4]); D17, D18 = 20, 20 (≈ heating fan speeds 7, 8, the protocol's 0x00A5/0x00A6);
+Group D (photos `heatpump_display_factory_D*_2026-12-04.jpg`) is the **fan** group: D01, D02 = 1 (? the protocol's D01/D02 are "air temperature for AC fan speed switching, −10–50 °C", 0x00C5/0x00C6, which
+does not fit a unitless 1; unresolved); **D03–D08 = 35, 55, 65, 80, 78, 85 ≈ heating fan speeds 1–6** (by elimination: the
+protocol's speed registers 0x0085–0x008A "0–100, n×10" carry no D-code, and these six are the only speed-like values in the
+group; D06 was 70 until 2026-12-04 22:36, raised to 80 at the display by the owner, step F4, and the fan rose within two
+minutes, which ties D06 to the running fan; note D06 = 80 now exceeds D07 = 78) against the **breakpoints D11–D16 = 18, 10,
+4, −5, −15, −25 °C, which the protocol says are evaporator-coil temperatures, not ambient** (0x009F–0x00A4 "heating fan
+speed 1–6 corresponds to evaporator coil temperature"); how the controller picks or interpolates between entries is not
+known (coil runs 6–8 K below ambient, so at −2 °C ambient the coil sits in the −15 to −5 band, yet the observed 729 rpm
+maximum and the response to D06 both point at entry 4); D09, D10 = 60 ✔
+Silent maxima heating / cooling (124[3], [4]); D17, D18 = 20, 20 (the protocol's breakpoints 7 and 8, 0x00A5/0x00A6, odd values);
 D19 30 s fan regulation cycle; D20 10 rpm per cycle; D21–D24 = 40, 60, 75, 85 and D25–D28 = 18, 5, −10, −20 °C hot-water
 fan speeds 1–4 and breakpoints (unused, no tank); D29–D32 = 80, 70, 60, 50 cooling maxima; D33 = 85, D34 = 60, D35 = 70
 unnamed in the protocol (? D34/D35 may be the Silent / Smart heating maxima seen as 60 / 70 Hz). **Nothing in group D is a
-compressor frequency.** The protocol's own D-labels for 0x009F–0x00A6 ("D11–D18 heating fan speed 1–8") disagree with the
-display's units (D11–D16 in °C); the display is taken as right, the protocol's numbering as shifted (≈). The fan also
+compressor frequency.** The protocol's D11–D18 (0x009F–0x00A6) are the breakpoints, in °C, and match the display's
+numbering; no shift. The fan also
 follows the compressor frequency through "Fan speed frequency compensation coefficient" 0x016D and its lower limit 0x016E,
 which is why it ran about 530 rpm at 40 Hz and 700 at 70 Hz at D06 = 70; at D06 = 80 it read 575 rpm at 40 Hz within two minutes of the change (22:38).
 
@@ -605,7 +611,7 @@ The map names every parameter with its display code, which settles the groups:
 | B03, B09, B10, B11–B18, B41–B44, B45–B60, B61, B63, B64–B75, B77–B83 | 0x00D1, 0x00D2, 0x00D3, 0x00F8–0x00FF, 0x0091–0x0094, 0x00A7–0x00B6, 0x011D, **0x0100**, 0x0101–0x010C, 0x00B7–0x00BD | the assistant-EEV group; B63 "exhaust gas hysteresis to close" is a single register here |
 | D09, D10, D19–D32 | 0x014D, 0x014E, 0x0095–0x009E, 0x008D–0x0090 | fan group (above) |
 | P01, P02, P03–P05, P08, P11, P13–P21, P23, P24, P26 | 0x00E7, 0x00E8, 0x00BE–0x00C0, 0x00E9, 0x00C1–0x00C3, 0x00EA, 0x00EB, 0x00CC–0x00CF, 0x0145–0x0148 | user parameters |
-| live values | 0x000E inlet ×0.1, 0x0012 outlet ×0.1, 0x0011 ambient ×0.5, 0x001E actual Hz, 0x0024 target Hz, 0x001C / 0x001D EEV steps, 0x0026 / 0x0027 fan rpm, 0x002E compressor W, 0x0035 unit W, 0x0030 flow ×0.01, 0x0037 COP ×0.1, 0x0028 low-pressure saturation ×0.1 | |
+| live values | 0x000E inlet ×0.1, 0x0012 outlet ×0.5, 0x0011 ambient ×0.5, 0x001E actual Hz, 0x0024 target Hz, 0x001C / 0x001D EEV steps, 0x0026 / 0x0027 fan rpm, 0x002E compressor W, 0x0028 low-pressure saturation ×0.1 (protocol); 0x0030 flow ×0.01, 0x0035 unit W, 0x0037 COP ×0.1 are from the Domoticz plugin only, the protocol extract has no 0x0030–0x003E rows | |
 
 What this changes:
 
