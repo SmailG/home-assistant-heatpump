@@ -156,7 +156,7 @@ pump's heat figure moved within 30 s and read 0.0 kW through the next off period
 0.6 K outlet-high sensor offset the pump's own decimals had shown). The write also made DP 124[1] ("exhaust gas
 temperature difference of closing assistant expansion valve") read 16 instead of the 5 every earlier shadow read
 had shown; the device refused 5 from the API and from the app with the unit off, so 16 is the controller's real
-value (the app's own control offers 0–30, so 5 was not refused for range). The assistant valve it governs reads 0
+value, confirmed on the unit's own display (factory group B, B63 = 16 °C, 12:40); the 5 was a stale cloud copy. The assistant valve it governs reads 0
 whenever the compressor runs, defrosts included (6 in 12-02 to 12-04, discharge peak 73 °C against the valve's 95 °C
 target); its only non-zero readings are a one-sample stroke 2–3 min after each compressor stop. Lesson: a shadow read of a group nobody has written can be stale; the
 first write refreshes it. The heat/COP figures before and after 11:45 are not comparable; the kWh-per-degree-day

@@ -289,4 +289,7 @@ rollout state: `heatpump_configuration_plan_2026-12-04.md`.
   a shutdown stroke, not an injection. An earlier reply to the owner said it "opens only during defrosts"; that was wrong. The valve's working range starts at the 95 °C discharge target, never reached so far.
 - App control for DP 124[1] offers 0–30; 5 is inside it, so the refusal is not a clamp. No public default found
   (research 2026-12-04).
+- **12:40, display factory menu:** group B, B63 = 16 °C, next to B61 10 s and B62 1 in the app's order. The controller
+  holds 16; the cloud's 5 was stale. Groups A and B photographed (`heatpump_display_factory_[AB]*.jpg`); A02–A37 and
+  B09/B10/B20/B61–B63/B76–B83 match the app's values.
 

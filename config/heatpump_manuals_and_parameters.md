@@ -254,7 +254,7 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 123[11–14] | Assistant EEV exhaust ratio / differential, superheat ratio / differential coefficients | 6, 1, 6, 1 | |
 | 123[15], [16], [17] | Assistant EEV regulation period; target exhaust temp; exhaust temp of closing | 20; 95 °C; 60 °C | |
 | 123[18], [19] | Assistant EEV opening during cooling; delay of opening | 150 (stored 75); 10 s | |
-| 124[0], [1], [2] | Cooling assistant circuit opening; exhaust gas difference of closing; assistant EEV control mode | Disable (1); **16 °C**; enthalpy superheat (0) | [1] read 5 in every shadow read up to 2026-12-04 11:45 (the 12-03 snapshot included), then 16 after the first write to this group; the device refused 5 from the API twice and from the app's factory menu with the unit off. So 16 is what the controller holds; whether it was ever 5 cannot be told through the cloud (the app reads the same copy), only from the unit's display menu. It governs the assistant (economiser) EEV, which `sensor.heat_pump_aux_eev` shows at 0 whenever the compressor runs, through all 6 defrosts of 12-02 to 12-04 included (coil 30–41 °C, discharge peak 53–73 °C, below the 95 °C target the valve works to). The only non-zero readings are one 30 s sample of 13–549 steps 2–3 min after each compressor stop, with the main valve parked at 350: the valve's shutdown stroke. So the value has had no effect on anything logged so far; it would matter only if the discharge gas approached 95 °C. The app's own control for it offers 0–30, so 5 is inside the range and the refusal is not a bounds clamp: the controller sets this position itself, or the position is not the entry the app labels. Nothing public documents a default or range for this parameter (research 2026-12-04, Power World, Sprsun, Phnix, Macon, Carel/Dixell manuals: not found). ✔ mapping of [1] to this app entry: the app showed 16 at the same time. Added to the Power World questions |
+| 124[0], [1], [2] | Cooling assistant circuit opening; exhaust gas difference of closing; assistant EEV control mode | Disable (1); **16 °C**; enthalpy superheat (0) | [1] read 5 in every shadow read up to 2026-12-04 11:45 (the 12-03 snapshot included), then 16 after the first write to this group; the device refused 5 from the API twice and from the app's factory menu with the unit off. So 16 is what the controller holds, **confirmed on the unit's display (factory group B, B63 = 16 °C, 2026-12-04 12:40)**; the 5 was a stale cloud copy. It governs the assistant (economiser) EEV, which `sensor.heat_pump_aux_eev` shows at 0 whenever the compressor runs, through all 6 defrosts of 12-02 to 12-04 included (coil 30–41 °C, discharge peak 53–73 °C, below the 95 °C target the valve works to). The only non-zero readings are one 30 s sample of 13–549 steps 2–3 min after each compressor stop, with the main valve parked at 350: the valve's shutdown stroke. So the value has had no effect on anything logged so far; it would matter only if the discharge gas approached 95 °C. The app's own control for it offers 0–30, so 5 is inside the range and the refusal is not a bounds clamp: the controller sets this position itself, or the position is not the entry the app labels. Nothing public documents a default or range for this parameter (research 2026-12-04, Power World, Sprsun, Phnix, Macon, Carel/Dixell manuals: not found). ✔ mapping of [1] to this app entry: the app showed 16 at the same time. Added to the Power World questions |
 | 124[3], [4] | Max fan speed under silent mode, heating/DHW; cooling | 60, 60 | |
 | 124[5–11] | Target overheat correction value 1–7 | −5, 5, 10, 15, 20, 30, 30 °C | |
 | 124[12], [13] | not in the app list | 0, 180 | unidentified |
@@ -536,9 +536,14 @@ display shows no names; alignment with the app list by value sequence):
 | A38 | 90 °C | ? (app shows no 90 °C entry nearby; not the 95 °C assistant target) |
 | A39–A48 | 450 P, 80 P, 2, 350 P, 5, 1, 1, 1, 1, 5 | ? sequence does not follow the app list; A43 = 5 and A48 = 5 are unlabeled |
 
-**No 16 appears in group A**, and none of the assistant-valve entries (95, 60, 150, 10 s) is recognisable
-there either, so the assistant-valve block sits in another group (B–F, not yet photographed). Whether DP 124[1]
-is 5 or 16 is therefore still open from the display side.
+Group B (photos `heatpump_display_factory_B*_2026-12-04.jpg`) holds the assistant-valve block, in the app's
+order: B09 95 °C (target exhaust), B10 60 °C (closing exhaust), B20 150 P (opening in cooling), B61 10 s (opening
+delay), B62 1 (cooling assistant circuit, Disable), **B63 16 °C (exhaust gas temperature difference of closing)**,
+B76 0 (control mode, enthalpy superheat), B77–B83 −5, 5, 10, 15, 20, 30, 30 (target overheat corrections 1–7).
+**The controller holds 16**, read on its own display with no cloud in between: DP 124[1] = 16 is the real value and
+the 5 that every shadow read showed before 2026-12-04 11:45 was a stale cloud copy. Closed. Unidentified in group B:
+B01–B08 (0, 350 P, 23 °C, 6, 1, 6, 1, 20 s), B11–B19 (−2, 4, 3, 9, 12, 18, 24, 12 °C, 100 P), B21–B44 (valve
+steps 200/160/100/30/0/150 P), B45–B60 (60/70 °C), B64–B75 (30 °C ×12); none is in the app list.
 
 ## Open
 
