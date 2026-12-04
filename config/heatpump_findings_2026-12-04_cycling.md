@@ -54,8 +54,8 @@ Time spent at each frequency while running, top values (minutes in 48 h):
 
 The same pattern repeats every cycle at normal settings:
 
-1. **Boost.** On start the compressor ramps to 69–70 Hz and stays there 6–10 min: about 5.5 kW electrical,
-   10–11 kW heat.
+1. **Boost.** On start the compressor ramps over 4–5 min to 69–70 Hz (59–60 in Silent mode) and holds it until
+   the return water reaches the target: 8–20 min in all, about 5.5 kW electrical and 10–11 kW heat at 70 Hz.
 2. **Step down.** It drops to about 40 Hz in one step. Heat output falls at once to 4–4.6 kW, while
    electrical power settles at about 3.0 kW.
 3. **Valve phase.** With the compressor flat at 40 Hz, the main expansion valve (EEV) closes about 5 steps per
@@ -103,6 +103,55 @@ A higher target lengthens the valve phase but costs efficiency: hotter water, an
 49 °C the cycles spend far longer at high speed (mean electrical power per cycle 4.2–4.4 kW against about
 3.3 kW at 45 °C).
 
+## Why it boosts at every start
+
+What decides the boost, from all 26 cycles over 15 min long that were checked:
+
+- **The ramp is the same every time.** About 2 min at 39–40 Hz, then 49 Hz, then 58–70 Hz, reached 4–5 min after
+  the start. The water temperature difference at the start does not change this.
+- **The drop to about 40 Hz comes when the return water reaches the heating target**: return 45 °C at a target of
+  45, 43 at 43, 46 at 46, 47 at 47, 49 at 49 (24 of the 26 cycles; the other two dropped at target − 2). The boost
+  lasts 8–20 min.
+- **So the logic is:** return below target → run fast; return at target → modulate down to the floor
+  (P25 = 0); return at target + 2 → stop. Because the pump always restarts with the return about 4 °C below
+  target, every cycle starts below target and gets a boost. This is the controller's normal behaviour, not a
+  reaction to a large water temperature difference.
+
+Efficiency by phase over the 48 h (pump's own figures; readings during fast changes are the least reliable):
+
+| Phase | Time | Electricity | Heat | COP |
+|---|---|---|---|---|
+| Boost (start until the drop) | 665 min | 45.8 kWh | 83.7 kWh | 1.83 |
+| Rest of the cycle, at about 40 Hz | 1596 min | 82.4 kWh | 155.9 kWh | 1.89 |
+| Settled: 39–40 Hz with the valve at 90 | 264 one-minute samples | | | **2.10** (median) |
+| Silent mode cycles (boost capped at 60 Hz) | 11 cycles, mean −2.8 °C outside | | | 1.87 |
+| Smart mode cycles (boost to 70 Hz) | 38 cycles, mean −1.7 °C outside | | | 1.87 |
+
+- The boost is not much worse than the 40 Hz phase as it runs now, because that phase starts with the valve
+  too far open (COP about 1.6, rising to 2.1).
+- **The best state is 40 Hz with the valve settled**, about 12 % better than the cycle average. Running there
+  for longer is where the gain is, not in removing the boost alone.
+- **Starting at 40 Hz would not fix the valve.** The valve opens to **250** at every start, whatever the
+  speed, and closes about 5 steps a minute to its floor of 90. During the boost it stays near 250 because
+  70 Hz needs that opening. Starting at 40 Hz, it would still need about 30 min to close from 250 to 90, so
+  the slow low-output period would remain. Shortening it needs the valve's start opening or its closing rate
+  changed (factory parameters: `Heating main valve initial opening 00–07`, action period 30 s, superheat
+  ratio / differential coefficients 5 / 1, `EEV initial opening hold time`).
+- **The live valve reading is in displayed steps (≈).** 250 at the start and the floor of 90 match the
+  displayed values of the same band (index 03) of `Heating main valve initial opening` (250) and
+  `Heating main valve automatic adjustment lower limit` (90), not the halved stored values.
+
+What can reduce the boost:
+
+1. **A smaller restart differential (P01).** The owner set P01 = 2 on the evening of 2026-12-03, so the pump
+   restarts with the return about 2 °C below target instead of 4. The boost should end sooner, at the cost of
+   more starts per hour. Not yet measured: compare the next day's cycles.
+2. **Silent mode** caps the boost at 60 Hz. In this data it gave the same COP as Smart in slightly colder
+   weather; a direct comparison at the same outside temperature has not been made.
+3. **A lower maximum frequency** for heating would need a factory parameter (possibly the
+   `Frequency setting lower limit 01–04` entries at 125 Hz, meaning unconfirmed). Ask Power World first.
+4. **Fixed speed is not the answer:** the owner's test held 70 Hz and halved the run length.
+
 ## Owner's settings test, 2026-12-03 evening
 
 | Start | Run | Setting | Minutes above 60 Hz | Flow m³/h |
@@ -132,7 +181,10 @@ A higher target lengthens the valve phase but costs efficiency: hotter water, an
    valve that spends 15–25 min of every cycle below its superheat target.
 3. **Longer runs at fixed speed do not help.** The test showed fixed speed shortens runs and spends more time
    at high frequency.
-4. **The COP of about 2.0 is unconfirmed.** Only an external heat meter and electricity meter can show the
+4. **The boost is the controller's rule, not a reaction to the water.** It runs fast until the return reaches
+   the target. The gain available is the settled 40 Hz state (COP about 2.1 against 1.87 per cycle), and the
+   slow valve keeps every cycle from reaching it early, whether or not it boosts.
+5. **The COP of about 2.0 is unconfirmed.** Only an external heat meter and electricity meter can show the
    real figure; the pump's own flow reading is suspected wrong by another PW060 owner.
 
 ## What to try, best first
@@ -140,7 +192,8 @@ A higher target lengthens the valve phase but costs efficiency: hotter water, an
 1. **Lower the water temperature.** A heating target of 38–42 °C, or the built-in weather curve (P22, now off)
    instead of the Smart Life automation. It raises efficiency and brings demand closer to the 40 Hz output.
 2. **Ask Power World** which factory parameter sets the 40 Hz floor in heating, whether it can go lower (the
-   speed steps start at 30 Hz), and whether the EEV lower limits and superheat targets are right for this unit.
+   speed steps start at 30 Hz), whether the EEV start opening (250), lower limits and superheat targets are right for this unit, and whether a lower
+   maximum frequency for heating can be set.
    Do not change those by guesswork.
 3. **Keep water flow moderate** (about 1.1–1.5 m³/h); the run length did not depend on it.
 4. **Check the Smart Life automation** so that it does not lower the target in the middle of a cycle.
@@ -150,7 +203,7 @@ A higher target lengthens the valve phase but costs efficiency: hotter water, an
 
 - Which setting the owner changed for the fixed-speed test (name in the app or display).
 - Which factory parameter holds the 40 Hz floor in heating.
-- Whether `sensor.heat_pump_main_eev` reports displayed steps or the halved stored value, and which
-  `Heating main valve automatic adjustment lower limit` band applies at −2 °C.
+- Which outside-temperature range each valve band (00–07) covers; band 03 matches the readings at about −2 °C.
+- Whether P01 = 2 shortens the boost, and how many more starts per hour it costs.
 - Whether the slow valve closing is the controller chasing its superheat target (needs the controller's own
   superheat or the manufacturer's answer).
