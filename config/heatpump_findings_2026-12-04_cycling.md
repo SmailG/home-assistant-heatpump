@@ -328,4 +328,17 @@ Dated record; corrections to the entries above, which carry pointers to this one
 - **14:10, both checks pass.** Off period 13:56–14:07 with the pump circulating at 1.83 m³/h: heat figure 0.6, 0.4, 0.0 kW
   (1.2–1.7 before the −0.6 K compensation). P01 = 3: stop at return 46 (target 44.8), restart at 40 (target 44.0,
   target − 4), off 10.5 min, as designed.
+- **15:20, run 12:56–13:56 against the datasheet (ambient −0.5 to −1 °C, outlet 45–49 °C).** Boost 70 Hz: 5.2–5.5 kW in,
+  9.7–10.9 kW out, COP 1.85. Floor 40 Hz: 2.9 kW in, 4.8 → 6.8 kW out, COP 1.5 → 2.3. Datasheet 45 °C row at 0 °C:
+  max speed 18.3 kW / 5.9 kW in / 3.09; min speed 7.4 kW / 1.9 kW in / 3.93. The reported input scales with the
+  datasheet (1.9 kW at min speed → about 2.7 kW at 40 Hz with pump and fans); the reported heat is about 35 % below
+  what the datasheet implies at 40 Hz. Either the flow reading (uncalibrated) is low or the capacity is. Evaporating
+  −6 to −8 °C at ambient −0.5 (approach 6–8 K, lab units about 5), condensing about 2 K above the outlet, fan 510 rpm
+  at the floor against 700 in the boost.
+- **Valve-closing cost, same run:** after the drop to 40 Hz the main valve re-opened to 236 and closed to 90 over 35 min
+  (about 4 steps/min). Over that phase, at a constant 2.9 kW input, reported heat rose 4.8 → 6.8 kW, discharge gas
+  51 → 60 °C, discharge − outlet 4 → 11 K, suction superheat 2–5 K throughout. The compressor runs with a flooded
+  evaporator until the valve is down; roughly 0.5 kWh of heat per cycle (about 8 % of the run) is lost to it. A lower
+  re-opening point for the 40 Hz phase or a faster adjustment would bring the efficient phase forward; both are factory
+  values (valve initial opening band 03 = 250, adjustment period A01 = 30 s), display-only, and question 2 to Power World.
 
