@@ -212,7 +212,7 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 119[7], [8] | Defrosting ambient − coil difference 1, 2 | 5, 5 °C | P14, P15 |
 | 119[9] | Ambient temperature for defrosting | 17 °C | P16 |
 | 119[10] – 120[1] | Frequency 1 … 12 | 30, 35 … 85 Hz (5 Hz steps) | the compressor's speed steps |
-| 120[2], [3] | Frequency low / up limit in constant | 40 / 80 Hz | ✔ [2] is the heating floor: set to 39 on 2026-12-04 10:14 while settled at 40 Hz, the compressor read 38–39 within a minute, restored to 40 at 10:19 (change-and-restore). [3] by analogy the ceiling, unchecked |
+| 120[2], [3] | Frequency low / up limit in constant | 40 / 80 Hz | ≈ [2] is the heating floor: set to 39 on 2026-12-04 10:14 while settled at 40 Hz, the reading fell to 38 within 90 s and stayed 38–39 until the restore at 10:19, then 39–40. The reading jitters by 1 Hz, so a 1 Hz test is suggestive, not proof; a 2 Hz change-and-restore would settle it. [3] by analogy the ceiling, unchecked |
 | 120[4] | Hot water frequency compensation | −5 Hz | |
 | 120[6] | Exhaust temperature setting TP0 | 93 °C | discharge-gas limit (P07) |
 | 120[7–14] | "Frequency setting lower limit 01–04", listed twice | 125 Hz each | the label says lower limit, but 125 Hz is above every step: presumably upper limits per band (meaning unchecked) |

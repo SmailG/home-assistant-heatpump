@@ -142,8 +142,9 @@ figure from DP 140 calibrated, and what does "Power linear compensation coeffici
 
 What can be done without them: everything in the user menu (done, § A). Not without them: the floor and the
 valve limits, for the reason above. **Done 2026-12-04 10:14–10:19 (owner's go-ahead):** "Frequency low limit
-in constant" (DP 120[2]) set 40 → 39 while settled at 40 Hz; the compressor read 38–39 within a minute, no
-fault; restored to 40. So the parameter's meaning is confirmed; what 30–35 Hz would do to superheat and oil
+in constant" (DP 120[2]) set 40 → 39 while settled at 40 Hz; the reading fell to 38 within 90 s and stayed 38–39, no
+fault; restored to 40, after which it read 39–40. The reading jitters by 1 Hz, so this is consistent with the
+parameter being the floor rather than proof (a 2 Hz change would settle it); what 30–35 Hz would do to superheat and oil
 return is still the manufacturer's question (email sent 2026-12-04, `powerworld_email_2026-12-04.md`).
 
 ### D. HA additions (deployed 2026-12-04, repo commit of the same date)
