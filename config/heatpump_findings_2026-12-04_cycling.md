@@ -213,7 +213,7 @@ What can reduce the boost:
 
 ## Open
 
-- Which factory parameter holds the 40 Hz floor in heating (candidate DP 120[2]; 2 Hz test pending, see the 10:50 entry).
+- Which factory parameter holds the 40 Hz floor in heating. DP 120[2] "Frequency low limit in constant" at 38 for 5 min while settled changed nothing (11:03); it is either not the floor or read only at a start.
 - Which outside-temperature range each valve band (00–07) covers; band 03 matches the readings at about −2 °C.
 - ~~Whether P01 = 2 shortens the boost, and how many more starts per hour it costs.~~ Answered below (12-04 morning).
 - Whether the slow valve closing is the controller chasing its superheat target (needs the controller's own
@@ -252,8 +252,9 @@ rollout state: `heatpump_configuration_plan_2026-12-04.md`.
   12-04; at P01 = 5 it sits 1 K below the restart point. Whether it drew power is unknown (no status bit; the
   pump's meter would not see it).
 - **Floor test, DP 120[2]:** 40 → 39 → 40 at 10:14–10:19 was uninformative (the reading alternates 39/40 at the
-  floor anyway). 40 → 38 attempted 10:27 fell in an off period (stopped 10:26:31) and was restored. To be
-  repeated in the next settled phase: **result pending**.
+  floor anyway). 40 → 38 attempted 10:27 fell in an off period (stopped 10:26:31) and was restored. Repeated
+  10:57–11:03 while settled at 40 Hz: **38 for 5 min changed nothing, the reading stayed 39–40**; restored.
+  So DP 120[2] is not the running floor, or is read only at a compressor start.
 - **Floor safety margin:** at 40 Hz (03:00–07:00 on 12-04) suction superheat 2.6 K mean (0 at times), discharge gas
   57 °C against water outlet 48.7 °C, so discharge superheat about 6 K. Reason not to lower the floor or the EEV
   lower limit (90 steps, band 03) without the manufacturer.

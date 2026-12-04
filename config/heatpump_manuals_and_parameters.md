@@ -226,7 +226,7 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 119[7], [8] | Defrosting ambient − coil difference 1, 2 | 5, 5 °C | P14, P15 |
 | 119[9] | Ambient temperature for defrosting | 17 °C | P16 |
 | 119[10] – 120[1] | Frequency 1 … 12 | 30, 35 … 85 Hz (5 Hz steps) | the compressor's speed steps |
-| 120[2], [3] | Frequency low / up limit in constant | 40 / 80 Hz | ? [2] is presumably the heating floor; a 1 Hz change-and-restore on 2026-12-04 10:14–10:19 was uninformative (the reading alternates 39/40 at the floor anyway). A 2 Hz test (40 → 38) at 10:27 fell in an off period and was restored; **repeated in the next settled phase, result pending (2026-12-04 10:50)**. [3] by analogy the ceiling, unchecked |
+| 120[2], [3] | Frequency low / up limit in constant | 40 / 80 Hz | ? [2] is presumably the heating floor; a 1 Hz change-and-restore on 2026-12-04 10:14–10:19 was uninformative (the reading alternates 39/40 at the floor anyway). A 2 Hz test at 10:57–11:03 (set 38 while settled at 40 Hz, 5 min, restored) changed nothing: the reading stayed 39–40 throughout. So [2] is **not** the running heating floor, or it is read only at a compressor start (untested: that needs a full cycle at 38). The floor's parameter is unknown; the controller may hold it in the speed table ("Frequency 3" = 40 Hz) or in firmware. [3] unchecked |
 | 120[4] | Hot water frequency compensation | −5 Hz | |
 | 120[6] | Exhaust temperature setting TP0 | 93 °C | discharge-gas limit (P07) |
 | 120[7–14] | "Frequency setting lower limit 01–04", listed twice | 125 Hz each | the label says lower limit, but 125 Hz is above every step: presumably upper limits per band (meaning unchecked) |
@@ -519,8 +519,10 @@ Where it contradicts the technical manual, the technical manual applies:
 
 These need someone at the pump:
 
-- **2 Hz floor test** (DP 120[2], 40 → 38 Hz, restore): repeated in the next settled phase; result pending
-  (2026-12-04 10:50). Settles whether [2] is the heating floor.
+- **Which parameter sets the 40 Hz heating floor.** DP 120[2] "Frequency low limit in constant" at 38 for
+  5 min while settled changed nothing (2026-12-04 10:57–11:03). Left: whether it applies only at a compressor
+  start (a full cycle at 38, owner's call), or whether the floor is "Frequency 3" of the speed table or firmware.
+  Power World question 1 covers it.
 - **Power World's answers** to the four questions in `powerworld_email_2026-12-04.md` (sent 2026-12-04): which
   parameter sets the floor, which outdoor band each valve entry covers, a per-mode maximum, whether flow/COP
   are calibrated. The owner doubts a full reply.

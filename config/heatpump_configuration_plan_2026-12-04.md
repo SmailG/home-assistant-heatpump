@@ -144,8 +144,10 @@ What can be done without them: everything in the user menu (done, § A). Not wit
 valve limits, for the reason above. **Done 2026-12-04 10:14–10:19 (owner's go-ahead):** "Frequency low limit
 in constant" (DP 120[2]) set 40 → 39 while settled at 40 Hz; no fault; restored to 40. Uninformative: the reading
 alternated 39/40 through the whole settled phase before and after, with one 38 sample during the test. A 2 Hz
-test (40 → 38) at 10:27 landed in an off period (compressor stopped 10:26:31) and was restored at once; it is
-repeated in the next settled phase, **result pending (2026-12-04 10:50)**; what 30–35 Hz would do to superheat and oil
+test (40 → 38) at 10:27 landed in an off period (compressor stopped 10:26:31) and was restored at once; repeated
+10:57–11:03 in a settled phase: **38 for 5 min changed nothing, the reading stayed 39–40**. So this parameter is
+not the running floor, or is read only at a compressor start (a full cycle at 38 would tell; not done). What
+30–35 Hz would do to superheat and oil
 return is still the manufacturer's question (email sent 2026-12-04, `powerworld_email_2026-12-04.md`).
 
 ### D. HA additions (deployed 2026-12-04, repo commit of the same date)
@@ -192,8 +194,8 @@ return is still the manufacturer's question (email sent 2026-12-04, `powerworld_
    of mild days, P22 on and off on alternate days, kWh per degree-day compared. The commonly quoted 2 % less
    electricity per K of flow temperature (Kensa, 2015, one vendor source) would make 4–11 K worth 8–20 % on such
    days. Measure it; do not quote it.
-7. **Later:** external heat and electricity meters; Power World's answers (email sent 2026-12-04; the 2 Hz
-   floor test result is pending, § C); then, and only then, the floor and
+7. **Later:** external heat and electricity meters; Power World's answers (email sent 2026-12-04; the floor parameter is
+   still unidentified, § C); then, and only then, the floor and
    valve experiment, one change at a time with superheat and discharge temperature watched.
 
 ## Unverified or open
