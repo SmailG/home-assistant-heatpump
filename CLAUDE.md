@@ -42,7 +42,7 @@ Data path, `config/custom_components/pw_heatpump/`:
 2. **Settings (poll).** With `access_id`/`access_secret` (from `secrets.yaml`), `api.py` (a minimal Tuya OpenAPI client,
    simple mode) reads the device shadow every 15 min, which fills DPs the MQ only pushes on change.
 3. **Controls (write).** `select.py` writes DP 2 (frequency mode) and DP 5 (work mode) directly. `number.py` sets
-   targets by rewriting **DP 118** (`parameter_group_1`, P01–P05): read the array, change one index, send the whole
+   the P03–P05 targets by rewriting **DP 118** (`parameter_group_1`, indexes 2–4): read the array, change one index, send the whole
    array, as the Smart Life app does. The pump ignores writes to DP 110–112 although the cloud reports success.
    `control.py` re-reads the shadow 6 s after every write.
 4. **Derived values.** `configuration.yaml` adds template sensors (superheat, approach, compressor running, COP today),
@@ -59,7 +59,8 @@ nothing here needs it.
 # Bring the repo up to date with the Odroid (always first)
 tools/sync_from_odroid.sh
 
-# Deploy one edited file
+# Deploy one edited or new file. Do it before the next sync: the sync mirrors config/ with --delete,
+# so a new repo file not yet on the Odroid is removed.
 scp config/<file> odroid:/srv/nvme/docker-apps/homeassistant/config/<file>
 
 # Validate configuration (no errors printed after "Testing configuration" = valid)
@@ -67,7 +68,8 @@ ssh odroid 'docker exec homeassistant python -m homeassistant --script check_con
 
 # Apply a change to Python or configuration.yaml
 ssh odroid 'docker restart homeassistant'
-ssh odroid 'tail -50 /srv/nvme/docker-apps/homeassistant/config/home-assistant.log'   # expect "attached to tuya MQ"
+ssh odroid 'tail -50 /srv/nvme/docker-apps/homeassistant/config/home-assistant.log'
+# expect "attached to tuya MQ" with today's timestamp, about 20–60 s after start. The previous run's log is .log.1.
 
 # Read the pump's parameter groups (DP 118–124, 126), read-only; credentials stay in the container
 ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < tools/shadow_read.py
@@ -120,4 +122,4 @@ ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < to
 `heatpump_manuals_and_parameters.md` is a reference document: it states what is true now. A correction replaces
 the wrong text and is not stacked under it. Mark each claim's evidence: ✔ confirmed (a change test or the app
 label), ≈ by matching defaults, ? guess. Open items needing someone at the pump go in its `## Open` section.
-Screenshots and photos sit next to it in `config/` (`heatpump_nameplate_*.jpg`, `heatpump_factory_params_app_*.png`).
+Screenshots and photos sit next to it in `config/` (`heatpump_nameplate_*.jpg` and the `.heic` original, `heatpump_factory_params_app_*.png`).
