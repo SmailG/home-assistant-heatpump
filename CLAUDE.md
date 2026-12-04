@@ -50,7 +50,7 @@ Data path, `config/custom_components/pw_heatpump/`:
 4. **Derived values.** `configuration.yaml` adds template sensors (superheat, approach, compressor running, COP today,
    the curve's computed target, indoor − outdoor), Riemann integrals of power, heat and degree-hours, daily utility
    meters, electricity per degree-day and history_stats. `heatpump_automations.yaml` (included as `automation heatpump:`)
-   holds the fault/short-cycling notification and the outdoor-temperature mode switch (shipped disabled).
+   holds the fault/short-cycling notification and the outdoor-temperature mode switch (Power below −9 °C).
 5. **Dashboard.** `heatpump_dashboard.yaml` (YAML-mode Lovelace) plus the custom card `www/hp-compare/` (uPlot,
    per-user state via `frontend/set_user_data`), loaded as a resource in `configuration.yaml`.
 
@@ -121,10 +121,10 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
 - **COP spikes happen with the compressor stopped** (heat from the flow/return difference divided by standby
   power). The chart pins the COP axis to 1–4 for this reason.
 - **Low water flow at part load is normal.** The circulation pump holds a 5 K flow/return difference.
-- **A Smart Life scene (outside the HA install) sets the heating target and Silent/Smart mode.** The owner says
-  it acts on outside temperature; the 48 h of history fit a clock equally well (outdoor stayed −4 to 0 °C), so
-  that is unresolved. Changes with no HA context in the logbook come from it; HA writes to P05 and the mode last
-  until its next run. It leaves P01 and P22–P24 alone (read 2026-12-04).
+- **A Smart Life scene (outside the HA install) sets the heating target and Silent/Smart mode on a time
+  trigger** (owner: set for noise, to be disabled; see the plan § B). While it runs, changes with no HA context
+  in the logbook come from it, and HA writes to P05 and the mode last until its next run. It leaves P01 and
+  P22–P24 alone. With P22 on, the pump's target comes from the curve and P05 is inert.
 
 ## Documentation conventions
 

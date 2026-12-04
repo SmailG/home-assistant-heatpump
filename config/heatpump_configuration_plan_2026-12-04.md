@@ -94,17 +94,19 @@ A capped mode on a cold day is also when P26/P27 would switch on an electric bac
 | P25 frequency after target | 0 | keep 0 | 1 was tested on 12-03: 70 Hz held, runs halved, more energy at the worst COP. |
 | P09–P16 defrost | factory | keep | 4 defrosts in 48 h at −2 °C, 1–2 min each. Nothing to gain. |
 | P17 disinfection | 0 | keep 0 | No tank. |
-| P26 backup heater below | 0 °C | **keep 0** | If a pipeline heater is wired (unknown; technical manual § 6.2), the heater comes on only when the return is still below target − P01 after 30 min of running (P27) below 0 °C, which is the undersized case the capacity table predicts near −13 °C and colder. That is the right time for it. Check the wiring so the plan knows whether the design day has a backstop. |
+| P26 backup heater below | 0 °C | **keep 0** | A backup heater is wired (owner, 2026-12-04); it needs the heating-only work mode (set) and comes on only when the return is still below target − P01 after 30 min of running (P27) below 0 °C, which is the undersized case the capacity table predicts near −13 °C and colder. That is the right time for it, so the design day has a backstop. |
 | **F04 / F06** circulation pump | Manual, 75 % | **keep** | 1.53 m³/h gives ΔT 3.5 K at the floor and 5.6 K in the boost (manual: 4–7 K normal). Against Auto's 5 K the flow temperature is 1.5 K lower for the same return, but the radiators' mean temperature is 0.75 K lower too, so after the return target is raised to compensate the net gain is about 0.75 K of flow temperature. The pump runs through the off period so the return sensor stays live. Auto ran the pump at maximum during every off period and at 1.1 m³/h while settled. Raise to 80 % only if the boost ΔT exceeds 7 K in cold weather. |
 | F02 pump after target | ? | 1 (keep running) if F04 ever goes back to Auto | A stopped pump in the off period made the controller read stagnant water (12-03 23:20–00:22: off periods of 17–18 min, restarts at target − 7). |
 | **Frequency mode** | scene: Smart by day, Silent at night and 15:45–18:40 | **Smart**; **Power below −9 °C** (automation, step 5); **Silent only where noise matters** | Silent has no settled-phase advantage (same fan speed, COP 2.09 vs 2.16) and its 60 Hz boost reports COP 1.64 against 1.89 at 70 Hz; it also runs out of capacity at about −7 °C. If night quiet is wanted, the pump's own "Timing Silent" (display, § 11.4.5 of the manual) does it offline; the cost is the boost at COP 1.64 instead of 1.89 for the night's cycles, not quantified further. |
 
 ### B. The Smart Life scene
 
-Retire its **heating-target** action once P22 is on (it would still write P05, harmlessly, but muddles the
-history) and its **mode** action (replaced by the automation). If it exists for a tariff or noise reason,
-keep that reason and tell me: the curve can carry a night offset only through P23, which the HA automation
-could schedule.
+The owner set it for noise reduction, on a time trigger, and found the noise level similar in both modes
+(2026-12-04), which matches the fan-speed data: Silent lowers the compressor ceiling, not the fan. **Disable
+every trigger of it** (or delete the scene): with P22 on, its target writes to P05 are overridden by the curve
+but muddle the history, and its mode writes fight the HA automation (two controllers on one setting). If
+night quiet is ever wanted, use the pump's own "Timing Silent" (display, § 11.4.5) or an HA schedule, not the
+cloud scene.
 
 ### C. Factory parameters (password 4180): change nothing without Power World
 
@@ -135,30 +137,30 @@ what does "Power linear compensation coefficient 75" scale?
 - **Metric**: `sensor.heat_pump_degree_hours_total` (integral of indoor − outdoor), daily meter
   `sensor.heat_pump_degree_hours_today`, `sensor.heat_pump_electricity_per_degree_day`. Baseline from the
   48 h before any change: **2.59 kWh per degree-day** (133.5 kWh over 48 h, mean difference 25.8 K).
-- Automations (`heatpump_automations.yaml`): mode by outdoor temperature, **shipped disabled by
-  `initial_state: false`, which switches it off again at every HA start** (automation `initial_state`; without it HA
-  restores the last state, community.home-assistant.io thread 17334):
-  to enable it for good, delete that line and reload automations (Developer tools → YAML → Automations), an
-  on-switch in the UI lasts only until the next restart. Notification on a fault or more than 3 starts in an hour.
+- Automations (`heatpump_automations.yaml`): mode by outdoor temperature, kept on through restarts by
+  `initial_state: true` (without the key HA restores the last state, which was "off" from the staged rollout;
+  community.home-assistant.io thread 17334). Park it by setting the key to false and restarting. Notification
+  on a fault or more than 3 starts in an hour.
 - `tools/param_write.py`: one-index write with read-back, for settings the dashboard does not expose.
 
 ## Rollout, each step with its check
 
 1. **Done (2026-12-04 09:00–09:10):** entities, metric and automations deployed; P24 = 8 and P23 = 30 loaded on
-   the pump (inert while P22 = 0; before that the P22 tile would have armed the factory curve, 35 °C at −2 °C);
-   P22 off; P01 and P05 untouched; the two test writes restored and verified by read-back. The P22 test stopped
-   one compressor run early at 08:51; the pump restarted on its own.
-2. **Owner:** read the scene in the Smart Life app (what it triggers on, and why it exists), then disable it or
-   delete its target and mode actions. Check: no target change in HA history at 05–07, 13 or 18–20 h the next day.
-3. **Curve on**, in the morning: switch P22 on (dashboard tile). Checks within the hour:
-   `sensor.heat_pump_curve_target` reads 45.8 ± 1 at −2 °C; the pump stops at return = curve target + 2 and
-   restarts 3–4 K below it. Over 24 h: indoor within 0.5 K of before. Then the pivot rule: room steadily
+   the pump; the two test writes restored and verified by read-back. The P22 test stopped one compressor run
+   early at 08:51; the pump restarted on its own.
+2. **Owner, pending:** disable every trigger of the Smart Life scene (§ B). Check: no target or mode change in
+   HA history at 00:00, 05–07, 13, 15:45 or 18–20 h the next day. Until then the scene's mode writes and the
+   HA automation can both act on the mode, and its 43 °C write at 13:00 has no effect on the pump (P22 wins).
+3. **Done (09:25):** P22 on, written and read back. Live at 09:28: curve target 45.6 at −2 °C, pump settled at
+   40 Hz, P05 still 45 (unchanged, now inert). Checks: the pump stops at return = curve target + 2 and restarts
+   4 K below it; over 24 h indoor within 0.5 K of before. At −2 °C the curve and the old target coincide by
+   design, so the behaviour test is the first mild day (+5 °C: target 40). Then the pivot rule: room steadily
    low or high → P23 ± 2 per K of room; right at −2 °C but low on colder days → P24 + 1 and P23 − 3 (keeps the
    anchor). Mild days need the opposite sign.
-4. **P01 = 5** (optional), a day later. Check: starts per hour and run length against the model table.
-5. **Enable the mode automation** once step 2 is done: delete `initial_state: false` from
-   `heatpump_automations.yaml`, deploy, reload automations. Check at the first cold spell below −9 °C: mode flips
-   to Power within 30 min, and back to Smart above −6 °C.
+4. **Done (09:25):** P01 = 5, written and read back. Check over the next day: about 1 start per hour at −2 °C,
+   restart at return = target − 4.
+5. **Done (09:30):** mode automation on with `initial_state: true`. Check at the first cold spell below −9 °C:
+   mode flips to Power within 30 min, and back to Smart above −6 °C.
 6. **Judge** with kWh per degree-day over at least 3 whole days per state, same instrument, days with similar
    wind and sun. **2026-12-04 itself is not a valid day**: electricity counts from midnight, degree-hours only
    from 09:06; the first whole day is 2026-12-05. What to expect: the curve asks 40 °C at +5 °C and 36 at +10,
@@ -172,8 +174,7 @@ what does "Power linear compensation coefficient 75" scale?
 
 - The loss coefficient was measured over a 4 K span of outdoor temperature; the curve's cold end is
   extrapolated from it and from the radiator law. The first week below −5 °C is the test.
-- Whether a backup heater is wired (the design-day backstop).
-- What the Smart Life scene triggers on (owner: outdoor temperature; the data cannot tell).
+- The backup heater's full set of conditions (owner: wired, needs heating-only mode; the rest unread).
 - The restart rule's exact form: target − 3 at P01 = 2 and − 4 at P01 = 5 are measured; what P01 = 8 would give
   is not.
 - The meaning of the factory entries named in § C.

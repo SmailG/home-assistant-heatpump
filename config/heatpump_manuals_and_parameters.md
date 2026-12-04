@@ -105,21 +105,21 @@ frequency on PW050 units; the code is not posted there.
 "Live" = value read from the pump on 2026-12-03 unless noted, with its Tuya position (§ Where settings sit in Tuya).
 
 **A Smart Life (Tuya cloud) scene owned by the owner changes the heating target (P05) and the frequency mode
-(Silent/Smart).** The owner describes it as acting on outside temperature. What HA saw 2026-12-02 to 12-04:
-target 43 at about 13:00, 45–47 at 06–07 h and 18–20 h, Silent 00:00–06:15 and 15:45–18:40, Smart otherwise,
-with outdoor between −4 and 0 °C and warmest at midday, so a clock and an outdoor trigger fit equally; unresolved
-until the scene is read in the app. It writes only P05 and the mode: the other DP 118 values (P01, P22–P24)
-survive its runs (read 2026-12-04 08:48). These
+(Silent/Smart) on a time trigger** (owner, 2026-12-04: set for noise reduction; to be disabled, plan § B). What
+HA saw 2026-12-02 to 12-04: target 43 at about 13:00, 45–47 at 06–07 h and 18–20 h, Silent 00:00–06:15 and
+15:45–18:40, Smart otherwise. It writes only P05 and the mode: the other DP 118 values (P01, P22–P24) survive
+its runs (read 2026-12-04 08:48). Since P22 = 1 (2026-12-04 09:25) the pump's heating target is the curve's
+and P05 is inert. These
 changes show in HA history with no HA user or service behind them; that is normal. A value set from HA stays
 only until the scene's next run. The plan to replace it: `heatpump_configuration_plan_2026-12-04.md`.
 
 | Code | Setting | Range (EN) | Default EN | Default DE | Live | Tuya position |
 |---|---|---|---|---|---|---|
-| P01 | Restart differential, heating/cooling (return water vs target). Measured: with 2 the compressor restarts at return = target − 3, with 5 at target − 4; it stops at target + 2 either way (2026-12-04) | 2–18 °C | 2 | 2 | 2 (owner set, 2026-12-04) | 118[0] ✔ (HA: `number.heat_pump_restart_differential_p01`) |
+| P01 | Restart differential, heating/cooling (return water vs target). Measured: with 2 the compressor restarts at return = target − 3, with 5 at target − 4; it stops at target + 2 either way (2026-12-04) | 2–18 °C | 2 | 2 | 5 (set 2026-12-04 09:25) | 118[0] ✔ (HA: `number.heat_pump_restart_differential_p01`) |
 | P02 | Restart differential, hot water | 2–18 °C | 5 | 5 | 5 | 118[1] ✔ |
 | P03 | Hot water target | 28–70 °C (DE: 28–60) | 50 | 50 | 50 | 118[2] ✔ |
 | P04 | Cooling target | 7–30 °C | 12 | 12 | 12 | 118[3] ✔ |
-| P05 | Heating target | 15–70 °C (DE: 15–50) | 35 | 35 | varies 43–49 (Tuya automation) | 118[4] ✔ |
+| P05 | Heating target | 15–70 °C (DE: 15–50) | 35 | 35 | 45; inert while P22 = 1 (the scene still writes it until disabled) | 118[4] ✔ |
 | P06 | Discharge-gas protection, trip | 50–125 °C | 120 | 120 | ? | not found |
 | P07 | Discharge-gas protection, recover | 50–125 °C | 93 | 95 | 93 | 120[6] ✔ (app: "Exhaust temperature setting TP0") |
 | P08 | Water temperature sensor offset (factory-set, do not change) | −5–15 °C | 1 | — | 1? | 118[5]? |
@@ -137,9 +137,9 @@ only until the scene's next run. The plan to replace it: `heatpump_configuration
 | P20 | Disinfection tank temperature | 0–90 °C | 70 | 70 | 70 | 118[9] ✔ |
 | P21 | Heat pump's own target during disinfection | 40–65 °C | 65 | 53 | 65 | 118[10] ✔ |
 | — | °C/°F | 0/1 | 0 | 0 | ? | |
-| P22 | Heating curve (weather compensation) on: target = 20 + P24/10 × (P23 − ambient), clamped 20–70. Takes effect at once and does not rewrite P05 (test 2026-12-04: compressor stopped within a minute of P22 = 1 with the return 2 K below P05; DP 118[4] unchanged) | 0/1 | 0 | 0 | **0 (off)** | 118[11] ✔ (HA: `switch.heat_pump_heating_curve_p22`) |
-| P23 | Heating curve: ambient reference point | 0–40 | 23 | 20 | 23 | 118[12] ✔ (change test 2026-12-04; HA: `number.heat_pump_curve_ambient_point_p23`) |
-| P24 | Heating curve slope (×0.1) | 1–30 | 6 | 1 | 6 | 118[13] ✔ (HA: `number.heat_pump_curve_slope_p24`) |
+| P22 | Heating curve (weather compensation) on: target = 20 + P24/10 × (P23 − ambient), clamped 20–70. Takes effect at once and does not rewrite P05 (test 2026-12-04: compressor stopped within a minute of P22 = 1 with the return 2 K below P05; DP 118[4] unchanged) | 0/1 | 0 | 0 | **1 (on, since 2026-12-04 09:25)** | 118[11] ✔ (HA: `switch.heat_pump_heating_curve_p22`) |
+| P23 | Heating curve: ambient reference point | 0–40 | 23 | 20 | 30 | 118[12] ✔ (change test 2026-12-04; HA: `number.heat_pump_curve_ambient_point_p23`) |
+| P24 | Heating curve slope (×0.1) | 1–30 | 6 | 1 | 8 | 118[13] ✔ (HA: `number.heat_pump_curve_slope_p24`) |
 | P25 | Frequency after reaching target (app: "Frequency operating mode after constant temperature"): 0 = reduce frequency and keep running, 1 = no reduction, run at the target frequency until the water reaches target, then stop (technical manual p. 141) | 0/1 | 0 | 0 | 0 ("Decreased frequency", app screenshot `heatpump_app_P25_frequency_after_constant_temp.jpg`) | 118[14] ✔ |
 | P26 | Backup heater allowed below ambient | −20–20 °C | 0 | 0 | ? | |
 | P27 | Tank heater after compressor ran N min | 0–60 min | 30 | 30 | ? | |
@@ -165,8 +165,9 @@ modulation) and uses S2 for a DHW raise in SG mode (0–30 °C): where it disagr
 the technical manual wins. What else it adds: § Rebadged (LWP) manual.
 
 Live-value notes:
-- **P05 = 45** differs from the default (the scene sets 43–47). P05 is the dashboard's heating target. P01 was 5
-  (installer) until the owner set 2 on 2026-12-04.
+- **P05 = 45** differs from the default (the scene wrote 43–47). It was the dashboard's heating target until P22
+  went on; the target the pump now follows is `sensor.heat_pump_curve_target`. P01 = 5 (installer value,
+  restored 2026-12-04 after a day at 2).
 - **Disinfection is off** (P17 = 0) and **the heating curve is off** (P22 = 0): the pump heats to the fixed P05 target.
 - Home Assistant's target controls allow P03 and P05 up to 70 °C (technical manual ranges).
 
