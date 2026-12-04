@@ -69,4 +69,4 @@
         message: >
           {% if trigger.id == 'fault' %}{{ states('sensor.heat_pump_faults') }}
           {% else %}{{ states('sensor.heat_pump_starts_last_hour') }} compressor starts in the last hour
-          (outdoor {{ states('sensor.heat_pump_ambient') }} °C, target {{ states('number.heat_pump_heating_target') }} °C).{% endif %}
+          (outdoor {{ states('sensor.heat_pump_ambient') }} °C, curve target {{ states('sensor.heat_pump_curve_target') }} °C).{% endif %}
