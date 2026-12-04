@@ -239,7 +239,7 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 119[7], [8] | Defrosting ambient − coil difference 1, 2 | 5, 5 °C | P14, P15 |
 | 119[9] | Ambient temperature for defrosting | 17 °C | P16 |
 | 119[10] – 120[1] | Frequency 1 … 12 | 30, 35 … 85 Hz (5 Hz steps) | the compressor's speed steps |
-| 120[2], [3] | Frequency low / up limit in constant | 40 / 80 Hz | ? [2] = display R12 "Lower limit of constant-temperature operating" (§ Modbus protocol), the likeliest floor. The 2026-12-04 10:57 test (38 for 5 min while settled at 40 Hz, no change) is **not** a negative: 38 is not a 5 Hz step, so 40 stayed the lowest permitted step. Untested with a step value |
+| 120[2], [3] | Frequency low / up limit in constant | 40 / 80 Hz | ✔ [2] = display R12 "Lower limit of constant-temperature operating" (§ Modbus protocol; read 40 on the display 22:05), the heating floor. The 2026-12-04 10:57 test (38 for 5 min while settled at 40 Hz, no change) is **not** a negative: 38 is not a 5 Hz step, so 40 stayed the lowest permitted step. Untested with a step value |
 | 120[4] | Hot water frequency compensation | −5 Hz | |
 | 120[6] | Exhaust temperature setting TP0 | 93 °C | discharge-gas limit (P07) |
 | 120[7–14] | "Frequency setting lower limit 01–04", listed twice | 125 Hz each | the label says lower limit, but 125 Hz is above every step: presumably upper limits per band (meaning unchecked) |
@@ -540,7 +540,7 @@ Where it contradicts the technical manual, the technical manual applies:
 ## Display factory menu (groups A–D; photos `heatpump_display_factory_[A-D]*_2026-12-04.jpg`)
 
 The unit's own display has a Factory parameters menu with groups A, B, C, D, F, R; it reads the controller
-directly, so it is the authority when the cloud copy is in doubt; groups F and R are not photographed. The display shows values only, no names; alignment with the app list is by value sequence. Group A on 2026-12-04:
+directly, so it is the authority when the cloud copy is in doubt. All six groups photographed 2026-12-04 (R17–R24 and F01–F03 pages missing); **every photographed value equals the app's / shadow's DP 119–124 copy**, so the cloud copy of the factory list is the controller's, DP 126 excepted (§ Open). The display shows values only, no names; alignment with the app list is by value sequence. Group A on 2026-12-04:
 
 | Display | Value | App entry (by sequence) |
 |---|---|---|
@@ -568,23 +568,17 @@ compensation coefficient, 124[19])**, C09 0.0 m³/h (flow compensation, 124[16])
 difference compensation, 124[17]: the value written from HA at 11:45 is in the controller)**, C11 0 V, C12–C14
 0.0 A (A/B/C-phase current compensation), C15 0 W (power compensation).
 
-Group D (photos `heatpump_display_factory_D*_2026-12-04.jpg`) is the **fan** group; the Modbus protocol names its
-entries (§ Modbus protocol): D09, D10 60 ✔ maximum fan speed in Silent, heating / cooling (124[3], [4]); D11–D18 heating
-fan speeds 1–8 (display: 18, 10, 4, −5, −15, −25 °C, 20, 20: the first six read as the ambient breakpoints of the heating
-fan table, the protocol's registers 0x0085–0x008A "Heating fan speed 1–6, 0–100 ×10" hold the speeds themselves, not on
-the display's page); D19 30 s fan regulation cycle; D20 10 rpm per cycle; D21–D24 40, 60, 75, 85 and D25–D28 18, 5, −10,
-−20 **hot-water fan speeds 1–4 and their breakpoints**; D29–D32 80, 70, 60, 50 cooling maximum fan; D33–D35 85, 60, 70
-unnamed in the protocol. **Nothing in group D is a compressor frequency**; the compressor frequencies are group R.
-Group R photographed 22:05 (`heatpump_display_factory_R*_2026-12-04.jpg`): R00–R11 30, 35, 40, 45, 50, 55, 60, 65, 70,
-75, 80, 85 Hz (the 5 Hz step table); **R12 40 Hz** (lower limit of constant-temperature operating); R13 80 Hz (upper limit);
-R14 −5 Hz (hot-water compensation); R16 93 °C (exhaust setting TP 0; the pages holding R17–R24 were not photographed);
-R25–R28 125 Hz (FM point upper limits); R29 15 Hz (Powerful heating add), R30 60 Hz (Silent heating max), R31 10 Hz
-(Powerful cooling add), R32 60 Hz (Silent cooling max). Every value equals the app's DP 119/120 copy, so the cloud copy of
-the frequency group is the controller's. Group F (`heatpump_display_factory_F04-11_2026-12-04.jpg`): F04 2 (DC pump
-mode, Manual), F05 60 s (pump regulation cycle), F06 80 % (manual speed, the owner's setting), F07 100 % (max), F08 50 %
-(min), F09 10 % (adjustment step), F10 5 °C (in/out difference target for Auto), F11 0 (PWM type); F01–F03 not photographed. The protocol also ties fan speed to compressor frequency ("Fan speed frequency compensation
-coefficient" 0x016D, "Lower limit of fan speed correction coefficient" 0x016E), which is why the fan runs about 510 rpm
-at 40 Hz and 700 at 70 Hz.
+Group D (photos `heatpump_display_factory_D*_2026-12-04.jpg`) is the **fan** group: D01, D02 = 1 (DC fan 1 / 2
+selected); **D03–D08 = 35, 55, 65, 70, 78, 85 heating fan speeds 1–6** (displayed "rpm", a 0–100 scale: registers
+0x0085–0x008A "0–100, n×10") against the **ambient breakpoints D11–D16 = 18, 10, 4, −5, −15, −25 °C**; D09, D10 = 60 ✔
+Silent maxima heating / cooling (124[3], [4]); D17, D18 = 20, 20 (≈ heating fan speeds 7, 8, the protocol's 0x00A5/0x00A6);
+D19 30 s fan regulation cycle; D20 10 rpm per cycle; D21–D24 = 40, 60, 75, 85 and D25–D28 = 18, 5, −10, −20 °C hot-water
+fan speeds 1–4 and breakpoints (unused, no tank); D29–D32 = 80, 70, 60, 50 cooling maxima; D33 = 85, D34 = 60, D35 = 70
+unnamed in the protocol (? D34/D35 may be the Silent / Smart heating maxima seen as 60 / 70 Hz). **Nothing in group D is a
+compressor frequency.** The protocol's own D-labels for 0x009F–0x00A6 ("D11–D18 heating fan speed 1–8") disagree with the
+display's units (D11–D16 in °C); the display is taken as right, the protocol's numbering as shifted (≈). The fan also
+follows the compressor frequency through "Fan speed frequency compensation coefficient" 0x016D and its lower limit 0x016E,
+which is why it runs about 530 rpm at 40 Hz and 700 at 70 Hz.
 
 ## Modbus protocol (CC1010B)
 
@@ -614,7 +608,7 @@ The map names every parameter with its display code, which settles the groups:
 
 What this changes:
 
-- **The R12 test of 10:57 was not a valid negative.** The compressor runs on the 5 Hz steps of R00–R11 (30, 35, 40 …);
+- **R12 = 40 Hz read on the display (22:05) is the floor's parameter**, and the R12 test of 10:57 was not a valid negative. The compressor runs on the 5 Hz steps of R00–R11 (30, 35, 40 …);
   a lower limit of 38 still leaves 40 as the lowest permitted step, so "set 38, nothing changed" is the expected outcome
   whether or not R12 is the floor. R12 is again the most likely floor (its name says exactly that: the lower limit after
   the target is reached, the phase P25 calls "constant temperature"). A valid test writes a step value, 35, from the
@@ -631,10 +625,9 @@ What this changes:
 
 Not settled yet (most need someone at the pump):
 
-- **Which parameter sets the 40 Hz heating floor.** Most likely R12 (display group R, app "Frequency low limit in
-  constant", DP 120[2], = 40): the 10:57 test wrote 38, which is not a step of the 5 Hz table and so could not move the
-  compressor off 40 (§ Modbus protocol). Not confirmed as the floor by a test, but R12 = 40 is now read on the display and nothing else in group R holds 40.
-  A valid test is R12 = 35 on the display with the unit settled at 40 Hz and superheat watched (tracker item 1). Also in the follow-up to Power World.
+- **The 40 Hz floor is R12** (display group R, DP 120[2]); the test that would show the compressor running lower is
+  R12 = 35 on the display with the unit settled at 40 Hz and superheat watched (tracker § The plan, rethought, step F1).
+  Not yet run. The Smart-mode 70 Hz maximum's parameter is still unidentified (D34/D35 or the un-photographed R17–R24).
 - **Power World's answers** to the four questions in `powerworld_email_2026-12-04.md` (sent 2026-12-04): which
   parameter sets the floor, which outdoor band each valve entry covers, a per-mode maximum, whether flow/COP
   are calibrated. The owner doubts a full reply. The follow-up (capacity shortfall against the table, the floor's parameter) is drafted, not sent.

@@ -114,6 +114,9 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   password-protected too; the same code, confirmed at the display 2026-12-04).
   The app lists DP 119[2] through DP 126 in Tuya order. Valve openings (EEV steps) are stored at **half** the
   displayed value.
+  **The app's / shadow's copy of DP 119–124 equals the controller** (every display value in groups A, B, C, D, F, R
+  matched it, 2026-12-04); only DP 126 reads zeros against the display's pressure limits. The 40 Hz heating floor is
+  display **R12** (DP 120[2]); the 5 Hz steps are R00–R11 (30 … 85). Factory changes planned: tracker § The plan, rethought.
 - **Secrets.** `config/secrets.yaml` (mode 600) holds the Tuya project Access ID/Secret; the Mac copy is in
   Keychain service `tuya-openapi`. Never print them. `tools/shadow_read.py` loads them inside the container and
   prints only the arrays.

@@ -432,4 +432,13 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   R25–R28 = 125, R29–R32 = 15 / 60 / 10 / 60: identical to the app's DP 119/120 copy. F04–F11 = 2, 60 s, 80 %, 100 %, 50 %,
   10 %, 5 °C, 0 (the circulation-pump block: Manual, 80 %, 10 % step). Nothing in the controller holds a 35 Hz floor; R12 = 40
   is the only lower limit in the frequency group.
+- **22:15, plan rethought on the display evidence.** (1) Floor = R12 = 40 Hz, identified by name (protocol) and read on the
+  display; the morning's "not the floor" is withdrawn (invalid test). (2) The cloud copy of DP 119–124 equals the controller
+  in every photographed value (A, B, C, D, F, R), so the 12-03 snapshot and every app-list derivation stand; the B63
+  "stale copy" idea is dead; DP 126 (zeros) is the one group the cloud does not carry. (3) Fan tables identified: D03–D08
+  speeds 35–85 by breakpoints D11–D16 (18 … −25 °C), plus the frequency coefficient 0x016D; at −1 °C the table commands
+  65–70 and the compressor coupling takes the fan to 530 rpm at 40 Hz. (4) A second agent's "P46 = 35 Hz default" has no
+  counterpart: no 35 Hz value exists in the controller. New plan: display-only factory steps F1–F6 (tracker), starting
+  with R12 = 35 for 10–15 min under abort rules; the valve's band lower limit (A30–A37) is the coupled knob if superheat
+  limits; fan table one step before any 30 Hz attempt. Smart-mode 70 Hz maximum's parameter still unidentified.
 

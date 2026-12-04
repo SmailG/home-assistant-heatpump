@@ -216,10 +216,14 @@ metric is unaffected.
    of mild days, P22 on and off on alternate days, kWh per degree-day compared. The commonly quoted 2 % less
    electricity per K of flow temperature (Kensa, 2015, one vendor source) would make 4–11 K worth 8–20 % on such
    days. Measure it; do not quote it.
-7. **Later:** a technician's gauge check (subcooling and superheat at 40 and 70 Hz; tracker item 15); Power World's answers
-   (email sent 2026-12-04, follow-up drafted and not yet sent; the floor parameter is still unidentified, § C); external
-   heat and electricity meters would tighten the cross-checks of 2026-12-04, not overturn them; then, and only then, the
-   floor and valve experiment, one change at a time with superheat and discharge temperature watched.
+7. **Factory steps at the display (owner-run, one per visit, log judged between):** F1 R12 40 → 35 for 10–15 min with
+   HA watched and the abort rules of the tracker (§ The plan, rethought); F2 hold 35 for 2–3 days if superheat stayed
+   ≥ 2 K; F3 the valve's band lower limit if superheat limits; F4 the heating fan table one step; F5 R12 = 30 only after
+   F1–F4 with margin shown. The parameters are identified (reference doc § Modbus protocol and § Display factory menu);
+   the display is the only write path for them.
+8. **Later:** a technician's gauge check (subcooling and superheat at 40 and 70 Hz; tracker item 15); Power World's answers
+   (email sent 2026-12-04, follow-up drafted and not yet sent; asks why R12 = 40 and about the fan table); external
+   heat and electricity meters would tighten the cross-checks of 2026-12-04, not overturn them.
 
 ## Unverified or open
 

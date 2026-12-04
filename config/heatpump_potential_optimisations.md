@@ -22,7 +22,8 @@ Neither document, nor the technical manual (`heatpump_manual_EN_technical_PW030-
 model or says what frequency MAX and MIN are. "Highly" as the compressor maker comes from the boxed paper manual and
 Power World's catalogs (reference doc § The unit), with no model number and no speed range. The 30 and 85 Hz in
 the factory list ("Frequency 1–12" = 30 … 85) are the controller's speed table; the factory "Frequency low limit in
-constant" (40 Hz) is not what holds the floor (item 1). **No document of this pump states a permitted compressor range**,
+constant" is display R12 = 40 Hz, the lower limit after the target is reached, i.e. the floor (item 1; the 10:57 "38 Hz" test was
+invalid, 38 not being a step of the table R00–R11). **No document of this pump states a permitted compressor range**,
 so a 30–70 Hz claim has no source, and "MIN = 30 Hz" is an inference (≈, below: the reported input at 40 Hz and the
 utility's monthly figures), not a stated figure. The compressor label (owner, 2026-12-04) reads **Highly WHP32900VSKTQ9JK**: twin-rotary, 75.2 cm³/rev, R290, running range
 900–6600 rpm (15–110 rps) per the maker's sheet (search extract; the distributor copy is offline). The controller's Hz is
@@ -72,16 +73,58 @@ about 85 % of the final efficiency. Weighted by minutes the cycle COP is about 0
 down to about +2 °C and remove most boosts, closing perhaps half the gap; the boost itself is the controller's start
 logic and not ours to change.
 
+## What the display photos of 2026-12-04 changed (22:15)
+
+With all six display groups photographed (A, B, C, D, F, R; three R pages holding R17–R24 missing) and the CC1010B
+Modbus protocol naming every code, three things are settled that the plan had treated as open:
+
+1. **The floor is R12 = 40 Hz** ("Lower limit of constant-temperature operating", register 0x012B, the app's
+   "Frequency low limit in constant"). R00–R11 are the 5 Hz steps 30 … 85; R01 = 35 and R00 = 30 are valid steps.
+   Nothing in the controller holds a 35 Hz value, so "35 Hz is the factory baseline" (a second agent's claim) is false
+   for this unit. The compressor's own range is 15–110 rps, so a lower R12 is a configuration choice, not a hardware limit.
+2. **The cloud copy of the factory list (DP 119–124) is the controller's.** Every value the display showed in groups A, B,
+   D, F and R equals the app's / shadow's value (R group: 20 of 20; D: 35 of 35; B and A: every entry checked). B63's cloud
+   value of 5 was right too, until the cloud write changed it. The exception is DP 126, all zeros in the cloud against the
+   display's pressure limits C03–C06, so that one group is not what the app shows. Consequences: the 12-03 snapshot is a
+   valid baseline of the controller; everything derived from the app list this morning (valve tables, superheat targets,
+   speed steps, Silent/Powerful limits) stands; the doubt cast on the cloud copy by the B63 episode is withdrawn.
+3. **The fan tables are known.** D03–D08 = 35, 55, 65, 70, 78, 85 (heating fan speeds 1–6, displayed "rpm", a 0–100 scale)
+   against the ambient breakpoints D11–D16 = 18, 10, 4, −5, −15, −25 °C; D29–D32 = cooling maxima; D21–D28 = hot-water
+   fan speeds and breakpoints (unused here); D09/D10 = Silent maxima. At −1 °C the table commands step 3–4 (65–70), and
+   the fan-to-compressor-frequency coefficient (0x016D) takes it further down at 40 Hz (measured 530 rpm against ~700 at
+   70 Hz). Note: the protocol labels 0x009F–0x00A6 "D11–D18 heating fan speed 1–8" while the display shows D11–D16 in °C;
+   the display's units are taken as right, the protocol's D-numbering as shifted (≈).
+
+Still unidentified: what sets the Smart-mode heating maximum of 70 Hz (R13 = 80 is the constant-temperature upper
+limit, R30 = 60 the Silent maximum; candidates are the unlabeled D34 = 60 / D35 = 70 or the un-photographed R17–R24).
+
+## The plan, rethought
+
+The user-menu work is finished (items 3, 4, 7, 8, 9). What is left is factory work, all of it done at the unit's
+display and nowhere else, in this order, one change per step, each judged by the log before the next:
+
+| Step | Change | Why this order | Abort / revert rule |
+|---|---|---|---|
+| F1 | **R12 40 → 35**, 10–15 min while settled at 40 Hz, then back to 40 the same visit | Cheapest, reversible, settles whether the controller lets the compressor run a step lower and what superheat does. Output falls to ~5.7 kW: still above the house's 4–5 kW, so cycling continues but shorter boosts; the gain is in fewer starts, not in COP per se. | Revert at once if suction superheat ≤ 1 K for 3 min, discharge − outlet < 4 K, main EEV at its lower limit with superheat still falling, or any fault code. HA is watched live during the test. |
+| F2 | If F1 held superheat ≥ 2 K: **leave R12 = 35** for 2–3 days; kWh per degree-day and starts per day decide | A real-weather comparison against the 40 Hz days (12-05 onward at 40). | Same abort rules, applied to the log each morning; back to 40 on the first wet-suction sign. |
+| F3 | If superheat is the limiter at 35 Hz: the coupled knob is the valve's **lower limit for the active band** (A30–A37 = 100, 100, 90, 90, 90, 80, 60, 60; the valve sits at 90 at 40 Hz, so band 02–04) | Lowering the band's lower limit by 10 steps lets the valve close further at low speed; the sign that the valve is pinned is superheat under its own target (A02–A09 target 6 K for the mid bands, measured 2–5 K). | Only one band, only one step of 10, only with F1's abort rules; Power World's answer on the band semantics first if it comes. |
+| F4 | **Fan at the floor**: raise D04/D05 (55 → 65, 65 → 75) or ask Power World for the frequency-compensation coefficient | Raises evaporating temperature and capacity in exactly the conditions that show the shortfall (approach 7 K at the floor); costs fan power (tens of W) and noise. Before any R12 = 30 attempt, because more airflow also protects superheat at low speed. | Revert if noise is unacceptable or if the approach does not fall by ≥ 1 K in the log. |
+| F5 | **R12 = 30** | Only after F1–F4 and with superheat margin shown at 35; 30 Hz is R00 and the datasheet's MIN point (~4.9 kW), which would run the house continuously near 0 °C. | A gauge set on the suction line for the first run, or Power World's explicit yes. |
+| F6 | Item 2 (valve re-opening after the boost: initial openings A14–A21, period A01) | Worth ~8 % of each run, but the bands' semantics are unknown and a faster valve at 30 s hunts. | Power World's answer to question 2. |
+
+Not changed by any of this: items 10–13 stay "leave"; item 15's technician check stays "do" (the display cannot
+measure subcooling, and the fan tables explain the floor's approach only in part); the Modbus path stays the next project.
+
 ## The list
 
 | # | Item | Verdict | Evidence and reasoning | What would change it |
 |---|---|---|---|---|
-| 1 | **Compressor floor 30–35 Hz** instead of 40 (factory) | **wait** | Above 0 °C the house needs 4–5 kW and the floor gives 6, so the pump cycles; a lower floor cuts starts and raises COP in the weather that holds most of the season's hours. Not safe blind: at 40 Hz the main valve sits at its lower limit (90) and suction superheat is 2–5 K, touching 0; a lower speed without a valve change pushes toward wet suction, the failure that destroys a scroll quietly. The floor is most likely R12 "Lower limit of constant-temperature operating" (DP 120[2], display group R, = 40): the 10:57 test wrote 38, not a step of the 5 Hz table, so it could not move the compressor off 40 and proves nothing (reference doc § Modbus protocol). Group D is the fan group; D21 is withdrawn. The compressor itself runs from 900 rpm (15 rps); 30 Hz = 1800 rpm is well inside its range, so the limit is in Power World's application (oil return, the valve's lower limit, noise, or the superheat control at low mass flow). | Power World's answer (question 1 and the one follow-up, email file § Follow-up), or the Highly model number from the compressor label and its datasheet envelope. A valid owner-run test exists: R12 = 35 **on the display**, with the unit settled at 40 Hz, for 10–15 min, HA watched; revert to 40 if suction superheat reads ≤ 1 K for 3 min, discharge − outlet falls under 4 K, the main valve sits at its lower limit with superheat falling, or any fault; otherwise revert anyway and judge from the log. 35 before 30; 30 only after Power World or a gauge set on the suction line. The valve's lower limit for the band (90 steps) is the coupled risk. |
-| 2 | **Main valve re-opening after the boost** (factory: band 03 initial opening 250, adjustment period A01 30 s) | **wait** | After the drop from 70 to 40 Hz the valve re-opens to ~236 and takes 35 min to close to 90. In that phase, at constant 2.9 kW input, reported heat rises 4.8 → 6.8 kW and discharge gas 51 → 60 °C: the compressor pumps a flooded evaporator until the valve is down. About 0.5 kWh heat per cycle, ~8 % of the run. A lower re-opening point or a shorter period brings the efficient phase forward. | Power World's answer to question 2. Not to try blind: a faster valve at 30 s hunts, and superheat at the floor is already near zero. |
+| 1 | **Compressor floor 35, then 30 Hz** instead of 40 | **do** (owner, at the display: steps F1–F2, F5 above) | The floor is R12 = 40 (display, 22:05); R01 = 35 and R00 = 30 are steps the controller already knows; the compressor runs from 15 rps. Above 0 °C the house needs 4–5 kW and 40 Hz gives 6–7, so every mild hour cycles with a 70 Hz boost at COP 1.85. The risk is the valve: at 40 Hz the main EEV is pinned at its band lower limit (90) with suction superheat 2–5 K, under its own 6 K target, so a lower speed lowers superheat further; hence the abort rules and step F3. | F1's log. A wet-suction sign at 35 Hz moves the work to F3 (valve lower limit) before any retry. |
+| 2 | **Main valve re-opening after the boost** (A14–A21 initial openings by band, A01 period 30 s) | **wait** (step F6) | After the drop from 70 to 40 Hz the valve re-opens to ~236 and takes 35 min to close to 90; in that phase, at constant 2.9 kW input, reported heat rises 4.8 → 6.8 kW. About 0.5 kWh heat per cycle, ~8 % of the run. The parameters are now named and on the display, but the band each entry covers is not known. | Power World's answer to question 2, or a change-and-watch on the one band in use once F1–F4 are done. |
 | 3 | **Curve slope P24** | **wait** | Fitted so that −2 °C is unchanged (anchor 45.8 at −2.3); its test is the first mild day. Radiator law wants 38 at +5, the line gives 40: likely 1 step too steep on the mild side, costing ~2 K of water there. | First day at +3 to +8 °C: room drifts up → P24 7 and P23 +3 (keeps the anchor); drifts down → the opposite. Alternate P22 on/off on mild days to measure the saving itself. |
 | 4 | **Comfort P23** | **wait** | Room 23.5–23.6 all day at the curve; the noon dip was the unit off for the factory menu. One step = ~0.5 K room. | 24 h at P01 = 3 (from 2026-12-04 13:10). Off target tomorrow afternoon → one step. |
 | 5 | **Instrument the pump properly** | **done** (by proxy) | Power: the utility's monthly figures (above) put the pump's power figure about right. Heat: the radiator inventory (owner, 2026-12-04: type 22 H600 at 0.8 + 0.6 + 4 × 1.4 + 1.8 m, two 1800 × 500 towel rails; heads at 4.5–5 open in a 23.5 °C room, one rail at 3.7) emits 6.8 kW at the logged 48 / 45 / 23.5 °C (1,900 W/m and 950 W per rail at ΔT 50, exponent 1.3, factor 0.364 at ΔT 23); with pipe losses the house receives 7.0–7.5 kW against 6.3–6.8 reported. **The flow reading is at most 10 % low; the pump's COP figures are close to real.** An external heat meter would tighten this, not overturn it. | Nothing on the instruments. The open question moved to item 15. |
-| 6 | **Fan speed** (factory tables D29–D32 80/70/60/50 by ambient band) | **wait** (tied to item 15) | Fan averages 530 rpm at 40 Hz and tops at 730 rpm in the whole log; the evaporator approach of 7–9.5 K points at airflow as the first suspect for the capacity shortfall (item 15). The protocol names the knobs: heating fan speeds 1–6 (0x0085–0x008A, 0–100 %, breakpoints D11–D16), and a fan-speed-to-compressor-frequency coefficient (0x016D) with its lower limit (0x016E), which is why the fan follows the compressor down. More fan raises evaporating temperature and capacity at the cost of fan power and noise; display-only. | Power World's answer on the fan tables, or a technician's air-side measurement. |
+| 6 | **Fan speed at the floor** (D03–D08 heating fan speeds 35/55/65/70/78/85 by ambient breakpoints D11–D16; coefficient 0x016D ties fan to compressor frequency) | **do** (step F4, after F1) | Fan averages 530 rpm at 40 Hz, 700 at 70 Hz, max 732 in the log; evaporator approach 7 K at the floor, 9.5 K in the boost; the capacity shortfall (item 15) sits on the air side. Raising the table one step at the bands in use (4 to −5 °C and 10 to 4 °C) is a display change with a measurable result (approach in HA) and a known cost (fan power, noise). | Approach does not fall ≥ 1 K → revert and leave item 15 to the technician. |
 | 7 | **Pump speed F06** | **done** | Manual 80 % (10 % steps; 75 ran as 70), ~100 W at any speed, expected spread 2.9 K at the floor and ~4.7 K in the boost (scaled from the 75 % measurements, not yet measured at 80 %), inside the manual's 4–7 K for the boost. Auto ran 95–100 % in off periods and 40–50 % settled, worse on both counts. | Boost spread above 7 K on a cold day → 90 %. |
 | 8 | **Restart band P01** | **done** | 3 since 13:10: restart at target − 4 (rule target − P01 − 1), off ~10 min, confirmed 13:56–14:07. | Room swing complaints → 2; too many starts → 4. |
 | 9 | **In/out temperature compensation** | **done** | −0.6 K (DP 124[17] = −6, display C10), confirmed in a circulating off period (heat figure 0.6 → 0.0 kW against 1.2–1.7 before). Flow and power compensations stay 0: nothing to set them against until item 5. | An external meter (item 5). |
@@ -89,7 +132,7 @@ logic and not ours to change.
 | 11 | **Silent mode** | **leave** | Same noise as Smart (owner), lower boost (60 Hz) with no efficiency gain. Cloud schedule for it is off. | Nothing. |
 | 12 | **Backup heater logic (P26 0, P27 30)** | **leave** | Needs 30 min of compressor running below target − P01 (technical manual, 5 conditions); stays off in normal cycling, fires only when the compressor cannot keep up (~−13 °C and colder). | Nothing; it is the backstop the capacity table says is needed on the design day. |
 | 13 | **Design-day capacity** (−15 °C marginal even in Power mode) | **leave** (not a setting) | Capacity table 11.8 kW max at −15/45; house 0.214 kW/K × 38 K ≈ 8 kW plus the radiators' 51 °C need. Radiator area or envelope, not parameters. | Owner's decision on radiators or insulation. |
-| 14 | **B63 (assistant valve closing difference)** | **done**, closed | Was 5; every cloud write to DP 124 sets it to 16; restored on the display. No public default exists; the assistant valve has not opened in heating since logging began. | Nothing. Never write factory groups from outside. |
+| 14 | **B63 (assistant valve closing difference)** | **done**, closed | Was 5 (cloud copy correct, confirmed by the display's reaction to the owner's write); every cloud write to DP 124 sets it to 16; restored on the display. The assistant valve has not opened in heating since logging began. | Nothing. Never write factory groups from outside. |
 | 15 | **Capacity 25–30 % below the table at both speeds** (6.5 kW at 40 Hz against ≈ 9.5; 10.5 kW at 70 Hz against ≈ 15; power at or slightly above the table) | **do** (technician) | Same shortfall at both speeds, with power right (utility figures) and heat nearly right (radiators). A swept-volume check pins it: 75.2 cm³ × 40 rps at the measured evaporating −7 °C (density ≈ 8.2 kg/m³, volumetric efficiency ≈ 0.87, Δh ≈ 340 kJ/kg) gives ≈ 7.3 kW, i.e. the compressor cannot deliver more at that suction density; 9.5 kW would need evaporating near −1 °C at 0 °C ambient. **The deficit is the evaporating temperature**: approach 7 K at 40 Hz and 9.5 K at 70 Hz, which is an evaporator UA of about 1 kW/K at both speeds, roughly half what a coil rated for 22 kW should give (estimate, assuming a design approach of 8–10 K at full load). Fan averages 530 rpm at the floor and never exceeds 730 in the log (fan tables D29–D32 = 80/70/60/50 by ambient band are the suspect, with frost, a dirty coil or refrigerant distribution the alternatives). Part is explainable: tables of this kind run 10–15 % above an EN 14511 test, and the 7 K evaporator approach, half-speed fan at the floor and 47–49 °C outlet cost another 10–15 %. A charge or restriction fault has the same signature and only gauges separate them. | Installer or Power World service: gauges at 40 and 70 Hz for subcooling, superheat and evaporating pressure, plus air-side in/out temperature across the coil, under warranty with these numbers. Ask Power World what fan speed the tables command at 0 °C and whether the coil approach of 7–9.5 K is expected. One follow-up to Power World covering this and the floor (drafted in the email file, § Follow-up; not yet sent). Until then no setting changes anything here. |
 
 ## A local Modbus path (new, 2026-12-04 22:00)
@@ -105,10 +148,11 @@ bus is not allowed), and the DIP-switch address.
 
 ## Questions with the manufacturer (sent 2026-12-04, `powerworld_email_2026-12-04.md`; one consolidated follow-up on the capacity shortfall and the floor's parameter is drafted in its § Follow-up, not yet sent)
 
-1. Which parameter sets the 40 Hz heating floor, and is 30 or 35 Hz permitted (item 1).
+1. Why R12 = 40 Hz for this compressor, and is 35 or 30 acceptable in their application (item 1; the parameter itself is identified).
 2. Outdoor bands of the valve tables, and whether 250 / 90 are right for band 03 (item 2).
 3. Separate heating maxima per mode (minor).
 4. Flow figure measured or calculated; power coefficient 75 (item 5).
 
-If no answer comes: items 1 and 2 stay as they are; the dealer or installer is the next address; the Highly model
-number from the compressor label gives item 1 an independent source.
+If no answer comes: steps F1–F5 above proceed on the log's evidence with the abort rules; item 2 (F6) waits for the
+dealer or installer; the compressor's own range (15–110 rps) is the independent source that a lower R12 is not a hardware
+question.
