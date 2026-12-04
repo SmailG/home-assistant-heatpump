@@ -283,4 +283,10 @@ rollout state: `heatpump_configuration_plan_2026-12-04.md`.
 - **Consequence for the floor:** DP 120[2] at 38 Hz changed nothing while running, and factory writes apply live,
   so it is not the heating floor.
 - Owner switched the unit off at 12:01 for the factory menu; off period logged from then.
+- **Assistant (economiser) EEV, 12:30 check:** `sensor.heat_pump_aux_eev` is 0 whenever the compressor runs, through all
+  six defrosts of 12-02 to 12-04 (coil peaks 30–41 °C, discharge peaks 53–73 °C, ambient −3 to 0 °C). Its only
+  non-zero readings are one 30 s sample (13–549 steps) 2–3 min after each compressor stop, main EEV parked at 350:
+  a shutdown stroke, not an injection. An earlier reply to the owner said it "opens only during defrosts"; that was wrong. The valve's working range starts at the 95 °C discharge target, never reached so far.
+- App control for DP 124[1] offers 0–30; 5 is inside it, so the refusal is not a clamp. No public default found
+  (research 2026-12-04).
 
