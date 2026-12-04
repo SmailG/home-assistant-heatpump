@@ -29,9 +29,9 @@ not in this folder:
 | Tuya device identity, local mode, cloud project, host and network setup, the Mac rollback copy | `config/heatpump_tuya_device_and_hosting.md` |
 | Change the "Compare parameters" chart card | `config/www/hp-compare/README.md` |
 | How the pump cycles and modulates (48 h analysis, settings test, what to try) | `config/heatpump_findings_2026-12-04_cycling.md` |
-| The settings to run, the rollout state (steps 1–5 done 2026-12-04, step 6 judging pending) and the metric that judges each change | `config/heatpump_configuration_plan_2026-12-04.md` |
+| The settings to run, the rollout state (steps 1–5 done 2026-12-04; still pending: step 2's schedule check at 15:45 / 18:40 / 00:00 and step 6, judging from 12-05) and the metric that judges each change | `config/heatpump_configuration_plan_2026-12-04.md` |
 | What was asked of the manufacturer (four questions, sent 2026-12-04) | `config/powerworld_email_2026-12-04.md` |
-| Write one parameter (DP 118–124) from outside HA, with read-back | `tools/param_write.py` (command under § Commands) |
+| Write one user parameter (DP 118) from outside HA, with read-back | `tools/param_write.py` (command under § Commands) |
 | See the parameter values as first read | `config/heatpump_params_snapshot_2026-12-03.json` |
 
 `config/heatpump_manual_params.md` is the older German-manual transcription, superseded (banner at its top).
@@ -103,13 +103,13 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   Factory Parameters, nor "Factory data reset" on the display.
 - **Test a write by change, read back, restore.** A write of the same value cannot fail, so it proves nothing.
   Changing one setting and seeing which array index moves is also how Tuya positions get confirmed
-  (P18 → DP 118[7] was confirmed this way). **Never write a factory group (DP 119–126) from outside.** The one cloud write to DP 124
-  (2026-12-04 11:45, for [17]) also changed [1] from 5 to 16 although the array sent carried 5, and neither the API nor
-  the app could set it back; only the unit's display could (B63). `tools/param_write.py` stays for DP 118 (user
+  (P18 → DP 118[7] was confirmed this way). **Never write a factory group (DP 119–126) from outside.** Every cloud write to DP 124
+  (2026-12-04 11:45 for [17], reproduced 12:50) sets [1] from 5 to 16 whatever the array carries, and neither the API nor
+  the app can set it back; only the unit's display can (B63). Detail: findings file, entries of 12:15 and 13:00. `tools/param_write.py` stays for DP 118 (user
   parameters). A factory change goes through the display's Factory parameters menu. Factory parameters take effect
   without a restart (DP 124[17], 2026-12-04).
 - **Factory parameters** open with password **4180** (Smart Life app → Factory Parameters; the display's factory menu is
-  password-protected too, code there unconfirmed).
+  password-protected too; the same code, confirmed at the display 2026-12-04).
   The app lists DP 119[2] through DP 126 in Tuya order. Valve openings (EEV steps) are stored at **half** the
   displayed value.
 - **Secrets.** `config/secrets.yaml` (mode 600) holds the Tuya project Access ID/Secret; the Mac copy is in
@@ -123,7 +123,8 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
 - **Network.** Remote access is ZeroTier only (network `f40342c29e74f7ce`). Never route this setup through the
   COMEX WireGuard mesh or comex-central.
 - **The pump's own heat, flow and COP figures are uncalibrated.** Every compensation offset in the factory list
-  is 0, and one PW060 owner found the flow reading wrong against external heat meters. Do not treat COP from
+  is 0 except the in/out temperature difference, −0.6 K since 2026-12-04 11:45 (owner's decision; heat and COP figures
+  before and after that moment are not comparable), and one PW060 owner found the flow reading wrong against external heat meters. Do not treat COP from
   DP 140 as measured.
 - **COP spikes happen with the compressor stopped** (heat from the flow/return difference divided by standby
   power). The chart pins the COP axis to 1–4 for this reason.
@@ -135,7 +136,8 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   (09:44, 09:58). A target or mode change with no HA context in the logbook now means one has come back. With
   P22 on (since 09:25) the pump's target is the curve's (`sensor.heat_pump_curve_target`) and P05 is inert.
 - **A backup heater is wired** (owner), and nothing here can see it: no status bit in the DP map, and the pump's
-  meter does not see an externally fed heater. Its start condition and the open questions are in the reference
+  meter does not see an externally fed heater. It needs 30 min (P27) of compressor running (technical manual), so it stays
+  off in normal cycling. Its start condition and the open questions are in the reference
   doc § Settings, Live-value notes.
 
 ## Documentation conventions

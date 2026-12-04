@@ -1,7 +1,8 @@
 # Email to Power World technical support, drafted 2026-12-04
 
-Sent by the owner 2026-12-04. The text below is the email text; its pump setting (75 %, about 1.5 m³/h) was
-80 % (1.82 m³/h) from 10:29 that day. No reply yet; the owner doubts a full one.
+Sent by the owner 2026-12-04. The text below is the email text as sent. Two figures in it were already out of date or
+loose: the pump setting (75 %, about 1.5 m³/h) was 80 % (1.82 m³/h) from 10:29 that day, and "restarts 3–4 K below target"
+is target − P01 − 1 (3 K at P01 = 2, 6 K at P01 = 5, set 09:25). No reply yet; the owner doubts a full one.
 
 To: technical@powerworld-e.com
 Subject: PW060-DKZLRS-E (R290, 3-phase, board CC1010B): questions on the 40 Hz heating floor and the EEV limits
@@ -52,7 +53,7 @@ Thank you for your help.
 
 Kind regards,
 
-Follow-up (resolved, not needed): B63 was 5, a cloud write changed it to 16, restored to 5 on the display 12:44.
-Second follow-up to add: the display's factory group D (photos in the repo) shows D21–D24 = 40/60/75/85 against
+Follow-up (not needed for the question): B63 was 5, a cloud write changed it to 16, and it was restored to 5 on the display at 12:44. Every cloud write to DP 124 sets it to 16 (reproduced 12:50); the cloud read 5 again at 12:58.
+Second follow-up, drafted and not yet sent: the display's factory group D (photos in the repo) shows D21–D24 = 40/60/75/85 against
 ambient bands D25–D28 = 18/5/−10/−20 °C and D29–D32 = 80/70/60/50, D34 = 60, D35 = 70; which table sets the heating
 minimum frequency, and is D21 the 40 Hz floor we observe?

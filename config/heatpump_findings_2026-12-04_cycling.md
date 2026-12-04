@@ -5,8 +5,8 @@ This is a log: it records what the data showed on that date. Settings, live valu
 `heatpump_manuals_and_parameters.md`; open items that need the owner are listed at the end of this file.
 
 All figures come from the pump's own sensors (DP 101 / 140 through `pw_heatpump`). Its heat, flow and COP
-figures are **uncalibrated** (every compensation offset in the factory list is 0), so treat energy and COP
-numbers as approximate.
+figures are **uncalibrated** (every compensation offset in the factory list was 0 when this was written; the in/out
+difference compensation is −0.6 K since 11:45, see the entry of 12:15), so treat energy and COP numbers as approximate.
 
 **The system:** radiators, no buffer tank (owner). Both bear on the findings below: without a buffer the
 water warms from target − 4 to target + 2 in one run and cools back in about 9 min, and radiators need a
@@ -67,7 +67,7 @@ The same pattern repeats every cycle at normal settings:
    output climbs with it to about 6.3 kW over 15–25 min, with no rise in electrical power.
 4. **Stop.** About 6.3 kW is more than the house uses at −2 °C (5.6 kW), so the water keeps warming. The
    compressor stops when the return water reaches about **target + 2 °C**. With P01 = 5 (until the evening of
-   2026-12-03) it restarted at a return of about **target − 4 °C**, roughly 9 min later.
+   2026-12-03) it restarted at a return of about **target − 4 °C**, roughly 9 min later (superseded by the entry of 13:00: restart = target − P01 − 1).
 
 Two cycles, minute by minute (selected rows):
 
@@ -119,8 +119,8 @@ What decides the boost, from all 26 cycles over 15 min long that were checked:
 - **So the logic is:** return below target → run fast; return at target → modulate down to the floor;
   return at target + 2 → stop. The technical manual describes P25 = 0 the same way (p. 141, PDF page 151): the
   compressor runs for a period, and after reaching the target temperature reduces frequency based on the
-  inlet/outlet difference and the set temperature, running continuously until constant temperature. Because the pump always restarts with the return about 4 °C below
-  target, every cycle starts below target and gets a boost. This is the controller's normal behaviour, not a
+  inlet/outlet difference and the set temperature, running continuously until constant temperature. Because the pump always restarts with the return below
+  target (about 4 °C then; superseded by the entry of 13:00), every cycle starts below target and gets a boost. This is the controller's normal behaviour, not a
   reaction to a large water temperature difference.
 
 Efficiency by phase over the 48 h (pump's own figures; readings during fast changes are the least reliable):
@@ -151,7 +151,7 @@ What can reduce the boost:
 
 1. **A smaller restart differential (P01).** The owner set P01 = 2 on the evening of 2026-12-03, so the pump
    restarts with the return about 2 °C below target instead of 4. The boost should end sooner, at the cost of
-   more starts per hour. Not yet measured: compare the next day's cycles.
+   more starts per hour. Not yet measured: compare the next day's cycles. (Answered in the morning follow-up: it does not; restart rule in the entry of 13:00.)
 2. **Silent mode** caps the boost at 60 Hz. In this data it gave the same COP as Smart in slightly colder
    weather; a direct comparison at the same outside temperature has not been made.
 3. **A lower maximum frequency** for heating would need a factory parameter (possibly the
@@ -223,7 +223,7 @@ What can reduce the boost:
 
 - **P01 = 2 does not shorten the boost.** Six clean cycles (02:44–07:15, pump in Manual at 1.53 m³/h, target 46):
   restart at return 43 (target − 3), stop at 48 (target + 2), boost 9–10.5 min, runs 33–55 min, off 7–8 min,
-  1.1 starts per hour. With P01 = 5 the restart was at target − 4. So the setting moved the band by 1 K.
+  1.1 starts per hour. With P01 = 5 the restart was at target − 4. So the setting moved the band by 1 K. (Superseded by the entry of 13:00: the restart point moves 1 K per K of P01, and the P01 = 5 reading of target − 4 came from the Auto-pump period.)
 - **Thermal mass** of the circuit from 56 off periods: about 570 kJ/K (136 L of water equivalent).
 - **Silent mode** gains nothing in the settled 40 Hz phase (fan 517 rpm in both modes, COP 2.09 vs 2.16) and its
   60 Hz boost reports 7.5 kW at COP 1.64 against 10.5 kW at 1.89 for 70 Hz.
@@ -261,7 +261,7 @@ rollout state: `heatpump_configuration_plan_2026-12-04.md`.
   lower limit (90 steps, band 03) without the manufacturer.
 - **P08 = 1 and the in/out difference:** outlet − inlet in long off periods over 36 h: 111 samples 0, 50 samples
   1, 8 samples 2; 1 K only in the first minutes after a stop. Factory in/out temp difference compensation (DP
-  124[17]) is 0.0. Which sensors P08 touches is unconfirmed.
+  124[17]) was 0.0 (−0.6 since 11:45, entry of 12:15). Which sensors P08 touches is unconfirmed.
 - **Capacity** (pump's uncalibrated figures scaled with the rated table across outdoor and flow temperature):
   Smart (70 Hz) covers to about −11 °C, Power (85 Hz) to about −13 °C, the −15 °C design day is marginal even in
   Power; Silent runs out at about −7 °C. Table in the plan.
@@ -274,12 +274,13 @@ rollout state: `heatpump_configuration_plan_2026-12-04.md`.
   read 1.2–1.7 kW (11:31–11:39), i.e. outlet − inlet = 0.56–0.80 K. The integer temperatures show it as the outlet
   stepping down about a minute before the inlet.
 - **DP 124[17] "in/out temp difference compensation" set to −6 (−0.6 K) at 11:45, pump running** (owner's decision).
-  Implied ΔT behind the heat figure fell from 5.1 to 4.7 K within 30 s; off-period heat read 0.0 kW from 12:01
-  (24 samples) against 1.2–1.7 before. **Factory parameters take effect without a restart.** Heat and COP
+  Implied ΔT behind the heat figure fell from 5.1 to 4.7 K within 30 s; the "0.0 kW from 12:01" first logged here
+  was the unit switched off (flow 0.0 from 12:01:31) and is not evidence; the live ΔT step and display C10 = −0.6
+  are. **Factory parameters take effect without a restart.** Clean off-period check still pending (13:05). Heat and COP
   figures before and after 11:45 are not comparable (about 1.3 kW lower at this flow).
 - **DP 124[1] reads 16, not 5:** changed in the device's report after that write; refused 5 from the API (twice)
   and from the app's factory menu with the unit off (12:10). The app shows 16 for "exhaust gas temperature
-  difference of closing assistant expansion valve", which confirms the position. 5 was a stale cloud copy.
+  difference of closing assistant expansion valve", which confirms the position. 5 was a stale cloud copy. (Wrong: superseded by the 12:44 bullet below.)
 - **Consequence for the floor:** DP 120[2] at 38 Hz changed nothing while running, and factory writes apply live,
   so it is not the heating floor.
 - Owner switched the unit off at 12:01 for the factory menu; off period logged from then.
@@ -290,7 +291,7 @@ rollout state: `heatpump_configuration_plan_2026-12-04.md`.
 - App control for DP 124[1] offers 0–30; 5 is inside it, so the refusal is not a clamp. No public default found
   (research 2026-12-04).
 - **12:40, display factory menu:** group B, B63 = 16 °C, next to B61 10 s and B62 1 in the app's order. The controller
-  holds 16; the cloud's 5 was stale. Groups A and B photographed (`heatpump_display_factory_[AB]*.jpg`); A02–A37 and
+  holds 16; the cloud's 5 was stale (wrong, superseded by the 12:44 bullet below). Groups A and B photographed (`heatpump_display_factory_[AB]*.jpg`); A02–A37 and
   B09/B10/B20/B61–B63/B76–B83 match the app's values.
 - **12:44, correction:** the owner changed B63 on the display from 16 to 5 and it held; the cloud showed 5 within a
   minute. So the display's writes do reach the cloud, the cloud's 5 before 11:45 was real, and **the 11:45 cloud write
@@ -299,5 +300,24 @@ rollout state: `heatpump_configuration_plan_2026-12-04.md`.
   124[17] = −6. Rule added: no cloud writes to factory groups.
 - **12:50, reproduced (owner's request):** writing DP 124[17] −6 → −5 flipped [1] from 5 to 16 again within the
   6 s read-back; writing −5 → −6 left [1] at 16. Any cloud write to DP 124 sets [1] = 16 regardless of the value sent;
-  the display is the only way back to 5. Owner to restore B63 = 5 on the display.
+  the display is the only way back to 5. Owner to restore B63 = 5 on the display (state at 12:58: entry of 13:00).
 
+## Follow-up, 2026-12-04 13:00: restart rule, factory-group state, display groups C and D
+
+Dated record; corrections to the entries above, which carry pointers to this one. Current values:
+`heatpump_manuals_and_parameters.md`; rollout state and open checks: `heatpump_configuration_plan_2026-12-04.md`.
+
+- **Restart rule:** the compressor restarts at **return = curve target − P01 − 1** and stops at target + 2. Measured
+  09:52–11:23 at −1 °C with P01 = 5: restart at return 38 with the curve target 44–44.8, off 16–18 min, runs 34–41 min, about
+  1 start per 55 min. With P01 = 2 (02:44–07:15, target 46): restart at 43; at target 45 it was 42 (target − 3). So P01 moves the
+  restart point 1 K per K. The 12-03 readings of "target − 4 at P01 = 5" came from the Auto-pump period and the "moved the band
+  by 1 K" line of the morning follow-up is wrong. Not measured: P01 values other than 2 and 5.
+- **DP 124 shadow read, 12:58:** [1] = 5, [17] = −6. After the 12:50 test (every cloud write to DP 124 sets [1] = 16) the cloud
+  shows 5 again; the display is the only writer that can have set it, and it was not re-photographed. Rule unchanged: no cloud
+  writes to factory groups DP 119–126.
+- **Display factory menu groups C and D photographed** (`heatpump_display_factory_[CD]*.jpg`; mapping in the reference doc
+  § Display factory menu). C10 = −0.6 °C confirms the 11:45 write reached the controller; C08 = 75 is the power coefficient.
+  Group D holds D21–D24 = 40/60/75/85 against ambient bands D25–D28 = 18/5/−10/−20 °C: D21 = 40 is an untested candidate for the
+  heating floor (a question for Power World, not a change-and-restore).
+- **Still open, not closed by anything above:** the parameter behind the 40 Hz floor; the cloud schedule check at 15:45 / 18:40 /
+  00:00 (plan § Rollout 2); the first valid kWh-per-degree-day day (12-05); alternating P22 on/off on mild days.

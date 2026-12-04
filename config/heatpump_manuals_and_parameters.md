@@ -124,7 +124,7 @@ automations did, and the plan that replaced them: `heatpump_findings_2026-12-04_
 | P05 | Heating target | 15–70 °C (DE: 15–50) | 35 | 35 | 45; inert while P22 = 1 (nothing writes it now) | 118[4] ✔ |
 | P06 | Discharge-gas protection, trip | 50–125 °C | 120 | 120 | ? | not found |
 | P07 | Discharge-gas protection, recover | 50–125 °C | 93 | 95 | 93 | 120[6] ✔ (app: "Exhaust temperature setting TP0") |
-| P08 | Water temperature compensation (factory-set, do not change). The manual calls it a water sensor offset "(inlet/outlet and tank)"; **which sensors it touches is unconfirmed**. Outlet − inlet in long off periods is mostly 0 (36 h: 111 samples 0, 50 samples 1, 8 samples 2; 1 K only in the first minutes after a stop), and the factory "in/out temp difference compensation" (DP 124[17]) is 0.0 | −5–15 °C | 1 | — | 1? | 118[5]? |
+| P08 | Water temperature compensation (factory-set, do not change). The manual calls it a water sensor offset "(inlet/outlet and tank)"; **which sensors it touches is unconfirmed**. Outlet − inlet in long off periods is mostly 0 (36 h: 111 samples 0, 50 samples 1, 8 samples 2; 1 K only in the first minutes after a stop), with the factory "in/out temp difference compensation" (DP 124[17]) at 0.0 when those counts were taken; it is −0.6 since 2026-12-04 11:45 (§ Factory parameters) | −5–15 °C | 1 | — | 1? | 118[5]? |
 | P09 | Compressor frequency during defrost | 30–120 Hz | 70 | 60 | 70 | 119[2] ✔ |
 | P10 | Interval between defrosts | 20–90 min | 45 | 45 | 45 | 119[3] ✔ |
 | P11 | Defrost starts when coil below | −15 to −1 °C | −3 | −3 | −3 | 119[4] ✔ |
@@ -229,7 +229,7 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 119[7], [8] | Defrosting ambient − coil difference 1, 2 | 5, 5 °C | P14, P15 |
 | 119[9] | Ambient temperature for defrosting | 17 °C | P16 |
 | 119[10] – 120[1] | Frequency 1 … 12 | 30, 35 … 85 Hz (5 Hz steps) | the compressor's speed steps |
-| 120[2], [3] | Frequency low / up limit in constant | 40 / 80 Hz | ? [2] is presumably the heating floor; a 1 Hz change-and-restore on 2026-12-04 10:14–10:19 was uninformative (the reading alternates 39/40 at the floor anyway). A 2 Hz test at 10:57–11:03 (set 38 while settled at 40 Hz, 5 min, restored) changed nothing: the reading stayed 39–40 throughout. Since a factory write to DP 124[17] proved to apply within a minute without a restart (same day, 11:45), [2] is **not** the heating floor. The floor's parameter is unknown; candidates are the display's group D table (D21 = 40, see § Display factory menu) or firmware. [3] unchecked |
+| 120[2], [3] | Frequency low / up limit in constant | 40 / 80 Hz | ✔ [2] is **not** the heating floor: set to 38 while settled at 40 Hz for 5 min (2026-12-04 10:57–11:03, restored), the reading stayed 39–40, and factory writes apply within a minute with no restart (DP 124[17] test, 11:45). ? The floor's parameter is unidentified; the display's D21 = 40 (§ Display factory menu) is a candidate, otherwise firmware. [3] unchecked |
 | 120[4] | Hot water frequency compensation | −5 Hz | |
 | 120[6] | Exhaust temperature setting TP0 | 93 °C | discharge-gas limit (P07) |
 | 120[7–14] | "Frequency setting lower limit 01–04", listed twice | 125 Hz each | the label says lower limit, but 125 Hz is above every step: presumably upper limits per band (meaning unchecked) |
@@ -254,11 +254,11 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 123[11–14] | Assistant EEV exhaust ratio / differential, superheat ratio / differential coefficients | 6, 1, 6, 1 | |
 | 123[15], [16], [17] | Assistant EEV regulation period; target exhaust temp; exhaust temp of closing | 20; 95 °C; 60 °C | |
 | 123[18], [19] | Assistant EEV opening during cooling; delay of opening | 150 (stored 75); 10 s | |
-| 124[0], [1], [2] | Cooling assistant circuit opening; exhaust gas difference of closing; assistant EEV control mode | Disable (1); **5 °C**; enthalpy superheat (0) | ✔ [1] = display B63. **A cloud write to this group changed it as a side effect:** the first write to DP 124 from HA (2026-12-04 11:45, meant for [17] only, [1] sent unchanged as 5) came back with [1] = 16, and 5 could not be set again from the API or the app; the owner set B63 back to 5 on the unit's display (12:44) and the cloud showed 5 within a minute. Reproduced 12:50 on the owner's request: a write to [17] flipped [1] 5 → 16 again, so **every cloud write to DP 124 sets [1] = 16**, whatever is sent. The display is the only writer for factory groups; never write DP 124 from outside (CLAUDE.md rule) |
+| 124[0], [1], [2] | Cooling assistant circuit opening; exhaust gas difference of closing; assistant EEV control mode | Disable (1); **5 °C**; enthalpy superheat (0) | ✔ [1] = display B63. **Every cloud write to DP 124 sets [1] = 16**, whatever array is sent (first seen with the 11:45 write for [17], reproduced 12:50), and 5 cannot be written back from the API or the app: only the unit's display sets it. 5 is the real value (the display's own writes reach the cloud within a minute), so the 16 is a side effect, not a stale cloud copy. A shadow read at 12:58 shows 5, so it was set back on the display (the display itself was not re-read). Never write DP 124, or any factory group DP 119–126, from outside (CLAUDE.md rule) |
 | 124[3], [4] | Max fan speed under silent mode, heating/DHW; cooling | 60, 60 | |
 | 124[5–11] | Target overheat correction value 1–7 | −5, 5, 10, 15, 20, 30, 30 °C | |
 | 124[12], [13] | not in the app list | 0, 180 | unidentified |
-| 124[14–17] | A-phase current, voltage, **water flow**, in/out temp difference compensation | 0 mA, 0 V, 0.0 m³/h, **−0.6 °C** (stored −6, tenths) | ✔ [17] set 2026-12-04 11:45 (owner's decision) to cancel a 0.6 K outlet-high sensor offset measured from the pump's own off-period heat figure (1.2–1.7 kW at 1.83 m³/h = 0.56–0.80 K). Took effect at once: off-period heat 0.0 kW from 12:01 against 1.2–1.7 before. It feeds the heat/COP figure only; the displayed integer temperatures still differ by 1 at times, and the control uses the inlet alone. **Heat and COP figures before and after 11:45 are not comparable** (about 1.3 kW lower at the same flow) |
+| 124[14–17] | A-phase current, voltage, **water flow**, in/out temp difference compensation | 0 mA, 0 V, 0.0 m³/h, **−0.6 °C** (stored −6, tenths) | ✔ [17] set 2026-12-04 11:45 (owner's decision) to cancel a 0.6 K outlet-high sensor offset measured from the pump's own off-period heat figure (1.2–1.7 kW at 1.83 m³/h = 0.56–0.80 K). Took effect at once: the implied ΔT behind the heat figure fell from 5.1 to 4.7 K within 30 s of the write while running, and the display shows C10 = −0.6 (the "0.0 kW from 12:01" first cited was the unit switched off, flow 0, and proves nothing; a clean off-period check, pump circulating, is listed under § Open). It feeds the heat/COP figure only; the displayed integer temperatures still differ by 1 at times, and the control uses the inlet alone. **Heat and COP figures before and after 11:45 are not comparable** (about 1.3 kW lower at the same flow) |
 | 124[18] | With expansion board or not | 1 | (Er73 = expansion board comms) |
 | 124[19] | **Power linear compensation coefficient** | 75 | feeds the pump's own power figure; meaning of 75 unchecked |
 | 126[0–17] | B/C-phase current comp., power comp., EEV initial opening hold time, max HW tank temp, compressor preheating (Disable), preheating power-down time, preheating times 1–5, low-pressure protection / recover, pressure switch (Invalid), DC fan 1/2 selection, DC pump type | all 0 | DP 126 is all zeros; DP 125 is not a parameter group |
@@ -307,6 +307,7 @@ measured at about −2 °C outdoor, the curve target then about 45.6 °C; model 
 | Pump "actual" speed (32) is far below the setting (80) | Another scale (§ Where settings sit in Tuya); the setting is applied in 10 % steps. |
 | Outlet 1 K above inlet for a few minutes after a stop | Settles to 0 within minutes (P08 = 1 is unexplained, § Open). |
 | Compressor idle 3 min after a stop | The manual's restart delay. |
+| `sensor.heat_pump_aux_eev` (assistant EEV) is 0 while the compressor runs, defrosts included | Normal: it reads 0 through all 6 defrosts of 12-02 to 12-04. Its only non-zero readings are one sample (13–549 steps) 2–3 min after a stop, a shutdown stroke. |
 
 **Looks harmless, is not:** a target or mode change in the history with **no HA context**. It means a cloud
 write that should no longer happen (§ Settings).
@@ -374,7 +375,7 @@ How to read it against the dashboard:
   heat output from the water's flow/return difference, divided by ~117 W standby power. Ignore COP
   while the compressor frequency is 0.
 
-Measured against the table (24 h to 2026-12-03 22:15, compressor ≥ 30 Hz and > 500 W, 1-min samples from
+Measured against the table (24 h to 2026-12-03 22:15, before the 11:45 in/out compensation of 12-04, which lowers the heat figure by about 1.3 kW at the same flow; compressor ≥ 30 Hz and > 500 W, 1-min samples from
 HA history): outside −4 to 0 °C, flow temperature 42–48 °C, median 40 Hz, 3.0 kW in, 5.9 kW out, **COP 1.7**.
 The table gives 2.75–3.09 at maximum and 3.60–3.93 at minimum speed for those conditions. The pump's own
 heat figure is consistent with its flow reading (1.11 m³/h × 5 K ≈ 6.4 kW). That flow is normal for this output:
@@ -385,8 +386,8 @@ without an external heat meter. Why COP is this far below the rating is not esta
 `heatpump_findings_2026-12-04_cycling.md`); still open are whether the expansion valve, running below its
 superheat target for most of each cycle, costs output, and whether the pump's own power and flow estimates are
 right (no external meter). The factory list has calibration offsets for
-exactly these (water flow, in/out temperature difference, phase currents, voltage, power: all 0) and a power
-coefficient (75); an external heat and electricity meter is what would show whether they need setting.
+exactly these (water flow, in/out temperature difference, phase currents, voltage, power: all 0 except the in/out difference, −0.6 K
+since 2026-12-04 11:45) and a power coefficient (75); an external heat and electricity meter is what would show whether they need setting.
 - The technical manual's sizing example quotes 13.7 kW at −15 °C / 35 °C for the PW060. This table says
   12.3 kW. The two disagree; the table is the more detailed source.
 
@@ -518,11 +519,10 @@ Where it contradicts the technical manual, the technical manual applies:
 - P25 reversed, P26 default −15, F04 default 3 ("control water flow"), F06 100 %, F08 70 %, S2 a DHW raise,
   control address R41 1–128 (technical manual: P29 1–255).
 
-## Display factory menu, group A (photos `heatpump_display_factory_A*_2026-12-04.jpg`)
+## Display factory menu (groups A–D; photos `heatpump_display_factory_[A-D]*_2026-12-04.jpg`)
 
 The unit's own display has a Factory parameters menu with groups A, B, C, D, F, R; it reads the controller
-directly, so it is the authority when the cloud copy is in doubt. Group A on 2026-12-04 (values only, the
-display shows no names; alignment with the app list by value sequence):
+directly, so it is the authority when the cloud copy is in doubt; groups F and R are not photographed. The display shows values only, no names; alignment with the app list is by value sequence. Group A on 2026-12-04:
 
 | Display | Value | App entry (by sequence) |
 |---|---|---|
@@ -538,13 +538,11 @@ display shows no names; alignment with the app list by value sequence):
 
 Group B (photos `heatpump_display_factory_B*_2026-12-04.jpg`) is the assistant-valve block, DP 123[8] onward in the
 app's order (B01 mode 0, B02 350 P manual steps, B03 23 °C solenoid ambient, B04–B07 6/1/6/1 coefficients, B08 20 s period), then: B09 95 °C (target exhaust), B10 60 °C (closing exhaust), B20 150 P (opening in cooling), B61 10 s (opening
-delay), B62 1 (cooling assistant circuit, Disable), **B63 16 °C (exhaust gas temperature difference of closing)**,
+delay), B62 1 (cooling assistant circuit, Disable), **B63 5 °C (exhaust gas temperature difference of closing, DP 124[1])**,
 B76 0 (control mode, enthalpy superheat), B77–B83 −5, 5, 10, 15, 20, 30, 30 (target overheat corrections 1–7).
-On 12:40 the display read **B63 = 16**, i.e. the 11:45 cloud write to DP 124 had changed it (the cloud's earlier 5 was
-real: the display's own writes reach the cloud within a minute, so it was not stale). The owner set B63 back to **5** on
-the display at 12:44; the cloud followed. Closed, at the original value. Unidentified in group B:
-B01–B08 (0, 350 P, 23 °C, 6, 1, 6, 1, 20 s), B11–B19 (−2, 4, 3, 9, 12, 18, 24, 12 °C, 100 P), B21–B44 (valve
-steps 200/160/100/30/0/150 P), B45–B60 (60/70 °C), B64–B75 (30 °C ×12); none is in the app list.
+B63 is the one group value a cloud write moves: any write to DP 124 sets it to 16 and only the display sets it back to 5
+(§ Factory parameters, row 124[0], [1], [2]). Unidentified in group B: B11–B19 (−2, 4, 3, 9, 12, 18, 24, 12 °C, 100 P),
+B21–B44 (valve steps 200/160/100/30/0/150 P), B45–B60 (60/70 °C), B64–B75 (30 °C ×12); none is in the app list.
 
 Group C (photos `heatpump_display_factory_C*_2026-12-04.jpg`) is the calibration and protection block: C01 1, C02 1,
 C03 42.0 bar, C04 36.0 bar, C05 0.3 bar, C06 1.5 bar (pressure protection limits, DP 126), C07 1, **C08 75 (power linear
@@ -562,12 +560,17 @@ heating floor. Not tested; it goes to Power World as a question, not to a change
 
 ## Open
 
-These need someone at the pump:
+- ? In/out compensation, clean off-period check: with the pump circulating and the compressor off, the heat figure
+  should read near 0.0 kW (was 1.2–1.7 before 11:45). Watcher running 13:05; the first such off period after the
+  12:54 restart.
+- ? DP 126 reads all zeros in the cloud while the display's C03–C06 show 42 / 36 / 0.3 / 1.5 bar: the cloud copy of
+  DP 126 is not the controller's (another reason the display is the authority).
 
-- **Which parameter sets the 40 Hz heating floor.** DP 120[2] "Frequency low limit in constant" at 38 for
-  5 min while settled changed nothing (2026-12-04 10:57–11:03). Left: whether it applies only at a compressor
-  start (a full cycle at 38, owner's call), or whether the floor is "Frequency 3" of the speed table or firmware.
-  Power World question 1 covers it.
+Not settled yet (most need someone at the pump):
+
+- **Which parameter sets the 40 Hz heating floor.** Not DP 120[2] (§ Factory parameters, row 120[2], [3]). ? Candidate:
+  display D21 = 40 in the group D frequency-versus-ambient table (§ Display factory menu); untested, and to go to Power World as a
+  follow-up to question 1 (draft in `powerworld_email_2026-12-04.md`, not yet sent). Otherwise the speed table's "Frequency 3" or firmware.
 - **Power World's answers** to the four questions in `powerworld_email_2026-12-04.md` (sent 2026-12-04): which
   parameter sets the floor, which outdoor band each valve entry covers, a per-mode maximum, whether flow/COP
   are calibrated. The owner doubts a full reply.
@@ -576,4 +579,9 @@ These need someone at the pump:
 - **P08 = 1**: which sensors it offsets (inlet, outlet, tank).
 - The unidentified Tuya positions (§ Where settings sit in Tuya) and the low COP (§ Rated performance
   (PW060)), which needs an external heat meter and electricity meter.
-- Whether the curve saves electricity: kWh per degree-day with P22 alternating on/off on mild days (plan § Rollout 6).
+- Whether the curve saves electricity: kWh per degree-day with P22 alternating on/off on mild days (plan § Rollout 6). The
+  metric's first valid day is 2026-12-05.
+- **Cloud schedule check** (needs only HA history): no Silent/Smart change without HA context at 15:45 and 18:40 on 12-04 and at
+  00:00 on 12-05 (plan § Rollout 2). Until it passes, the Silent/Smart schedule is not confirmed off.
+- **DP 124[1] (display B63) on the display:** the cloud reads 5 at 12:58, but the display was not re-read after the 12:50 test.
+  Settled by looking at B63 on the display.

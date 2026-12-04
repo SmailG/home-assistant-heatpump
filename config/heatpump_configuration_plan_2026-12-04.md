@@ -15,8 +15,9 @@ live parameter reads and two change-and-restore tests on 2026-12-04 08:49–08:5
   temperature, one automation per step (owner, screenshot 2026-12-04 09:44); the 48 h could not show it, because
   outdoor stayed within −4 to 0 °C and peaked at about 13:00, exactly when the 43 °C target appears.
 - **The pump's own energy figures are the instrument** for every comparison here: heat, flow and COP are
-  uncalibrated (all compensation offsets 0), electrical power is computed from current and voltage.
-  Ratios between two states of the same pump are meaningful; absolute COP is not. The metric that judges a
+  uncalibrated (all compensation offsets 0, except the in/out difference: −0.6 K since 11:45, § C), electrical power is
+  computed from current and voltage. Ratios between two states of the same pump are meaningful; absolute COP is not, and
+  heat and COP figures before and after 11:45 are not comparable. The metric that judges a
   change is the pump's **electricity per degree-day** (new sensor, § HA additions), never its heat or COP.
 - The house is in central Bosnia (January mean about +1 °C, mean daily minimum −2 to −3 °C, record −22 °C;
   weatherapi.com and aqi.in climate pages for Doboj). Design outdoor temperature taken as **−15 °C
@@ -32,7 +33,7 @@ live parameter reads and two change-and-restore tests on 2026-12-04 08:49–08:5
 | A return target of 45 °C holds 23.5 °C at −2 °C | anchor point of the curve | 48 h of targets 43–47 around that, indoor flat |
 | Circuit thermal mass (water + radiators) | about 570 kJ/K (136 L water equivalent) | return drop during 56 off periods against radiator emission |
 | Controller rule | boost to 70 Hz (60 in Silent) until **return = target**; then floor at 40 Hz; **stop at return = target + 2**; restart at **return = target − P01 − 1** (42 at 45 with P01 = 2; 38 at 44–44.8 with P01 = 5) | 6 clean cycles at P01 = 2 (12-04 02:44–07:15) and 4 restarts 08:38–10:42 across both values; the 12-03 "target − 4" at P01 = 5 came from the Auto-pump period and is superseded |
-| P01 effect | moves the restart point by 1 K; boost length unchanged (10 min) | same cycles |
+| P01 effect | moves the restart point 1 K per K of P01 (the rule above); boost length unchanged (10 min) | same cycles |
 | Output at the 40 Hz floor | 6.3 kW settled (5.9 median over all 40 Hz minutes) at 3.0 kW in | minute samples |
 | Output at 70 Hz / 60 Hz | 10.5 kW at 5.5 kW in / 7.5 kW at 4.6 kW in (COP by the pump 1.89 / 1.64) | steady samples ≥ 3 min at one frequency |
 | Silent vs Smart in the settled 40 Hz phase | same fan speed (517 rpm), same approach, COP 2.09 vs 2.16 | 84 vs 304 settled minutes |
@@ -61,7 +62,7 @@ So above about 0 °C, which is most of the season, every run is boost plus the s
 efficient settled state is never reached. That is the cost of the 40 Hz floor (a factory parameter, § C), and it
 is also why a lower water temperature in mild weather matters more than anything the user menu can do about
 cycling. With P01 = 5 instead of 2 the model gives 6–13 % fewer starts (6 % at −2 °C, 13 % at +10 °C) and 1–2 min
-longer runs; electricity per unit of heat differs by less than 1 % (phase COPs 1.8 ramp, 1.89 boost, 1.6 → 2.1
+longer runs (? not recomputed with the measured 3 K shift of the restart point); electricity per unit of heat differs by less than 1 % (phase COPs 1.8 ramp, 1.89 boost, 1.6 → 2.1
 valve phase, 2.1 settled, from the measurements above).
 
 **Capacity** (same instrument: the measured 10.5 kW at 70 Hz, −2 °C, 49 °C flow, scaled with the rated table's
@@ -91,11 +92,11 @@ A capped mode on a cold day is also when P26 would switch on the electric backup
 | **P24** curve slope | 6 | **8** (0.8 K per K), **loaded 2026-12-04 09:10** | With P23 below: 45.8 °C at −2.3 °C (anchor, see P23), 40 at +5, 36 at +10, 52 at −10, 56 at −15. The radiator law wants 45 / 38 / 35 / 48.5 / 51.5 for the Auto-mode spread: the line fits the mild side, where the hours are, and runs 2–4 K warm on the few cold days (safe side, and the capacity limit above). |
 | **P23** curve ambient point | 23 | **30**, **loaded 2026-12-04 09:10** | Anchor: 20 + 0.8 × (30 + 2.3) = 45.8. The measured anchor (return 45 holds 23.5 °C) was taken with the pump in Auto at a 5 K spread; in Manual the spread is 3.5 K, so the same return gives 0.75 K lower mean radiator water, hence one step up. Range 0–40 leaves 10 steps each way. **This is the comfort knob**: one step of P23 is 0.8 K of water and about 0.5 K of room (room sensitivity 0.6 K per K of water, from the loss and radiator constants). For a 22 °C house start at **P23 = 27**. Both are inert until P22 = 1. |
 | **P05** heating target | 45 (scene) | leave 45 | Ignored while P22 = 1; stays the fallback if the curve is switched off. |
-| **P01** restart differential | 2 | **5** (set 2026-12-04 09:25) | Measured: 2 gives a restart 3 K below target, 5 gives 4 K; the boost is 10 min either way. 5 means 6–13 % fewer starts; electricity per unit of heat differs by under 1 % in the model. Second-order; skip if the extra 1 K water swing is not wanted. |
+| **P01** restart differential | 2 | **5** (set 2026-12-04 09:25) | Measured: 2 gives a restart 3 K below target, 5 gives 6 K (target − P01 − 1); the boost is 10 min either way. 5 means fewer starts (model: 6–13 %, ? not recomputed with the 3 K shift); electricity per unit of heat differs by under 1 % in the model. Second-order; skip if the extra 3 K water swing is not wanted. |
 | P25 frequency after target | 0 | keep 0 | 1 was tested on 12-03: 70 Hz held, runs halved, more energy at the worst COP. |
 | P09–P16 defrost | factory | keep | 4 defrosts in 48 h at −2 °C, 1–2 min each. Nothing to gain. |
 | P17 disinfection | 0 | keep 0 | No tank. |
-| P26 backup heater below | 0 °C | **keep 0** | A backup heater is wired (owner, 2026-12-04, "yes but" read as yes). Technical manual (`heatpump_manual_EN_technical_PW030-070-E.pdf`, auxiliary heater for space heating, enable conditions 1–5): heating mode; ambient < P26 (or ambient sensor fault); heating demand and **return ≤ target − P01**; pump running; **compressor has run for P27 (30) min**. The operating manuals and the earlier transcription list only the first four, which is why this row briefly claimed the condition was met before every restart; with condition 5 it is met only when 30 min of running have not lifted the return above target − P01, the undersized case the capacity table predicts near −13 °C and colder. That is the right time for it, so the design day has a backstop. Whether it has ever drawn power is unknown (the pump's meter would not see an externally fed heater, and no heater status bit is known in the DP map). Whether "target" means the curve target when P22 is on: unchecked. |
+| P26 backup heater below | 0 °C | **keep 0** | A backup heater is wired (owner, 2026-12-04, "yes but" read as yes). Technical manual (`heatpump_manual_EN_technical_PW030-070-E.pdf`, auxiliary heater for space heating, enable conditions 1–5): heating mode; ambient < P26 (or ambient sensor fault); heating demand and **return ≤ target − P01**; pump running; **compressor has run for P27 (30) min**. The operating manuals and the earlier transcription list only the first four; with condition 5 the heater starts only when 30 min of running have not lifted the return above target − P01, the undersized case the capacity table predicts near −13 °C and colder. That is the right time for it, so the design day has a backstop. Whether it has ever drawn power is unknown (the pump's meter would not see an externally fed heater, and no heater status bit is known in the DP map). Whether "target" means the curve target when P22 is on: unchecked. |
 | **F04 / F06** circulation pump | Manual, 75 % (ran as 70: the controller applies the setting in 10 % steps) | **keep Manual; 80 % since 2026-12-04 10:29 (owner)** | At 75 (target 70), 1.53 m³/h gave ΔT 3.5 K at the floor and 5.6 K in the boost (manual: 4–7 K normal); at 80, 1.82 m³/h, expect about 2.9 and 4.7 K and a slightly lower flow temperature for the same return. Against Auto's 5 K the flow temperature is 1.5 K lower for the same return, but the radiators' mean temperature is 0.75 K lower too, so after the return target is raised to compensate the net gain is about 0.75 K of flow temperature. The pump runs through the off period so the return sensor stays live. Auto ran the pump at 95–100 % during every off period and at 40–50 % (1.1 m³/h) while settled. The owner set 80 % at 10:29; the ΔT at 80 % is not yet measured (expected about 2.9 K at the floor, 4.7 K in the boost): read it before moving the setting again. |
 | F02 pump after target | ? | 1 (keep running) if F04 ever goes back to Auto | A stopped pump in the off period made the controller read stagnant water (12-03 23:20–00:22: off periods of 17–18 min, restarts at target − 7). |
 | **Frequency mode** | scene: Smart by day, Silent at night and 15:45–18:40 | **Smart**; **Power below −9 °C** (automation, step 5); **Silent only where noise matters** | Silent has no settled-phase advantage (same fan speed, COP 2.09 vs 2.16) and its 60 Hz boost reports COP 1.64 against 1.89 at 70 Hz; it also runs out of capacity at about −7 °C. If night quiet is wanted, the pump's own "Timing Silent" (display, § 11.4.5 of the manual) does it offline; the cost is the boost at COP 1.64 instead of 1.89 for the night's cycles, not quantified further. |
@@ -117,8 +118,9 @@ wanted, use the pump's own "Timing Silent" (display, § 11.4.5) or an HA schedul
 
 The remaining losses sit here, and the two mechanisms interact:
 
-- **"Frequency low limit in constant" = 40 Hz** (DP 120[2], meaning inferred from the name and the 40 Hz floor
-  seen in every cycle; unconfirmed). The speed table starts at 30 Hz. At 30 Hz the model gives continuous
+- **The 40 Hz floor** has no identified parameter. DP 120[2] "Frequency low limit in constant" = 40 Hz is **not** it
+  (38 changed nothing, below); the display's D21 = 40 is an untested candidate (reference doc § Display factory menu). The
+  speed table starts at 30 Hz. At 30 Hz the model gives continuous
   running down to −2 °C and 1.5 instead of 2.1 starts per hour at +5 °C.
 - **"Heating main valve automatic adjustment lower limit"** band 03 = 90 steps (DP 122[15]): the valve stops
   at 90 in every cycle while the computed suction superheat sits at 1–3 K, below the 4–7 K targets. A lower
@@ -152,16 +154,16 @@ return is still the manufacturer's question (email sent 2026-12-04, `powerworld_
 
 **Factory parameters take effect at once, no restart needed** (owner's hypothesis, tested 2026-12-04 11:45):
 "Inlet & outlet water temp difference compensation" (DP 124[17]) set to −0.6 K (stored −6) while running; the
-pump's heat figure moved within 30 s and read 0.0 kW through the next off period, against 1.2–1.7 kW before (the
-0.6 K outlet-high sensor offset the pump's own decimals had shown). **The write also changed DP 124[1] ("exhaust gas
+pump's heat figure moved within 30 s (implied ΔT 5.1 → 4.7 K), and the display's C10 shows −0.6. The off period from
+12:01 proves nothing: the unit was switched off then, flow 0. A clean check is the next off period with the pump
+circulating (heat figure near 0.0 instead of the 1.2–1.7 kW the 0.6 K sensor offset produced before). **The write also changed DP 124[1] ("exhaust gas
 temperature difference of closing assistant expansion valve") from 5 to 16 as a side effect**, although the array
 sent carried 5 at that position; 5 could not be restored from the API or the app, only from the unit's display
 (owner, 12:44, B63 = 5; the cloud followed within a minute). Every other group index equals the 12-03 snapshot
 except the intended P22/P23/P24 and 124[17]. Consequence: **no further cloud writes to factory groups (DP 119–126)**;
 user parameters (DP 118) keep working as before. If a factory value must change, use the display. The assistant valve it governs reads 0
 whenever the compressor runs, defrosts included (6 in 12-02 to 12-04, discharge peak 73 °C against the valve's 95 °C
-target); its only non-zero readings are a one-sample stroke 2–3 min after each compressor stop. Lesson: a shadow read of a group nobody has written can be stale; the
-first write refreshes it. The heat/COP figures before and after 11:45 are not comparable; the kWh-per-degree-day
+target); its only non-zero readings are a one-sample stroke 2–3 min after each compressor stop. Lesson: every cloud write to DP 124 sets [1] = 16, whatever it sends (reproduced 12:50: [17] −6 → −5 flipped [1] 5 → 16 again, −5 → −6 left it at 16); the cloud read 5 again at 12:58, after a restore on the display. The heat/COP figures before and after 11:45 are not comparable; the kWh-per-degree-day
 metric is unaffected.
 
 ### D. HA additions (deployed 2026-12-04, repo commit of the same date)
@@ -179,8 +181,8 @@ metric is unaffected.
   on a fault or more than 3 starts in an hour.
 - Dashboard, Controls: the P23 tile "Comfort (P23, 1 step ≈ 0.5 K room)" replaced the heating-target tile (P05
   is inert while P22 = 1).
-- `tools/param_write.py`: one-index write of DP 118–124 with read-back (`parameter_group_N` ↔ DP 118+N−1), for
-  settings the dashboard does not expose.
+- `tools/param_write.py`: one-index write with read-back (`parameter_group_N` ↔ DP 118+N−1), for DP 118 settings the
+  dashboard does not expose. The script still accepts DP 119–124; never use it there (§ C).
 
 ## Rollout, each step with its check
 
@@ -191,7 +193,7 @@ metric is unaffected.
    routines and disabled. Pending check: no mode change in HA history at 15:45, 18:40 or 00:00 on 12-04/05.
 3. **Done (09:25):** P22 on, written and read back. Live at 09:28: curve target 45.6 at −2 °C, pump settled at
    40 Hz, P05 still 45 (unchanged, now inert). Checks: the pump stops at return = curve target + 2 and restarts
-   4 K below it; over 24 h indoor within 0.5 K of before. At −2 °C the curve and the old target coincide by
+   at target − P01 − 1; over 24 h indoor within 0.5 K of before. At −2 °C the curve and the old target coincide by
    design, so the behaviour test is the first mild day (+5 °C: target 40). Then the pivot rule: room steadily
    low or high → P23 ± 2 per K of room; right at −2 °C but low on colder days → P24 + 1 and P23 − 3 (keeps the
    anchor). Mild days need the opposite sign.
@@ -220,6 +222,5 @@ metric is unaffected.
 - The backup heater (wired, owner): whether § 11.10's "target" is P05 or the curve target with P22 on; whether it
   drew power on 12-03/12-04 (no status bit, no meter on its feed).
 - P08 = 1: which sensors it offsets (reference doc, § Settings).
-- The restart rule's exact form: target − 3 at P01 = 2 and − 4 at P01 = 5 are measured; what P01 = 8 would give
-  is not.
+- The restart rule (target − P01 − 1) is measured at P01 = 2 and 5; what P01 = 8 would give is not.
 - The meaning of the factory entries named in § C.
