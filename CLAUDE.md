@@ -26,6 +26,7 @@ not in this folder:
 | Know the pump: manuals, settings with live values and Tuya positions, factory parameters, faults | `config/heatpump_manuals_and_parameters.md` (the reference doc; has its own routing table) |
 | Judge whether a reading is normal now (cycle pattern, pump flow, "looks broken, isn't"); see what is open | same doc, § What is normal now and § Open |
 | Decode the raw Tuya data points (DP 101 / 140, thing model, what is writable) | `config/heatpump_dp_map.md` |
+| The board's Modbus RTU register map (names every factory parameter with its display code; the local-bus option) | `config/heatpump_modbus_protocol_CC1010B_v1.0.pdf` and the reference doc § Modbus protocol |
 | Tuya device identity, local mode, cloud project, host and network setup, the Mac rollback copy | `config/heatpump_tuya_device_and_hosting.md` |
 | Change the "Compare parameters" chart card | `config/www/hp-compare/README.md` |
 | How the pump cycles and modulates (48 h analysis, settings test, what to try) | `config/heatpump_findings_2026-12-04_cycling.md` |

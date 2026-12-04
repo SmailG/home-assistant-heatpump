@@ -417,4 +417,15 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   output 6.3–7.5 kW. The three PDFs it cited are other products' manuals (an R32 "Evipower" unit, an ALPS URBAN unit, a
   Cleanlife Plus hydro-tower brochure), not read here. Nothing in it changes the plan: the floor stays at 40 Hz until
   Power World answers, and the shortfall is pursued on the air side (tracker items 6 and 15).
+- **22:00, the CC1010B Modbus protocol (owner's upload) read.** It names every factory parameter with its display code and
+  register. Consequences: (1) group D is the fan group (D21–D28 hot-water fan speeds and breakpoints, D11–D18 heating fan
+  speeds, D29–D32 cooling max fan); D21 = 40 is withdrawn as a floor candidate. (2) R12 (0x012B) "Lower limit of
+  constant-temperature operating" = the app's "Frequency low limit in constant" (DP 120[2]) = 40 is the likeliest floor, and
+  the 10:57 test was invalid: 38 is not a step of the 5 Hz table R00–R11, so 40 remained the lowest permitted step. A valid
+  test is R12 = 35 on the display. (3) A "Manual frequency 15–120 Hz" service register exists. (4) Fan speed is tied to
+  compressor frequency by coefficient 0x016D. (5) The board speaks Modbus RTU on CN485 at 9600 8N1; a Domoticz plugin
+  (Mike19700) polls it on an R290 unit; a local path without the Tuya cloud is possible. (6) B63 is a single register
+  (0x0100). Reference doc § Modbus protocol, tracker items 1 and 6 and a new Modbus section, follow-up revised. The HA
+  community thread the owner linked (Modbus bitmasks, page 2) holds no R290 registers; it names the CC1010B as shared by
+  Sprsun and Power World with vendor-specific register maps.
 

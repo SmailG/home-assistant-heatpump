@@ -1,0 +1,837 @@
+                                                                  MODBUS Protocol
+
+1. Communication adopts RS485 bus, asynchronous serial signal 1 start bit, 8 data bits, 1 end bit, no parity, and baud rate of 9600bps.
+2. Conform to the standard MODBUS RTU protocol, 16-bit data structure, 16-bit CRC check low byte in the beginning high byte at the end.
+3. The unit from the address # 1 —— address # 8, according to the dial-up code 2-4 determined.
+
+4. The upper computer or wired controller is the master unit, and the heat pump or PCB is the slave unit.
+
+5. Three commands are used for master and slave units communication:
+
+Command 03H (query for 1 or more registers)
+Send command: [Device address] + [Command number 03H] + [Start register address high 8 bits] + [Low 8 bits] + [Read registers number high 8 bits] + [Low 8 bits] + [CRC,
+check low 8 bits] + [CRC check high 8 bits]
+Device response: [Device address] + [Command No.03H] + [Number of bytes returned] + [Data 1] + [Data 2] +... + [Data n] + [CRC check low 8 bit] + [CRC check high 8 bit]
+
+
+Command 06H (Modify a single register)
+Send command: [Device address] + [Command number 06H] + [Lower register address high 8 bits] + [Low 8 bits] + [Lower data high 8 bits] + [Low 8 bits] + [CRC check
+low 8 bits] + [CRC check high 8 bits]
+Device response: If the computer command is sent successfully, the slave unit will return it as is. Otherwise it does not respond.
+
+
+Command 10H (Modify multiple registers)
+Send command: [Device address] + [Command number 10H] + [Start register address high 8 bits] + [Low 8 bits] + [Register number high 8 bit] + [Low 8 bits] + [Number of
+register bytes] + [Data 1 high 8 bits] + [Low 8 bit] +.... + [Data N high 8 bits] + [Low 8 bits] + [CRC check low 8 bits] + [CRC check high 8 bits]
+Device response: [Device address] + [Command number 10H] + [Start register address high 8 bits] + [Low 8 bits] + [Register number high 8 bits] + [Low 8 bits] + [CRC
+check low 8 bits] + [CRC check high 8 bits]
+
+
+6. The modification parameters are in the # 1 machine, other units can only query.
+
+ Notes for the use of the protocol:
+    1.  The upper computer or wired controller access interval must be greater than 200MS. It is recommended to use the command that visits
+       multiple registers at a time to save the number of communications.
+    2. After receiving the modification command, the lower machine will brush the memory chip. The upper computer must send the
+       modification command (06H, 10H) only when the parameters need to be modified, so as not to damage the memory chip because of too
+       many brushes on memory chip.
+    3. No more than 120 registers per visit, and multiple separate visits are required when exceeding.
+
+
+Parameter address (R means the parameter is read only and RW means the parameter is readable and writable)
+         Data                Data description                 Set range                               Remarks
+        address
+       R 0x0000                 Reserved
+       R 0x0001                 Reserved
+       R 0x0002                 Reserved
+       R 0x0003              Operating state                                 Bit 0: With or without hot water
+                                                                             Bit 1: Reserved
+                                                                             Bit 2: With or without heating
+                                                                             Bit 3: With or without cooling
+                                                                             Bit 4: With or without DC fan 1
+                                                                             Bit 5: With or without DC fan 2
+                                                                             Bit 6: Reserved
+                                                                             Bit 7: Defrosting
+       R 0x0004               Output sign 1                                  Bit 0: Compressor
+                                                                             Bit1:
+                                                                             Bit2:
+                                                                             Bit3:
+                                                                             Bit4:
+                                                                             Bit 5: Fan
+                                                                             Bit 6: Four-way valve
+                                                                             Bit7
+       R 0x0005               Output sign 2                                  Bit 0: Chassis electric heating
+2
+                                        Bit1:
+                                        Bit2:
+                                        Bit3:
+                                        Bit4:
+                                        Bit 5: Electric heating of heating/cooling
+                                        Bit 6: Three-way valve
+                                        Bit 7: Electric heating of water tank
+    R 0x0006            Output sign 3   Bit 0: Water pump
+                                        Bit 1: Crankshaft electric heating
+                                        Bit2:
+                                        Bit3:
+                                        Bit4:
+                                        Bit5:
+                                        Bit6:
+                                        Bit7:
+    R 0x0007             Fault sign 1   Bit 0: Er 14 Water tank temperature failure
+                                        Bit 1: Er 21 Ambient temperature failure
+                                        Bit 2: Er 16 Evaporator coil temperature failure
+                                        Bit3:
+                                        Bit 4: ER 27-Water outlet temperature failure
+                                        Bit 5: Er05 High pressure fault
+                                        Bit 6: Er06 Low pressure fault
+                                        Bit7:
+    R 0x0008   Fault sign 2             Bit 0: Er03 Water flow fault
+                                        Bit1:
+                                        Bit 2: ER 32 heating outlet water temperature too high
+                                        protection
+                                        Bit3:
+                                        Bit4:
+                                        Bit5:
+                                        Bit6:
+3
+                                Bit7:
+    R 0x0009     Fault sign 3   Bit0:
+                                Bit1:
+                                Bit2:
+                                Bit3:
+                                Bit4:
+                                Bit5:
+                                Bit 6: Er18 Exhaust gas temperature failure
+                                Bit7:
+    R 0x000A     Fault sign 4   Bit 0: Er15 Water inlet temperature failure
+                                Bit 1: ER 12 Exhaust gas too high protection
+                                Bit2:
+                                Bit3:
+                                Bit4:
+                                Bit 5: ER 23 Cooling outlet water temperature
+                                overcooling protection
+                                Bit 6: Er29 Suction gas temperature failure
+                                Bit7:
+    R 0x000B     Fault sign 5   Bit 0: Er69 Pressure too low protection
+                                Bit1:
+                                Bit 2: Er33 Evaporator coil temperature too high
+                                Bit 3: Er42 Cooling pipe temperature sensor(after EV
+                                during cooling) fault
+                                Bit4:
+                                Bit 5: Er72 DC fan communication fault
+                                Bit 6: Er68 High pressure sensor fault
+                                Bit 7: Er67 Low pressure sensor fault
+    R 0x000C   Fault sign 6     Bit0：
+                                Bit1：
+                                Bit 2: Er26 Heat sink temperature failure
+                                Bit 3: ER 34 Frequency conversion module
+4
+                                                     temperature too high
+                                                     Bit 4: Secondary anti-freezing
+                                                     Bit 5: Level 1 anti-freezing
+                                                     Bit6:
+                                                     Bit7:
+    R 0x000D    Fault sign 7                         Bit0:
+                                                     Bit1:
+                                                     Bit2:
+                                                     Bit3:
+                                                     Bit 4: Er10 the communication fault of the frequency
+                                                     conversion module
+                                                     Bit 5: Er66 DC fan 2 fault
+                                                     Bit 6: Er64 DC fan 1 fault
+                                                     Bit7:
+    R 0x000E        Water inlet temperature                                    n*0.1℃
+    R 0x000F        Water tank temperature                                     n*0.5℃
+    R 0x0010                 Reserved
+    R 0x0011         Ambient temperature                                    n*0.5℃
+    R 0x0012       Outlet water temperature                                 n*0.5℃
+    R 0x0013                 Reserved
+    R 0x0014                 Reserved
+    R 0x0015        Suction gas temperature                                 n*0.5℃
+    R 0x0016      Evaporator coil temperature                               n*0.5℃
+    R 0x0017                 Reserved
+    R 0x0018                 Reserved
+    R 0x0019                 Reserved
+    R 0x001A   Internal coil(cooling pipe/after EV
+                                                                            n*0.5℃
+                  during cooling) temperature
+    R 0x001B       Discharge gas temperature                                 n*1℃
+    R 0x001C     Main expansion valve opening
+
+5
+    R 0x001D   Opening of assistant expansion
+                            valve
+    R 0x001E   Actual frequency of compressor
+    R 0x001F   Frequency conversion fault low    When all are 0 xff, the corresponding fault shows
+                          eight bits
+    R 0x0020   Frequency conversion fault high   When all are 0 xff, the corresponding fault shows
+                          eight bits
+    R 0x0021        DC bus voltage value
+    R 0x0022              Reserved
+    R 0x0023        Compressor current
+    R 0x0024         Target frequency
+    R 0x0025             Reserved
+    R 0x0026        DC fan 1 fan speed
+    R 0x0027        DC fan 2 fan speed
+    R 0x0028      Low-pressure conversion
+                                                                    n*0.1℃
+                       temperature
+    R 0x0029             Reserved
+    R 0x002A      DC pump rotation speed
+    R 0x002B       Low pressure value                               n*0.1bar
+    R 0x002C            Reserved                                    n*0.1bar
+    R 0x002D            Reserved
+    R 0x002E    Compressor operating power
+    R 0x002F            Reserved
+
+
+
+
+6
+    RW 0x003F   Parameter sign 1   Bit 0: Switch on/off machine, 0 off / 1 on
+                                   Bit 1: Main expansion valve mode selection,
+                                   0-automatic / 1-manual
+                                   Bit 2: Manual frequency switch
+                                   Bit3:
+                                   Bit4:
+                                   Bit 5: Assistant expansion valve mode selection,
+                                   0-automatic / 1-manual
+                                   Bit 6: Expansion valve initial opening adjustment
+                                   mode, 0 fixed / 1 adjustable
+                                   Bit 7: Four-way valve mode
+    RW 0x0040    Control sign 1    B it0:
+                                   Bit 1: Pressure sensor is valid or invalid, 1 valid / 0
+                                   invalid
+                                   Bit 2: Cooling assistant circuit enabled, 0 allowed / 1
+                                   not allowed
+                                   Bit 3: Control mode of assistant electronic expansion
+                                   valve, 0 assistant circuit overheat / 1 exhaust gas
+                                   overheat
+                                   Bit 4: Powerful mode
+                                   Bit 5: Silent mode
+                                   Bit 6: Heating target temperature auto adjustment
+                                   enable, 0 not enabled / 1 enabled (only applicable in
+                                   heating mode, heating + DHW mode)
+                                   Bit 7: Fahrenheit and Celsius switch
+    RW 0x0041    Control sign 2    Bit 0: Main expansion valve mode selection,
+                                   0-Automatic / 1-Manual /2-Check the table and adjust
+                                   Bit 1: Holiday mode selection
+                                   Bit2:
+                                   Bit3:
+                                   Bit4:
+7
+                                                                   Bit5:
+                                                                   Bit6:
+                                                                   Bit7:
+    RW 0x0042               Reserved
+    RW 0x0043                Mode                        0-4       0: hot water, 1: heating, 2: cooling, 3: hot water +
+                                                                   heating, 4: hot water + cooling
+    RW 0x0044           Defrosting frequency           30-120HZ
+    RW 0x0045             Defrosting cycle           20MIN~90MIN
+    RW 0x0046             Defrosting time            5MIN~20MIN
+    RW 0x0047     Action cycle of main expansion       20S~90S
+                                valve
+    RW 0x0048   Initial opening 00 of heating main      0~240                                n*2P
+                          expansion valve
+    RW 0x0049   Initial opening 01 of heating main      0~240                                n*2P
+                          expansion valve
+    RW 0x004A   Initial opening 02 of heating main      0~240                                n*2P
+                          expansion valve
+    RW 0x004B   Initial opening 03 of heating main      0~240                                n*2P
+                          expansion valve
+    RW 0x004C   Initial opening 04 of heating main      0~240                                n*2P
+                          expansion valve
+    RW 0x004D   Initial opening 05 of heating main      0~240                                n*2P
+                          expansion valve
+    RW 0x004E   Initial opening 06 of heating main      0~240                                n*2P
+                          expansion valve
+    RW 0x004F   Initial opening 07 of heating main      0~240                                n*2P
+                          expansion valve
+    RW 0x0050   Initial opening 00 of cooling main      0~240                                n*2P
+                          expansion valve
+    RW 0x0051   Initial opening 01 of cooling main      0~240                                n*2P
+
+8
+                            expansion valve
+    RW 0x0052     Initial opening 02 of cooling main   0~240    n*2P
+                            expansion valve
+    RW 0x0053     Initial opening 03 of cooling main   0~240    n*2P
+                            expansion valve
+    RW 0x0054   Initial opening 00 of hot water main   0~240    n*2P
+                            expansion valve
+    RW 0x0055   Initial opening 01 of hot water main   0~240    n*2P
+                            expansion valve
+    RW 0x0056   Initial opening 02 of hot water main   0~240    n*2P
+                            expansion valve
+    RW 0x0057   Initial opening 03 of hot water main   0~240    n*2P
+                            expansion valve
+    RW 0x0058     Automatic adjustment lower limit     0~240    n*2P
+                 00 of heating main expansion valve
+    RW 0x0059     Automatic adjustment lower limit     0~240    n*2P
+                 01 of heating main expansion valve
+    RW 0x005A     Automatic adjustment lower limit     0~240    n*2P
+                 02 of heating main expansion valve
+    RW 0x005B     Automatic adjustment lower limit     0~240    n*2P
+                 03 of heating main expansion valve
+    RW 0x005C     Automatic adjustment lower limit     0~240    n*2P
+                 04 of heating main expansion valve
+    RW 0x005D     Automatic adjustment lower limit     0~240    n*2P
+                 05 of heating main expansion valve
+    RW 0x005E     Automatic adjustment lower limit     0~240    n*2P
+                 06 of heating main expansion valve
+    RW 0x005F     Automatic adjustment lower limit     0~240    n*2P
+                 07 of heating main expansion valve
+    RW 0x0060      Main expansion valve opening for    10~225   n*2P
+
+9
+                              defrosting
+     RW 0x0061       Minimum opening of main            25~75    n*2P
+                 expansion valve in hot water mode
+     RW 0x0062    Manual steps of main expansion        10~225   n*2P
+                                 valve
+     RW 0x0063    Overheat proportional coefficient     1~20
+                      of main expansion valve
+     RW 0x0064   Overheat differential coefficient of   1~180
+                        main expansion valve
+     RW 0x0065   Manual steps of assistnt expansion     10~225   n*2P
+                                 valve
+     RW 0x0066   Assistant expansion valve exhaust      1~20
+                    gas proportional coefficient
+     RW 0x0067   Assistant expansion valve exhaust      0~180
+                     gas differential coefficient
+     RW 0x0068    Overheat proportional coefficient     1~20
+                    of assistant expansion valve
+     RW 0x0069   Overheat differential coefficient of   0~180
+                      assistant expansion valve
+     RW 0x006A    Regulation cycle of the assistant     10~20
+                            expansion valve
+     RW 0x006B      Initial opening 00 of heating       0~240    n*2P
+                      assistant expansion valve
+     RW 0x006C      Initial opening 01 of heating       0~240    n*2P
+                      assistant expansion valve
+     RW 0x006D      Initial opening 02 of heating       0~240    n*2P
+                      assistant expansion valve
+     RW 0x006E      Initial opening 03 of heating       0~240    n*2P
+                      assistant expansion valve
+     RW 0x006F      Initial opening 04 of heating       0~240    n*2P
+
+10
+                     assistant expansion valve
+     RW 0x0070     Initial opening 05 of heating     0~240   n*2P
+                     assistant expansion valve
+     RW 0x0071     Initial opening 06 of heating     0~240   n*2P
+                     assistant expansion valve
+     RW 0x0072     Initial opening 07 of heating     0~240   n*2P
+                     assistant expansion valve
+     RW 0x0073    Initial opening 00 of hot water    0~240   n*2P
+                           assistant valve
+     RW 0x0074    Initial opening 01 of hot water    0~240   n*2P
+                     assistant expansion valve
+     RW 0x0075    Initial opening 02 of hot water    0~240   n*2P
+                     assistant expansion valve
+     RW 0x0076    Initial opening 03 of hot water    0~240   n*2P
+                     assistant expansion valve
+     RW 0x0077   Automatic adjustment lower limit    0~240   n*2P
+                 00 of heating assistant expansion
+                                valve
+     RW 0x0078   Automatic adjustment lower limit    0~240   n*2P
+                 01 of heating assistant expansion
+                                valve
+     RW 0x0079   Automatic adjustment lower limit    0~240   n*2P
+                 02 of heating assistant expansion
+                                valve
+     RW 0x007A   Automatic adjustment lower limit    0~240   n*2P
+                 03 of heating assistant expansion
+                                valve
+     RW 0x007B   Automatic adjustment lower limit    0~240   n*2P
+                 04 of heating assistant expansion
+                                valve
+
+11
+     RW 0x007C   Automatic adjustment lower limit       0~240       n*2P
+                 05 of heating assistant expansion
+                                valve
+     RW 0x007D   Automatic adjustment lower limit       0~240       n*2P
+                 06 of heating assistant expansion
+                                valve
+     RW 0x007E   Automatic adjustment lower limit       0~240       n*2P
+                 07 of heating assistant expansion
+                                valve
+     RW 0x007F   Assistant expansion valve opening      0~240       n*2P
+                         during defrosting
+     RW 0x0080   Assistant expansion valve opening      0~240       n*2P
+                           during cooling
+     RW 0x0081    High-pressure protection value     25.0-50.0bar
+                             (reserved)
+     RW 0x0082      High-pressure recovery value     25.0-50.0bar
+                             (reserved)
+     RW 0x0083     Low pressure protection value      0-20.0bar
+     RW 0x0084      Low pressure recovery value       0-20.0bar
+     RW 0x0085          Heating fan speed 1             0~100       n*10
+     RW 0x0086          Heating fan speed 2             0~100       n*10
+     RW 0x0087          Heating fan speed 3             0~100       n*10
+     RW 0x0088          Heating fan speed 4             0~100       n*10
+     RW 0x0089          Heating fan speed 5             0~100       n*10
+     RW 0x008A          Heating fan speed 6             0~100       n*10
+     RW 0x008B                Reserved                  0~100       n*10
+     RW 0x008C                Reserved                  0~100       n*10
+     RW 0x008D     D29 Cooling DC maximum fan           0~100       n*10
+                               speed 1
+     RW 0x008E     D30 Cooling DC maximum fan           0~100       n*10
+
+12
+                              speed 2
+     RW 0x008F      D31 Cooling DC maximum fan            0~100        n*10
+                              speed 3
+     RW 0x0090      D32 Cooling DC maximum fan            0~100        n*10
+                              speed 4
+     RW 0x0091   B41 Hot water assistant expansion        0~240        n*2P
+                  valve automatic adjustment lower
+                              limit 00
+     RW 0x0092   B42 Hot water assistant expansion        0~240        n*2P
+                  valve automatic adjustment lower
+                              limit 01
+     RW 0x0093   B43 Hot water assistant expansion        0~240        n*2P
+                  valve automatic adjustment lower
+                              limit 02
+     RW 0x0094   B44 Hot water assistant expansion        0~240        n*2P
+                  valve automatic adjustment lower
+                              limit 03
+     RW 0x0095    D19 DC fan speed regulation cycle   10~180 seconds
+     RW 0x0096   D20 Fan adjustment speed per cycle     0~100 RPM
+     RW 0x0097        D21 Hot water fan speed 1           0~1000
+     RW 0x0098        D22 Hot water fan speed 2           0~1000
+     RW 0x0099        D23 Hot water fan speed 3           0~1000
+     RW 0x009A        D24 Hot water fan speed 4           0~1000
+     RW 0x009B        D25 Hot water fan speed 1
+                    corresponds to evaporator coil
+                            temperature
+     RW 0x009C        D26 Hot water fan speed 2
+                    corresponds to evaporator coil
+                            temperature
+     RW 0x009D        D27 Hot water fan speed 3
+
+13
+                  corresponds to evaporator coil
+                          temperature
+     RW 0x009E      D28 Hot water fan speed 4
+                  corresponds to evaporator coil
+                          temperature
+     RW 0x009F       D11 Heating fan speed 1
+                  corresponds to evaporator coil
+                          temperature
+     RW 0x00A0   D12 Heating fan speed 2
+                 corresponds to evaporator
+                 coil temperature
+     RW 0x00A1   D13 Heating fan speed 3
+                 corresponds to evaporator
+                 coil temperature
+     RW 0x00A2   D14 Heating fan speed 4
+                 corresponds to evaporator
+                 coil temperature
+     RW 0x00A3   D15 Heating fan speed 5
+                 corresponds to evaporator
+                 coil temperature
+     RW 0x00A4   D16 Heating fan speed 6
+                 corresponds to evaporator
+                 coil temperature
+     RW 0x00A5   D17 Heating fan speed 7
+                 corresponds to evaporator
+                 coil temperature
+     RW 0x00A6   D18 Heating fan speed 8
+                 corresponds to evaporator
+                 coil temperature
+     RW 0x00A7   B45 Exhaust gas temperature 00    50~125℃
+
+14
+                  when assistant EV heating starts
+     RW 0x00A8    B46 Exhaust gas temperature 01      50~125℃
+                  when assistant EV heating starts
+     RW 0x00A9    B47 Exhaust gas temperature 02      50~125℃
+                  when assistant EV heating starts
+     RW 0x00AA    B48 Exhaust gas temperature 03      50~125℃
+                  when assistant EV heating starts
+     RW 0x00AB    B49 Exhaust gas temperature 04      50~125℃
+                  when assistant EV heating starts
+     RW 0x00AC    B50 Exhaust gas temperature 05      50~125℃
+                  when assistant EV heating starts
+     RW 0x00AD    B51 Exhaust gas temperature 06      50~125℃
+                  when assistant EV heating starts
+     RW 0x00AE    B52 Exhaust gas temperature 07      50~125℃
+                  when assistant EV heating starts
+     RW 0x00AF    B53 Exhaust gas temperature 00      50~125℃
+                 when assistant EV hot water starts
+     RW 0x00B0    B54 Exhaust gas temperature 01      50~125℃
+                 when assistant EV hot water starts
+     RW 0x00B1    B55 Exhaust gas temperature 02      50~125℃
+                 when assistant EV hot water starts
+     RW 0x00B2    B56 Exhaust gas temperature 03      50~125℃
+                 when assistant EV hot water starts
+     RW 0x00B3    B57 Exhaust gas temperature 00      50~125℃
+                  when assistant EV cooling starts
+     RW 0x00B4    B58 Exhaust gas temperature 01      50~125℃
+                  when assistant EV cooling starts
+     RW 0x00B5    B59 Exhaust gas temperature 02      50~125℃
+                  when assistant EV cooling starts
+     RW 0x00B6    B60 Exhaust gas temperature 03      50~125℃
+
+15
+                  when assistant EV cooling starts
+     RW 0x00B7     B77 Target overheat correction     -30~30℃
+                               value 1
+     RW 0x00B8     B78 Target overheat correction     -30~30℃
+                               value 2
+     RW 0x00B9     B79 Target overheat correction     -30~30℃
+                               value 3
+     RW 0x00BA     B80 Target overheat correction     -30~30℃
+                               value 4
+     RW 0x00BB     B81 Target overheat correction     -30~30℃
+                               value 5
+     RW 0x00BC     B82 Target overheat correction     -30~30℃
+                               value 6
+     RW 0x00BD     B83 Target overheat correction     -30~30℃
+                               value 7
+     RW 0x00BE     P03 Hot water set temperature      28℃~60℃
+     RW 0x00BF      P04 Cooling set temperature        7℃~30℃
+     RW 0x00C0      P05 Heating set temperature       15℃~50℃
+     RW 0x00C1   P11 Evaporator coil temperature to   -15℃~-1℃
+                          enter defrosting
+     RW 0x00C2   P13 Evaporator coil temperature to   1℃~40℃
+                           exit defrosting
+     RW 0x00C3      P16 Ambient temperature for       0℃~20℃
+                             defrosting
+     RW 0x00C4      A38 Exhaust gas temperature
+                  adjusted by the main expansion      70℃~125℃
+                                valve
+     RW 0x00C5     D01 Air temperature for AC fan     -10~50℃
+                          speed switching
+     RW 0x00C6     D02 Air temperature for AC fan     -10~50℃
+
+16
+                           speed switching
+     RW 0x00C7       R16 Exhaust gas setting TP 0       50~125℃
+     RW 0x00C8       R17 Exhaust gas setting TP 1       50~125℃
+     RW 0x00C9       R18 Exhaust gas setting TP 2       50~125℃
+     RW 0x00CA       R19 Exhaust gas setting TP 3       50~125℃
+     RW 0x00CB       R20 Exhaust gas setting TP 4       50~125℃
+     RW 0x00CC   P20 High-temperature disinfection       0~90℃
+                           set temperature
+     RW 0x00CD   P21 High-temperature disinfection      40~60℃
+                     heat pump set temperature
+     RW 0x00CE        P23 Heating compensation
+                     temperature point (ambient           0-40
+                            temperature)
+     RW 0x00CF   P26 Ambient temperature to start
+                           electric heating
+     RW 0x00D0     Holiday mode set temperature
+     RW 0x00D1   B03 Ambient temperature to open        11℃~45℃
+                 expansion valve of assistant circuit
+     RW 0x00D2      B09 Assistant expansion valve        70~120
+                   target exhaust gas temperature
+     RW 0x00D3    B10 Exhaust gas temperature to         40~70
+                   close assistant expansion valve
+     RW 0x00D4   Timer 1 hot water set temperature
+     RW 0x00D5    Timer 1 heating set temperature
+     RW 0x00D6    Timer 1 cooling set temperature
+     RW 0x00D7   Timer 2 hot water set temperature
+     RW 0x00D8    Timer 2 heating set temperature
+     RW 0x00D9    Timer 2 cooling set temperature
+     RW 0x00DA   Timer 3 hot water set temperature
+     RW 0x00DB    Timer 3 heating set temperature
+
+17
+     RW 0x00DC    Timer 3 cooling set temperature
+     RW 0x00DD                Reserved
+     RW 0x00DE                Reserved
+     RW 0x00DF                Reserved
+     RW 0x00E0                Reserved
+     RW 0x00E1                Reserved
+     RW 0x00E2                Reserved
+     RW 0x00E3                Reserved
+     RW 0x00E4                Reserved
+     RW 0x00E5                Reserved
+     RW 0x00E6                Reserved
+     RW 0x00E7     P01 Heating/cooling hysteresis      2℃~18℃
+                            temperature
+     RW 0x00E8       P02 hot water hysteresis          2℃~18℃
+                            temperature
+     RW 0x00E9        P08 Water temperature
+                                                       -5℃~15℃
+                           compensation
+     RW 0x00EA     P14 Temperature difference 1        0℃~15℃
+                 between air and evaporator coil for
+                             defrosting
+     RW 0x00EB     P15 Temperature difference 2        0℃~15℃
+                 between air and evaporator coil for
+                             defrosting
+     RW 0x00EC   A02 Main expansion valve heating      -5℃~10℃
+                         target overheat 1
+     RW 0x00ED   A03 Main expansion valve heating      -5℃~10℃
+                         target overheat 2
+     RW 0x00EE   A04 Main expansion valve heating      -5℃~10℃
+                         target overheat 3
+     RW 0x00EF   A05 Main expansion valve heating      -5℃~10℃
+
+18
+                         target overheat 4
+     RW 0x00F0   A06 Main expansion valve heating    -5℃~10℃
+                         target overheat 5
+     RW 0x00F1   A07 Main expansion valve heating    -5℃~10℃
+                         target overheat 6
+     RW 0x00F2   A08 Main expansion valve heating    -5℃~10℃
+                         target overheat 7
+     RW 0x00F3   A09 Main expansion valve heating    -5℃~10℃
+                         target overheat 8
+     RW 0x00F4   A10 Main expansion cooling target   -5℃~10℃
+                            overheat 1
+     RW 0x00F5   A11 Main expansion cooling target   -5℃~10℃
+                            overheat 2
+     RW 0x00F6   A12 Main expansion cooling target   -5℃~10℃
+                            overheat 3
+     RW 0x00F7   A13 Main expansion cooling target   -5℃~10℃
+                            overheat 4
+     RW 0x00F8    B11 Heating assistant expansion     -10~10
+                      valve target overheat 1
+     RW 0x00F9    B12 Heating assistant expansion     -10~10
+                      valve target overheat 2
+     RW 0x00FA    B13 Heating assistant expansion     -10~10
+                      valve target overheat 3
+     RW 0x00FB    B14 Heating assistant expansion     -10~10
+                      valve target overheat 4
+     RW 0x00FC    B15 Heating assistant expansion     -10~10
+                      valve target overheat 5
+     RW 0x00FD    B16 Heating assistant expansion     -10~10
+                      valve target overheat 6
+     RW 0x00FE    B17 Heating assistant expansion     -10~10
+
+19
+                      valve target overheat 7
+     RW 0x00FF    B18 Heating assistant expansion      -10~10
+                      valve target overheat 8
+     RW 0x0100   B63 Exhaust gas hysteresis to close
+                                                        0~30
+                     assistant expansion valve
+     RW 0x0101     B64 Temperature difference 00       0~125℃
+                  between exhaust gas and outlet
+                  water when assistant electronic
+                      expansion valve heating
+     RW 0x0102     B65 Temperature difference 01       0~125℃
+                  between exhaust gas and outlet
+                  water when assistant electronic
+                      expansion valve heating
+     RW 0x0103     B66 Temperature difference 02       0~125℃
+                  between exhaust gas and outlet
+                  water when assistant electronic
+                      expansion valve heating
+     RW 0x0104     B67 Temperature difference 03       0~125℃
+                  between exhaust gas and outlet
+                  water when assistant electronic
+                      expansion valve heating
+     RW 0x0105     B68 Temperature difference 04       0~125℃
+                  between exhaust gas and outlet
+                  water when assistant electronic
+                      expansion valve heating
+     RW 0x0106     B69 Temperature difference 05       0~125℃
+                  between exhaust gas and outlet
+                  water when assistant electronic
+                      expansion valve heating
+     RW 0x0107     B70 Temperature difference 06       0~125℃
+                  between exhaust gas and outlet
+20
+                  water when assistant electronic
+                     expansion valve heating
+     RW 0x0108    B71 Temperature difference 07       0~125℃
+                  between exhaust gas and outlet
+                  water when assistant electronic
+                     expansion valve heating
+     RW 0x0109    B72 Temperature difference 00       0~125℃
+                  between exhaust gas and outlet
+                  water when assistant electronic
+                    expansion valve hot water
+     RW 0x010A    B73 Temperature difference 01       0~125℃
+                  between exhaust gas and outlet
+                  water when assistant electronic
+                    expansion valve hot water
+     RW 0x010B    B74 Temperature difference 02       0~125℃
+                  between exhaust gas and outlet
+                  water when assistant electronic
+                    expansion valve hot water
+     RW 0x010C    B75 Temperature difference 03       0~125℃
+                  between exhaust gas and outlet
+                  water when assistant electronic
+                    expansion valve hot water
+     RW 0x010D      Set temperature difference
+                 between inlet and outlet water for
+                          DC water pump
+     RW 0x010E               Reserved
+     RW 0x010F               Reserved
+     RW 0x0110               Reserved
+     RW 0x0111               Reserved
+     RW 0x0112               Reserved
+
+21
+     RW 0x0113              Reserved
+     RW 0x0114              Reserved
+     RW 0x0115    R21 FM point lower limit 01    0~125Hz
+     RW 0x0116    R22 FM point lower limit 02    0~125Hz
+     RW 0x0117    R23 FM point lower limit 03    0~125Hz
+     RW 0x0118    R24 FM point lower limit 04    0~125Hz
+     RW 0x0119    R25 FM point upper limit 01    0~125Hz
+     RW 0x011A    R26 FM point upper limit 02    0~125Hz
+     RW 0x011B    R27 FM point upper limit 03    0~125Hz
+     RW 0x011C    R28 FM point upper limit 04    0~125Hz
+     RW 0x011D   B61 Assistant expansion valve
+                                                  0~180S
+                        opening delay
+     RW 0x011E         Manual frequency           15~120
+     RW 0x011F     R00 Compressor operating
+                                                 30~120Hz
+                          frequency 1
+     RW 0x0120     R01 Compressor operating
+                                                 30~120Hz
+                          frequency 2
+     RW 0x0121     R02 Compressor operating
+                                                 30~120Hz
+                          frequency 3
+     RW 0x0122     R03 Compressor operating
+                                                 30~120Hz
+                          frequency 4
+     RW 0x0123     R04 Compressor operating
+                                                 30~120Hz
+                          frequency 5
+     RW 0x0124     R05 Compressor operating
+                                                 30~120Hz
+                          frequency 6
+     RW 0x0125     R06 Compressor operating
+                                                 30~120Hz
+                          frequency 7
+     RW 0x0126     R07 Compressor operating
+                                                 30~120Hz
+                          frequency 8
+     RW 0x0127     R08 Compressor operating      30~120Hz
+
+22
+                              frequency 9
+     RW 0x0128       R09 Compressor operating
+                                                    30~120Hz
+                           frequency of 10
+     RW 0x0129       R10 Compressor operating
+                                                    30~120Hz
+                             frequency 11
+     RW 0x012A       R11 Compressor operating
+                                                    30~120Hz
+                             frequency 12
+     RW 0x012B      R12 Lower limit of constant
+                                                    30~120Hz
+                      temperature operating
+     RW 0x012C      R13 Upper limit of constant
+                                                    30~120Hz
+                      temperature operating
+     RW 0x012D                  Reserved            30~120Hz
+     RW 0x012E                  Reserved            30~120Hz
+     RW 0x012F           Timing enable sign
+     RW 0x0130      The first timer on for hours     00~23
+     RW 0x0131    The first timer on for minutes     00~59
+     RW 0x0132      The first timer off for hours    00~23
+     RW 0x0133    The first timer off for minutes    00~59
+     RW 0x0134    The second timer on for hours      00~23
+     RW 0x0135   The second timer on for minutes     00~59
+     RW 0x0136    The second timer off for hours     00~23
+     RW 0x0137   The second timer off for minutes    00~59
+     RW 0x0138      The third timer on for hours     00~23
+     RW 0x0139    The third timer on for minutes     00~59
+     RW 0x013A      The third timer off for hours    00~23
+     RW 0x013B    The third timer off for minutes    00~59
+     RW 0x013C     The fourth timer on for hours     00~23
+     RW 0x013D   The fourth timer on for minutes     00~59
+     RW 0x013E    The fourth timer off for hours     00~23
+     RW 0x013F   The fourth timer off for minutes    00~59
+23
+     RW 0x0140      The fifth timer on for hours             00~23
+     RW 0x0141     The fifth timer on for minutes            00~59
+     RW 0x0142      The fifth timer off for hours            00~23
+     RW 0x0143     The fifth timer off for minutes           00~59
+     RW 0x0144       Repeat the timer selection        MON./TUE./WED./T
+                                                       HU./FRI./SAT./SUN.
+     RW 0x0145    P17 Heat disinfection cycle days     0~30     days,   no
+                                                       disinfection when it
+                                                       is 0
+     RW 0x0146   P18 High-temperature disinfection            0~23:00
+                             start time
+     RW 0x0147   P19 High-temperature disinfection            0~90min
+                           keeping time
+     RW 0x0148        P24 Target temperature                  1~30 (1
+                     compensation coefficient            Corresponding to
+                                                            actual 0.1)
+     RW 0x0149   R29 Increased frequency at heating
+                           powerful mode
+     RW 0x014A      R30 Maximum frequency for
+                         heating silent mode
+     RW 0x014B   R31 Increased frequency for cooling
+                           powerful mode
+     RW 0x014C      R32 Maximum frequency for
+                         cooling silent mode
+     RW 0x014D      D09 Maximum fan speed for
+                   heating / hot water silent mode
+     RW 0x014E      D10 Maximum fan speed for
+                         cooling silent mode
+     RW 0x014F         Timed mute enable sign
+24
+     RW 0x0150    The first timed mute on for hours
+     RW 0x0151   The first timed mute on for minutes
+     RW 0x0152    The first timed mute off for hours
+     RW 0x0153   The first timed mute off for minutes
+     RW 0x0154      The second timed mute on for
+                                 hours
+     RW 0x0155      The second timed mute on for
+                                minutes
+     RW 0x0156     The second timed mute off for
+                                 hours
+     RW 0x0157     The second timed mute off for
+                                minutes
+     RW 0x0158     Electric heating delay setting of
+                               water tank
+     RW 0x0159   R14 Hot water mode compensation
+                               frequency
+     RW 0x015A       Heat pump model selection
+     RW 0x015B     Water pump operation mode in
+                         constant temperature
+     RW 0x015C   Water pump start and stop cycle in
+                         constant temperature
+     RW 0x015D             DC fan 1 selection
+     RW 0x015E             DC fan 2 selection
+     RW 0x015F   DC pump mode
+     RW 0x0160     DC water pump regulation cycle
+     RW 0x0161   Manual rotation speed of DC water
+                                 pump
+     RW 0x0162     Maximum rotation speed of DC
+                              water pump
+     RW 0x0163     Minimum rotation speed of DC
+
+25
+                              water pump
+     RW 0x0164       DC water pump adjustment
+                            rotation speed
+     RW 0x0165       DC water pump PWM input
+                            frequency type
+     RW 0x0166   Forced fan speed for heating at high
+                              temperature
+     RW 0x0167    Frequency variation coefficient of
+                        main expansion valve
+     RW 0x0168    Frequency variation coefficient of
+                      assistant expansion valve
+     RW 0x0169        Defrosting delay variation
+                               coefficient
+     RW 0x016A            Timer 1 set mode
+     RW 0x016B            Timer 2 set mode
+     RW 0x016C            Timer 3 set mode
+     RW 0x016D   Fan speed frequency compensation
+                               coefficient
+     RW 0x016E   Lower limit of fan speed correction
+                               coefficient
+
+
+
+
+26
+

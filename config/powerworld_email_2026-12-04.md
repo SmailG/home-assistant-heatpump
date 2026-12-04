@@ -55,12 +55,11 @@ Kind regards,
 
 ---
 
-## Follow-up (one message, drafted 2026-12-04 19:30, revised 21:10 with the compressor model, not yet sent)
+## Follow-up (one message, drafted 2026-12-04 19:30, revised 22:00 with the compressor model and the protocol's register names, not yet sent)
 
 Subject: Re: PW060-DKZLRS-E (R290, 3-phase, board CC1010B): capacity against the PD60-CRL-DC-E table, and the heating minimum frequency
 
-Attachments: heatpump_display_factory_D17-24_2026-12-04.jpg, heatpump_display_factory_D25-32_2026-12-04.jpg,
-heatpump_display_factory_D33-35_2026-12-04.jpg (the display's factory group D).
+Attachments: none needed.
 
 Dear Power World technical team,
 
@@ -76,12 +75,13 @@ against a heating share of about 1,000 kWh in the household total), the radiator
 circuit fault that should be checked under warranty (subcooling and superheat with gauges)?
 
 **The heating minimum frequency.** The compressor is a Highly WHP32900VSKTQ9JK (75.2 cm³, 900–6600 rpm per Highly's
-sheet), so 40 Hz is 2400 rpm and the compressor itself allows far less. "Frequency low limit in constant" (40 Hz) is
-not what holds the compressor at 40 Hz: set to 38 for five minutes while the unit ran settled, the frequency did not change. The display's factory
-group D shows D21–D24 = 40 / 60 / 75 / 85 against ambient bands D25–D28 = 18 / 5 / −10 / −20 °C, a second table
-D29–D32 = 80 / 70 / 60 / 50, and D34 = 60, D35 = 70 (photos attached). Which of these sets the heating minimum, why is it 40 Hz for this
-compressor, and is 30 or 35 Hz acceptable in your application at −5 to +10 °C outdoor? Related: at 40 Hz the evaporating
-temperature sits 7 K below ambient (9.5 K at 70 Hz) with the fan at about 530 rpm; what fan speed do the tables command at
-0 °C, and is that coil approach expected?
+sheet), so 40 Hz is 2400 rpm and the compressor itself allows far less. From your CC1010B Modbus protocol (PW58329, V1.0)
+I take R12 "Lower limit of constant-temperature operating" (register 0x012B, 40 Hz on my unit) to be what holds the
+compressor at 40 Hz after the target is reached, with R00–R11 as the 5 Hz steps. Is that right? Why is R12 set to 40 Hz
+for this compressor rather than 30 or 35, and is R12 = 35 acceptable in your application at −5 to +10 °C outdoor, given
+that at 40 Hz the main valve already sits at its band lower limit (90 steps) with 2–5 K suction superheat? Related: at
+40 Hz the evaporating temperature sits 7 K below ambient (9.5 K at 70 Hz) with the fan at about 530 rpm; the fan follows
+the compressor frequency (0x016D). Is that coil approach expected, and what fan speed should the heating table give at
+0 °C?
 
 Thank you,

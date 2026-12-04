@@ -32,6 +32,7 @@ All files are in this config folder.
 | `heatpump_manual_EN_rebadge_LWP.pdf` | "LWP Monobloc R290 DC Inverter" manual: another brand selling the same controller (same menus, same P01–P05 table, same factory-reset screen). | Only source for the **access codes** and for the P30–P36, S3–S4, H01–H21 and R41 settings. Its defaults are the other brand's. |
 | `heatpump_manual_EN_operating_B-series.pdf` | Power World Operating Instructions, PW030-DKZLRS-**B** (another series). | See § B-series manual. |
 | `heatpump_capacity_PD60-CRL-DC-E.pdf` | Factory capacity table for the nameplate model, 2 p.: heating capacity, **input power** and COP at max and min compressor speed, outlet 35–75 °C, −25 to 21 °C outside. | Identical to the 2023 operating manual's PW060 table, § 9 (every capacity, input power and COP figure, the −12 and 12 °C columns included; compared 2026-12-04). Neither names the compressor model or says what frequency MAX and MIN are. |
+| `heatpump_modbus_protocol_CC1010B_v1.0.pdf` (+ `.txt` extract) | Power World "PW58329 CC1010B MODBUS Communication Protocol V1.0, R290", 26 p.: RS485 RTU register map of this board. | **Names every factory parameter with its display code** (A, B, D, R groups), so it is the key between the display photos, the app list and the Tuya arrays. See § Modbus protocol. |
 | `heatpump_manual_EN_operating_R290_2023-06.pdf` | Power World R290 full-inverter operating manual, PW030–PW060 DKZLRS(-E), 53 p. (PDF dated 2023-06-14). Includes the app's energy-consumption-curve and power-statistics screens. | An earlier edition of the operating manual; prefer the technical manual. |
 | `heatpump_manual_EN_operating_R32_B-series_upgraded-controller.pdf` | Power World R32 EVI operating manual, PW030–PW100 DKZLRS-B, 59 p. | Same text as the B-series manual above (a different print); another series. |
 | `heatpump_manual_DE_technical_2023.pdf` | German "Technisches Handbuch" R290, PW030–PW060 DKZLRS-E, 57 p. (e-powerworld.de, 2023-10). | Older edition of the German manual; not used for any value here. |
@@ -238,7 +239,7 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 119[7], [8] | Defrosting ambient − coil difference 1, 2 | 5, 5 °C | P14, P15 |
 | 119[9] | Ambient temperature for defrosting | 17 °C | P16 |
 | 119[10] – 120[1] | Frequency 1 … 12 | 30, 35 … 85 Hz (5 Hz steps) | the compressor's speed steps |
-| 120[2], [3] | Frequency low / up limit in constant | 40 / 80 Hz | ✔ [2] is **not** the heating floor: set to 38 while settled at 40 Hz for 5 min (2026-12-04 10:57–11:03, restored), the reading stayed 39–40, and factory writes apply within a minute with no restart (DP 124[17] test, 11:45). ? The floor's parameter is unidentified; the display's D21 = 40 (§ Display factory menu) is a candidate, otherwise firmware. [3] unchecked |
+| 120[2], [3] | Frequency low / up limit in constant | 40 / 80 Hz | ? [2] = display R12 "Lower limit of constant-temperature operating" (§ Modbus protocol), the likeliest floor. The 2026-12-04 10:57 test (38 for 5 min while settled at 40 Hz, no change) is **not** a negative: 38 is not a 5 Hz step, so 40 stayed the lowest permitted step. Untested with a step value |
 | 120[4] | Hot water frequency compensation | −5 Hz | |
 | 120[6] | Exhaust temperature setting TP0 | 93 °C | discharge-gas limit (P07) |
 | 120[7–14] | "Frequency setting lower limit 01–04", listed twice | 125 Hz each | the label says lower limit, but 125 Hz is above every step: presumably upper limits per band (meaning unchecked) |
@@ -567,13 +568,54 @@ compensation coefficient, 124[19])**, C09 0.0 m³/h (flow compensation, 124[16])
 difference compensation, 124[17]: the value written from HA at 11:45 is in the controller)**, C11 0 V, C12–C14
 0.0 A (A/B/C-phase current compensation), C15 0 W (power compensation).
 
-Group D (photos `heatpump_display_factory_D*_2026-12-04.jpg`) is speed tables, units shown as "rpm": D01 1, D02 1,
-D03–D08 35, 55, 65, 70, 78, 85; D09, D10 60 (✔ max fan speed in Silent, heating / cooling, 124[3], [4]); D11–D16 18,
-10, 4, −5, −15, −25 °C (an ambient band table); D17 20, D18 20, D19 30 s, D20 10; D21–D24 40, 60, 75, 85; D25–D28 18,
-5, −10, −20 °C; D29–D32 80, 70, 60, 50; D33 85; D34 60; D35 70. ? Which of these are fan speeds and which compressor
-frequencies is unknown; D21–D24 with the ambient bands D25–D28 and D29–D32 look like a frequency-versus-ambient
-table and D34/D35 like the Silent/Smart heating maxima (60/70 Hz), which would make D21 = 40 a candidate for the
-heating floor. Not tested; it goes to Power World as a question, not to a change-and-restore.
+Group D (photos `heatpump_display_factory_D*_2026-12-04.jpg`) is the **fan** group; the Modbus protocol names its
+entries (§ Modbus protocol): D09, D10 60 ✔ maximum fan speed in Silent, heating / cooling (124[3], [4]); D11–D18 heating
+fan speeds 1–8 (display: 18, 10, 4, −5, −15, −25 °C, 20, 20: the first six read as the ambient breakpoints of the heating
+fan table, the protocol's registers 0x0085–0x008A "Heating fan speed 1–6, 0–100 ×10" hold the speeds themselves, not on
+the display's page); D19 30 s fan regulation cycle; D20 10 rpm per cycle; D21–D24 40, 60, 75, 85 and D25–D28 18, 5, −10,
+−20 **hot-water fan speeds 1–4 and their breakpoints**; D29–D32 80, 70, 60, 50 cooling maximum fan; D33–D35 85, 60, 70
+unnamed in the protocol. **Nothing in group D is a compressor frequency**; the compressor frequencies are group R.
+Group R is not photographed. The protocol also ties fan speed to compressor frequency ("Fan speed frequency compensation
+coefficient" 0x016D, "Lower limit of fan speed correction coefficient" 0x016E), which is why the fan runs about 510 rpm
+at 40 Hz and 700 at 70 Hz.
+
+## Modbus protocol (CC1010B)
+
+`heatpump_modbus_protocol_CC1010B_v1.0.pdf`: RS485, Modbus RTU, 9600 bps 8N1, slave address 1–8 by DIP switch 2–4,
+functions 03 / 06 / 10, access interval over 200 ms, writes only to unit #1 and **each write rewrites the EEPROM** (the
+document warns against frequent writes). A Domoticz plugin (github.com/Mike19700/domoticz-PowerWorld-heat-pump) runs this
+map on an R290 unit over an RS485-to-LAN adapter at terminal CN485 (black GND, blue A, yellow B), polling 0x0000–0x016E.
+The map names every parameter with its display code, which settles the groups:
+
+| Display code | Register | Meaning (protocol wording) |
+|---|---|---|
+| R00–R11 | 0x011F–0x012A | Compressor operating frequency 1–12, 30–120 Hz (the app's "Frequency 1–12", 119[10]–120[1]) |
+| **R12** | 0x012B | **Lower limit of constant-temperature operating**, 30–120 Hz (the app's "Frequency low limit in constant", 120[2], = 40) |
+| R13 | 0x012C | Upper limit of constant-temperature operating (120[3], = 80) |
+| R14 | 0x0159 | Hot water mode compensation frequency (120[4]) |
+| R16–R20 | 0x00C7–0x00CB | Exhaust gas setting TP 0–4 |
+| R21–R24, R25–R28 | 0x0115–0x011C | "FM point" lower / upper limit 01–04, 0–125 Hz (the app's "Frequency setting lower limit 01–04", twice, 120[7–14], all 125) |
+| R29–R32 | 0x0149–0x014C | Powerful add / Silent maximum, heating and cooling (120[15–18]) |
+| — | 0x011E | **Manual frequency 15–120 Hz**, enabled by "Manual frequency switch" (control sign bit 2): a service mode that pins the compressor at a chosen speed |
+| — | 0x0167, 0x0168 | Frequency variation coefficient of main / assistant EEV |
+| — | 0x015A | Heat pump model selection (loads the per-model tables) |
+| A01–A13, A14–A37 | 0x0047, 0x00EC–0x00F7, 0x0048–0x005F | EEV period, target superheats, initial openings, lower limits (valve steps stored as n × 2) |
+| B03, B09, B10, B11–B18, B41–B44, B45–B60, B61, B63, B64–B75, B77–B83 | 0x00D1, 0x00D2, 0x00D3, 0x00F8–0x00FF, 0x0091–0x0094, 0x00A7–0x00B6, 0x011D, **0x0100**, 0x0101–0x010C, 0x00B7–0x00BD | the assistant-EEV group; B63 "exhaust gas hysteresis to close" is a single register here |
+| D09, D10, D19–D32 | 0x014D, 0x014E, 0x0095–0x009E, 0x008D–0x0090 | fan group (above) |
+| P01, P02, P03–P05, P08, P11, P13–P21, P23, P24, P26 | 0x00E7, 0x00E8, 0x00BE–0x00C0, 0x00E9, 0x00C1–0x00C3, 0x00EA, 0x00EB, 0x00CC–0x00CF, 0x0145–0x0148 | user parameters |
+| live values | 0x000E inlet ×0.1, 0x0012 outlet ×0.1, 0x0011 ambient ×0.5, 0x001E actual Hz, 0x0024 target Hz, 0x001C / 0x001D EEV steps, 0x0026 / 0x0027 fan rpm, 0x002E compressor W, 0x0035 unit W, 0x0030 flow ×0.01, 0x0037 COP ×0.1, 0x0028 low-pressure saturation ×0.1 | |
+
+What this changes:
+
+- **The R12 test of 10:57 was not a valid negative.** The compressor runs on the 5 Hz steps of R00–R11 (30, 35, 40 …);
+  a lower limit of 38 still leaves 40 as the lowest permitted step, so "set 38, nothing changed" is the expected outcome
+  whether or not R12 is the floor. R12 is again the most likely floor (its name says exactly that: the lower limit after
+  the target is reached, the phase P25 calls "constant temperature"). A valid test writes a step value, 35, from the
+  display, with the unit settled at 40 Hz and the superheat watched (tracker item 1).
+- **Group D holds no compressor frequency**; D21 = 40 is hot-water fan speed 1 and is withdrawn as a candidate.
+- A local RS485 path exists for this board: the live values above at one-second resolution without the Tuya cloud, and
+  single-register writes that do not carry the DP 124 array side effect. Not built; an RS485-to-LAN adapter on CN485 is
+  the hardware. Any write path keeps the EEPROM warning and the factory-group rule in mind.
 
 ## Open
 
@@ -582,9 +624,10 @@ heating floor. Not tested; it goes to Power World as a question, not to a change
 
 Not settled yet (most need someone at the pump):
 
-- **Which parameter sets the 40 Hz heating floor.** Not DP 120[2] (§ Factory parameters, row 120[2], [3]). ? Candidate:
-  display D21 = 40 in the group D frequency-versus-ambient table (§ Display factory menu); untested, and to go to Power World in the
-  one consolidated follow-up (`powerworld_email_2026-12-04.md` § Follow-up, not yet sent). Otherwise the speed table's "Frequency 3" or firmware.
+- **Which parameter sets the 40 Hz heating floor.** Most likely R12 (display group R, app "Frequency low limit in
+  constant", DP 120[2], = 40): the 10:57 test wrote 38, which is not a step of the 5 Hz table and so could not move the
+  compressor off 40 (§ Modbus protocol). Not confirmed. A valid test is R12 = 35 on the display with the unit settled at
+  40 Hz and superheat watched (tracker item 1); group R is still to be photographed. Also in the follow-up to Power World.
 - **Power World's answers** to the four questions in `powerworld_email_2026-12-04.md` (sent 2026-12-04): which
   parameter sets the floor, which outdoor band each valve entry covers, a per-mode maximum, whether flow/COP
   are calibrated. The owner doubts a full reply. The follow-up (capacity shortfall against the table, the floor's parameter) is drafted, not sent.
