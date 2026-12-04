@@ -144,7 +144,7 @@ automations did, and the plan that replaced them: `heatpump_findings_2026-12-04_
 | P24 | Heating curve slope (×0.1) | 1–30 | 6 | 1 | 8 | 118[13] ✔ (HA: `number.heat_pump_curve_slope_p24`) |
 | P25 | Frequency after reaching target (app: "Frequency operating mode after constant temperature"): 0 = reduce frequency and keep running, 1 = no reduction, run at the target frequency until the water reaches target, then stop (technical manual p. 141) | 0/1 | 0 | 0 | 0 ("Decreased frequency", app screenshot `heatpump_app_P25_frequency_after_constant_temp.jpg`) | 118[14] ✔ |
 | P26 | Space-heating backup heater allowed below ambient (manual § 11.10: see Live-value notes) | −20–20 °C | 0 | 0 | ? (default 0 °C assumed, ≈; not read) | not found |
-| P27 | **Tank** heater after compressor ran N min (§ 11.9; plays no part in the space-heating heater) | 0–60 min | 30 | 30 | ? | |
+| P27 | Compressor run time before an electric heater may start: the tank heater (§ 11.9) and, per the technical manual's § on the space-heating heater (condition 5, PW030-070-E technical manual p. 54 region; the operating manuals omit it), the space-heating heater too | 0–60 min | 30 | 30 | ? | |
 | F01 | Function: 1 heat, 2 heat+cool, 3 heat+DHW, 4 all | 1–4 | 4 | 4 | 4? | 118[15]? |
 | F02 | Pump at target: 0 intermittent, 1 always, 2 stop | 0–2 | 0 | 1 | ? | |
 | F03 | Intermittent pump: off N min, on 3 min | 1–120 min | 15 | 30 | ? | |
@@ -177,13 +177,14 @@ Live-value notes:
 - **Controller rule** (measured, 2026-12-04): boost at 70 Hz (60 in Silent) until the return reaches the
   target, then the 40 Hz floor; stop at return = target + 2; restart at return = target − P01 − 1 (4 restarts on
   12-04, two P01 values). P01 moves only the restart point.
-- **A backup heater is wired** (owner, 2026-12-04). Manual § 11.10 (`heatpump_manual_params.md`): it starts
-  when heating mode, ambient < P26 (0 °C) or ambient sensor fault, heating demand, **return ≤ target − P01**
-  (the manual says "P05"), and the pump running; stops at ambient > P26 + 1, no demand, or a flow or sensor
-  fault. Since the compressor restarts at target − P01 − 1, the return crosses target − P01 about 2 min before every
-  restart, whatever P01 is: **the heater's written condition is met at the end of every off period below
-  0 °C** (ambient −1 to −2 °C on 12-04). The 1 K outlet − inlet seen in off periods is present from the first
-  minute, before the condition is met, so it is not evidence of the heater. ? Whether "target" is
+- **A backup heater is wired** (owner, 2026-12-04). Start conditions, all required (technical manual
+  `heatpump_manual_EN_technical_PW030-070-E.pdf`, "Auxiliary electric heater for space heating", enable
+  conditions 1–5): heating mode; ambient < P26 (0 °C) or ambient sensor fault; heating demand and **return ≤
+  target (P05) − P01**; pump running; **and the compressor has run for P27 (30) min**. Stops at ambient >
+  P26 + 1, no demand or constant-temperature control, or a flow or sensor fault. The operating manuals print
+  conditions 1–4 only; condition 5 is what keeps it off in normal cycling: the return is below target − P01 only
+  in the last 2 min of an off period and the first minutes of a run, never after 30 min of running unless the
+  compressor cannot lift it. So it fires in the undersized case (about −13 °C and colder), as intended. ? Whether "target" is
   P05 or the curve target with P22 on is unchecked. ? Whether it ever drew power is unknown: no heater status
   bit is known in `heatpump_dp_map.md`, and the pump's meter would not see an externally fed heater.
 - Home Assistant's target controls allow P03 and P05 up to 70 °C (technical manual ranges).

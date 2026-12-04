@@ -248,8 +248,9 @@ rollout state: `heatpump_configuration_plan_2026-12-04.md`.
   70 (flow 1.53 m³/h, "actual" 27). The owner set 80 at 10:29: target 80, flow 1.82 m³/h, "actual" 32. The pump
   draws about 100 W at any speed (owner). Auto had run it at 95–100 % in every off period and 40–50 % settled.
 - **Backup heater:** wired (owner). Manual § 11.10 (`heatpump_manual_params.md`): start needs return ≤ target −
-  P01 with ambient < P26 (0 °C). With P01 = 2 that condition was met in every off period below 0 °C on 12-03 and
-  12-04; at P01 = 5 it sits 1 K below the restart point. Whether it drew power is unknown (no status bit; the
+  P01 with ambient < P26 (0 °C) **and 30 min (P27) of compressor running** (technical manual PW030-070-E,
+  condition 5; the operating manuals omit it, which misled two earlier versions of this entry). In normal cycling
+  the return is below target − P01 only around a restart, so the heater stays off. Whether it drew power is unknown (no status bit; the
   pump's meter would not see it).
 - **Floor test, DP 120[2]:** 40 → 39 → 40 at 10:14–10:19 was uninformative (the reading alternates 39/40 at the
   floor anyway). 40 → 38 attempted 10:27 fell in an off period (stopped 10:26:31) and was restored. Repeated
