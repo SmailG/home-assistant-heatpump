@@ -292,4 +292,9 @@ rollout state: `heatpump_configuration_plan_2026-12-04.md`.
 - **12:40, display factory menu:** group B, B63 = 16 °C, next to B61 10 s and B62 1 in the app's order. The controller
   holds 16; the cloud's 5 was stale. Groups A and B photographed (`heatpump_display_factory_[AB]*.jpg`); A02–A37 and
   B09/B10/B20/B61–B63/B76–B83 match the app's values.
+- **12:44, correction:** the owner changed B63 on the display from 16 to 5 and it held; the cloud showed 5 within a
+  minute. So the display's writes do reach the cloud, the cloud's 5 before 11:45 was real, and **the 11:45 cloud write
+  to DP 124 changed [1] from 5 to 16 as a side effect** (the sent array carried 5). Two earlier entries above calling the
+  5 "a stale cloud copy" are wrong. Snapshot diff at 12:46: every group index equals 12-03 except P22/P23/P24 and
+  124[17] = −6. Rule added: no cloud writes to factory groups.
 
