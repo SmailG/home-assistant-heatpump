@@ -57,3 +57,11 @@ Follow-up (not needed for the question): B63 was 5, a cloud write changed it to 
 Second follow-up, drafted and not yet sent: the display's factory group D (photos in the repo) shows D21–D24 = 40/60/75/85 against
 ambient bands D25–D28 = 18/5/−10/−20 °C and D29–D32 = 80/70/60/50, D34 = 60, D35 = 70; which table sets the heating
 minimum frequency, and is D21 the 40 Hz floor we observe?
+Third follow-up, drafted 2026-12-04 19:00, not yet sent: at −0.5 °C outdoor and 45–49 °C outlet the unit delivers 6.3–6.8 kW
+at 40 Hz for 2.9 kW input and 10–11 kW at 70 Hz for 5.2–5.5 kW, where your PD60-CRL-DC-E table implies about 9.5 and
+15 kW at those speeds for about the same input. Three independent checks agree: the utility's monthly meter (the
+unit's 804 kWh in November against a 1,000 kWh heating share of the household total), the radiator inventory
+(18.6 kW rated at ΔT 50, emitting 6.8 kW at the logged 48/45/23.5 °C), and the unit's own figures. Is a 25–30 %
+capacity shortfall at rated input within your tolerance, or does it indicate a charge or circuit fault to be
+checked under warranty (subcooling / superheat with gauges)?
+

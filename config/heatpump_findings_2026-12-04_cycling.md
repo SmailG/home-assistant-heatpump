@@ -341,4 +341,10 @@ Dated record; corrections to the entries above, which carry pointers to this one
   evaporator until the valve is down; roughly 0.5 kWh of heat per cycle (about 8 % of the run) is lost to it. A lower
   re-opening point for the 40 Hz phase or a faster adjustment would bring the efficient phase forward; both are factory
   values (valve initial opening band 03 = 250, adjustment period A01 = 30 s), display-only, and question 2 to Power World.
+- **19:00, instruments cross-checked without a meter.** Utility: November total 1899 kWh, non-heating months 890–930, pump's own
+  meter 804 → the power figure is about right (cannot be 55 % high), so the datasheet MIN column is the 30 Hz point.
+  Radiators (owner's list): type 22 H600, 8.8 m, plus two 1800×500 rails = 18.6 kW at ΔT 50 → 6.8 kW at 48/45/23.5 °C,
+  7.0–7.5 with pipe losses, against 6.3–6.8 reported → flow reading at most 10 % low. Capacity therefore 25–30 % below
+  the table at both 40 and 70 Hz with power at the table: refrigerant circuit or the table; a gauge check is the next step
+  (`heatpump_potential_optimisations.md` item 15).
 
