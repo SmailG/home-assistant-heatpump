@@ -27,6 +27,7 @@ not in this folder:
 | Decode the raw Tuya data points (DP 101 / 140, thing model, what is writable) | `config/heatpump_dp_map.md` |
 | Tuya device identity, local mode, cloud project, host and network setup, the Mac rollback copy | `config/heatpump_tuya_device_and_hosting.md` |
 | Change the "Compare parameters" chart card | `config/www/hp-compare/README.md` |
+| How the pump cycles and modulates (48 h analysis, settings test, what to try) | `config/heatpump_findings_2026-12-04_cycling.md` |
 | See the parameter values as first read | `config/heatpump_params_snapshot_2026-12-03.json` |
 
 `config/heatpump_manual_params.md` is the older German-manual transcription, superseded (banner at its top).

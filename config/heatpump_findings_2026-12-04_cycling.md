@@ -1,0 +1,156 @@
+# Findings: how the pump cycles and modulates (2026-12-04)
+
+Dated analysis of 48 h of Home Assistant history, plus the owner's settings test on the evening of 2026-12-03.
+This is a log: it records what the data showed on that date. Settings, live values and Tuya positions are in
+`heatpump_manuals_and_parameters.md`; open items that need the owner are listed at the end of this file.
+
+All figures come from the pump's own sensors (DP 101 / 140 through `pw_heatpump`). Its heat, flow and COP
+figures are **uncalibrated** (every compensation offset in the factory list is 0), so treat energy and COP
+numbers as approximate.
+
+## Data and method
+
+- **Window:** 2026-12-02 03:20 to 2026-12-04 01:15 CET (48 h; the recorder starts 2026-12-02).
+- **Entities:** `sensor.heat_pump_compressor_frequency`, `_water_inlet`, `_water_outlet`, `_ambient`,
+  `_electrical_power`, `_heat_output`, `_water_flow`, `_main_eev`, `_suction_superheat` (HA template:
+  suction gas − low-pressure saturation), `_evaporator_coil`, `_fan_1`, `number.heat_pump_heating_target`,
+  `select.heat_pump_frequency_mode`, `sensor.wifi_t_h_temperature` (indoor).
+- **Read through** the frontend socket (`hass.callWS` `history/history_during_period`, full resolution).
+- **A cycle** is a continuous run of compressor frequency > 0. Means are time-weighted over the cycle.
+- **A defrost** was counted when the compressor ran with fan 1 at 0 rpm and the evaporator coil above 3 °C,
+  for at least 1 min.
+
+## Summary
+
+| | Value |
+|---|---|
+| Outside temperature, mean | −2.3 °C (range about −4 to 0 °C) |
+| Indoor temperature | 23.1–23.8 °C throughout |
+| Compressor starts | 53 in 48 h, **1.1 per hour** (the manual allows 4) |
+| Compressor running | 37.4 h, **78 %** of the time |
+| Typical cycle | 40–50 min running, 8–10 min off |
+| Electricity / heat (pump's own figures) | 135.4 kWh / 268.0 kWh, **COP ≈ 2.0** |
+| Average heat demand of the house | 268 kWh / 48 h ≈ **5.6 kW** at −2 °C |
+| Defrosts detected | 4 (1–2 min each) |
+
+This is moderate cycling, not short-cycling. Defrost is too rare to explain the low COP.
+
+## Compressor speed range in practice
+
+Time spent at each frequency while running, top values (minutes in 48 h):
+
+| Hz | 39 | 40 | 69 | 59 | 70 | 47 | 46 | 49 | 60 |
+|---|---|---|---|---|---|---|---|---|---|
+| Minutes | 742 | 596 | 197 | 112 | 59 | 49 | 48 | 47 | 45 |
+
+- **The working floor in heating is 40 Hz.** 39 and 40 alternate as the speed control hunts; 39 is never held
+  for more than 7.5 min at a stretch. Readings of 10–30 Hz occur only in the first seconds of a start ramp.
+- **The usual ceiling is 69–70 Hz in Smart mode** and 59–60 Hz in Silent mode (the factory list caps Silent
+  heating at 60 Hz). 74–75 Hz appeared a few times on 2026-12-02.
+- The factory list's speed steps reach down to 30 Hz, but in heating the pump never settled below 40 Hz.
+  Which parameter sets that floor is not identified.
+
+## What one cycle looks like
+
+The same pattern repeats every cycle at normal settings:
+
+1. **Boost.** On start the compressor ramps to 69–70 Hz and stays there 6–10 min: about 5.5 kW electrical,
+   10–11 kW heat.
+2. **Step down.** It drops to about 40 Hz in one step. Heat output falls at once to 4–4.6 kW, while
+   electrical power settles at about 3.0 kW.
+3. **Valve phase.** With the compressor flat at 40 Hz, the main expansion valve (EEV) closes about 5 steps per
+   minute (the factory list sets its action period to 30 s) until it reaches **90 and stops there**. Heat
+   output climbs with it to about 6.3 kW over 15–25 min, with no rise in electrical power.
+4. **Stop.** About 6.3 kW is more than the house uses at −2 °C (5.6 kW), so the water keeps warming. The
+   compressor stops when the return water reaches about **target + 2 °C**. With P01 = 5 (until the evening of
+   2026-12-03) it restarted at a return of about **target − 4 °C**, roughly 9 min later.
+
+Two cycles, minute by minute (selected rows):
+
+| Time | Hz | Main EEV | Heat kW | Electrical kW | Return/flow °C | Water flow m³/h | Superheat K |
+|---|---|---|---|---|---|---|---|
+| 12-02 08:09 | 70 | 251 | 9.7 | 5.63 | 44/50 | 1.52 | 5 |
+| 12-02 08:12 | 39 | 208 | 4.6 | 2.96 | 45/48 | 1.11 | 3 |
+| 12-02 08:20 | 42 | 172 | 5.6 | 3.19 | 44/49 | 1.11 | 4 |
+| 12-02 08:30 | 40 | 131 | 5.7 | 2.95 | 45/50 | 1.10 | 2 |
+| 12-02 08:38 | 39 | 90 | 6.5 | 2.93 | 46/51 | 1.11 | 2 |
+| 12-02 08:44 | 39 | 90 | 6.3 | 2.97 | 46/51 | 1.11 | 1 |
+| 12-03 22:11 | 69 | 249 | 8.7 | 5.72 | 44/52 | 0.95 | 4 |
+| 12-03 22:13 | 40 | 216 | 3.8 | 3.00 | 45/49 | 0.94 | 2 |
+| 12-03 22:20 | 39 | 176 | 4.7 | 2.97 | 45/49 | 0.95 | 3 |
+| 12-03 22:30 | 40 | 121 | 5.6 | 2.95 | 45/50 | 0.94 | 2 |
+
+By the pump's own figures, efficiency at 40 Hz improves from about 1.6 to about 2.2 as the valve closes.
+
+**Why the valve keeps closing (plausible, unconfirmed).** During the valve phase the calculated suction
+superheat stays at 1–3 K, below the factory heating targets of 4–7 K (`Main EEV heating target superheat 1–8`).
+The controller seems to keep closing towards a target it does not reach, until it hits a lower limit. The
+factory list's `Heating main valve automatic adjustment lower limit 00–07` includes 90, which matches where the
+valve stops; which band applies, and whether the live `main_eev` sensor uses displayed steps or the halved
+stored value, is not checked. The superheat here is derived from whole-degree sensors and may differ from
+the controller's own calculation. If the explanation holds, the outdoor coil is overfed for most of each
+cycle, which costs output and efficiency.
+
+## The run length follows the heating target
+
+| Period | Heating target | Run length | Minutes above 60 Hz per cycle |
+|---|---|---|---|
+| 12-03 13:20–17:30 | 43 °C | 30–36 min | 5–7.5 |
+| 12-03 07:00–12:30 | 46–47 °C | 43–53 min | 5.5–10.5 |
+| 12-03 22:48 onward | 49 °C | 28–52 min | 8.5–19 |
+
+A higher target lengthens the valve phase but costs efficiency: hotter water, and since the target went to
+49 °C the cycles spend far longer at high speed (mean electrical power per cycle 4.2–4.4 kW against about
+3.3 kW at 45 °C).
+
+## Owner's settings test, 2026-12-03 evening
+
+| Start | Run | Setting | Minutes above 60 Hz | Flow m³/h |
+|---|---|---|---|---|
+| 20:44 | 27 min | Frequency held, no reduction at constant temperature (owner's change) | 13.5 | 1.85 |
+| 21:26 | 18 min | Same | 12 | 1.81 |
+| 21:58 | 46 min | Normal modulation | 9 | 1.82 → 0.95 at 22:08 |
+| 22:48 | 32 min | Normal, target raised to 49 | 8.5 | 0.94 |
+
+- **Holding the speed** kept the compressor at about 70 Hz (5.5 kW electrical, 11 kW heat), so the water
+  reached the stop point in 18–27 min.
+- **Normal modulation** (21:58) ran 46 min, about double, matching a normal day at that target. So it is the
+  step down to 40 Hz plus the valve phase that makes runs long; holding speed roughly halves them.
+- **Water flow** dropped from 1.82 to 0.95 m³/h at 22:08, most likely the owner switching the circulation
+  pump from Auto to Manual (not confirmed against a timestamp). Run length did not depend on flow: on
+  2026-12-03 flow was 1.27–1.41 m³/h most of the day and every normal cycle still stepped down to 40 Hz.
+- **22:44 stop:** the heating target briefly read 45 while the return was already at 48 °C, so the
+  compressor stopped at once and restarted about 6 min later. The Smart Life automation, or the app, set it.
+
+## Conclusions
+
+1. **The pump is slightly oversized for the house at its working floor.** At 40 Hz with the valve settled it
+   makes about 6.3 kW against an average demand of about 5.6 kW at −2 °C, so it has to cycle. The gap is
+   small; the house would need about 12 % more load (colder weather) for continuous running.
+2. **Cycling is a minor loss here.** At 1.1 starts per hour the losses are dominated by three other things:
+   the 6–10 min boost at 70 Hz at every start, water temperatures of 49–57 °C to hold a 23.5 °C house, and a
+   valve that spends 15–25 min of every cycle below its superheat target.
+3. **Longer runs at fixed speed do not help.** The test showed fixed speed shortens runs and spends more time
+   at high frequency.
+4. **The COP of about 2.0 is unconfirmed.** Only an external heat meter and electricity meter can show the
+   real figure; the pump's own flow reading is suspected wrong by another PW060 owner.
+
+## What to try, best first
+
+1. **Lower the water temperature.** A heating target of 38–42 °C, or the built-in weather curve (P22, now off)
+   instead of the Smart Life automation. It raises efficiency and brings demand closer to the 40 Hz output.
+2. **Ask Power World** which factory parameter sets the 40 Hz floor in heating, whether it can go lower (the
+   speed steps start at 30 Hz), and whether the EEV lower limits and superheat targets are right for this unit.
+   Do not change those by guesswork.
+3. **Keep water flow moderate** (about 1.1–1.5 m³/h); the run length did not depend on it.
+4. **Check the Smart Life automation** so that it does not lower the target in the middle of a cycle.
+5. **Fit an external heat meter and electricity meter** to settle the COP.
+
+## Open
+
+- Which setting the owner changed for the fixed-speed test (name in the app or display).
+- Which factory parameter holds the 40 Hz floor in heating.
+- Whether `sensor.heat_pump_main_eev` reports displayed steps or the halved stored value, and which
+  `Heating main valve automatic adjustment lower limit` band applies at −2 °C.
+- Whether the slow valve closing is the controller chasing its superheat target (needs the controller's own
+  superheat or the manufacturer's answer).

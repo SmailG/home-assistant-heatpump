@@ -234,7 +234,7 @@ The list ends with a **Reset** button: do not press it (presumably the factory d
 
 What this settles:
 - **Compressor frequency.** The speed steps run 30–85 Hz; silent mode caps heating at 60 Hz; "powerful" adds
-  15 Hz. The observed 22–74 Hz (max 75 Hz) fits these steps. The highest step the pump may reach is set here,
+  15 Hz. The pump holds 40–70 Hz in heating (max 75 Hz); the 30–35 Hz steps are not used. The highest step the pump may reach is set here,
   not in the manuals.
 - **Water flow is regulated, not faulty.** The circulation pump adjusts its speed (50–100 %, 10 % steps every
   60 s) to hold the inlet/outlet difference at **5 °C**. Flow therefore follows heat output:
@@ -267,9 +267,10 @@ Other "normal" values:
 
 **Compressor frequency.** No manual states the compressor's minimum or maximum (checked: text of all five manuals, and every
 image-only page by eye: drawings, wiring, parts lists, performance curves, screenshots). The only figure
-is P09, the defrost frequency, settable 30–120 Hz. Recorded on this pump (HA history 2026-12-02 03:20 to 2026-12-03
-22:20, frequency mode Smart, −4 to 0 °C outside): mostly 30–50 Hz, 1st–99th percentile 22–74 Hz, highest
-75 Hz; single readings of 10–20 Hz occur while it ramps.
+is P09, the defrost frequency, settable 30–120 Hz. In heating this pump holds **40–70 Hz**: 40 Hz is the working floor
+(39 is only the control hunting), 69–70 Hz the usual top in Smart mode, 60 Hz in Silent, 75 Hz at most.
+Readings of 10–30 Hz occur only during a start ramp. Detail and cycle pattern:
+`heatpump_findings_2026-12-04_cycling.md`.
 
 ## Rated performance (PW060)
 
@@ -297,8 +298,8 @@ outside) and the columns −12 and 12 °C left out here.
 
 How to read it against the dashboard:
 - These are steady-state ratings with the compressor running, at the rated water flow (3.78 m³/h, § 8).
-- The "min" rows are not a floor: the pump runs down to about 18 Hz and was measured delivering
-  4.2 kW (5th percentile) at −4 to 0 °C outside, below the table's ~7 kW minimum.
+- The "min" rows are not this pump's floor: at −4 to 0 °C it settles at 40 Hz and delivers 4–6.5 kW
+  (rising as the expansion valve closes), below the table's ~7 kW minimum.
 - The dashboard's COP spikes (up to ~67) occur with the compressor **stopped**: the pump still reports
   heat output from the water's flow/return difference, divided by ~117 W standby power. Ignore COP
   while the compressor frequency is 0.
@@ -310,8 +311,10 @@ heat figure is consistent with its flow reading (1.11 m³/h × 5 K ≈ 6.4 kW). 
 the circulation pump holds a 5 K difference (§ Factory parameters), so the rated 3.78 m³/h applies only at 22 kW. A PW060 owner on haustechnikdialog.de (thread 282851, 2025-02-13) reports the
 pump's **flow reading is badly wrong**, and with it the heat output and COP. He checked with two external heat meters in series,
 which agreed with each other. One report, not confirmed here, but it means the pump's own flow and COP should not be trusted
-without an external heat meter. Why COP is this far below the rating is not established: defrost,
-or the pump's own power and flow estimates (no external meter) are unchecked. The factory list has calibration offsets for
+without an external heat meter. Why COP is this far below the rating is not established. Defrost is ruled out (4 short defrosts in 48 h,
+`heatpump_findings_2026-12-04_cycling.md`); still open are whether the expansion valve, running below its
+superheat target for most of each cycle, costs output, and whether the pump's own power and flow estimates are
+right (no external meter). The factory list has calibration offsets for
 exactly these (water flow, in/out temperature difference, phase currents, voltage, power: all 0) and a power
 coefficient (75); an external heat and electricity meter is what would show whether they need setting.
 - The technical manual's sizing example quotes 13.7 kW at −15 °C / 35 °C for the PW060. This table says
