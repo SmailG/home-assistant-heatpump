@@ -163,7 +163,8 @@ What can reduce the boost:
 | 21:58 | 46 min | Normal modulation | 9 | 1.82 → 0.95 at 22:08 |
 | 22:48 | 32 min | Normal, target raised to 49 | 8.5 | 0.94 |
 
-- **P25 = 1** ("Frequency operating mode after constant temperature" set to no reduction; the manual: run
+- **P25 = 1** ("Frequency operating mode after constant temperature" in the app, under Smart Life user settings;
+  screenshot of the normal value: `heatpump_app_P25_frequency_after_constant_temp.jpg`; set to no reduction; the manual: run
   at the target frequency until the water reaches target, then stop) kept the compressor at about 70 Hz (5.5 kW electrical, 11 kW heat), so the water
   reached the stop point in 18–27 min.
 - **Normal modulation** (21:58) ran 46 min, about double, matching a normal day at that target. So it is the
