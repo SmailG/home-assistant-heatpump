@@ -51,3 +51,5 @@ If you prefer, I can send the one-minute logs for any period as CSV.
 Thank you for your help.
 
 Kind regards,
+
+Follow-up to add (not yet sent): "Exhaust gas temperature difference of closing assistant expansion valve" reads 16 °C on our unit and refuses 5 °C; is 16 the factory value for this model?
