@@ -131,7 +131,7 @@ user or service behind them; that is normal. A value set from HA stays only unti
 | P22 | Heating curve (weather compensation) on | 0/1 | 0 | 0 | **0 (off)** | 118[11] ✔ |
 | P23 | Heating curve: ambient reference point | 0–40 | 23 | 20 | 23 | 118[12] ✔ |
 | P24 | Heating curve slope (×0.1) | 1–30 | 6 | 1 | 6 | 118[13] ✔ |
-| P25 | At target: 0 = modulate down, 1 = run to target then stop | 0/1 | 0 | 0 | 0 | 118[14] ✔ |
+| P25 | Frequency after reaching target (app: "Frequency operating mode after constant temperature"): 0 = reduce frequency and keep running, 1 = no reduction, run at the target frequency until the water reaches target, then stop (technical manual p. 141) | 0/1 | 0 | 0 | 0 ("Decreased frequency") | 118[14] ✔ |
 | P26 | Backup heater allowed below ambient | −20–20 °C | 0 | 0 | ? | |
 | P27 | Tank heater after compressor ran N min | 0–60 min | 30 | 30 | ? | |
 | F01 | Function: 1 heat, 2 heat+cool, 3 heat+DHW, 4 all | 1–4 | 4 | 4 | 4? | 118[15]? |

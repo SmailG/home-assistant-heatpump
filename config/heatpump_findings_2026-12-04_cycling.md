@@ -112,8 +112,10 @@ What decides the boost, from all 26 cycles over 15 min long that were checked:
 - **The drop to about 40 Hz comes when the return water reaches the heating target**: return 45 °C at a target of
   45, 43 at 43, 46 at 46, 47 at 47, 49 at 49 (24 of the 26 cycles; the other two dropped at target − 2). The boost
   lasts 8–20 min.
-- **So the logic is:** return below target → run fast; return at target → modulate down to the floor
-  (P25 = 0); return at target + 2 → stop. Because the pump always restarts with the return about 4 °C below
+- **So the logic is:** return below target → run fast; return at target → modulate down to the floor;
+  return at target + 2 → stop. The technical manual describes P25 = 0 the same way (p. 141, PDF page 151): the
+  compressor runs for a period, and after reaching the target temperature reduces frequency based on the
+  inlet/outlet difference and the set temperature, running continuously until constant temperature. Because the pump always restarts with the return about 4 °C below
   target, every cycle starts below target and gets a boost. This is the controller's normal behaviour, not a
   reaction to a large water temperature difference.
 
@@ -150,18 +152,19 @@ What can reduce the boost:
    weather; a direct comparison at the same outside temperature has not been made.
 3. **A lower maximum frequency** for heating would need a factory parameter (possibly the
    `Frequency setting lower limit 01–04` entries at 125 Hz, meaning unconfirmed). Ask Power World first.
-4. **Fixed speed is not the answer:** the owner's test held 70 Hz and halved the run length.
+4. **P25 = 1 is not the answer:** the owner's test held 70 Hz and halved the run length.
 
 ## Owner's settings test, 2026-12-03 evening
 
 | Start | Run | Setting | Minutes above 60 Hz | Flow m³/h |
 |---|---|---|---|---|
-| 20:44 | 27 min | Frequency held, no reduction at constant temperature (owner's change) | 13.5 | 1.85 |
+| 20:44 | 27 min | P25 = 1, "No reduce frequency" (owner's change) | 13.5 | 1.85 |
 | 21:26 | 18 min | Same | 12 | 1.81 |
 | 21:58 | 46 min | Normal modulation | 9 | 1.82 → 0.95 at 22:08 |
 | 22:48 | 32 min | Normal, target raised to 49 | 8.5 | 0.94 |
 
-- **Holding the speed** kept the compressor at about 70 Hz (5.5 kW electrical, 11 kW heat), so the water
+- **P25 = 1** ("Frequency operating mode after constant temperature" set to no reduction; the manual: run
+  at the target frequency until the water reaches target, then stop) kept the compressor at about 70 Hz (5.5 kW electrical, 11 kW heat), so the water
   reached the stop point in 18–27 min.
 - **Normal modulation** (21:58) ran 46 min, about double, matching a normal day at that target. So it is the
   step down to 40 Hz plus the valve phase that makes runs long; holding speed roughly halves them.
@@ -179,7 +182,7 @@ What can reduce the boost:
 2. **Cycling is a minor loss here.** At 1.1 starts per hour the losses are dominated by three other things:
    the 6–10 min boost at 70 Hz at every start, water temperatures of 49–57 °C to hold a 23.5 °C house, and a
    valve that spends 15–25 min of every cycle below its superheat target.
-3. **Longer runs at fixed speed do not help.** The test showed fixed speed shortens runs and spends more time
+3. **P25 = 1 (no frequency reduction) does not help.** The test showed it shortens runs and spends more time
    at high frequency.
 4. **The boost is the controller's rule, not a reaction to the water.** It runs fast until the return reaches
    the target. The gain available is the settled 40 Hz state (COP about 2.1 against 1.87 per cycle), and the
@@ -201,7 +204,6 @@ What can reduce the boost:
 
 ## Open
 
-- Which setting the owner changed for the fixed-speed test (name in the app or display).
 - Which factory parameter holds the 40 Hz floor in heating.
 - Which outside-temperature range each valve band (00–07) covers; band 03 matches the readings at about −2 °C.
 - Whether P01 = 2 shortens the boost, and how many more starts per hour it costs.
