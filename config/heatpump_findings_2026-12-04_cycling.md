@@ -456,4 +456,15 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   (superheat median, discharge − outlet mean), writes R12 = 35, watches 30-s samples for up to 10 min with the relative
   abort rules plus the fault code, restores 40, and watches 3 more minutes. The heating fan table (F4) is not in any Tuya
   array, so that step is the owner's at the display. Result: next entry.
+- **22:45–22:58, F1 run: R12 = 35 for 8 min (log `heatpump_test_R12-35_2026-12-04_2245.log`).** Settled at 40 Hz, −2 °C,
+  return 45, target 45.6, fan already at the new D06 = 80. Write 120[2] = 35 at 22:45:53, whole-set diff clean. The
+  compressor followed within 3 min: 39 → 37 → 36 → 34 Hz (the reading sits 1 below the step, as 39 does for 40); unit
+  power 2.87 → 2.54 kW, reported heat 6.8 → 5.7 kW. The main EEV went from 109 to its lower limit 90 within 2 min and
+  stayed pinned; suction superheat drifted 3 → 2 → 1 K (median over 5 min 3.0 → 1.0 at +7 min), which tripped the relative
+  rule (fall ≥ 1.5 K) and restored 40 at 22:53:51, diff clean again; back at 40 Hz within 90 s, superheat 2 K, EEV 90.
+  Discharge − outlet rose 8 → 10 K throughout (no wet-discharge sign); no fault. **So:** the controller runs 35 Hz the
+  moment R12 allows it, and the limiter is exactly the valve's band lower limit, as predicted: at 35 Hz the valve wants
+  to close below 90 and cannot, and superheat erodes. The first-attempt script bug (empty 5-min window read as 0,
+  22:35–22:36, R12 at 35 for 60 s with no compressor change) is in the first log; both of those writes were clean too.
+  Reported COP over the 8 min, 5.7 / 2.54 = 2.2 against 6.8 / 2.87 = 2.4 at 40 Hz: not a steady-state figure.
 
