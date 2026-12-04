@@ -28,8 +28,9 @@ All files are in this config folder.
 | `heatpump_manual_R290_DE.pdf` | German Power World manual, 64 p. English transcription of pp. 41–57: `heatpump_manual_params.md`. | Its defaults are an older firmware's set (the 2023 English operating manual has the same); the live pump has the technical manual's. Use the technical manual's values. |
 | `heatpump_manual_EN_rebadge_LWP.pdf` | "LWP Monobloc R290 DC Inverter" manual: another brand selling the same controller (same menus, same P01–P05 table, same factory-reset screen). | Only source for the **access codes** and for the P30–P36, S3–S4, H01–H21 and R41 settings. Its defaults are the other brand's. |
 | `heatpump_manual_EN_operating_B-series.pdf` | Power World Operating Instructions, PW030-DKZLRS-**B** (another series). | See § B-series manual. |
-
-Not used: the 2023 German manual at e-powerworld.de (older edition of the German one).
+| `heatpump_capacity_PD60-CRL-DC-E.pdf` | Factory capacity table for the nameplate model, 2 p.: heating capacity, **input power** and COP at max and min compressor speed, outlet 35–75 °C, −25 to 21 °C outside. | Same capacity and COP figures as the 2023 operating manual's PW060 table, plus input power and the −12 and 12 °C columns. |
+| `heatpump_manual_EN_operating_R290_2023-06.pdf` | Power World R290 full-inverter operating manual, PW030–PW060 DKZLRS(-E), 53 p. (PDF dated 2023-06-14). Includes the app's energy-consumption-curve and power-statistics screens. | An earlier edition of the operating manual; prefer the technical manual. |
+| `heatpump_manual_DE_technical_2023.pdf` | German "Technisches Handbuch" R290, PW030–PW060 DKZLRS-E, 57 p. (e-powerworld.de, 2023-10). | Older edition of the German manual; not used for any value here. |
 
 ## The unit
 
