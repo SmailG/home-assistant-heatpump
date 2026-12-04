@@ -83,8 +83,10 @@ Modbus protocol naming every code, three things are settled that the plan had tr
    Nothing in the controller holds a 35 Hz value, so "35 Hz is the factory baseline" (a second agent's claim) is false
    for this unit. The compressor's own range is 15–110 rps, so a lower R12 is a configuration choice, not a hardware limit.
 2. **The cloud copy of the factory list (DP 119–124) is the controller's.** Every value the display showed in groups A, B,
-   D, F and R equals the app's / shadow's value (R group: 20 of 20; D: 35 of 35; B and A: every entry checked). B63's cloud
-   value of 5 was right too, until the cloud write changed it. The exception is DP 126, all zeros in the cloud against the
+   D, F and R that has an app counterpart equals the app's / shadow's value (scripted diff 22:20: R 23 of 23 overlapping
+   entries, B 14 of 14, D 2 of 2 that overlap, A openings and limits all; the one open point is A04/A05, where the photo
+   reads 6, 6, 5 against the cloud's 6, 5, 4 for three neighbours, a photo-read ambiguity not yet re-read). B63's cloud
+   value of 5 was right too, until the cloud write changed it. Most of group D and all of F have no app counterpart. The exception is DP 126, all zeros in the cloud against the
    display's pressure limits C03–C06, so that one group is not what the app shows. Consequences: the 12-03 snapshot is a
    valid baseline of the controller; everything derived from the app list this morning (valve tables, superheat targets,
    speed steps, Silent/Powerful limits) stands; the doubt cast on the cloud copy by the B63 episode is withdrawn.
@@ -105,12 +107,21 @@ display and nowhere else, in this order, one change per step, each judged by the
 
 | Step | Change | Why this order | Abort / revert rule |
 |---|---|---|---|
-| F1 | **R12 40 → 35**, 10–15 min while settled at 40 Hz, then back to 40 the same visit | Cheapest, reversible, settles whether the controller lets the compressor run a step lower and what superheat does. Output falls to ~5.7 kW: still above the house's 4–5 kW, so cycling continues but shorter boosts; the gain is in fewer starts, not in COP per se. | Revert at once if suction superheat ≤ 1 K for 3 min, discharge − outlet < 4 K, main EEV at its lower limit with superheat still falling, or any fault code. HA is watched live during the test. |
+| F1 | **R12 40 → 35**, 10–15 min while settled at 40 Hz, then back to 40 the same visit. The display's factory menu works with the unit running (the compressor ran at 40–70 Hz through both of today's display sessions, 12:56–13:01 and 22:00–22:11), unlike the app's. **Never touch "data reset" on the R pages.** | Cheapest, reversible, settles whether the controller lets the compressor run a step lower and what superheat does. Output falls to ~5.7 kW: still above the house's 4–5 kW, so cycling continues but shorter boosts; the gain is in fewer starts, not in COP per se. | Baseline at settled 40 Hz (12-03/04, 1241 samples): suction superheat median 2 K, ≤ 1 K in 19 % of samples with streaks up to 10 min, ≤ 0 in 3.5 %; discharge − outlet mean 7.8 K. So the rule is relative: revert if the 5-min median superheat falls to 0 or below, or drops ≥ 1.5 K against the 10 min before the write, or discharge − outlet's 5-min mean falls under 4 K, or the main EEV sits at its lower limit with superheat falling, or any fault code. HA watched live. |
 | F2 | If F1 held superheat ≥ 2 K: **leave R12 = 35** for 2–3 days; kWh per degree-day and starts per day decide | A real-weather comparison against the 40 Hz days (12-05 onward at 40). | Same abort rules, applied to the log each morning; back to 40 on the first wet-suction sign. |
 | F3 | If superheat is the limiter at 35 Hz: the coupled knob is the valve's **lower limit for the active band** (A30–A37 = 100, 100, 90, 90, 90, 80, 60, 60; the valve sits at 90 at 40 Hz, so band 02–04) | Lowering the band's lower limit by 10 steps lets the valve close further at low speed; the sign that the valve is pinned is superheat under its own target (A02–A09 target 6 K for the mid bands, measured 2–5 K). | Only one band, only one step of 10, only with F1's abort rules; Power World's answer on the band semantics first if it comes. |
-| F4 | **Fan at the floor**: raise D04/D05 (55 → 65, 65 → 75) or ask Power World for the frequency-compensation coefficient | Raises evaporating temperature and capacity in exactly the conditions that show the shortfall (approach 7 K at the floor); costs fan power (tens of W) and noise. Before any R12 = 30 attempt, because more airflow also protects superheat at low speed. | Revert if noise is unacceptable or if the approach does not fall by ≥ 1 K in the log. |
-| F5 | **R12 = 30** | Only after F1–F4 and with superheat margin shown at 35; 30 Hz is R00 and the datasheet's MIN point (~4.9 kW), which would run the house continuously near 0 °C. | A gauge set on the suction line for the first run, or Power World's explicit yes. |
+| F4 | **Fan at the floor**: raise the table entry in use, **D06 (70 → 80) for the −5 to 4 °C band** (log 12-02 to 12-04, all at −5 to 4 °C: fan max 729 rpm ≈ D06 × 10, mean 690 at 70 Hz and 526 at 40 Hz, the drop being the frequency coefficient 0x016D), D05 for 4–10 °C; or ask Power World for the coefficient's lower limit 0x016E | Raises evaporating temperature and capacity in exactly the conditions that show the shortfall (approach 7 K at the floor); costs fan power (tens of W) and noise. Before any R12 = 30 attempt, because more airflow also protects superheat at low speed. | Revert if noise is unacceptable or if the approach does not fall by ≥ 1 K in the log. |
+| F5 | **R12 = 30** | Only after F1–F4 and with superheat margin shown at 35; 30 Hz is R00 and the datasheet's MIN point (~4.9 kW), which would run the house continuously near 0 °C. | Two gates: a gauge set on the suction line for the first run, or Power World's explicit yes; **and** the compressor's resonance band checked in Highly's sheet (a second agent quoted "33.3 Hz" for it, unverified; 30 Hz would sit below it, 35 above). |
 | F6 | Item 2 (valve re-opening after the boost: initial openings A14–A21, period A01) | Worth ~8 % of each run, but the bands' semantics are unknown and a faster valve at 30 s hunts. | Power World's answer to question 2. |
+
+**A second agent's advice, re-graded on this evidence** (first rejected at 21:45 on the strength of the invalid 38 Hz test):
+a minimum-frequency parameter does sit in the factory menu (R12; it called it "P46"), 35 Hz is a step this firmware runs
+(R01), and the CC1010B is the standard board: valid in substance. "35 Hz is the factory default" is false for this unit
+(R12 = 40, no 35 anywhere). Its "oil-return routine (50 Hz for 3 min every 4 h)" is in no document here, but the log holds
+something like it: on 12-03, during continuous running, the compressor rose from ~42 to 50–51 Hz for 2–5 min at 09:14,
+10:06, 11:00 and 12:02, hourly, and once on 12-04 at 13:30; unexplained, possibly a firmware oil-return or a defrost
+pre-check (unchecked). Its "33.3 Hz resonance" is unverified and is a gate on F5 only. Its P01, pump and mode advice
+described settings already made.
 
 Not changed by any of this: items 10–13 stay "leave"; item 15's technician check stays "do" (the display cannot
 measure subcooling, and the fan tables explain the floor's approach only in part); the Modbus path stays the next project.

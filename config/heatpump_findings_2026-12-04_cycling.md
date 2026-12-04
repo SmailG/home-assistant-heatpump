@@ -408,7 +408,7 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   tracker items 6 and 15 updated, follow-up to Power World revised. The uploaded Cleanlife Plus technical manual
   (v1.0, 2024-07-02, 144 p.) is an older issue of the repo's `heatpump_manual_EN_technical_PW030-070-E.pdf` (v1.4,
   2024-08-20, 162 p.); it names no compressor model; not added.
-- **21:45, a second agent's advice checked against the documents and rejected.** It claimed a "P46 compressor minimum
+- **21:45, a second agent's advice checked against the documents and rejected** (superseded in part by the 22:15 and 22:25 entries: R12 is its "P46", 35 Hz is a valid step; the 35 Hz default stays false). It claimed a "P46 compressor minimum
   frequency, default 35 Hz, range 0–90", "P45 max 90 Hz", "P47 defrost 60 Hz", a "P41 oil-return routine (50 Hz for 3 min
   after 4 h below 50 Hz)", a Highly "33.3 Hz resonance point", a stop hysteresis of +3–5 K and 9–11 kW at 40 Hz. None of
   it is in this pump's documents: the nine Power World manuals in `config/` contain P01–P29 only (no P4x at all), no
@@ -441,4 +441,14 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   counterpart: no 35 Hz value exists in the controller. New plan: display-only factory steps F1–F6 (tracker), starting
   with R12 = 35 for 10–15 min under abort rules; the valve's band lower limit (A30–A37) is the coupled knob if superheat
   limits; fan table one step before any 30 Hz attempt. Smart-mode 70 Hz maximum's parameter still unidentified.
+- **22:25, checks behind the rethought plan.** Scripted diff of the shadow against the display photos: every overlapping
+  entry equal (R 23/23, B 14/14, D 2/2, A openings and limits), one photo ambiguity at A04/A05; B63 reads 5. The display's
+  factory menu was used with the compressor running both times today (12:56–13:01 ramping 29 → 75 Hz, 22:00–22:11 at
+  40 → 70 → 40 Hz), so a display write needs no shutdown. Fan against frequency (12-02 to 12-04, all at −5 to 4 °C): mean
+  526 rpm at 40 Hz, 690 at 70 Hz, max 729 = table entry D06 (70) × 10 for that band, reduced at low compressor speed by
+  the frequency coefficient. Baseline for the F1 abort rules, settled 40 Hz, 1241 samples: suction superheat median 2 K,
+  ≤ 1 K in 19 % (streaks to 10 min), ≤ 0 in 3.5 %; discharge − outlet mean 7.8 K, under 4 in 2.7 %. An absolute
+  "≤ 1 K for 3 min" rule would fire at baseline, so the rules are relative (tracker F1). Hourly 2–5 min excursions to
+  50–51 Hz during continuous running on 12-03 (09:14, 10:06, 11:00, 12:02) and once 12-04 13:30: unexplained, noted as a
+  possible firmware oil-return routine. No "oil" or "resonance" text in the Modbus protocol.
 

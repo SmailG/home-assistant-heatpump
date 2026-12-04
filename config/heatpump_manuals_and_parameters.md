@@ -540,7 +540,7 @@ Where it contradicts the technical manual, the technical manual applies:
 ## Display factory menu (groups A–D; photos `heatpump_display_factory_[A-D]*_2026-12-04.jpg`)
 
 The unit's own display has a Factory parameters menu with groups A, B, C, D, F, R; it reads the controller
-directly, so it is the authority when the cloud copy is in doubt. All six groups photographed 2026-12-04 (R17–R24 and F01–F03 pages missing); **every photographed value equals the app's / shadow's DP 119–124 copy**, so the cloud copy of the factory list is the controller's, DP 126 excepted (§ Open). The display shows values only, no names; alignment with the app list is by value sequence. Group A on 2026-12-04:
+directly, so it is the authority when the cloud copy is in doubt. All six groups photographed 2026-12-04 (R17–R24 and F01–F03 pages missing); **every photographed value that has an app counterpart equals the app's / shadow's DP 119–124 copy** (scripted diff 2026-12-04 22:20; one photo-read ambiguity at A04/A05), so the cloud copy of the factory list is the controller's, DP 126 excepted (§ Open). The display's factory menu works with the unit running; its "data reset" button is never touched. The display shows values only, no names; alignment with the app list is by value sequence. Group A on 2026-12-04:
 
 | Display | Value | App entry (by sequence) |
 |---|---|---|
