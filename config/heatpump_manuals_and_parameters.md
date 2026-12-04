@@ -30,6 +30,7 @@ All files are in this config folder.
 | `heatpump_manual_EN_operating_B-series.pdf` | Power World Operating Instructions, PW030-DKZLRS-**B** (another series). | See § B-series manual. |
 | `heatpump_capacity_PD60-CRL-DC-E.pdf` | Factory capacity table for the nameplate model, 2 p.: heating capacity, **input power** and COP at max and min compressor speed, outlet 35–75 °C, −25 to 21 °C outside. | Same capacity and COP figures as the 2023 operating manual's PW060 table, plus input power and the −12 and 12 °C columns. |
 | `heatpump_manual_EN_operating_R290_2023-06.pdf` | Power World R290 full-inverter operating manual, PW030–PW060 DKZLRS(-E), 53 p. (PDF dated 2023-06-14). Includes the app's energy-consumption-curve and power-statistics screens. | An earlier edition of the operating manual; prefer the technical manual. |
+| `heatpump_manual_EN_operating_R32_B-series_upgraded-controller.pdf` | Power World R32 EVI operating manual, PW030–PW100 DKZLRS-B, 59 p. | Same text as the B-series manual above (a different print); another series. |
 | `heatpump_manual_DE_technical_2023.pdf` | German "Technisches Handbuch" R290, PW030–PW060 DKZLRS-E, 57 p. (e-powerworld.de, 2023-10). | Older edition of the German manual; not used for any value here. |
 
 ## The unit

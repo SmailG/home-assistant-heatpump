@@ -19,7 +19,8 @@ What the pump is to Tuya, how it can be reached, and how the Home Assistant host
 | Community reference | `eksek/PowerWorld-PW-Tuya-HA-MQTT` on GitHub, same product ID |
 
 The **local key** (the encryption key for local access) appears in Tuya, Xtend Tuya and localtuya diagnostics
-exports. It is never copied into this repo; the exports stay outside it. Re-pairing the pump in Smart Life
+exports. Those exports sit in `private/tuya-exports/` in the repo checkout, which git ignores; the key
+is never copied into a tracked file. Re-pairing the pump in Smart Life
 issues a new key.
 
 ## Tuya cloud project

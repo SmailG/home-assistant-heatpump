@@ -15,7 +15,8 @@ not in this folder:
   `xtend_tuya` (v4.5.4, github.com/azerty9971/xtend_tuya). Paths below are the same in the repo and on the Odroid.
 - **The Odroid is what runs; the repo follows it.** Start with `tools/sync_from_odroid.sh` (pulls the live files,
   excluding secrets at the source) and commit whatever it shows. Edit in the repo, push the file to the Odroid,
-  verify there, then commit. Never copy `secrets.yaml` or `.storage/` into the repo: `.gitignore` alone does not
+  verify there, then commit. `private/` (git-ignored, Mac only) holds the Tuya diagnostics exports, which
+  contain the pump's local key. Never copy `secrets.yaml` or `.storage/` into the repo: `.gitignore` alone does not
   stop rsync, which is why the script carries its own exclude list.
 
 ## Start here

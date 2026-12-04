@@ -19,3 +19,9 @@ config/blueprints/
 config/custom_components/xtend_tuya/
 # History is in git now
 config/*.bak-*
+# Sensitive local material: Tuya/Xtend/localtuya diagnostics hold the local key, client secret and location
+private/
+*diagnostics*.json
+config_entry-*.json
+tuya-*.json
+xtend_tuya-*.json
