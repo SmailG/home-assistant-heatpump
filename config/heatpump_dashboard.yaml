@@ -51,8 +51,9 @@ views:
             tap_action: {action: toggle}
             features: [{type: toggle}]
           - type: tile
-            entity: number.heat_pump_heating_target
-            name: Heating target
+            entity: number.heat_pump_curve_ambient_point_p23
+            name: Comfort (P23, 1 step ≈ 0.5 K room)
+            icon: mdi:home-thermometer
             features: [{type: numeric-input, style: buttons}]
           - type: tile
             entity: number.heat_pump_hot_water_target
@@ -72,10 +73,6 @@ views:
             tap_action: {action: toggle}
             features: [{type: toggle}]
           - {type: tile, entity: sensor.heat_pump_curve_target, name: Curve target now, icon: mdi:thermometer-auto}
-          - type: tile
-            entity: number.heat_pump_curve_ambient_point_p23
-            name: Curve ambient point (P23)
-            features: [{type: numeric-input, style: buttons}]
           - type: tile
             entity: number.heat_pump_curve_slope_p24
             name: Curve slope ×0.1 (P24)
