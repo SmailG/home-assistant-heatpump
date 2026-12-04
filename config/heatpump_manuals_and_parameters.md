@@ -117,7 +117,7 @@ automations did, and the plan that replaced them: `heatpump_findings_2026-12-04_
 
 | Code | Setting | Range (EN) | Default EN | Default DE | Live | Tuya position |
 |---|---|---|---|---|---|---|
-| P01 | Restart differential, heating/cooling (return water vs target). Measured: with 2 the compressor restarts at return = target − 3, with 5 at target − 4; it stops at target + 2 either way (2026-12-04) | 2–18 °C | 2 | 2 | 5 (set 2026-12-04 09:25) | 118[0] ✔ (HA: `number.heat_pump_restart_differential_p01`) |
+| P01 | Restart differential, heating/cooling (return water vs target). Measured 2026-12-04 (P05 fixed, then the curve): the compressor restarts at **return = target − P01 − 1** (42 at target 45 with P01 = 2; 38 at target 44–44.8 with P01 = 5) and stops at target + 2 either way; an earlier 12-03 reading of target − 4 at P01 = 5 came from the pump's Auto period and is superseded | 2–18 °C | 2 | 2 | 5 (set 2026-12-04 09:25) | 118[0] ✔ (HA: `number.heat_pump_restart_differential_p01`) |
 | P02 | Restart differential, hot water | 2–18 °C | 5 | 5 | 5 | 118[1] ✔ |
 | P03 | Hot water target | 28–70 °C (DE: 28–60) | 50 | 50 | 50 | 118[2] ✔ |
 | P04 | Cooling target | 7–30 °C | 12 | 12 | 12 | 118[3] ✔ |
@@ -175,13 +175,15 @@ Live-value notes:
   0.5 K of room (dashboard tile "Comfort (P23, 1 step ≈ 0.5 K room)"). The curve's saving is measured by
   alternating P22 on and off on mild days (plan § Rollout 6).
 - **Controller rule** (measured, 2026-12-04): boost at 70 Hz (60 in Silent) until the return reaches the
-  target, then the 40 Hz floor; stop at return = target + 2; restart at target − 3 with P01 = 2, at target − 4
-  with P01 = 5. P01 moves only the restart point.
+  target, then the 40 Hz floor; stop at return = target + 2; restart at return = target − P01 − 1 (4 restarts on
+  12-04, two P01 values). P01 moves only the restart point.
 - **A backup heater is wired** (owner, 2026-12-04). Manual § 11.10 (`heatpump_manual_params.md`): it starts
   when heating mode, ambient < P26 (0 °C) or ambient sensor fault, heating demand, **return ≤ target − P01**
   (the manual says "P05"), and the pump running; stops at ambient > P26 + 1, no demand, or a flow or sensor
-  fault. With P01 = 2 the condition was met in every off period below 0 °C; with P01 = 5 it sits 1 K below
-  the restart point, so it should fire only when the compressor cannot hold the return. ? Whether "target" is
+  fault. Since the compressor restarts at target − P01 − 1, the return crosses target − P01 about 2 min before every
+  restart, whatever P01 is: **the heater's written condition is met at the end of every off period below
+  0 °C** (ambient −1 to −2 °C on 12-04). The 1 K outlet − inlet seen in off periods is present from the first
+  minute, before the condition is met, so it is not evidence of the heater. ? Whether "target" is
   P05 or the curve target with P22 on is unchecked. ? Whether it ever drew power is unknown: no heater status
   bit is known in `heatpump_dp_map.md`, and the pump's meter would not see an externally fed heater.
 - Home Assistant's target controls allow P03 and P05 up to 70 °C (technical manual ranges).
@@ -282,9 +284,9 @@ State of this unit since 2026-12-04 10:29 (P22 = 1, P23 = 30, P24 = 8, P01 = 5, 
 measured at about −2 °C outdoor, the curve target then about 45.6 °C; model and measurements:
 `heatpump_configuration_plan_2026-12-04.md`).
 
-- **Cycle:** restart at return = curve target − 4 (P01 = 5); boost to 70 Hz (60 in Silent) for about 10 min
-  until the return reaches the target; then the 40 Hz floor; stop at return = target + 2. Run about 53 min
-  (measured 43–55), off about 9 min (7–10), about 1 start per hour. Above 0 °C outdoors the runs shorten and
+- **Cycle:** restart at return = curve target − 6 (P01 = 5: target − P01 − 1); boost to 70 Hz (60 in Silent)
+  for about 10 min until the return reaches the target; then the 40 Hz floor; stop at return = target + 2.
+  Measured 12-04 09:52–11:23 at −1 °C: runs 34–41 min, off 16–18 min, about 1 start per 55 min. Above 0 °C outdoors the runs shorten and
   starts rise (model: 1.7 per hour at +2 °C, 2.2 at +10 °C); the manual's limit is 4 per hour, and the
   notification automation fires above 3.
 - **Circulation pump:** 80 % setting, 1.82 m³/h, pump "actual" about 32, running through the off periods.
