@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 Home Assistant for a **Power World PW060-DKZLRS-E** R290 air-to-water heat pump (nameplate factory code
-PD60-CRL-DC-E), read and controlled through the Tuya cloud. Everything that runs lives on the **Odroid**,
+PD60-CRL-DC-E), heating radiators with no buffer tank, read and controlled through the Tuya cloud. Everything that runs lives on the **Odroid**,
 not in this folder:
 
 - Host: `ssh odroid`, HA install `/srv/nvme/docker-apps/homeassistant/` (`compose.yml`, `config/`).

@@ -8,6 +8,10 @@ All figures come from the pump's own sensors (DP 101 / 140 through `pw_heatpump`
 figures are **uncalibrated** (every compensation offset in the factory list is 0), so treat energy and COP
 numbers as approximate.
 
+**The system:** radiators, no buffer tank (owner). Both bear on the findings below: without a buffer the
+water warms from target − 4 to target + 2 in one run and cools back in about 9 min, and radiators need a
+higher water temperature than underfloor heating, which limits how far the target can come down.
+
 ## Data and method
 
 - **Window:** 2026-12-02 03:20 to 2026-12-04 01:15 CET (48 h; the recorder starts 2026-12-02).
@@ -193,7 +197,8 @@ What can reduce the boost:
 
 ## What to try, best first
 
-1. **Lower the water temperature.** A heating target of 38–42 °C, or the built-in weather curve (P22, now off)
+1. **Lower the water temperature as far as the radiators allow.** A heating target of 38–42 °C (try it and watch
+   the indoor temperature on the coldest days), or the built-in weather curve (P22, now off)
    instead of the Smart Life automation. It raises efficiency and brings demand closer to the 40 Hz output.
 2. **Ask Power World** which factory parameter sets the 40 Hz floor in heating, whether it can go lower (the
    speed steps start at 30 Hz), whether the EEV start opening (250), lower limits and superheat targets are right for this unit, and whether a lower
@@ -202,6 +207,9 @@ What can reduce the boost:
 3. **Keep water flow moderate** (about 1.1–1.5 m³/h); the run length did not depend on it.
 4. **Check the Smart Life automation** so that it does not lower the target in the middle of a cycle.
 5. **Fit an external heat meter and electricity meter** to settle the COP.
+6. **A buffer tank is low priority.** It would add stored water and lengthen both runs and off times (fewer
+   starts), but it does not lower the 40 Hz floor or fix the slow valve, and at 1.1 starts per hour (the manual
+   allows 4) the gain would be small.
 
 ## Open
 

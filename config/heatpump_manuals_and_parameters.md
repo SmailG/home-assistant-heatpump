@@ -50,6 +50,10 @@ figure on it matches the manuals' PW060-DKZLRS-E:
 | Max operating pressure | 3.2 MPa | |
 | Protection | class I, IPX4; ≤ 53 dB(A); DN25; 170 kg | 170 kg |
 
+**Installation** (owner, 2026-12-04): the heat pump feeds **radiators**, with **no buffer tank**. The water
+volume the pump works against is only the radiator circuit's own, so there is little stored heat between
+starts; radiators also need higher flow temperatures than underfloor heating.
+
 Photo: `heatpump_nameplate_2026-12-03.jpg`. The serial label above it is partly hidden (visible: `…AS00602401230258`, `CP-R…0600069-02`).
 
 **Where the PD60 code comes from** (web search, 2026-12-03):
