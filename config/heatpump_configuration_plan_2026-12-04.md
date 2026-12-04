@@ -136,7 +136,8 @@ what does "Power linear compensation coefficient 75" scale?
   `sensor.heat_pump_degree_hours_today`, `sensor.heat_pump_electricity_per_degree_day`. Baseline from the
   48 h before any change: **2.59 kWh per degree-day** (133.5 kWh over 48 h, mean difference 25.8 K).
 - Automations (`heatpump_automations.yaml`): mode by outdoor temperature, **shipped disabled by
-  `initial_state: false`, which switches it off again at every HA start** (HA docs, automation `initial_state`):
+  `initial_state: false`, which switches it off again at every HA start** (automation `initial_state`; without it HA
+  restores the last state, community.home-assistant.io thread 17334):
   to enable it for good, delete that line and reload automations (Developer tools → YAML → Automations), an
   on-switch in the UI lasts only until the next restart. Notification on a fault or more than 3 starts in an hour.
 - `tools/param_write.py`: one-index write with read-back, for settings the dashboard does not expose.
