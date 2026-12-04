@@ -397,4 +397,15 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
 
   > The "min" rows are not this pump's floor: at −4 to 0 °C it settles at 40 Hz and delivers 4–6.5 kW
   > (rising as the expansion valve closes), below the table's ~7 kW minimum.
+- **21:10, compressor identified.** Label (owner): Highly WHP32900VSKTQ9JK, twin-rotary, 75.2 cm³/rev, R290, rated ≈ 18–19 kW;
+  running range 900–6600 rpm per the maker's sheet (search extract of the alfaco.cz distributor copy, now 404; model,
+  displacement and R290 confirmed on bjxydkj.com and hewainternational.com, the latter listing it in ALPS EXCLUSIVE
+  AE-18203/22003-MO-V2 units). Swept-volume check: 75.2 cm³ × 40 rps at evaporating −7 °C ≈ 7.3 kW, matching the measured
+  6.3–7.5, so the controller's Hz is rps and 40 Hz = 2400 rpm against a compressor minimum of 900. The capacity shortfall
+  against the table is therefore the suction density, i.e. the evaporating temperature: approach 7 K at 40 Hz, 9.5 K at
+  70 Hz, evaporator UA ≈ 1 kW/K at both speeds (about half a 22 kW coil's, estimate). Fan: average 531 rpm at 40 Hz
+  (3420 samples), 698 at 70 Hz, maximum ever 732. Fan tables, frost, coil fouling or distribution are the candidates;
+  tracker items 6 and 15 updated, follow-up to Power World revised. The uploaded Cleanlife Plus technical manual
+  (v1.0, 2024-07-02, 144 p.) is an older issue of the repo's `heatpump_manual_EN_technical_PW030-070-E.pdf` (v1.4,
+  2024-08-20, 162 p.); it names no compressor model; not added.
 

@@ -68,7 +68,13 @@ Photo: `heatpump_nameplate_2026-12-03.jpg`. The serial label above it is partly 
   catalog PDF dated 2022-12-05). Only the weight differs there (165 kg vs 170 kg on this plate).
 - Maker: Power World Machinery Equipment Co., Ltd., factory in Liaobu, Dongguan, China. Global after-sales:
   `technical@powerworld-e.com` (catalog 2025-01-13).
-- Compressor: **Highly**, per the boxed paper manual (owner, 2026-12-03) and Power World's catalogs; no document gives a model number, the MAX/MIN frequency of the capacity table, or a permitted 30–70 Hz range.
+- Compressor: **Highly WHP32900VSKTQ9JK** (owner read the label 2026-12-04): TE-series twin-rotary DC inverter, 75.2 cm³/rev,
+  R290, rated about 18–19 kW heating at 3600 rpm; the maker's sheet gives a running range of **900–6600 rpm (15–110 rps)**
+  (≈ figure from a search extract of the distributor copy `WHP32900VSKTQ9JK_OK_SPEC_20221028.pdf`, alfaco.cz, offline since;
+  resellers bjxydkj.com and hewainternational.com confirm model, displacement and R290; the latter lists it in the ALPS
+  EXCLUSIVE AE-18203/22003-MO-V2). The controller's Hz is rps: 75.2 cm³ × 40 rps at the measured −7 °C evaporating gives
+  about 7.3 kW, which is what the unit delivers (§ Rated performance). So 40 Hz = 2400 rpm, and the 40 Hz heating floor is
+  Power World's application limit, not the compressor's. None of the pump's documents names the model or a frequency range.
 - BOM code: the Cleanlife Plus manual (below) lists PW060-DKZLRS-E(ODU) as `CP-RW0600058`; this unit's label
   reads `CP-R…0600069-02`, the same numbering, so presumably another PW060 build (inferred).
 - Controller: a Power World catalog file is titled "R290 简版（智科电控）", i.e. "R290, Chico electronic control"

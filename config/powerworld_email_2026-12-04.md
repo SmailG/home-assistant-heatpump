@@ -55,7 +55,7 @@ Kind regards,
 
 ---
 
-## Follow-up (one message, drafted 2026-12-04 19:30, not yet sent)
+## Follow-up (one message, drafted 2026-12-04 19:30, revised 21:10 with the compressor model, not yet sent)
 
 Subject: Re: PW060-DKZLRS-E (R290, 3-phase, board CC1010B): capacity against the PD60-CRL-DC-E table, and the heating minimum frequency
 
@@ -75,10 +75,13 @@ against a heating share of about 1,000 kWh in the household total), the radiator
 25–30 % capacity shortfall at rated input within your tolerance for this model, or does it indicate a charge or
 circuit fault that should be checked under warranty (subcooling and superheat with gauges)?
 
-**The heating minimum frequency.** "Frequency low limit in constant" (40 Hz) is not what holds the compressor at
-40 Hz: set to 38 for five minutes while the unit ran settled, the frequency did not change. The display's factory
+**The heating minimum frequency.** The compressor is a Highly WHP32900VSKTQ9JK (75.2 cm³, 900–6600 rpm per Highly's
+sheet), so 40 Hz is 2400 rpm and the compressor itself allows far less. "Frequency low limit in constant" (40 Hz) is
+not what holds the compressor at 40 Hz: set to 38 for five minutes while the unit ran settled, the frequency did not change. The display's factory
 group D shows D21–D24 = 40 / 60 / 75 / 85 against ambient bands D25–D28 = 18 / 5 / −10 / −20 °C, a second table
-D29–D32 = 80 / 70 / 60 / 50, and D34 = 60, D35 = 70 (photos attached). Which of these sets the heating minimum, and
-what is the Highly compressor's permitted minimum speed in constant-temperature heating at −5 to +10 °C?
+D29–D32 = 80 / 70 / 60 / 50, and D34 = 60, D35 = 70 (photos attached). Which of these sets the heating minimum, why is it 40 Hz for this
+compressor, and is 30 or 35 Hz acceptable in your application at −5 to +10 °C outdoor? Related: at 40 Hz the evaporating
+temperature sits 7 K below ambient (9.5 K at 70 Hz) with the fan at about 530 rpm; what fan speed do the tables command at
+0 °C, and is that coil approach expected?
 
 Thank you,
