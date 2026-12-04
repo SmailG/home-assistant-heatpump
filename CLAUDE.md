@@ -30,6 +30,7 @@ not in this folder:
 | Change the "Compare parameters" chart card | `config/www/hp-compare/README.md` |
 | How the pump cycles and modulates (48 h analysis, settings test, what to try) | `config/heatpump_findings_2026-12-04_cycling.md` |
 | The settings to run, the rollout state (steps 1–5 done 2026-12-04; still pending: step 2's schedule check at 15:45 / 18:40 / 00:00 and step 6, judging from 12-05) and the metric that judges each change | `config/heatpump_configuration_plan_2026-12-04.md` |
+| What could still be optimised, with a verdict per item and what would change it; where the datasheet figures come from | `config/heatpump_potential_optimisations.md` (tracker) |
 | What was asked of the manufacturer (four questions, sent 2026-12-04) | `config/powerworld_email_2026-12-04.md` |
 | Write one user parameter (DP 118) from outside HA, with read-back | `tools/param_write.py` (command under § Commands) |
 | See the parameter values as first read | `config/heatpump_params_snapshot_2026-12-03.json` |

@@ -15,6 +15,7 @@ below names its source. Live values are in § Settings; the values as first read
 | Check whether a reading is normal on this pump now | § What is normal now (then § Normal operating values, the manual's) |
 | Know what is still open | § Open |
 | Know what COP and output to expect | § Rated performance (PW060) |
+| See what could still be optimised and why each item waits | `heatpump_potential_optimisations.md` |
 | Look up a fault | § Faults (texts in `custom_components/pw_heatpump/faults.py`) |
 | Wire Smart Grid / a room thermostat | § Wiring facts |
 | Decode the Tuya data points | `heatpump_dp_map.md` (live readings), § Where settings sit in Tuya (settings) |
