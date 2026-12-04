@@ -122,7 +122,9 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   displayed value.
   **The app's / shadow's copy of DP 119–124 equals the controller** (every display value with an app counterpart matched,
   groups A, B, C, D, F, R, 2026-12-04; one photo-read ambiguity at A04/A05); only DP 126 reads zeros against the display's pressure limits. The 40 Hz heating floor is
-  display **R12** (DP 120[2]); the 5 Hz steps are R00–R11 (30 … 85). Factory changes planned: tracker § The plan, rethought.
+  display **R12** (DP 120[2]), confirmed by an 8-min test at 35 Hz on 2026-12-04 (the valve's band lower limit, 90 steps, is
+  what limits a lower floor); the 5 Hz steps are R00–R11 (30 … 85). Factory values changed so far: D06 70 → 80 (fan, 12-04
+  22:36) and the −0.6 K in/out compensation. Plan and state: tracker § The plan, rethought.
 - **Secrets.** `config/secrets.yaml` (mode 600) holds the Tuya project Access ID/Secret; the Mac copy is in
   Keychain service `tuya-openapi`. Never print them. `tools/shadow_read.py` loads them inside the container and
   prints only the arrays.

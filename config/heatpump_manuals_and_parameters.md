@@ -291,7 +291,8 @@ What this settles:
 
 ## What is normal now
 
-State of this unit since 2026-12-04 13:10 (P22 = 1, P23 = 30, P24 = 8, P01 = 3, circulation pump Manual 80 %;
+State of this unit since 2026-12-04 13:10 (P22 = 1, P23 = 30, P24 = 8, P01 = 3, circulation pump Manual 80 %; factory
+D06 = 80 since 22:36, so the fan at the floor runs about 575–600 rpm instead of 525;
 measured at about −2 °C outdoor, the curve target then about 45.6 °C; model and measurements:
 `heatpump_configuration_plan_2026-12-04.md`).
 
@@ -569,7 +570,7 @@ difference compensation, 124[17]: the value written from HA at 11:45 is in the c
 0.0 A (A/B/C-phase current compensation), C15 0 W (power compensation).
 
 Group D (photos `heatpump_display_factory_D*_2026-12-04.jpg`) is the **fan** group: D01, D02 = 1 (DC fan 1 / 2
-selected); **D03–D08 = 35, 55, 65, 70, 78, 85 heating fan speeds 1–6** (displayed "rpm", a 0–100 scale: registers
+selected); **D03–D08 = 35, 55, 65, 80, 78, 85 heating fan speeds 1–6** (D06 was 70 until 2026-12-04 22:36, raised to 80 at the display by the owner, tracker step F4) (displayed "rpm", a 0–100 scale: registers
 0x0085–0x008A "0–100, n×10") against the **ambient breakpoints D11–D16 = 18, 10, 4, −5, −15, −25 °C**; D09, D10 = 60 ✔
 Silent maxima heating / cooling (124[3], [4]); D17, D18 = 20, 20 (≈ heating fan speeds 7, 8, the protocol's 0x00A5/0x00A6);
 D19 30 s fan regulation cycle; D20 10 rpm per cycle; D21–D24 = 40, 60, 75, 85 and D25–D28 = 18, 5, −10, −20 °C hot-water
@@ -578,7 +579,7 @@ unnamed in the protocol (? D34/D35 may be the Silent / Smart heating maxima seen
 compressor frequency.** The protocol's own D-labels for 0x009F–0x00A6 ("D11–D18 heating fan speed 1–8") disagree with the
 display's units (D11–D16 in °C); the display is taken as right, the protocol's numbering as shifted (≈). The fan also
 follows the compressor frequency through "Fan speed frequency compensation coefficient" 0x016D and its lower limit 0x016E,
-which is why it runs about 530 rpm at 40 Hz and 700 at 70 Hz.
+which is why it ran about 530 rpm at 40 Hz and 700 at 70 Hz at D06 = 70; at D06 = 80 it read 575 rpm at 40 Hz within two minutes of the change (22:38).
 
 ## Modbus protocol (CC1010B)
 
@@ -625,9 +626,11 @@ What this changes:
 
 Not settled yet (most need someone at the pump):
 
-- **The 40 Hz floor is R12** (display group R, DP 120[2]); the test that would show the compressor running lower is
-  R12 = 35 on the display with the unit settled at 40 Hz and superheat watched (tracker § The plan, rethought, step F1).
-  Not yet run. The Smart-mode 70 Hz maximum's parameter is still unidentified (D34/D35 or the un-photographed R17–R24).
+- **The 40 Hz floor is R12** (display group R, DP 120[2]), ✔ by test: R12 = 35 for 8 min on 2026-12-04 22:46–22:54 took the
+  compressor to 34–35 Hz within 3 min (power 2.87 → 2.54 kW); the main valve pinned at its lower limit 90 within 2 min and
+  suction superheat fell 3 → 1 K, so the test reverted by rule (findings 22:45; log `heatpump_test_R12-35_2026-12-04_2245.log`).
+  Next: the valve's band lower limit (A33 90 → 80 at the display, tracker step F3), then 35 Hz again. The Smart-mode 70 Hz
+  maximum's parameter is still unidentified (D34/D35 or the un-photographed R17–R24).
 - **Power World's answers** to the four questions in `powerworld_email_2026-12-04.md` (sent 2026-12-04): which
   parameter sets the floor, which outdoor band each valve entry covers, a per-mode maximum, whether flow/COP
   are calibrated. The owner doubts a full reply. The follow-up (capacity shortfall against the table, the floor's parameter) is drafted, not sent.

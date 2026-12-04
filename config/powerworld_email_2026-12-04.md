@@ -55,7 +55,7 @@ Kind regards,
 
 ---
 
-## Follow-up (one message, drafted 2026-12-04 19:30, revised 22:00 with the compressor model and the protocol's register names, not yet sent)
+## Follow-up (one message, drafted 2026-12-04 19:30, revised 23:30 with the compressor model, the register names and the 35 Hz test result, not yet sent)
 
 Subject: Re: PW060-DKZLRS-E (R290, 3-phase, board CC1010B): capacity against the PD60-CRL-DC-E table, and the heating minimum frequency
 
@@ -77,11 +77,13 @@ circuit fault that should be checked under warranty (subcooling and superheat wi
 **The heating minimum frequency.** The compressor is a Highly WHP32900VSKTQ9JK (75.2 cm³, 900–6600 rpm per Highly's
 sheet), so 40 Hz is 2400 rpm and the compressor itself allows far less. From your CC1010B Modbus protocol (PW58329, V1.0)
 I take R12 "Lower limit of constant-temperature operating" (register 0x012B, 40 Hz on my unit) to be what holds the
-compressor at 40 Hz after the target is reached, with R00–R11 as the 5 Hz steps. Is that right? Why is R12 set to 40 Hz
-for this compressor rather than 30 or 35, and is R12 = 35 acceptable in your application at −5 to +10 °C outdoor, given
-that at 40 Hz the main valve already sits at its band lower limit (90 steps) with 2–5 K suction superheat? Related: at
-40 Hz the evaporating temperature sits 7 K below ambient (9.5 K at 70 Hz) with the fan at about 530 rpm; the fan follows
-the compressor frequency (0x016D). Is that coil approach expected, and what fan speed should the heating table give at
-0 °C?
+compressor at 40 Hz after the target is reached, with R00–R11 as the 5 Hz steps. A short test confirmed it: with R12 at
+35 for eight minutes the compressor ran at 35 Hz (input 2.54 kW instead of 2.87), the main valve went to its band lower
+limit of 90 steps within two minutes and the suction superheat fell from 3 K to 1 K, so I set R12 back to 40. Why is R12
+set to 40 Hz for this compressor rather than 30 or 35? If 35 Hz is acceptable in your application at −5 to +10 °C
+outdoor, which band of "heating main valve automatic adjustment lower limit 00–07" applies at about −2 °C, and may its
+lower limit go from 90 to 80 steps so that the valve can control superheat at 35 Hz? Related: at 40 Hz the evaporating
+temperature sits 7 K below ambient (9.5 K at 70 Hz) with the fan at about 530 rpm (heating fan speed 4 = 70, which I have
+raised to 80 as a trial). Is that coil approach expected, and what fan speed should the heating table give at 0 °C?
 
 Thank you,

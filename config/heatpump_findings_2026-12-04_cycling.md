@@ -456,6 +456,10 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   (superheat median, discharge − outlet mean), writes R12 = 35, watches 30-s samples for up to 10 min with the relative
   abort rules plus the fault code, restores 40, and watches 3 more minutes. The heating fan table (F4) is not in any Tuya
   array, so that step is the owner's at the display. Result: next entry.
+- **22:36, F4 done by the owner at the display: D06 70 → 80** (heating fan speed for the −5 to 4 °C band). Fan 1 at 40 Hz:
+  509–515 rpm at 22:31–22:36, 572 at 22:38 (fan 2 578), rising at the controller's 10 rpm per 30 s. Full shadow read at
+  22:37 identical to 22:15 in all eight groups (the fan table is not in them). Judged 12-05 evening by the evaporator
+  approach at settled 40 Hz against the 7 K baseline.
 - **22:45–22:58, F1 run: R12 = 35 for 8 min (log `heatpump_test_R12-35_2026-12-04_2245.log`).** Settled at 40 Hz, −2 °C,
   return 45, target 45.6, fan already at the new D06 = 80. Write 120[2] = 35 at 22:45:53, whole-set diff clean. The
   compressor followed within 3 min: 39 → 37 → 36 → 34 Hz (the reading sits 1 below the step, as 39 does for 40); unit
