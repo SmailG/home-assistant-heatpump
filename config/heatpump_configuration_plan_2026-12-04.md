@@ -141,9 +141,10 @@ discharge superheat about 6 K at 40 Hz? (3) Can the heating maximum be set per m
 figure from DP 140 calibrated, and what does "Power linear compensation coefficient 75" scale?
 
 What can be done without them: everything in the user menu (done, § A). Not without them: the floor and the
-valve limits, for the reason above. A cheap, reversible confirmation that is allowed: change the suspected
-floor parameter by 1 Hz (40 → 39) and see whether the settled frequency follows, then restore; that proves the
-parameter's meaning without moving the operating point.
+valve limits, for the reason above. **Done 2026-12-04 10:14–10:19 (owner's go-ahead):** "Frequency low limit
+in constant" (DP 120[2]) set 40 → 39 while settled at 40 Hz; the compressor read 38–39 within a minute, no
+fault; restored to 40. So the parameter's meaning is confirmed; what 30–35 Hz would do to superheat and oil
+return is still the manufacturer's question (email sent 2026-12-04, `powerworld_email_2026-12-04.md`).
 
 ### D. HA additions (deployed 2026-12-04, repo commit of the same date)
 
