@@ -297,4 +297,7 @@ rollout state: `heatpump_configuration_plan_2026-12-04.md`.
   to DP 124 changed [1] from 5 to 16 as a side effect** (the sent array carried 5). Two earlier entries above calling the
   5 "a stale cloud copy" are wrong. Snapshot diff at 12:46: every group index equals 12-03 except P22/P23/P24 and
   124[17] = −6. Rule added: no cloud writes to factory groups.
+- **12:50, reproduced (owner's request):** writing DP 124[17] −6 → −5 flipped [1] from 5 to 16 again within the
+  6 s read-back; writing −5 → −6 left [1] at 16. Any cloud write to DP 124 sets [1] = 16 regardless of the value sent;
+  the display is the only way back to 5. Owner to restore B63 = 5 on the display.
 
