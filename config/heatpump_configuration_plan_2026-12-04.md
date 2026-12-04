@@ -155,8 +155,8 @@ return is still the manufacturer's question (email sent 2026-12-04, `powerworld_
 **Factory parameters take effect at once, no restart needed** (owner's hypothesis, tested 2026-12-04 11:45):
 "Inlet & outlet water temp difference compensation" (DP 124[17]) set to −0.6 K (stored −6) while running; the
 pump's heat figure moved within 30 s (implied ΔT 5.1 → 4.7 K), and the display's C10 shows −0.6. The off period from
-12:01 proves nothing: the unit was switched off then, flow 0. A clean check is the next off period with the pump
-circulating (heat figure near 0.0 instead of the 1.2–1.7 kW the 0.6 K sensor offset produced before). **The write also changed DP 124[1] ("exhaust gas
+12:01 proves nothing: the unit was switched off then, flow 0. Confirmed in the 13:56–14:07 off period with the pump
+circulating: heat figure 0.6 → 0.4 → 0.0 kW, against 1.2–1.7 kW before. **The write also changed DP 124[1] ("exhaust gas
 temperature difference of closing assistant expansion valve") from 5 to 16 as a side effect**, although the array
 sent carried 5 at that position; 5 could not be restored from the API or the app, only from the unit's display
 (owner, 12:44, B63 = 5; the cloud followed within a minute). Every other group index equals the 12-03 snapshot
@@ -199,8 +199,8 @@ metric is unaffected.
    anchor). Mild days need the opposite sign.
 4. **Done (09:25, revised 13:10):** P01 = 5 at 09:25; measured 09:52–11:23: restart at return 38 = curve target − 6
    (the rule is target − P01 − 1), off 16–18 min, runs 34–41 min, about 1 start per 55 min. **P01 = 3 since 13:10**
-   (read back), to get the 4 K restart the plan was designed for. Check at the next restarts: return = curve
-   target − 4, off about 10 min; indoor over 24 h.
+   (read back), to get the 4 K restart the plan was designed for. Confirmed 13:56–14:07: stop at 46 (target 44.8),
+   restart at 40 (target 44.0, i.e. target − 4), off 10.5 min. Indoor over 24 h still to judge.
 5. **Done (09:30):** mode automation on with `initial_state: true`. Check at the first cold spell below −9 °C:
    mode flips to Power within 30 min, and back to Smart above −6 °C.
 6. **Judge** with kWh per degree-day over at least 3 whole days per state, same instrument, days with similar

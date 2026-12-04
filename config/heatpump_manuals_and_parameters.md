@@ -258,7 +258,7 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 124[3], [4] | Max fan speed under silent mode, heating/DHW; cooling | 60, 60 | |
 | 124[5–11] | Target overheat correction value 1–7 | −5, 5, 10, 15, 20, 30, 30 °C | |
 | 124[12], [13] | not in the app list | 0, 180 | unidentified |
-| 124[14–17] | A-phase current, voltage, **water flow**, in/out temp difference compensation | 0 mA, 0 V, 0.0 m³/h, **−0.6 °C** (stored −6, tenths) | ✔ [17] set 2026-12-04 11:45 (owner's decision) to cancel a 0.6 K outlet-high sensor offset measured from the pump's own off-period heat figure (1.2–1.7 kW at 1.83 m³/h = 0.56–0.80 K). Took effect at once: the implied ΔT behind the heat figure fell from 5.1 to 4.7 K within 30 s of the write while running, and the display shows C10 = −0.6 (the "0.0 kW from 12:01" first cited was the unit switched off, flow 0, and proves nothing; a clean off-period check, pump circulating, is listed under § Open). It feeds the heat/COP figure only; the displayed integer temperatures still differ by 1 at times, and the control uses the inlet alone. **Heat and COP figures before and after 11:45 are not comparable** (about 1.3 kW lower at the same flow) |
+| 124[14–17] | A-phase current, voltage, **water flow**, in/out temp difference compensation | 0 mA, 0 V, 0.0 m³/h, **−0.6 °C** (stored −6, tenths) | ✔ [17] set 2026-12-04 11:45 (owner's decision) to cancel a 0.6 K outlet-high sensor offset measured from the pump's own off-period heat figure (1.2–1.7 kW at 1.83 m³/h = 0.56–0.80 K). Took effect at once: the implied ΔT behind the heat figure fell from 5.1 to 4.7 K within 30 s of the write while running; the display shows C10 = −0.6; and in the 13:56–14:07 off period with the pump circulating (1.83 m³/h) the heat figure read 0.6 → 0.4 → 0.0 kW against 1.2–1.7 kW in every off period before the change. It feeds the heat/COP figure only; the displayed integer temperatures still differ by 1 at times, and the control uses the inlet alone. **Heat and COP figures before and after 11:45 are not comparable** (about 1.3 kW lower at the same flow) |
 | 124[18] | With expansion board or not | 1 | (Er73 = expansion board comms) |
 | 124[19] | **Power linear compensation coefficient** | 75 | feeds the pump's own power figure; meaning of 75 unchecked |
 | 126[0–17] | B/C-phase current comp., power comp., EEV initial opening hold time, max HW tank temp, compressor preheating (Disable), preheating power-down time, preheating times 1–5, low-pressure protection / recover, pressure switch (Invalid), DC fan 1/2 selection, DC pump type | all 0 | DP 126 is all zeros; DP 125 is not a parameter group |
@@ -285,8 +285,8 @@ State of this unit since 2026-12-04 13:10 (P22 = 1, P23 = 30, P24 = 8, P01 = 3, 
 measured at about −2 °C outdoor, the curve target then about 45.6 °C; model and measurements:
 `heatpump_configuration_plan_2026-12-04.md`).
 
-- **Cycle:** restart at return = curve target − 4 (P01 = 3: target − P01 − 1; measured at P01 = 2 and 5, the
-  P01 = 3 point itself is to be confirmed at the first restarts after 13:10); boost to 70 Hz (60 in Silent)
+- **Cycle:** restart at return = curve target − 4 (P01 = 3: target − P01 − 1; measured at P01 = 2, 3 and 5:
+  13:56 stop at 46 with target 44.8, 14:07 restart at 40 with target 44.0, off 10.5 min); boost to 70 Hz (60 in Silent)
   for about 10 min until the return reaches the target; then the 40 Hz floor; stop at return = target + 2.
   Measured 12-04 09:52–11:23 at −1 °C: runs 34–41 min, off 16–18 min, about 1 start per 55 min. Above 0 °C outdoors the runs shorten and
   starts rise (model: 1.7 per hour at +2 °C, 2.2 at +10 °C); the manual's limit is 4 per hour, and the
@@ -561,9 +561,6 @@ heating floor. Not tested; it goes to Power World as a question, not to a change
 
 ## Open
 
-- ? In/out compensation, clean off-period check: with the pump circulating and the compressor off, the heat figure
-  should read near 0.0 kW (was 1.2–1.7 before 11:45). Watcher running 13:05; the first such off period after the
-  12:54 restart.
 - ? DP 126 reads all zeros in the cloud while the display's C03–C06 show 42 / 36 / 0.3 / 1.5 bar: the cloud copy of
   DP 126 is not the controller's (another reason the display is the authority).
 

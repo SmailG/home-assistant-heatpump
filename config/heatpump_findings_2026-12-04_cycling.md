@@ -325,4 +325,7 @@ Dated record; corrections to the entries above, which carry pointers to this one
   measured rule (target − P01 − 1) that is P01 = 3, not 5. At 5 the cycle-mean return ran about 1.5 K below the anchor's
   assumption. Indoor had held 23.5–23.6 all morning at P01 = 5; the 23.2 at noon was the hour the unit was off for
   the factory menu. To confirm: first restarts after 13:10 at return = target − 4, off about 10 min.
+- **14:10, both checks pass.** Off period 13:56–14:07 with the pump circulating at 1.83 m³/h: heat figure 0.6, 0.4, 0.0 kW
+  (1.2–1.7 before the −0.6 K compensation). P01 = 3: stop at return 46 (target 44.8), restart at 40 (target 44.0,
+  target − 4), off 10.5 min, as designed.
 
