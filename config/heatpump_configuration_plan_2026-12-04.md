@@ -165,8 +165,8 @@ parameter's meaning without moving the operating point.
 1. **Done (2026-12-04 09:00–09:10):** entities, metric and automations deployed; P24 = 8 and P23 = 30 loaded on
    the pump; the two test writes restored and verified by read-back. The P22 test stopped one compressor run
    early at 08:51; the pump restarted on its own.
-2. **Target automations off (owner, 09:44). Mode schedule: unverified** (§ B). Check: no mode change in HA
-   history at 15:45, 18:40 or 00:00 on 12-04/05.
+2. **Done (owner, 09:44 and 09:58):** target automations off; the mode routine found in the new Routine screen
+   and disabled. Check: no mode change in HA history at 15:45, 18:40 or 00:00 on 12-04/05.
 3. **Done (09:25):** P22 on, written and read back. Live at 09:28: curve target 45.6 at −2 °C, pump settled at
    40 Hz, P05 still 45 (unchanged, now inert). Checks: the pump stops at return = curve target + 2 and restarts
    4 K below it; over 24 h indoor within 0.5 K of before. At −2 °C the curve and the old target coincide by

@@ -122,8 +122,8 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   power). The chart pins the COP axis to 1–4 for this reason.
 - **Low water flow at part load is normal.** The circulation pump holds a 5 K flow/return difference.
 - **Smart Life cloud automations (outside the HA install) used to write the heating target (one automation per
-  outdoor step, all switched off 2026-12-04) and the Silent/Smart mode (a time schedule in the app's old
-  "Routines" menu, which the app has since replaced; whether it still runs is checked from HA history, plan § B).**
+  outdoor step, all switched off 2026-12-04) and the Silent/Smart mode (a time schedule, disabled 2026-12-04 in the
+  app's Routine screen).**
   A change with no HA context in the logbook comes from one of them. They leave P01 and P22–P24 alone. With
   P22 on, the pump's target comes from the curve and P05 is inert.
 
