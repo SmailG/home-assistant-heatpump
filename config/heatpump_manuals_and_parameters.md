@@ -575,7 +575,14 @@ fan table, the protocol's registers 0x0085–0x008A "Heating fan speed 1–6, 0�
 the display's page); D19 30 s fan regulation cycle; D20 10 rpm per cycle; D21–D24 40, 60, 75, 85 and D25–D28 18, 5, −10,
 −20 **hot-water fan speeds 1–4 and their breakpoints**; D29–D32 80, 70, 60, 50 cooling maximum fan; D33–D35 85, 60, 70
 unnamed in the protocol. **Nothing in group D is a compressor frequency**; the compressor frequencies are group R.
-Group R is not photographed. The protocol also ties fan speed to compressor frequency ("Fan speed frequency compensation
+Group R photographed 22:05 (`heatpump_display_factory_R*_2026-12-04.jpg`): R00–R11 30, 35, 40, 45, 50, 55, 60, 65, 70,
+75, 80, 85 Hz (the 5 Hz step table); **R12 40 Hz** (lower limit of constant-temperature operating); R13 80 Hz (upper limit);
+R14 −5 Hz (hot-water compensation); R16 93 °C (exhaust setting TP 0; the pages holding R17–R24 were not photographed);
+R25–R28 125 Hz (FM point upper limits); R29 15 Hz (Powerful heating add), R30 60 Hz (Silent heating max), R31 10 Hz
+(Powerful cooling add), R32 60 Hz (Silent cooling max). Every value equals the app's DP 119/120 copy, so the cloud copy of
+the frequency group is the controller's. Group F (`heatpump_display_factory_F04-11_2026-12-04.jpg`): F04 2 (DC pump
+mode, Manual), F05 60 s (pump regulation cycle), F06 80 % (manual speed, the owner's setting), F07 100 % (max), F08 50 %
+(min), F09 10 % (adjustment step), F10 5 °C (in/out difference target for Auto), F11 0 (PWM type); F01–F03 not photographed. The protocol also ties fan speed to compressor frequency ("Fan speed frequency compensation
 coefficient" 0x016D, "Lower limit of fan speed correction coefficient" 0x016E), which is why the fan runs about 510 rpm
 at 40 Hz and 700 at 70 Hz.
 
@@ -626,8 +633,8 @@ Not settled yet (most need someone at the pump):
 
 - **Which parameter sets the 40 Hz heating floor.** Most likely R12 (display group R, app "Frequency low limit in
   constant", DP 120[2], = 40): the 10:57 test wrote 38, which is not a step of the 5 Hz table and so could not move the
-  compressor off 40 (§ Modbus protocol). Not confirmed. A valid test is R12 = 35 on the display with the unit settled at
-  40 Hz and superheat watched (tracker item 1); group R is still to be photographed. Also in the follow-up to Power World.
+  compressor off 40 (§ Modbus protocol). Not confirmed as the floor by a test, but R12 = 40 is now read on the display and nothing else in group R holds 40.
+  A valid test is R12 = 35 on the display with the unit settled at 40 Hz and superheat watched (tracker item 1). Also in the follow-up to Power World.
 - **Power World's answers** to the four questions in `powerworld_email_2026-12-04.md` (sent 2026-12-04): which
   parameter sets the floor, which outdoor band each valve entry covers, a per-mode maximum, whether flow/COP
   are calibrated. The owner doubts a full reply. The follow-up (capacity shortfall against the table, the floor's parameter) is drafted, not sent.

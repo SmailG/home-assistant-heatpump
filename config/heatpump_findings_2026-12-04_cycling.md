@@ -428,4 +428,8 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   (0x0100). Reference doc § Modbus protocol, tracker items 1 and 6 and a new Modbus section, follow-up revised. The HA
   community thread the owner linked (Modbus bitmasks, page 2) holds no R290 registers; it names the CC1010B as shared by
   Sprsun and Power World with vendor-specific register maps.
+- **22:05, display groups R and F photographed.** R00–R11 = 30…85 in 5 Hz steps, R12 = 40, R13 = 80, R14 = −5, R16 = 93 °C,
+  R25–R28 = 125, R29–R32 = 15 / 60 / 10 / 60: identical to the app's DP 119/120 copy. F04–F11 = 2, 60 s, 80 %, 100 %, 50 %,
+  10 %, 5 °C, 0 (the circulation-pump block: Manual, 80 %, 10 % step). Nothing in the controller holds a 35 Hz floor; R12 = 40
+  is the only lower limit in the frequency group.
 
