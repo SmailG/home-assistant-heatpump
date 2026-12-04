@@ -121,9 +121,10 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
 - **COP spikes happen with the compressor stopped** (heat from the flow/return difference divided by standby
   power). The chart pins the COP axis to 1–4 for this reason.
 - **Low water flow at part load is normal.** The circulation pump holds a 5 K flow/return difference.
-- **A Smart Life scene (outside the HA install) sets the heating target and Silent/Smart mode on a time
-  schedule** (not by outside temperature: measured 2026-12-04). Changes with no HA context in the logbook come
-  from it; HA writes to P05 and the mode last until its next run. It leaves P01 and P22–P24 alone.
+- **A Smart Life scene (outside the HA install) sets the heating target and Silent/Smart mode.** The owner says
+  it acts on outside temperature; the 48 h of history fit a clock equally well (outdoor stayed −4 to 0 °C), so
+  that is unresolved. Changes with no HA context in the logbook come from it; HA writes to P05 and the mode last
+  until its next run. It leaves P01 and P22–P24 alone (read 2026-12-04).
 
 ## Documentation conventions
 

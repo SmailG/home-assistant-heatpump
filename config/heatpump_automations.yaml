@@ -5,8 +5,9 @@
   alias: "Heat pump: Power mode below -9 °C, back to Smart above -6 °C"
   description: >
     By the pump's own output figures, 70 Hz (Smart) covers the house down to about -12 °C and Power (+15 Hz)
-    to about -15 °C. Disabled until the Smart Life scene no longer sets the frequency mode: two controllers
-    on one setting fight. Enable from Settings > Automations.
+    to about -13 °C. Disabled until the Smart Life scene no longer sets the frequency mode: two controllers
+    on one setting fight. initial_state below switches it off again at EVERY Home Assistant start, so an
+    on-switch in the UI does not last: to enable it, delete the initial_state line and reload automations.
   initial_state: false
   mode: single
   triggers:

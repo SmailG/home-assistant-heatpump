@@ -105,9 +105,11 @@ frequency on PW050 units; the code is not posted there.
 "Live" = value read from the pump on 2026-12-03 unless noted, with its Tuya position (§ Where settings sit in Tuya).
 
 **A Smart Life (Tuya cloud) scene owned by the owner changes the heating target (P05) and the frequency mode
-(Silent/Smart) on a time schedule**: target 43 at about 13:00, 45–47 at 06–07 h and 18–20 h, Silent 00:00–06:15
-and 15:45–18:40, Smart otherwise (HA history 2026-12-02 to 12-04, outdoor −4 to 0 °C throughout). It writes
-only P05 and the mode: the other DP 118 values (P01, P22–P24) survive its runs (read 2026-12-04 08:48). These
+(Silent/Smart).** The owner describes it as acting on outside temperature. What HA saw 2026-12-02 to 12-04:
+target 43 at about 13:00, 45–47 at 06–07 h and 18–20 h, Silent 00:00–06:15 and 15:45–18:40, Smart otherwise,
+with outdoor between −4 and 0 °C and warmest at midday, so a clock and an outdoor trigger fit equally; unresolved
+until the scene is read in the app. It writes only P05 and the mode: the other DP 118 values (P01, P22–P24)
+survive its runs (read 2026-12-04 08:48). These
 changes show in HA history with no HA user or service behind them; that is normal. A value set from HA stays
 only until the scene's next run. The plan to replace it: `heatpump_configuration_plan_2026-12-04.md`.
 
