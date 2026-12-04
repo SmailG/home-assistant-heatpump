@@ -422,7 +422,8 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   speeds, D29–D32 cooling max fan); D21 = 40 is withdrawn as a floor candidate. (2) R12 (0x012B) "Lower limit of
   constant-temperature operating" = the app's "Frequency low limit in constant" (DP 120[2]) = 40 is the likeliest floor, and
   the 10:57 test was invalid: 38 is not a step of the 5 Hz table R00–R11, so 40 remained the lowest permitted step. A valid
-  test is R12 = 35 on the display. (3) A "Manual frequency 15–120 Hz" service register exists. (4) Fan speed is tied to
+  test is R12 = 35 on the display. (Correction 23:35: D11–D18 are the protocol's coil-temperature breakpoints, not fan
+  speeds; the speeds are the unlabeled 0x0085–0x008A.) (3) A "Manual frequency 15–120 Hz" service register exists. (4) Fan speed is tied to
   compressor frequency by coefficient 0x016D. (5) The board speaks Modbus RTU on CN485 at 9600 8N1; a Domoticz plugin
   (Mike19700) polls it on an R290 unit; a local path without the Tuya cloud is possible. (6) B63 is a single register
   (0x0100). Reference doc § Modbus protocol, tracker items 1 and 6 and a new Modbus section, follow-up revised. The HA
@@ -457,18 +458,23 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   abort rules plus the fault code, restores 40, and watches 3 more minutes. The heating fan table (F4) is not in any Tuya
   array, so that step is the owner's at the display. Result: next entry.
 - **22:36, F4 done by the owner at the display: D06 70 → 80** (heating fan speed for the −5 to 4 °C band). Fan 1 at 40 Hz:
-  509–515 rpm at 22:31–22:36, 572 at 22:38 (fan 2 578), rising at the controller's 10 rpm per 30 s. Full shadow read at
+  509–515 rpm at 22:31–22:36, 572 at 22:38 (fan 2 578), rising at the controller's 10 rpm per 30 s. The breakpoints D11–D16
+  are coil temperatures per the protocol (not ambient, as the 22:00 and 22:15 entries say); the entry in use is inferred
+  from the fan's response to D06. Full shadow read at
   22:37 identical to 22:15 in all eight groups (the fan table is not in them). Judged 12-05 evening by the evaporator
   approach at settled 40 Hz against the 7 K baseline.
 - **22:45–22:58, F1 run: R12 = 35 for 8 min (log `heatpump_test_R12-35_2026-12-04_2245.log`).** Settled at 40 Hz, −2 °C,
   return 45, target 45.6, fan already at the new D06 = 80. Write 120[2] = 35 at 22:45:53, whole-set diff clean. The
-  compressor followed within 3 min: 39 → 37 → 36 → 34 Hz (the reading sits 1 below the step, as 39 does for 40); unit
-  power 2.87 → 2.54 kW, reported heat 6.8 → 5.7 kW. The main EEV went from 109 to its lower limit 90 within 2 min and
-  stayed pinned; suction superheat drifted 3 → 2 → 1 K (median over 5 min 3.0 → 1.0 at +7 min), which tripped the relative
-  rule (fall ≥ 1.5 K) and restored 40 at 22:53:51, diff clean again; back at 40 Hz within 90 s, superheat 2 K, EEV 90.
+  compressor followed: 39 → 37 → 36 → 34 Hz, the 34 first read 3 min 39 s after the write (the reading sits 1 below the
+  step, as 39 does for 40); unit power 2.87 → 2.54 kW, reported heat 6.8 → 5.7 kW. The main EEV went from 109 to its lower
+  limit 90 by 2 min 47 s after the write and stayed pinned; the 5-min median suction superheat went 3.0 → 2.0 → 1.0 (the
+  polled raw readings showed 2, with 1 K samples inside the window), which tripped the relative rule (fall ≥ 1.5 K) and
+  restored 40 at 22:53:51, diff clean again; back at 40 Hz within 82 s, superheat 2 K, EEV 90. Samples were ~52 s apart
+  (ssh round trips), not 30 s; the post-restore watch ran 4 min. Script: `tools/r12_floor_test.sh`.
   Discharge − outlet rose 8 → 10 K throughout (no wet-discharge sign); no fault. **So:** the controller runs 35 Hz the
   moment R12 allows it, and the limiter is exactly the valve's band lower limit, as predicted: at 35 Hz the valve wants
   to close below 90 and cannot, and superheat erodes. The first-attempt script bug (empty 5-min window read as 0,
-  22:35–22:36, R12 at 35 for 60 s with no compressor change) is in the first log; both of those writes were clean too.
+  22:35–22:36, R12 at 35 for 60 s with no compressor change) is in `heatpump_test_R12-35_2026-12-04_2235_aborted.log`; both
+  of those writes were clean too, so four DP 120[2] writes tonight with a whole-set diff, none with a side effect.
   Reported COP over the 8 min, 5.7 / 2.54 = 2.2 against 6.8 / 2.87 = 2.4 at 40 Hz: not a steady-state figure.
 

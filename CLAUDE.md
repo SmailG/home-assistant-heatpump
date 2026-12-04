@@ -111,7 +111,7 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   silently set DP 124[1] (B63) from 5 to 16 on 2026-12-04 and was only noticed hours later.
 - **Test a write by change, read back, restore.** A write of the same value cannot fail, so it proves nothing.
   Changing one setting and seeing which array index moves is also how Tuya positions get confirmed
-  (P18 → DP 118[7] was confirmed this way). **Never write a factory group (DP 119–126) from outside, except a test the owner asked for on a DP 119–123 index, with the whole-set diff** (two DP 120[2] writes on 2026-12-04 showed no side effect; DP 124 writes always do). Every cloud write to DP 124
+  (P18 → DP 118[7] was confirmed this way). **Never write a factory group (DP 119–126) from outside, except a test the owner asked for on a DP 119–123 index, with the whole-set diff** (four DP 120[2] writes on 2026-12-04 with the whole-set diff showed no side effect; DP 124 writes always do). Every cloud write to DP 124
   (2026-12-04 11:45 for [17], reproduced 12:50) sets [1] from 5 to 16 whatever the array carries, and neither the API nor
   the app can set it back; only the unit's display can (B63). Detail: findings file, entries of 12:15 and 13:00. `tools/param_write.py` stays for DP 118 (user
   parameters). A factory change goes through the display's Factory parameters menu, which works with the unit running (the
@@ -121,7 +121,7 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   The app lists DP 119[2] through DP 126 in Tuya order. Valve openings (EEV steps) are stored at **half** the
   displayed value.
   **The app's / shadow's copy of DP 119–124 equals the controller** (every display value with an app counterpart matched,
-  groups A, B, C, D, F, R, 2026-12-04; one photo-read ambiguity at A04/A05); only DP 126 reads zeros against the display's pressure limits. The 40 Hz heating floor is
+  groups A, B, C, D, F, R, 2026-12-04; one photo-read ambiguity at A05/A06); only DP 126 reads zeros against the display's pressure limits. The 40 Hz heating floor is
   display **R12** (DP 120[2]), confirmed by an 8-min test at 35 Hz on 2026-12-04 (the valve's band lower limit, 90 steps, is
   what limits a lower floor); the 5 Hz steps are R00–R11 (30 … 85). Factory values changed so far: D06 70 → 80 (fan, 12-04
   22:36) and the −0.6 K in/out compensation. Plan and state: tracker § The plan, rethought.
