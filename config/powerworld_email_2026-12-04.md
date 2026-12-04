@@ -53,15 +53,32 @@ Thank you for your help.
 
 Kind regards,
 
-Follow-up (not needed for the question): B63 was 5, a cloud write changed it to 16, and it was restored to 5 on the display at 12:44. Every cloud write to DP 124 sets it to 16 (reproduced 12:50); the cloud read 5 again at 12:58.
-Second follow-up, drafted and not yet sent: the display's factory group D (photos in the repo) shows D21–D24 = 40/60/75/85 against
-ambient bands D25–D28 = 18/5/−10/−20 °C and D29–D32 = 80/70/60/50, D34 = 60, D35 = 70; which table sets the heating
-minimum frequency, and is D21 the 40 Hz floor we observe?
-Third follow-up, drafted 2026-12-04 19:00, not yet sent: at −0.5 °C outdoor and 45–49 °C outlet the unit delivers 6.3–6.8 kW
-at 40 Hz for 2.9 kW input and 10–11 kW at 70 Hz for 5.2–5.5 kW, where your PD60-CRL-DC-E table implies about 9.5 and
-15 kW at those speeds for about the same input. Three independent checks agree: the utility's monthly meter (the
-unit's 804 kWh in November against a 1,000 kWh heating share of the household total), the radiator inventory
-(18.6 kW rated at ΔT 50, emitting 6.8 kW at the logged 48/45/23.5 °C), and the unit's own figures. Is a 25–30 %
-capacity shortfall at rated input within your tolerance, or does it indicate a charge or circuit fault to be
-checked under warranty (subcooling / superheat with gauges)?
+---
 
+## Follow-up (one message, drafted 2026-12-04 19:30, not yet sent)
+
+Subject: Re: PW060-DKZLRS-E (R290, 3-phase, board CC1010B): capacity against the PD60-CRL-DC-E table, and the heating minimum frequency
+
+Attachments: heatpump_display_factory_D17-24_2026-12-04.jpg, heatpump_display_factory_D25-32_2026-12-04.jpg,
+heatpump_display_factory_D33-35_2026-12-04.jpg (the display's factory group D).
+
+Dear Power World technical team,
+
+A follow-up to my message of today, with measurements that make the first question more specific and add one.
+
+**Capacity against your table.** At −0.5 °C outdoor and 45–49 °C outlet, the unit delivers 6.3–6.8 kW at 40 Hz for
+2.9 kW input, and 10–11 kW at 70 Hz for 5.2–5.5 kW input. Your PD60-CRL-DC-E table (MIN 7.4 kW / 1.87 kW at 0 °C and
+45 °C; MAX 18.3 kW / 5.92 kW) implies about 9.5 kW at 40 Hz and 15 kW at 70 Hz for roughly the input I measure.
+Three independent checks agree with the unit's figures: the utility meter (the unit's own 804 kWh in November
+against a heating share of about 1,000 kWh in the household total), the radiator inventory (18.6 kW rated at
+ΔT 50, emitting 6.8 kW at the logged 48 / 45 / 23.5 °C), and the unit's own flow and temperature readings. Is a
+25–30 % capacity shortfall at rated input within your tolerance for this model, or does it indicate a charge or
+circuit fault that should be checked under warranty (subcooling and superheat with gauges)?
+
+**The heating minimum frequency.** "Frequency low limit in constant" (40 Hz) is not what holds the compressor at
+40 Hz: set to 38 for five minutes while the unit ran settled, the frequency did not change. The display's factory
+group D shows D21–D24 = 40 / 60 / 75 / 85 against ambient bands D25–D28 = 18 / 5 / −10 / −20 °C, a second table
+D29–D32 = 80 / 70 / 60 / 50, and D34 = 60, D35 = 70 (photos attached). Which of these sets the heating minimum, and
+what is the Highly compressor's permitted minimum speed in constant-temperature heating at −5 to +10 °C?
+
+Thank you,
