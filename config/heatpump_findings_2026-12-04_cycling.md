@@ -408,4 +408,13 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   tracker items 6 and 15 updated, follow-up to Power World revised. The uploaded Cleanlife Plus technical manual
   (v1.0, 2024-07-02, 144 p.) is an older issue of the repo's `heatpump_manual_EN_technical_PW030-070-E.pdf` (v1.4,
   2024-08-20, 162 p.); it names no compressor model; not added.
+- **21:45, a second agent's advice checked against the documents and rejected.** It claimed a "P46 compressor minimum
+  frequency, default 35 Hz, range 0–90", "P45 max 90 Hz", "P47 defrost 60 Hz", a "P41 oil-return routine (50 Hz for 3 min
+  after 4 h below 50 Hz)", a Highly "33.3 Hz resonance point", a stop hysteresis of +3–5 K and 9–11 kW at 40 Hz. None of
+  it is in this pump's documents: the nine Power World manuals in `config/` contain P01–P29 only (no P4x at all), no
+  "minimum frequency", "oil return", "33.3" or "resonance" anywhere; the factory list has speed steps 30–85 (119[10]–120[1]),
+  "low limit in constant" 40 (tested: not the floor) and no 35 Hz value; the measured stop is target + 2 and the 40 Hz
+  output 6.3–7.5 kW. The three PDFs it cited are other products' manuals (an R32 "Evipower" unit, an ALPS URBAN unit, a
+  Cleanlife Plus hydro-tower brochure), not read here. Nothing in it changes the plan: the floor stays at 40 Hz until
+  Power World answers, and the shortfall is pursued on the air side (tracker items 6 and 15).
 
