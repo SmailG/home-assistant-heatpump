@@ -229,7 +229,7 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 119[7], [8] | Defrosting ambient − coil difference 1, 2 | 5, 5 °C | P14, P15 |
 | 119[9] | Ambient temperature for defrosting | 17 °C | P16 |
 | 119[10] – 120[1] | Frequency 1 … 12 | 30, 35 … 85 Hz (5 Hz steps) | the compressor's speed steps |
-| 120[2], [3] | Frequency low / up limit in constant | 40 / 80 Hz | ? [2] is presumably the heating floor; a 1 Hz change-and-restore on 2026-12-04 10:14–10:19 was uninformative (the reading alternates 39/40 at the floor anyway). A 2 Hz test at 10:57–11:03 (set 38 while settled at 40 Hz, 5 min, restored) changed nothing: the reading stayed 39–40 throughout. Since a factory write to DP 124[17] proved to apply within a minute without a restart (same day, 11:45), [2] is **not** the heating floor. The floor's parameter is unknown; the controller may hold it in the speed table ("Frequency 3" = 40 Hz) or in firmware. [3] unchecked |
+| 120[2], [3] | Frequency low / up limit in constant | 40 / 80 Hz | ? [2] is presumably the heating floor; a 1 Hz change-and-restore on 2026-12-04 10:14–10:19 was uninformative (the reading alternates 39/40 at the floor anyway). A 2 Hz test at 10:57–11:03 (set 38 while settled at 40 Hz, 5 min, restored) changed nothing: the reading stayed 39–40 throughout. Since a factory write to DP 124[17] proved to apply within a minute without a restart (same day, 11:45), [2] is **not** the heating floor. The floor's parameter is unknown; candidates are the display's group D table (D21 = 40, see § Display factory menu) or firmware. [3] unchecked |
 | 120[4] | Hot water frequency compensation | −5 Hz | |
 | 120[6] | Exhaust temperature setting TP0 | 93 °C | discharge-gas limit (P07) |
 | 120[7–14] | "Frequency setting lower limit 01–04", listed twice | 125 Hz each | the label says lower limit, but 125 Hz is above every step: presumably upper limits per band (meaning unchecked) |
@@ -536,14 +536,28 @@ display shows no names; alignment with the app list by value sequence):
 | A38 | 90 °C | ? (app shows no 90 °C entry nearby; not the 95 °C assistant target) |
 | A39–A48 | 450 P, 80 P, 2, 350 P, 5, 1, 1, 1, 1, 5 | ? sequence does not follow the app list; A43 = 5 and A48 = 5 are unlabeled |
 
-Group B (photos `heatpump_display_factory_B*_2026-12-04.jpg`) holds the assistant-valve block, in the app's
-order: B09 95 °C (target exhaust), B10 60 °C (closing exhaust), B20 150 P (opening in cooling), B61 10 s (opening
+Group B (photos `heatpump_display_factory_B*_2026-12-04.jpg`) is the assistant-valve block, DP 123[8] onward in the
+app's order (B01 mode 0, B02 350 P manual steps, B03 23 °C solenoid ambient, B04–B07 6/1/6/1 coefficients, B08 20 s period), then: B09 95 °C (target exhaust), B10 60 °C (closing exhaust), B20 150 P (opening in cooling), B61 10 s (opening
 delay), B62 1 (cooling assistant circuit, Disable), **B63 16 °C (exhaust gas temperature difference of closing)**,
 B76 0 (control mode, enthalpy superheat), B77–B83 −5, 5, 10, 15, 20, 30, 30 (target overheat corrections 1–7).
 **The controller holds 16**, read on its own display with no cloud in between: DP 124[1] = 16 is the real value and
 the 5 that every shadow read showed before 2026-12-04 11:45 was a stale cloud copy. Closed. Unidentified in group B:
 B01–B08 (0, 350 P, 23 °C, 6, 1, 6, 1, 20 s), B11–B19 (−2, 4, 3, 9, 12, 18, 24, 12 °C, 100 P), B21–B44 (valve
 steps 200/160/100/30/0/150 P), B45–B60 (60/70 °C), B64–B75 (30 °C ×12); none is in the app list.
+
+Group C (photos `heatpump_display_factory_C*_2026-12-04.jpg`) is the calibration and protection block: C01 1, C02 1,
+C03 42.0 bar, C04 36.0 bar, C05 0.3 bar, C06 1.5 bar (pressure protection limits, DP 126), C07 1, **C08 75 (power linear
+compensation coefficient, 124[19])**, C09 0.0 m³/h (flow compensation, 124[16]), **C10 −0.6 °C (in/out temperature
+difference compensation, 124[17]: the value written from HA at 11:45 is in the controller)**, C11 0 V, C12–C14
+0.0 A (A/B/C-phase current compensation), C15 0 W (power compensation).
+
+Group D (photos `heatpump_display_factory_D*_2026-12-04.jpg`) is speed tables, units shown as "rpm": D01 1, D02 1,
+D03–D08 35, 55, 65, 70, 78, 85; D09, D10 60 (✔ max fan speed in Silent, heating / cooling, 124[3], [4]); D11–D16 18,
+10, 4, −5, −15, −25 °C (an ambient band table); D17 20, D18 20, D19 30 s, D20 10; D21–D24 40, 60, 75, 85; D25–D28 18,
+5, −10, −20 °C; D29–D32 80, 70, 60, 50; D33 85; D34 60; D35 70. ? Which of these are fan speeds and which compressor
+frequencies is unknown; D21–D24 with the ambient bands D25–D28 and D29–D32 look like a frequency-versus-ambient
+table and D34/D35 like the Silent/Smart heating maxima (60/70 Hz), which would make D21 = 40 a candidate for the
+heating floor. Not tested; it goes to Power World as a question, not to a change-and-restore.
 
 ## Open
 

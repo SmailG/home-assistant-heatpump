@@ -53,3 +53,6 @@ Thank you for your help.
 Kind regards,
 
 Follow-up to add (not yet sent): "Exhaust gas temperature difference of closing assistant expansion valve" is 16 °C on our unit (display factory parameter B63); is 16 the factory value for this model?
+Second follow-up to add: the display's factory group D (photos in the repo) shows D21–D24 = 40/60/75/85 against
+ambient bands D25–D28 = 18/5/−10/−20 °C and D29–D32 = 80/70/60/50, D34 = 60, D35 = 70; which table sets the heating
+minimum frequency, and is D21 the 40 Hz floor we observe?
