@@ -546,4 +546,14 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   settled phase above 80 and the lower limit is not binding. Harmless, and it is the strongest evidence yet for item 2 / F6:
   the valve's descent time (~35 min) is as long as the run itself, so the efficient end state is barely reached. Superheat at
   the floor 2 K (one −1 and 0 sample in the 13:13 stop transient, not at the floor; no abort). D06 still 80 (owner to revert).
+- **2026-12-05 14:20, correction: the valve does not keep closing after 80; a second floor at 80 is binding.** Owner's
+  observation. Run 13:25–14:03: the valve closed 110 → 80 at 6 steps/min (13:52–13:58) and then sat at exactly 80 for 5 min
+  until the stop at 14:03:12; same at 12:24–12:26 and 13:11–13:13 (80 held, no 7x readings). With A33 = 70 (122[16] = 35,
+  confirmed) something else holds 80. Candidates, both currently 80 on the display: (a) register 0x0061 "Minimum opening of
+  main expansion valve in hot water mode", 25–75 × 2 → 50–150 steps, display value 80, Tuya DP 123[3] = 40, if the label is
+  narrower than the function (a global minimum); (b) band 05's lower limit A35 = 80, if the active band at −1…0 °C is 05 and
+  not 03 (the 01:17 pin at 80 with A33 = 80 did not distinguish them, since A35 and 0x0061 were 80 too; the original pin at 90
+  under A33 = 90 did point at band 03, because A35 and 0x0061 were already 80 then). Test that separates them: 123[3] 40 → 35
+  (70 displayed), cloud write with the whole-set diff; heating does not use hot-water mode, so if the label is right nothing
+  changes, and if the valve then goes to 70 the register is a global minimum. Not yet done (owner's go needed, new parameter).
 
