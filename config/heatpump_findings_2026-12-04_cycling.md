@@ -613,3 +613,14 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   (valve stops at 80, superheat ≥ 2 K). Heating lower-limit table now 100, 100, 80, 70, 80, 80, 60, 60. DP 122 cloud writes: 6,
   all clean.
 
+## 2026-12-05 17:25 — F6 first descent at A01 = 25 s: 19 % faster, as the period ratio predicts
+
+Run 9 (start 16:51, valve 250). The compressor reached 35 Hz at 17:03 with the valve already at 199 (the one-shot jump at the
+frequency drop took it from 221 to 199, larger than the 252 → 226 of the 15:07 run). From there the valve closed 3 steps per
+action, one action every 25 s, linearly, to 70 at 17:22: 125 steps in 18 min = 6.9 steps/min, against 5.8 steps/min in the
+15:07 baseline at 30 s (156 steps in 27 min). Ratio 1.19, where 30/25 = 1.20. The script's "18 min from <=230 to 70" is not
+comparable with the baseline's 27 min because the start points differ (199 vs 226); the rate is the measure. No upward move at
+the floor, superheat 2 K throughout (median 2–2.5), discharge minus outlet 5–8 K, no fault. Heat 4.6 kW at valve 187 → 5.6 kW
+at valve 123, same shape as before. The descent is period-limited and linear at 25 s too, so 20 s would give about 8.6 steps/min
+(and is the register's hard minimum); that step waits for a clean day at 25 and a run where the valve comes off its limit.
+A01 stays 25. F6 watcher ends 20:40, hold watcher 22:44.

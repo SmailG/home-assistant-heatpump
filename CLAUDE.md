@@ -125,7 +125,7 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   display **R12** (DP 120[2]): **35 Hz since 2026-12-05 08:41** (F2 trial; 40 factory); the 5 Hz steps are R00–R11 (30 … 85). The valve's floor is the strictest of
   the band limit **A33 (DP 122[16]) = 70 since 11:49** (90 before) and the global minimum opening **0x0061 (DP 123[3], labelled hot-water) = 70 since 15:03**
   (80 before); a test identifies only the binding one. D06 is back at 70 (fan trial 12-04 22:36: no effect); the −0.6 K in/out
-  compensation stays. Next: F6 (A01 30 → 25 s, approved 12-05), and the F2 judgement on 12-07. Plan and state: tracker § The plan, rethought.
+  compensation stays; A01 (DP 121[4]) = 25 s since 12-05 16:40 (descent 6.9 steps/min vs 5.8 at 30 s). Next: the F2 judgement on 12-07. Plan and state: tracker § The plan, rethought.
 - **Secrets.** `config/secrets.yaml` (mode 600) holds the Tuya project Access ID/Secret; the Mac copy is in
   Keychain service `tuya-openapi`. Never print them. `tools/shadow_read.py` loads them inside the container and
   prints only the arrays.
