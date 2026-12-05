@@ -531,4 +531,10 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   degree-day and starts per day for 12-05 to 12-07 against 12-04 settled operation (1.06 starts/h at 40 Hz, −1.5 °C); room
   temperature unchanged; superheat median at the floor. D06 is still 80 (owner to revert at the display). Decision record:
   the owner chose the two-step path (80 for the first cycles, 70 the same day) over starting at 70.
+- **2026-12-05 08:58, how R12 takes effect.** The write at 08:41 came 80 s after the boost ended (08:39:41). The compressor then
+  sat at 38–39 Hz for 17 min with the return at 44 against a target of 44.8 and the valve closing 221 → 122, and dropped to 35
+  at 08:58 (34 at 08:59) with the return still 44. In the night tests (valve already at 97–109, return 45 / target 45.6) the
+  drop came within 3 min. Reading: R12 is a clamp on a demanded speed, not a fixed set point; the demand after a boost is
+  40 for a while and falls as the run goes on, and the 40 Hz clamp hid that. "Two-state" regulation (08:20 entry) is therefore
+  a description of the clamped behaviour; with the clamp at 35 the pump may show more modulation between 35 and 40.
 
