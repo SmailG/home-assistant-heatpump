@@ -125,7 +125,7 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   display **R12** (DP 120[2]): **35 Hz since 2026-12-05 08:41** (F2 trial; 40 factory); the 5 Hz steps are R00–R11 (30 … 85). The valve's floor is the strictest of
   the band limit **A33 (DP 122[16]) = 70 since 11:49** (90 before) and the global minimum opening **0x0061 (DP 123[3], labelled hot-water) = 70 since 15:03**
   (80 before); a test identifies only the binding one. D06 is back at 70 (fan trial 12-04 22:36: no effect); the −0.6 K in/out
-  compensation stays. **12-05 18:23: both watchers aborted on a post-defrost recovery (discharge − outlet 23 K, a transient) and reverted R12 → 40, A33 → 90, A01 → 30; bands 02/04 (80) and 0x0061 (70) stayed, so the binding valve floor is 90 again. Trial values are NOT live; re-applying awaits the owner (findings 18:23).** Plan and state: tracker § The plan, rethought.
+  compensation stays. **Trial live again since 12-05 18:55 (owner's go): R12 35, A33 80, A01 25 s**; 0x0061 70 and bands 02/04 80 stay, binding valve floor 80. One watcher, `tools/f2_trial.sh`, with a 20-min defrost exclusion and a staged revert (A01 first, then R12/A33). The 18:23 abort was a watcher rule firing on a post-defrost recovery transient (findings 18:23, 18:55). Next: A33 76 after a day at 80 if pinned; F2 judgement 12-07. Plan and state: tracker § The plan, rethought.
 - **Secrets.** `config/secrets.yaml` (mode 600) holds the Tuya project Access ID/Secret; the Mac copy is in
   Keychain service `tuya-openapi`. Never print them. `tools/shadow_read.py` loads them inside the container and
   prints only the arrays.

@@ -648,3 +648,18 @@ One sample at 70, but the direction is the expected one. Not a compressor-risk e
 Lesson: an abort rule needs a defrost/recovery exclusion (coil peak within 20 min, or valve ≥ 400 within 20 min), and the two
 watchers must not run in parallel on one device (each sees the other's revert as a side effect). Re-applying the trial is the
 owner's call (findings for the owner: floors 80 vs 70).
+
+## 2026-12-05 18:55 — Trial re-applied with one watcher: A33 80, R12 35, A01 25
+
+Owner's go 18:52 ("re-apply the changes", defrost to be taken into account). Written in that order at 18:54–18:55, each diff
+clean, read back 120[2]=35, 121[4]=25, 122[16]=40; 0x0061 stays 70 and bands 02/04 stay 80, so the binding valve floor in band 03
+is A33 = 80. Watcher `tools/f2_trial.sh` (14 h, to about 09:00 on 12-06): abort rules suspended for 20 min after a defrost (valve
+>= 400 or coil >= 15 C), the discharge margin and superheat rules use 5-min medians, and the revert is staged: a first abort reverts
+only A01 (the last change); a rule firing again 10 min or more later reverts R12 and A33; a fault code reverts everything at once.
+Why everything was reverted at 18:23: two independent watchers each reverted its own set when its rule fired; a design fault,
+not a decision, and the owner is right that only the last change should have gone. Fixed by the single staged watcher.
+
+On the owner's question about 75 as a middle value for A33: the lower-limit registers are "n*2P", steps of 2, so 75 is not
+representable; the stored Tuya value is half the display value (80 = 40, 70 = 35). The candidates are 76 (38) and 74 (37). The
+trial restarts at 80 because it has two clean defrost recoveries behind it today (margin max 19 K) and 70 had the hottest one
+(24 K); 76 is the next step after a day at 80 if the valve is pinned with superheat <= 2 K, judged on the next defrost's recovery.
