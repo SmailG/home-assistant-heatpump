@@ -500,4 +500,17 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   Also seen: 23:53–00:08 a compressor excursion 50–54 Hz for 6 min, then 39/36 → 69 Hz, pattern of a defrost at −2 °C.
   Still unknown: whether the valve would want to go below 80 (it pinned at 80, so possibly yes), behaviour at other ambients
   (other bands), and whether the controller's stop/restart cycle changes at 35 Hz over a day (step F2, owner's decision).
+- **2026-12-05 08:20, does the compressor ever run between the boost and the floor, and is the boost worth trimming?**
+  Dwell ≥ 3 min per 5 Hz bin, 12-02 08:00 → 12-05 08:00: 40 Hz 1805 min, 70 Hz 327, 60 Hz 94 (Silent boosts on 12-02/03),
+  45 Hz 117, 50 Hz 43, 55 Hz 11, 75 Hz 16, 35 Hz 8 (the tests). So about 170 min in three days sat at 45–55 Hz: the hourly
+  2–6 min excursions and the ramps, nothing sustained. The regulation is two-state (boost at the mode maximum until return =
+  target, then the floor); there is no in-between operating point. Per-cycle statistics, 79 cycles: Smart boosts (max ≥ 65 Hz,
+  n 70) last 7.2 min at 5.02 kW with reported heat 8.76 kW (COP 1.75), floors 29.9 min at 3.09 kW / 6.18 kW (COP 2.00);
+  Silent boosts (60 Hz, n 9) last 10.6 min at 4.43 kW / 7.35 kW (COP 1.66). A lower boost maximum therefore lengthens the
+  boost and lowers its COP in the pump's own figures (the first minutes after a start are low-COP whatever the speed, and a
+  slower boost spends longer in them): no gain. The boost's initial valve opening (A17 = 250 for band 03) is where the valve
+  actually sits during a Smart boost (243–255 in every normal cycle; 450 only after a defrost), so the PID barely moves it:
+  the value fits 70 Hz. The boost costs about 0.07 kWh per cycle against running the same heat at the floor (0.6 kWh at COP
+  1.75 vs 2.0), roughly 1.5 kWh/day, 2–3 %; it cannot be removed in this controller. The real post-boost cost is the valve's
+  slow travel down to the floor opening (item 2 / F6), not the boost itself. Verdict: leave the boost maximum (70) and A17 alone.
 
