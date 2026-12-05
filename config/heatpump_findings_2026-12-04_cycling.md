@@ -488,6 +488,16 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   to the pre-test snapshot. **So:** 35 Hz with the band-03 valve limit at 80 is sustainable on this evidence (13 min, one
   cycle, −1 °C), with superheat 1 K lower than at 40 Hz but stable; the earlier erosion to 1 K at 35 Hz was the valve limit.
   Reported COP 5.9 / 2.55 = 2.3 vs 6.5 / 2.96 = 2.2 at 40 Hz at the end of the settled phase (pump's own figures, not calibrated).
+- **2026-12-05 08:10, F4 judged: the fan change had no effect; revert D06 to 70.** Settled 40 Hz samples (3 min continuous
+  38–41 Hz, test windows excluded): D06 = 70, 12-03 22:30 → 12-04 22:30, n 894, ambient −1.7, fan 521 rpm, approach (HA
+  sensor, ambient − low-pressure saturation) 4.01 K, coil −4.2, saturation −5.8; D06 = 80, 12-04 22:45 → 12-05 08:00, n 333,
+  ambient −1.6, fan 585, approach 4.17 K, coil −3.9, saturation −5.7. Boost (68–71 Hz): fan 673 → 731, approach 8.64 → 8.38.
+  By ambient bin at 40 Hz: −2 °C 3.89 → 4.07, −1 °C 4.64 → 4.67. Heat 5.96 → 5.69 and power 2893 → 2934 W are within the
+  phase-position noise. Starts 1.06 → 1.08 per hour. Nine and a half hours at matched ambient is enough: no full day needed.
+  Correction: the "approach 7 K at 40 Hz, 9.5 K at 70 Hz" written on 12-04 came from a shorter afternoon window at 0 °C (the
+  approach rises with ambient: 5.7 K in the 0 °C bin); the multi-day figures are 4.0 and 8.6 K. The 12-04 kWh-per-degree-day
+  value (4.38) is invalid: the degree-hour counter started at 09:30 that day. 12-05 is the first valid day (2.64 at 08:07).
+  Also seen: 23:53–00:08 a compressor excursion 50–54 Hz for 6 min, then 39/36 → 69 Hz, pattern of a defrost at −2 °C.
   Still unknown: whether the valve would want to go below 80 (it pinned at 80, so possibly yes), behaviour at other ambients
   (other bands), and whether the controller's stop/restart cycle changes at 35 Hz over a day (step F2, owner's decision).
 

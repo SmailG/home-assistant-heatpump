@@ -85,7 +85,7 @@ outdoor, which band of "heating main valve automatic adjustment lower limit 00�
 lower limit go from 90 to 80 steps so that the valve can control superheat at 35 Hz? (A second short test with band 03's lower
 limit at 80 and R12 at 35 ran 13 minutes at 35 Hz with the valve at 80 and a steady 2 K suction superheat; both values are back
 at 90 and 40.) Related: at 40 Hz the evaporating
-temperature sits 7 K below ambient (9.5 K at 70 Hz) with the fan at about 530 rpm (heating fan speed 4 = 70, which I have
-raised to 80 as a trial). Is that coil approach expected, and what fan speed should the heating table give at 0 °C?
+temperature (low-pressure saturation) sits about 4 K below ambient and 8.6 K at 70 Hz, with the fan at about 520 / 670 rpm
+(heating fan speed 4 = 70); raising that entry to 80 for a night (fan +12 %) changed neither figure. Is that coil approach expected, and what fan speed should the heating table give at 0 °C?
 
 Thank you,
