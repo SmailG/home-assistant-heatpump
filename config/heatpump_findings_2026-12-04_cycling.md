@@ -620,7 +620,7 @@ read 199–210 in every 35 Hz run today, so the start point did not move with A0
 action, one action every 25 s, linearly, to 70 at 17:22: 125 steps in 18 min = 6.9 steps/min, against 5.8 steps/min in the
 15:07 baseline at 30 s (156 steps in 27 min, but that count starts at the boost-end 226, not at the first floor sample).
 Like for like, the closing rate over the first 10 min at the floor: 4.8–5.5 steps/min in the seven 30 s runs of 12-05, 6.3 (run 9) and
-6.7 (run 10) at 25 s; ratio about 1.25 for a period ratio of 1.20. The script's "18 min from <=230 to 70" is not
+7.2 (run 10) at 25 s; ratio about 1.3 for a period ratio of 1.20. The script's "18 min from <=230 to 70" is not
 comparable with the baseline's 27 min because the start points differ (199 vs 226); the rate is the measure. No upward move at
 the floor, superheat 2 K throughout (median 2–2.5), discharge minus outlet 5–8 K, no fault. Heat 4.6 kW at valve 187 → 5.6 kW
 at valve 123, same shape as before. The descent is period-limited and linear at 25 s too, so 20 s would give about 8.6 steps/min
