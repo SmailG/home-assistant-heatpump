@@ -663,3 +663,11 @@ On the owner's question about 75 as a middle value for A33: the lower-limit regi
 representable; the stored Tuya value is half the display value (80 = 40, 70 = 35). The candidates are 76 (38) and 74 (37). The
 trial restarts at 80 because it has two clean defrost recoveries behind it today (margin max 19 K) and 70 had the hottest one
 (24 K); 76 is the next step after a day at 80 if the valve is pinned with superheat <= 2 K, judged on the next defrost's recovery.
+
+## 2026-12-05 19:12 — A33 80 → 76 (owner); watcher stopped for a water top-up
+
+Owner: "set it to 76", and the unit is being switched off to top up the water pressure. The watcher was stopped first so that a
+pressure or flow fault code during the top-up cannot trip its fault rule (the only rule that fires with the compressor off).
+A33 written 38 (displayed 76) at 19:12, diff clean; the hunting rule's "above the limit" value in `tools/f2_trial.sh` moved to 76.
+Live: R12 35, A33 76, A01 25, 0x0061 70, bands 02/04 80; binding floor in band 03 is 76. Factory values survive a power-off
+(every value set today was still there after the 12:00–12:30 off period). The watcher restarts in resume mode when the unit is back on.

@@ -1,7 +1,7 @@
 #!/bin/bash
 # F2 trial, single watcher (owner go 2026-12-05 18:52, after the 18:23 false abort on a post-defrost recovery).
 # Writes, in order, each with the whole-set diff (any side effect -> revert what was written, stop):
-#   A33 (DP 122[16]) -> 80 (stored 40); R12 (DP 120[2]) -> 35; A01 (DP 121[4]) -> 25.
+#   A33 (DP 122[16]) -> 76 (stored 38; 80 from 18:55 to 19:12); R12 (DP 120[2]) -> 35; A01 (DP 121[4]) -> 25.
 # Then watches for HOURS hours, one check a minute. Abort rules apply only at the floor (33-36 Hz) and OUTSIDE a recovery
 # window (20 min after the valve read >= 400 or the coil read >= 15 C, i.e. a defrost):
 #   fault != 0 (any time)                      -> revert everything
@@ -92,7 +92,7 @@ while [ $(( $(date +%s) - t0 )) -lt $(( HOURS*3600 )) ]; do
   if awk -v p="$prev" -v h="$hz" 'BEGIN{exit !(p>0 && h==0)}'; then echo "$(stamp) stop (EEV at stop $prev_eev, SH $sh)"; fi
   if is_floor "$hz"; then
     if num "$shm" && awk -v s="$shm" 'BEGIN{exit !(s<=0)}'; then zs=$((zs+1)); else zs=0; fi
-    lim=80; awk -v a="$prev_eev" -v b="$eev" -v l=$lim 'BEGIN{exit !(b-a>=2 && a>l)}' && { ups="$ups $now"; echo "$(stamp) upward move $prev_eev -> $eev (SH $sh)"; }
+    lim=76; awk -v a="$prev_eev" -v b="$eev" -v l=$lim 'BEGIN{exit !(b-a>=2 && a>l)}' && { ups="$ups $now"; echo "$(stamp) upward move $prev_eev -> $eev (SH $sh)"; }
   else zs=0; fi
   n10=$(for u in $ups; do [ $((now-u)) -le 600 ] && echo x; done | wc -l | tr -d ' ')
   [ $(( n % 10 )) = 0 ] && echo "$(stamp) hz=$hz EEV=$eev SH=$sh SHmed5=$shm DmOmed5=$dmom coil=$coil fault=$fc heat=$(last heat_output) W=$(last electrical_power) starts=$starts stage=$stage"
