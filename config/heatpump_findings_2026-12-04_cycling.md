@@ -615,13 +615,36 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
 
 ## 2026-12-05 17:25 — F6 first descent at A01 = 25 s: 19 % faster, as the period ratio predicts
 
-Run 9 (start 16:51, valve 250). The compressor reached 35 Hz at 17:03 with the valve already at 199 (the one-shot jump at the
-frequency drop took it from 221 to 199, larger than the 252 → 226 of the 15:07 run). From there the valve closed 3 steps per
+Run 9 (start 16:51, valve 250). The compressor reached 35 Hz at 17:03 with the valve already at 199 (the valve closes through the ramp-down too; the first floor sample
+read 199–210 in every 35 Hz run today, so the start point did not move with A01). From there the valve closed 3 steps per
 action, one action every 25 s, linearly, to 70 at 17:22: 125 steps in 18 min = 6.9 steps/min, against 5.8 steps/min in the
-15:07 baseline at 30 s (156 steps in 27 min). Ratio 1.19, where 30/25 = 1.20. The script's "18 min from <=230 to 70" is not
+15:07 baseline at 30 s (156 steps in 27 min, but that count starts at the boost-end 226, not at the first floor sample).
+Like for like, the closing rate over the first 10 min at the floor: 4.8–5.5 steps/min in the seven 30 s runs of 12-05, 6.3 (run 9) and
+6.7 (run 10) at 25 s; ratio about 1.25 for a period ratio of 1.20. The script's "18 min from <=230 to 70" is not
 comparable with the baseline's 27 min because the start points differ (199 vs 226); the rate is the measure. No upward move at
 the floor, superheat 2 K throughout (median 2–2.5), discharge minus outlet 5–8 K, no fault. Heat 4.6 kW at valve 187 → 5.6 kW
 at valve 123, same shape as before. The descent is period-limited and linear at 25 s too, so 20 s would give about 8.6 steps/min
 (and is the register's hard minimum); that step waits for a clean day at 25 and a run where the valve comes off its limit.
 A01 stays 25. F6 watcher ends 20:40, hold watcher 22:44. Second descent (run 10, start 17:40): 206 → 70 from 17:52 to 18:11,
 136 steps in 19 min = 7.2 steps/min, no reversal; run 9 had ended at 17:29 after 38 min with an 11-min off period, unchanged.
+
+## 2026-12-05 18:23 — Both watchers aborted on a post-defrost recovery: R12 40, A33 90, A01 30 again
+
+At 18:12 a defrost began (coil −2 → 43 °C, valve 450, outlet 45 → 30). The recovery ran 55–74 Hz with the valve at 70–96 steps
+instead of re-opening, outlet climbing 33 → 50; discharge minus outlet stayed 19–24 K for eight minutes and read 23 K when the
+compressor came down to the floor at 18:22. Both scripts' rule "discharge − outlet > 20 K at the floor" fired at 18:23:05/09:
+F6 reverted A01 to 30 (read back 30), the hold watcher reverted R12 to 40 and A33 to 45 (90), both diffs clean. The F6 diff's
+"SIDE EFFECTS [(120, 2, 35, 40)]" is the hold watcher's R12 write landing inside the F6 before/after window, confirmed by the
+full read afterwards: 120[2]=40, 121[4]=30, 122[16]=45, 122[15]=122[17]=40 (80), 123[3]=35 (70). The 30 Hz at 18:23:43 was the
+stop ramp (0 at 18:24). Live now: R12 40, A33 90, A01 30, bands 02/04 80, 0x0061 70, so the binding valve floor is 90 again.
+
+Control (every defrost since 12-02, 12-min recovery after the valve leaves 450): two recovery modes exist at the factory floors
+too. Mode A, valve re-opens to ~220 (12-02 ×3, 12-03 13:28, 12-04 14:16): discharge margin 5–7 K. Mode B, valve goes straight to
+its floor (12-03 06:23 and 12-04 02:14 at the factory 90: margin max 17–20 K, median 13–15; 12-04 19:16, 21:32 at 90: max 13–14;
+12-05 08:01 and 10:31 at 35 Hz / floor 80: max 19, median 14). Today 18:14 at floor 70: max 24, median 21, superheat median 5
+(one −1 sample), the hottest recovery logged. So: the rule fired on a transient it was never meant for (mode B exists at factory
+settings and was never excluded), and the 70 floor made the recovery hotter than the 80 floor did in two defrosts this morning.
+One sample at 70, but the direction is the expected one. Not a compressor-risk event (margin 24 K is the high-superheat side).
+Lesson: an abort rule needs a defrost/recovery exclusion (coil peak within 20 min, or valve ≥ 400 within 20 min), and the two
+watchers must not run in parallel on one device (each sees the other's revert as a side effect). Re-applying the trial is the
+owner's call (findings for the owner: floors 80 vs 70).

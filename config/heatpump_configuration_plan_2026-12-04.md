@@ -217,7 +217,7 @@ metric is unaffected.
    F4 judged 12-05 08:10 as no effect (approach 4.0 → 4.2 K at 40 Hz, 8.6 → 8.4 K at 70 Hz) and D06 set back to 70 by the owner;
    **F2 running since 12-05 08:41** (R12 35 + A33 80); F3b done in two parts: A33 70 at 11:49, and the global minimum opening 0x0061
    (DP 123[3]) 80 → 70 at 15:03, which was the binding floor (valve to 70 at 15:42). Live: R12 35, A33 70, 0x0061 70, D06 70,
-   in/out compensation −0.6. A01 = 25 s since 16:40 (F6; first descent 6.9 steps/min against 5.8 at 30 s, findings 17:25; 20 s only after a clean day at 25). **Next: the F2 judgement on 12-07 evening, which covers F6 too**; F5 (R12 = 30) only after the superheat margin
+   in/out compensation −0.6. A01 = 25 s from 16:40 (F6; descent 6.3–6.7 steps/min against 4.8–5.5 at 30 s, findings 17:25). **18:23: both watchers aborted on a post-defrost recovery transient and reverted R12 40 / A33 90 / A01 30; 0x0061 70 and bands 02/04 80 stayed. Trial not live; re-apply is the owner's call (findings 18:23), with one watcher that excludes defrost recoveries and reverts every trial value.**; F5 (R12 = 30) only after the superheat margin
    is shown at 35 Hz and a gauge check or Power World's yes. Cloud writes carry the whole-set diff; the fan table (D03–D08) is
    display-only. The parameters are identified (reference doc § Modbus protocol and § Display factory menu).
 8. **Later:** a technician's gauge check (subcooling and superheat at 40 and 70 Hz; tracker item 15); Power World's answers
