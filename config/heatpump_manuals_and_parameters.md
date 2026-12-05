@@ -74,7 +74,7 @@ Photo: `heatpump_nameplate_2026-12-03.jpg`. The serial label above it is partly 
   (≈ figure from a search extract of the distributor copy `WHP32900VSKTQ9JK_OK_SPEC_20221028.pdf`, alfaco.cz, offline since;
   resellers bjxydkj.com and hewainternational.com confirm model, displacement and R290; the latter lists it in the ALPS
   EXCLUSIVE AE-18203/22003-MO-V2). The controller's Hz is rps: 75.2 cm³ × 40 rps at the measured −7 °C evaporating gives
-  about 7.3 kW, which is what the unit delivers (§ Rated performance). So 40 Hz = 2400 rpm, and the 40 Hz heating floor is
+  about 7.3 kW, which is what the unit delivers (§ Rated performance). So 40 Hz = 2400 rpm, and the factory 40 Hz heating floor (R12; 35 Hz since 2026-12-05) is
   Power World's application limit, not the compressor's. None of the pump's documents names the model or a frequency range.
 - BOM code: the Cleanlife Plus manual (below) lists PW060-DKZLRS-E(ODU) as `CP-RW0600058`; this unit's label
   reads `CP-R…0600069-02`, the same numbering, so presumably another PW060 build (inferred).
@@ -185,7 +185,7 @@ Live-value notes:
   0.5 K of room (dashboard tile "Comfort (P23, 1 step ≈ 0.5 K room)"). The curve's saving is measured by
   alternating P22 on and off on mild days (plan § Rollout 6).
 - **Controller rule** (measured, 2026-12-04): boost at 70 Hz (60 in Silent) until the return reaches the
-  target, then the 40 Hz floor; stop at return = target + 2; restart at return = target − P01 − 1 (measured at P01 = 2, 3
+  target, then the floor (R12: 40 Hz factory, 35 Hz since 2026-12-05 08:41); stop at return = target + 2; restart at return = target − P01 − 1 (measured at P01 = 2, 3
   and 5). P01 moves only the restart point.
 - **A backup heater is wired** (owner, 2026-12-04). Start conditions, all required (technical manual
   `heatpump_manual_EN_technical_PW030-070-E.pdf`, "Auxiliary electric heater for space heating", enable
@@ -239,7 +239,7 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 119[7], [8] | Defrosting ambient − coil difference 1, 2 | 5, 5 °C | P14, P15 |
 | 119[9] | Ambient temperature for defrosting | 17 °C | P16 |
 | 119[10] – 120[1] | Frequency 1 … 12 | 30, 35 … 85 Hz (5 Hz steps) | the compressor's speed steps |
-| 120[2], [3] | Frequency low / up limit in constant | 40 / 80 Hz | ✔ [2] = display R12 "Lower limit of constant-temperature operating" (§ Modbus protocol; read 40 on the display 22:05), the heating floor. The 2026-12-04 10:57 test (38 for 5 min while settled at 40 Hz, no change) is **not** a negative: 38 is not a 5 Hz step, so 40 stayed the lowest permitted step. Untested with a step value |
+| 120[2], [3] | Frequency low / up limit in constant | **35** / 80 Hz ([2] = 35 since 2026-12-05 08:41; 40 factory) | ✔ [2] = display R12 "Lower limit of constant-temperature operating" (§ Modbus protocol; read 40 on the display 22:05), the heating floor: with R12 = 35 the compressor ran 34–35 Hz (tests 12-04 22:45 and 12-05 01:17, live since 08:41). The 2026-12-04 10:57 test (38 for 5 min while settled at 40 Hz, no change) was no negative: 38 is not a 5 Hz step. ≈ R12 is a clamp on a demanded speed, not a set point: after a boost the compressor sat at 38–39 Hz for 17 min before dropping to 35 (12-05 08:41–08:58). Written 7 times from the cloud with the whole-set diff (12-04 22:35 to 12-05 08:41), no side effect |
 | 120[4] | Hot water frequency compensation | −5 Hz | |
 | 120[6] | Exhaust temperature setting TP0 | 93 °C | discharge-gas limit (P07) |
 | 120[7–14] | "Frequency setting lower limit 01–04", listed twice | 125 Hz each | the label says lower limit, but 125 Hz is above every step: presumably upper limits per band (meaning unchecked) |
@@ -254,9 +254,9 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 121[17] – 122[4] | Heating main valve initial opening 00–07 | 350, 300, 300, 250, 200, 190, 120, 100 | **Tuya stores half** (175 … 50) |
 | 122[5–8] | Cooling main valve initial opening 00–03 | 450, 350, 300, 300 | Tuya stores half |
 | 122[9–12] | Hot water main valve initial opening 00–03 | 350, 300, 200, 150 | Tuya stores half |
-| 122[13] – 123[0] | Heating main valve automatic adjustment lower limit 00–07 | 100, 100, 90, 90, 90, 80, 60, 60 | Tuya stores half |
+| 122[13] – 123[0] | Heating main valve automatic adjustment lower limit 00–07 | 100, 100, 90, **70**, 90, 80, 60, 60 | Tuya stores half. ✔ Band 03 = A33 = 122[16] is 70 since 2026-12-05 11:49 (stored 35; 90 before 12-05 00:59, 80 during the 00:59–01:31 test and from 08:41); the other bands are as first read. 4 writes to 122[16], whole-set diff clean. The valve's actual floor is the strictest of this and 123[3] (next rows) |
 | 123[1] | Exhaust temperature regulated by main expansion valve | 90 °C | |
-| 123[2], [3] | Main EEV opening for defrosting; **minimum opening of the main EEV (labelled "in hot water mode", but it floors the heating valve too, ✔ 2026-12-05 15:42: valve went 80 → 70 only after this was lowered)** | 450; **70 since 2026-12-05 15:03** (was 80) | Tuya stores half |
+| 123[2], [3] | Main EEV opening for defrosting; **minimum opening of the main EEV (labelled "in hot water mode", but it floors the heating valve too, ✔ 2026-12-05 15:42: valve went 80 → 70 only after this was lowered)** | 450; **70 since 2026-12-05 15:03** (was 80) | Tuya stores half. 1 write, whole-set diff clean. Lowering one floor shows an effect only if it was the binding one (tracker § What a valve or frequency test identifies) |
 | 123[4], [5] | Mode selection of main EEV; manual steps | Table (2); 350 | steps stored half |
 | 123[6], [7] | Main EEV superheat ratio / differential coefficient | 5, 1 | |
 | 123[8], [9] | Mode selection of assistant EEV; manual steps | Auto (0); 350 | steps stored half |
@@ -277,29 +277,31 @@ The list ends with a **Reset** button: do not press it (presumably the factory d
 
 What this settles:
 - **Compressor frequency.** The speed steps run 30–85 Hz; silent mode caps heating at 60 Hz; "powerful" adds
-  15 Hz. The pump holds 40–70 Hz in heating (max 75 Hz); the 30–35 Hz steps are not used. The highest step the pump may reach is set here,
+  15 Hz. The pump held 40–70 Hz in heating until 2026-12-05 08:41 and holds 35–70 Hz since (R12 = 35; max 75 Hz); 30 Hz (R00) is not used. The highest step the pump may reach is set here,
   not in the manuals.
 - **Water flow is regulated in Auto, set in Manual; neither is faulty.** In Auto (F04 = 1) the circulation pump
   adjusts its speed (50–100 %, 10 % steps every 60 s) to hold the inlet/outlet difference at **5 °C**. Flow
   then follows heat output: 5.9 kW ÷ (1.163 × 5 K) ≈ 1.0 m³/h, matching the measured 1.11 m³/h. The rated
   3.78 m³/h is the same 5 K at the full 22 kW (22.0 ÷ (1.163 × 5) = 3.78). Low flow at part load is by design.
   This pump runs in Manual at 80 % since 2026-12-04 10:29 (§ F06), where the speed does not follow the output.
-- **Do not lower the 40 Hz floor or the EEV lower limit (band 03, 90 steps) without the manufacturer.** At the
-  floor the pump's own sensors read suction superheat 2.6 K mean (0 at times) and discharge gas 57 °C against
-  water outlet 48.7 °C (discharge superheat about 6 K, 2026-12-04 03:00–07:00): the compressor is already
-  close to wet suction, and the only abort signal available would be a superheat that already sits at its limit.
+- **The floor and the valve floors were lowered on the owner's decision, with no answer from Power World**
+  (R12 35, A33 70, 0x0061 70). Why the caution: at the 40 Hz floor and the 90-step limit (12-04 03:00–07:00) the pump's own
+  sensors read suction superheat 2.6 K mean (0 at times) and discharge gas 57 °C against water outlet 48.7 °C (discharge
+  superheat about 6 K), close to wet suction; the sensors read whole degrees and are uncalibrated, so abort rules are relative
+  (tracker F1). At 35 Hz with the valve at 80 or 70 steps (12-05) suction superheat held 1–2 K and discharge − outlet 10–11 K, no fault.
 
 ## What is normal now
 
-State of this unit since 2026-12-04 13:10 (P22 = 1, P23 = 30, P24 = 8, P01 = 3, circulation pump Manual 80 %; factory
-D06 = 80 since 22:36, so the fan at the floor runs about 575–600 rpm instead of 525;
-measured at about −2 °C outdoor, the curve target then about 45.6 °C; model and measurements:
-`heatpump_configuration_plan_2026-12-04.md`).
+State of this unit since 2026-12-05 (P22 = 1, P23 = 30, P24 = 8, P01 = 3 since 2026-12-04 13:10, circulation pump Manual 80 %;
+factory R12 = 35 Hz since 08:41, A33 = 70 since 11:49, 0x0061 = 70 since 15:03, D06 = 70 (raised to 80 on 12-04 22:36 for the fan trial,
+set back by the owner on 12-05), in/out compensation −0.6 K; the fan at the 35 Hz floor reads about 500 rpm, an HA reading of the
+12-05 afternoon; cycle figures below are from 12-04 at about −2 °C (curve target 45.6 °C) and 12-05 at about −1 °C; model and
+measurements: `heatpump_configuration_plan_2026-12-04.md`).
 
 - **Cycle:** restart at return = curve target − 4 (P01 = 3: target − P01 − 1; measured at P01 = 2, 3 and 5:
   13:56 stop at 46 with target 44.8, 14:07 restart at 40 with target 44.0, off 10.5 min); boost to 70 Hz (60 in Silent)
-  for about 10 min until the return reaches the target; then the 40 Hz floor; stop at return = target + 2.
-  Off period at P01 = 3: 10.5 min (one measured); run length at P01 = 3 is not yet measured (P01 = 5 at −1 °C: runs 34–41 min, off 16–18 min,
+  for 7.2 min on average (Smart boosts, 79 cycles 12-02 to 12-05) until the return reaches the target; then the floor (35 Hz now; the compressor may sit at 38–40 Hz for a while first, R12 being a clamp); stop at return = target + 2.
+  Off period at P01 = 3: 10–11 min; runs at the 35 Hz floor 36–69 min at −1 °C (12-05) (P01 = 5 at −1 °C: runs 34–41 min, off 16–18 min,
   about 1 start per 55 min). Above 0 °C outdoors the runs shorten and
   starts rise (model: 1.7 per hour at +2 °C, 2.2 at +10 °C); the manual's limit is 4 per hour, and the
   notification automation fires above 3.
@@ -307,7 +309,7 @@ measured at about −2 °C outdoor, the curve target then about 45.6 °C; model 
   The pump draws about 100 W at any speed (owner). Flow does not follow the heat output (that is Auto).
 - **Outlet − inlet:** 0–1 K while the compressor is off; about 3 K at the floor and 5 K in the boost expected
   at this flow (scaled from the 75 % measurements: 3.5 and 5.6 K; ? not yet measured at 80 %).
-- **Frequency at the floor:** the reading alternates 39 and 40 Hz. Readings of 10–30 Hz appear only in a start ramp.
+- **Frequency at the floor:** the reading alternates 34 and 35 Hz at R12 = 35 (39 and 40 at R12 = 40). Readings of 10–30 Hz appear only in a start ramp.
 - **Mode:** Smart; the HA automation moves it to Power after 30 min below −9 °C and back to Smart above −6 °C
   (an HA-context change, normal). Capacity (pump's uncalibrated figures): Smart covers to about −11 °C, Power
   to about −13 °C, Silent runs out at about −7 °C.
@@ -319,7 +321,9 @@ measured at about −2 °C outdoor, the curve target then about 45.6 °C; model 
 | P05 (45) differs from `sensor.heat_pump_curve_target` | P05 is inert while P22 = 1; the curve sensor is the target the pump follows. |
 | Pump "actual" speed (32) is far below the setting (80) | Another scale (§ Where settings sit in Tuya); the setting is applied in 10 % steps. |
 | Outlet 1 K above inlet for a few minutes after a stop | Settles to 0 within minutes (P08 = 1 is unexplained, § Open). |
-| Heat output about 4.8 kW right after the drop to 40 Hz, rising to 6.8 kW at constant input | The main valve re-opens to about 236 after the boost and closes to 90 over 35 min: heat 4.8 → 6.8 kW at a constant 2.9 kW input, discharge gas 51 → 60 °C. It costs about 0.5 kWh per cycle (about 8 %). Factory values: band 03 initial opening 250, A01 adjustment period 30 s; display-only (`heatpump_potential_optimisations.md` item 2). |
+| Heat output about 4.8 kW right after the drop to 40 Hz, rising to 6.8 kW at constant input | The main valve re-opens to about 250 at the start of a run (243–255 in every normal cycle; 450 only after a defrost) and closes towards its lower limit (70 now, 90 on 12-04) over about 35 min: heat 4.8 → 6.8 kW at a constant 2.9 kW input at 40 Hz, discharge gas 51 → 60 °C. It costs about 0.5 kWh per cycle (about 8 %). Factory values: band 03 initial opening 250, A01 adjustment period 30 s; display-only (`heatpump_potential_optimisations.md` item 2). |
+| Compressor stays at 38–40 Hz for minutes after a boost although R12 is 35 | R12 is a clamp on a demanded speed (≈): the demand falls as the run goes on (12-05 08:41–08:58: 17 min at 38–39 Hz, then 35). |
+| Valve sits at exactly its limit (70) for minutes before the stop | The limit is reached late: the descent takes about as long as the run (35 Hz at −1 °C: limit reached 1–7 min before the stop). Normal. |
 | Compressor idle 3 min after a stop | The manual's restart delay. |
 | `sensor.heat_pump_aux_eev` (assistant EEV) is 0 while the compressor runs, defrosts included | Normal: it reads 0 through all 6 defrosts of 12-02 to 12-04. Its only non-zero readings are one sample (13–549 steps) 2–3 min after a stop, a shutdown stroke. |
 
@@ -352,8 +356,8 @@ Other "normal" values:
 
 **Compressor frequency.** No manual or capacity table states the compressor's minimum or maximum, or says what frequency the table's MAX and MIN columns are (checked: text of all five manuals, and every
 image-only page by eye: drawings, wiring, parts lists, performance curves, screenshots; no document states a 30–70 Hz range). The only figure
-is P09, the defrost frequency, settable 30–120 Hz. In heating this pump holds **40–70 Hz**: 40 Hz is the working floor
-(39 is only the control hunting), 69–70 Hz the usual top in Smart mode, 60 Hz in Silent, 75 Hz at most.
+is P09, the defrost frequency, settable 30–120 Hz. In heating this pump holds **35–70 Hz** since 2026-12-05 08:41 (40–70 Hz before): the floor is R12 (35 now, 40 factory; the reading sits 1 below the step,
+34–35 and 39–40), 69–70 Hz the usual top in Smart mode, 60 Hz in Silent, 75 Hz at most.
 Readings of 10–30 Hz occur only during a start ramp. Detail and cycle pattern:
 `heatpump_findings_2026-12-04_cycling.md`.
 
@@ -386,8 +390,8 @@ outside) and the columns −12 and 12 °C left out here.
 
 How to read it against the dashboard:
 - These are steady-state ratings with the compressor running, at the rated water flow (3.78 m³/h, § 8).
-- The MIN rows are the 30 Hz point; this pump's floor is 40 Hz. At −4 to 0 °C it settles at 40 Hz and delivers
-  4.8–6.8 kW (rising as the expansion valve closes), against about 9.5 kW the table implies at 40 Hz (§ below).
+- The MIN rows are the 30 Hz point; this pump's floor was 40 Hz (35 Hz since 2026-12-05). At −4 to 0 °C it settled at 40 Hz and delivered
+  4.8–6.8 kW (rising as the expansion valve closes), against about 9.5 kW the table implies at 40 Hz (§ below); at 35 Hz it delivers 5.7–6.3 kW for 2.46–2.55 kW.
 - The dashboard's COP spikes (up to ~67) occur with the compressor **stopped**: the pump still reports
   heat output from the water's flow/return difference, divided by ~117 W standby power. Ignore COP
   while the compressor frequency is 0.
@@ -401,7 +405,7 @@ figure by about 1.3 kW at the same flow, so figures before and after it are not 
   haustechnikdialog.de (thread 282851, 2025-02-13) reports the flow reading badly wrong against two external heat meters; one report, not
   reproduced here.
 - **Capacity is 25–30 % below the table at both speeds, with power at the table:** 6.5 kW at 40 Hz against ≈ 9.5 kW, 10.5 kW at 70 Hz
-  against ≈ 15 kW (0 °C / 45 °C row). ? Cause not established: the refrigerant circuit or the table itself. Next step: a technician's
+  against ≈ 15 kW (0 °C / 45 °C row). ? Cause not established: the refrigerant circuit or the table itself; the air side is not the limiter (evaporator approach, ambient − low-pressure saturation, 4.0 K at 40 Hz and 8.6 K at 70 Hz, 12-03 to 12-05; a 12 % faster fan, D06 70 → 80, changed neither). Next step: a technician's
   gauge check (subcooling and superheat at 40 and 70 Hz), tracker item 15. Defrost is ruled out (6 defrosts in 3 days, about 2 min each).
   The factory calibration offsets (water flow, in/out difference, phase currents, voltage, power) are all 0 except the in/out difference,
   −0.6 K since 2026-12-04 11:45, and the power coefficient is 75.
@@ -570,14 +574,14 @@ difference compensation, 124[17]: the value written from HA at 11:45 is in the c
 0.0 A (A/B/C-phase current compensation), C15 0 W (power compensation).
 
 Group D (photos `heatpump_display_factory_D*_2026-12-04.jpg`) is the **fan** group: D01, D02 = 1 (? the protocol's D01/D02 are "air temperature for AC fan speed switching, −10–50 °C", 0x00C5/0x00C6, which
-does not fit a unitless 1; unresolved); **D03–D08 = 35, 55, 65, 80, 78, 85 ≈ heating fan speeds 1–6** (by elimination: the
+does not fit a unitless 1; unresolved); **D03–D08 = 35, 55, 65, 70, 78, 85 ≈ heating fan speeds 1–6** (by elimination: the
 protocol's speed registers 0x0085–0x008A "0–100, n×10" carry no D-code, and these six are the only speed-like values in the
-group; D06 was 70 until 2026-12-04 22:36, raised to 80 at the display by the owner, step F4, and the fan rose within two
-minutes, which ties D06 to the running fan; note D06 = 80 now exceeds D07 = 78) against the **breakpoints D11–D16 = 18, 10,
+group; D06 was raised to 80 at the display on 2026-12-04 22:36 for step F4 and the fan rose within two
+minutes, which ties D06 to the running fan; judged 12-05 08:10 as no effect on the approach, and set back to 70 by the owner on 12-05) against the **breakpoints D11–D16 = 18, 10,
 4, −5, −15, −25 °C, which the protocol says are evaporator-coil temperatures, not ambient** (0x009F–0x00A4 "heating fan
 speed 1–6 corresponds to evaporator coil temperature"); how the controller picks or interpolates between entries is not
-known (coil runs 6–8 K below ambient, so at −2 °C ambient the coil sits in the −15 to −5 band, yet the observed 729 rpm
-maximum and the response to D06 both point at entry 4); D09, D10 = 60 ✔
+known (the coil at settled 40 Hz read −4.2 °C at ambient −1.7, 12-03 to 12-04, between the breakpoints 4 and −5, which fits the observed 729 rpm
+maximum and the response to D06 pointing at entry 4); D09, D10 = 60 ✔
 Silent maxima heating / cooling (124[3], [4]); D17, D18 = 20, 20 (the protocol's breakpoints 7 and 8, 0x00A5/0x00A6, odd values);
 D19 30 s fan regulation cycle; D20 10 rpm per cycle; D21–D24 = 40, 60, 75, 85 and D25–D28 = 18, 5, −10, −20 °C hot-water
 fan speeds 1–4 and breakpoints (unused, no tank); D29–D32 = 80, 70, 60, 50 cooling maxima; D33 = 85, D34 = 60, D35 = 70
@@ -585,7 +589,7 @@ unnamed in the protocol (? D34/D35 may be the Silent / Smart heating maxima seen
 compressor frequency.** The protocol's D11–D18 (0x009F–0x00A6) are the breakpoints, in °C, and match the display's
 numbering; no shift. The fan also
 follows the compressor frequency through "Fan speed frequency compensation coefficient" 0x016D and its lower limit 0x016E,
-which is why it ran about 530 rpm at 40 Hz and 700 at 70 Hz at D06 = 70; at D06 = 80 it read 575 rpm at 40 Hz within two minutes of the change (22:38).
+which is why it runs 521 rpm at 40 Hz and 673 at 70 Hz at D06 = 70 (12-03 22:30 to 12-04 22:30 averages, n 894; never above about 730). At D06 = 80 it read 585 rpm at 40 Hz and 731 at 70 Hz and the evaporator approach did not move: 4.01 → 4.17 K at 40 Hz, 8.64 → 8.38 K at 70 Hz (n 894 / 333, 12-05 08:10), so the fan is not what limits capacity. After the revert to 70 it reads about 500 rpm at the 35 Hz floor (HA, 12-05 afternoon).
 
 ## Modbus protocol (CC1010B)
 
@@ -598,7 +602,7 @@ The map names every parameter with its display code, which settles the groups:
 | Display code | Register | Meaning (protocol wording) |
 |---|---|---|
 | R00–R11 | 0x011F–0x012A | Compressor operating frequency 1–12, 30–120 Hz (the app's "Frequency 1–12", 119[10]–120[1]) |
-| **R12** | 0x012B | **Lower limit of constant-temperature operating**, 30–120 Hz (the app's "Frequency low limit in constant", 120[2], = 40) |
+| **R12** | 0x012B | **Lower limit of constant-temperature operating**, 30–120 Hz (the app's "Frequency low limit in constant", 120[2]; 40 factory, 35 since 2026-12-05) |
 | R13 | 0x012C | Upper limit of constant-temperature operating (120[3], = 80) |
 | R14 | 0x0159 | Hot water mode compensation frequency (120[4]) |
 | R16–R20 | 0x00C7–0x00CB | Exhaust gas setting TP 0–4 |
@@ -608,6 +612,7 @@ The map names every parameter with its display code, which settles the groups:
 | — | 0x0167, 0x0168 | Frequency variation coefficient of main / assistant EEV |
 | — | 0x015A | Heat pump model selection (loads the per-model tables) |
 | A01–A13, A14–A37 | 0x0047, 0x00EC–0x00F7, 0x0048–0x005F | EEV period, target superheats, initial openings, lower limits (valve steps stored as n × 2) |
+| (display code not read; app "Minimum opening of main expansion valve in hot water mode") | 0x0061 | **Minimum opening of main expansion valve in hot water mode**, 25~75 (n × 2) = DP 123[3]. ✔ The label is narrower than the function: it floors the heating valve too (12-05, §What this changes) |
 | B03, B09, B10, B11–B18, B41–B44, B45–B60, B61, B63, B64–B75, B77–B83 | 0x00D1, 0x00D2, 0x00D3, 0x00F8–0x00FF, 0x0091–0x0094, 0x00A7–0x00B6, 0x011D, **0x0100**, 0x0101–0x010C, 0x00B7–0x00BD | the assistant-EEV group; B63 "exhaust gas hysteresis to close" is a single register here |
 | D09, D10, D19–D32 | 0x014D, 0x014E, 0x0095–0x009E, 0x008D–0x0090 | fan group (above) |
 | P01, P02, P03–P05, P08, P11, P13–P21, P23, P24, P26 | 0x00E7, 0x00E8, 0x00BE–0x00C0, 0x00E9, 0x00C1–0x00C3, 0x00EA, 0x00EB, 0x00CC–0x00CF, 0x0145–0x0148 | user parameters |
@@ -615,11 +620,8 @@ The map names every parameter with its display code, which settles the groups:
 
 What this changes:
 
-- **R12 = 40 Hz read on the display (22:05) is the floor's parameter**, and the R12 test of 10:57 was not a valid negative. The compressor runs on the 5 Hz steps of R00–R11 (30, 35, 40 …);
-  a lower limit of 38 still leaves 40 as the lowest permitted step, so "set 38, nothing changed" is the expected outcome
-  whether or not R12 is the floor. R12 is again the most likely floor (its name says exactly that: the lower limit after
-  the target is reached, the phase P25 calls "constant temperature"). A valid test writes a step value, 35, from the
-  display, with the unit settled at 40 Hz and the superheat watched (tracker item 1).
+- **R12 is the floor's parameter** ✔: 40 Hz on the display (12-04 22:05); R12 = 35 by cloud write took the compressor to 34–35 Hz (12-04 22:45, 12-05 01:17) and has been live since 12-05 08:41. The compressor runs on the 5 Hz steps of R00–R11 (30, 35, 40 …); the 10:57 test with 38 on 12-04 was no negative, since 38 is not a step and 40 stayed the lowest permitted one. ≈ R12 is a clamp on a demanded speed, not a set point: after a boost the compressor can sit above it for minutes (17 min at 38–39 Hz on 12-05 08:41–08:58) before it drops to the clamp.
+- **0x0061's label is narrower than its function** ✔ (change test, 12-05 15:42): "Minimum opening of main expansion valve in hot water mode" (25~75, n × 2; DP 123[3]) floors the heating valve too. With A33 (band 03 lower limit) at 70 the valve stopped at exactly 80 until 0x0061 went 80 → 70, then reached 70. A label in this protocol is a hint to a function, and a function is confirmed by a change test; the valve's floor is the strictest of the band limit and this register.
 - **Group D holds no compressor frequency**; D21 = 40 is hot-water fan speed 1 and is withdrawn as a candidate.
 - A local RS485 path exists for this board: the live values above at one-second resolution without the Tuya cloud, and
   single-register writes that do not carry the DP 124 array side effect. Not built; an RS485-to-LAN adapter on CN485 is
@@ -632,14 +634,16 @@ What this changes:
 
 Not settled yet (most need someone at the pump):
 
-- **The 40 Hz floor is R12** (display group R, DP 120[2]), ✔ by test: R12 = 35 for 8 min on 2026-12-04 22:46–22:54 took the
-  compressor to 34–35 Hz within 3 min (power 2.87 → 2.54 kW); the main valve pinned at its lower limit 90 within 2 min and
-  suction superheat fell 3 → 1 K, so the test reverted by rule (findings 22:45; log `heatpump_test_R12-35_2026-12-04_2245.log`).
-  Next: the valve's band lower limit (A33 90 → 80 at the display, tracker step F3), then 35 Hz again. The Smart-mode 70 Hz
-  maximum's parameter is still unidentified (D34/D35 or the un-photographed R17–R24).
+- **The 35 Hz trial (F2) and the valve floors** (state 2026-12-05: R12 35 since 08:41, A33 70 since 11:49, 0x0061 70 since 15:03). Open:
+  the F2 judgement on 2026-12-07 evening by kWh per degree-day, starts per day, room temperature and suction superheat at the floor
+  (the baseline is 12-04's starts, 1.06 per hour at 40 Hz and −1.5 °C: its kWh per degree-day is invalid and 12-05 is part 40 Hz);
+  whether the valve wants to go below 70 (it sat at 70 for 7 min with superheat 1–2 K); behaviour at other ambient bands; whether
+  the stop/restart pattern changes at 35 Hz over a day; F6 (A01 30 → 25 s, approved 12-05, written in the next off period; tracker). The Smart-mode 70 Hz maximum's
+  parameter is still unidentified (D34/D35 or the un-photographed R17–R24).
 - **Power World's answers** to the four questions in `powerworld_email_2026-12-04.md` (sent 2026-12-04): which
-  parameter sets the floor, which outdoor band each valve entry covers, a per-mode maximum, whether flow/COP
-  are calibrated. The owner doubts a full reply. The follow-up (capacity shortfall against the table, the floor's parameter) is drafted, not sent.
+  why R12 = 40, which outdoor band each valve entry covers, a per-mode maximum, whether flow/COP
+  are calibrated. The owner doubts a full reply. The follow-up (capacity shortfall against the table, why R12 = 40 and whether 35 is acceptable,
+  whether 0x0061's label is narrower than its function) is drafted, not sent.
 - **Backup heater** (§ Settings, Live-value notes): whether its "target" is P05 or the curve target with P22
   on, and whether it ever drew power. Needs an external meter on its feed or a status bit.
 - **P08 = 1**: which sensors it offsets (inlet, outlet, tank).

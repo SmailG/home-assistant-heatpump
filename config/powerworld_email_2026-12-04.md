@@ -55,7 +55,7 @@ Kind regards,
 
 ---
 
-## Follow-up (one message, drafted 2026-12-04 19:30, revised 23:30 with the compressor model, the register names and the 35 Hz test result, not yet sent)
+## Follow-up (one message, drafted 2026-12-04 19:30, revised 2026-12-05 with the 35 Hz running state, the approach figures and the 0x0061 finding, not yet sent)
 
 Subject: Re: PW060-DKZLRS-E (R290, 3-phase, board CC1010B): capacity against the PD60-CRL-DC-E table, and the heating minimum frequency
 
@@ -63,7 +63,7 @@ Attachments: none needed.
 
 Dear Power World technical team,
 
-A follow-up to my message of today, with measurements that make the first question more specific and add one.
+A follow-up to my message of 2026-12-04, with measurements that make the first question more specific and add one.
 
 **Capacity against your table.** At −0.5 °C outdoor and 45–49 °C outlet, the unit delivers 6.3–6.8 kW at 40 Hz for
 2.9 kW input, and 10–11 kW at 70 Hz for 5.2–5.5 kW input. Your PD60-CRL-DC-E table (MIN 7.4 kW / 1.87 kW at 0 °C and
@@ -79,13 +79,17 @@ sheet), so 40 Hz is 2400 rpm and the compressor itself allows far less. From you
 I take R12 "Lower limit of constant-temperature operating" (register 0x012B, 40 Hz on my unit) to be what holds the
 compressor at 40 Hz after the target is reached, with R00–R11 as the 5 Hz steps. A short test confirmed it: with R12 at
 35 for eight minutes the compressor ran at 35 Hz (input 2.54 kW instead of 2.87), the main valve went to its band lower
-limit of 90 steps within two minutes and the suction superheat fell from 3 K to 1 K, so I set R12 back to 40. Why is R12
-set to 40 Hz for this compressor rather than 30 or 35? If 35 Hz is acceptable in your application at −5 to +10 °C
-outdoor, which band of "heating main valve automatic adjustment lower limit 00–07" applies at about −2 °C, and may its
-lower limit go from 90 to 80 steps so that the valve can control superheat at 35 Hz? (A second short test with band 03's lower
-limit at 80 and R12 at 35 ran 13 minutes at 35 Hz with the valve at 80 and a steady 2 K suction superheat; both values are back
-at 90 and 40.) Related: at 40 Hz the evaporating
-temperature (low-pressure saturation) sits about 4 K below ambient and 8.6 K at 70 Hz, with the fan at about 520 / 670 rpm
-(heating fan speed 4 = 70); raising that entry to 80 for a night (fan +12 %) changed neither figure. Is that coil approach expected, and what fan speed should the heating table give at 0 °C?
+limit of 90 steps within two minutes and the suction superheat fell from 3 K to 1 K, so I set R12 back to 40 for that test.
+Why is R12 set to 40 Hz for this compressor rather than 30 or 35? Since 2026-12-05 08:41 I run it at 35 Hz: with band 03's
+lower limit lowered from 90 to 80 and then 70 steps the valve holds a suction superheat of 1–2 K at 35 Hz (discharge minus
+outlet 10–11 K, no fault, runs of 36–69 min at about −1 °C outdoor), and the unit delivers 5.7–6.3 kW for 2.46–2.55 kW input.
+Is 35 Hz acceptable in your application at −5 to +10 °C outdoor, and which band of "heating main valve automatic adjustment
+lower limit 00–07" applies at about −2 °C? One finding I would like confirmed: lowering band 03's limit to 70 did not let the
+valve below 80; it stopped there until I also lowered register 0x0061, "Minimum opening of main expansion valve in hot water
+mode" (25–75, display value 80 to 70), after which it reached 70. The unit heats only, so is that label narrower than the
+function, i.e. is 0x0061 a global minimum that floors the heating valve too, and is there any other floor I should know of?
+Related: at 40 Hz the evaporating temperature (low-pressure saturation) sits 4.0 K below ambient and 8.6 K at 70 Hz (averages
+12-03 to 12-05 at about −1.7 °C), with the fan at about 520 / 670 rpm (heating fan speed 4 = 70); raising that entry to 80 for a
+night (fan +12 %) changed neither figure (4.2 and 8.4 K), and I have set it back to 70. Is that coil approach expected, and what fan speed should the heating table give at 0 °C?
 
 Thank you,

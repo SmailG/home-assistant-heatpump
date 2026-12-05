@@ -30,7 +30,7 @@ not in this folder:
 | Tuya device identity, local mode, cloud project, host and network setup, the Mac rollback copy | `config/heatpump_tuya_device_and_hosting.md` |
 | Change the "Compare parameters" chart card | `config/www/hp-compare/README.md` |
 | How the pump cycles and modulates (48 h analysis, settings test, what to try) | `config/heatpump_findings_2026-12-04_cycling.md` |
-| The settings to run, the rollout state (steps 1–5 done 2026-12-04; still pending: step 2's schedule check at 15:45 / 18:40 / 00:00 and step 6, judging from 12-05) and the metric that judges each change | `config/heatpump_configuration_plan_2026-12-04.md` |
+| The settings to run, the rollout state (steps 1–5 done 2026-12-04; step 7 factory steps: F2 running since 12-05 08:41, judged 12-07; still pending: step 2's schedule check at 15:45 / 18:40 / 00:00 and step 6, judging from 12-05) and the metric that judges each change | `config/heatpump_configuration_plan_2026-12-04.md` |
 | What could still be optimised, with a verdict per item and what would change it; where the datasheet figures come from; the capacity shortfall against the table (item 15) | `config/heatpump_potential_optimisations.md` (tracker) |
 | What was asked of the manufacturer (four questions, sent 2026-12-04; one consolidated follow-up on the capacity shortfall and the floor, drafted, not sent) | `config/powerworld_email_2026-12-04.md` |
 | Write one user parameter (DP 118) from outside HA, with read-back | `tools/param_write.py` (command under § Commands) |
@@ -111,20 +111,21 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   silently set DP 124[1] (B63) from 5 to 16 on 2026-12-04 and was only noticed hours later.
 - **Test a write by change, read back, restore.** A write of the same value cannot fail, so it proves nothing.
   Changing one setting and seeing which array index moves is also how Tuya positions get confirmed
-  (P18 → DP 118[7] was confirmed this way). **Never write a factory group (DP 119–126) from outside, except a test the owner asked for on a DP 119–123 index, with the whole-set diff** (six DP 120[2] writes and two DP 122[16] writes on 2026-12-04/05 with the whole-set diff showed no side effect; DP 124 writes always do). Every cloud write to DP 124
+  (P18 → DP 118[7] was confirmed this way). **Never write a factory group (DP 119–126) from outside, except a test the owner asked for on a DP 119–123 index, with the whole-set diff** (DP 120[2] ×7, DP 122[16] ×4, DP 123[3] ×1, 2026-12-04 22:35 to 12-05 15:03, each with the whole-set diff: no side effect; DP 124 writes always have one). Every cloud write to DP 124
   (2026-12-04 11:45 for [17], reproduced 12:50) sets [1] from 5 to 16 whatever the array carries, and neither the API nor
   the app can set it back; only the unit's display can (B63). Detail: findings file, entries of 12:15 and 13:00. `tools/param_write.py` stays for DP 118 (user
-  parameters). A factory change goes through the display's Factory parameters menu, which works with the unit running (the
-  app's needs it off). Never touch its "data reset" button. Factory parameters take effect without a restart (DP 124[17], 2026-12-04).
+  parameters). A factory change otherwise goes through the display's Factory parameters menu, which works with the unit running (the
+  app's needs it off); the fan table D03–D08 is display-only. Never touch its "data reset" button. Factory parameters take effect without a restart (DP 124[17], 2026-12-04).
 - **Factory parameters** open with password **4180** (Smart Life app → Factory Parameters; the display's factory menu is
   password-protected too; the same code, confirmed at the display 2026-12-04).
   The app lists DP 119[2] through DP 126 in Tuya order. Valve openings (EEV steps) are stored at **half** the
   displayed value.
   **The app's / shadow's copy of DP 119–124 equals the controller** (every display value with an app counterpart matched,
   groups A, B, C, D, F, R, 2026-12-04; one photo-read ambiguity at A05/A06); only DP 126 reads zeros against the display's pressure limits. The heating floor is
-  display **R12** (DP 120[2]); **35 Hz since 2026-12-05 08:41, F2 trial; valve floors A33 (DP 122[16]) = 70 and the global minimum opening 0x0061 (DP 123[3], labelled hot-water) = 70 since 15:03** (40 / 90 / 80 before), confirmed by an 8-min test at 35 Hz on 2026-12-04 (the valve's band lower limit, 90 steps, is
-  what limits a lower floor); the 5 Hz steps are R00–R11 (30 … 85). Factory values changed so far: D06 70 → 80 (fan, 12-04
-  22:36) and the −0.6 K in/out compensation. Plan and state: tracker § The plan, rethought.
+  display **R12** (DP 120[2]): **35 Hz since 2026-12-05 08:41** (F2 trial; 40 factory); the 5 Hz steps are R00–R11 (30 … 85). The valve's floor is the strictest of
+  the band limit **A33 (DP 122[16]) = 70 since 11:49** (90 before) and the global minimum opening **0x0061 (DP 123[3], labelled hot-water) = 70 since 15:03**
+  (80 before); a test identifies only the binding one. D06 is back at 70 (fan trial 12-04 22:36: no effect); the −0.6 K in/out
+  compensation stays. Next: F6 (A01 30 → 25 s, approved 12-05), and the F2 judgement on 12-07. Plan and state: tracker § The plan, rethought.
 - **Secrets.** `config/secrets.yaml` (mode 600) holds the Tuya project Access ID/Secret; the Mac copy is in
   Keychain service `tuya-openapi`. Never print them. `tools/shadow_read.py` loads them inside the container and
   prints only the arrays.

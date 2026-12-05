@@ -32,7 +32,7 @@ live parameter reads and two change-and-restore tests on 2026-12-04 08:49–08:5
 | Radiator constant | Q = 0.097 kW · ΔT^1.3 (water mean − room) | hourly heat vs water temperature, median over 48 h; equals about 15.7 kW at the 75/65/20 rating point |
 | A return target of 45 °C holds 23.5 °C at −2 °C | anchor point of the curve | 48 h of targets 43–47 around that, indoor flat |
 | Circuit thermal mass (water + radiators) | about 570 kJ/K (136 L water equivalent) | return drop during 56 off periods against radiator emission |
-| Controller rule | boost to 70 Hz (60 in Silent) until **return = target**; then floor at 40 Hz; **stop at return = target + 2**; restart at **return = target − P01 − 1** (42 at 45 with P01 = 2; 40 at 44.0 with P01 = 3; 38 at 44–44.8 with P01 = 5) | 6 clean cycles at P01 = 2 (12-04 02:44–07:15), 4 restarts 08:38–10:42 at P01 = 2 and 5, and the 13:56–14:07 off period at P01 = 3 (stop at 46, target 44.8; restart at 40, target 44.0, off 10.5 min); the 12-03 "target − 4" at P01 = 5 came from the Auto-pump period and is superseded |
+| Controller rule | boost to 70 Hz (60 in Silent) until **return = target**; then the floor (40 Hz; 35 Hz since 12-05 08:41); **stop at return = target + 2**; restart at **return = target − P01 − 1** (42 at 45 with P01 = 2; 40 at 44.0 with P01 = 3; 38 at 44–44.8 with P01 = 5) | 6 clean cycles at P01 = 2 (12-04 02:44–07:15), 4 restarts 08:38–10:42 at P01 = 2 and 5, and the 13:56–14:07 off period at P01 = 3 (stop at 46, target 44.8; restart at 40, target 44.0, off 10.5 min); the 12-03 "target − 4" at P01 = 5 came from the Auto-pump period and is superseded |
 | P01 effect | moves the restart point 1 K per K of P01 (the rule above); boost length unchanged (10 min) | same cycles |
 | Output at the 40 Hz floor | 6.3 kW settled (5.9 median over all 40 Hz minutes) at 3.0 kW in | minute samples |
 | Output at 70 Hz / 60 Hz | 10.5 kW at 5.5 kW in / 7.5 kW at 4.6 kW in (COP by the pump 1.89 / 1.64) | steady samples ≥ 3 min at one frequency |
@@ -114,27 +114,28 @@ Tuya support). Why they stay off: with P22 on, target writes to P05 are overridd
 history, and mode writes fight the HA automation (two controllers on one setting). If night quiet is ever
 wanted, use the pump's own "Timing Silent" (display, § 11.4.5) or an HA schedule, not the cloud.
 
-### C. Factory parameters (password 4180): change nothing without Power World
+### C. Factory parameters (password 4180): changed only on the owner's decision, one at a time, with the whole-set diff
 
-The remaining losses sit here, and the two mechanisms interact:
+The remaining losses sit here, and the mechanisms interact:
 
-- **The 40 Hz floor** has no identified parameter. DP 120[2] "Frequency low limit in constant" = 40 Hz is **not** it
-  (38 changed nothing, below); the display's D21 = 40 is an untested candidate (reference doc § Display factory menu). The
-  speed table starts at 30 Hz. At 30 Hz the model gives continuous
+- **The floor is R12** (display group R, DP 120[2], "Lower limit of constant-temperature operating"; reference doc § Modbus
+  protocol): 40 Hz factory, **35 Hz since 2026-12-05 08:41**. The speed table starts at 30 Hz. At 30 Hz the model gives continuous
   running down to −2 °C and 1.5 instead of 2.1 starts per hour at +5 °C.
-- **"Heating main valve automatic adjustment lower limit"** band 03 = 90 steps (DP 122[15]): the valve stops
-  at 90 in every cycle while the computed suction superheat sits at 1–3 K, below the 4–7 K targets. A lower
-  compressor speed with the same valve floor would push superheat towards 0 (liquid to the compressor), so
-  the floor cannot be lowered alone.
+- **"Heating main valve automatic adjustment lower limit"** band 03 (A33 = DP 122[16]) was 90 steps and is 70 since 2026-12-05
+  11:49; together with the global minimum opening 0x0061 (DP 123[3], 70 since 15:03) it sets the valve's floor, and the strictest of
+  the two wins. At 90 the valve stopped at its limit in every cycle while the computed suction superheat sat at 1–3 K, below the
+  4–7 K targets, so a lower compressor speed needs the valve to close further: the floor and the valve floors were lowered
+  together. At 35 Hz with the valve at 80 or 70 steps suction superheat held 1–2 K (12-05).
 - "Heating main valve initial opening" band 03 = 250 (adjustment period A01 = 30 s): after the boost the valve re-opens to
   about 236 and needs 35 min to close to 90 (run 12:56–13:56). In that slow low-output phase heat rises 4.8 → 6.8 kW at a
-  constant 2.9 kW input, which costs about 0.5 kWh per cycle (about 8 %). Display-only; Power World question 2.
+  constant 2.9 kW input, which costs about 0.5 kWh per cycle (about 8 %). At 35 Hz (12-05) the descent is about as long as the run
+  (the valve reaches its limit 1–7 min before the stop). A01 is DP 121[4] (protocol 0x0047, 20–90 s), a DP 119–123 index; Power World question 2; tracker step F6.
 - **Discharge superheat is low at the floor** (pump's own sensors, 03:00–07:00 on 12-04 while at 40 Hz:
   discharge gas 57 °C mean, water outlet 48.7, so the condensing temperature is about 51 and the discharge
   superheat about 6 K; suction superheat reads 2.6 K mean, 0 at times). A discharge superheat this small means
   the suction reading is not a sensor offset: the compressor is close to wet suction already. That is the
-  reason no floor or valve test is run without the manufacturer: the only abort signal would be a superheat
-  figure that already sits at its limit, from uncalibrated sensors.
+  reason the floor and valve tests run with relative abort rules (tracker F1) and a watched first cycle, not against a safe-side
+  number: the superheat figure already sits near its limit, from uncalibrated sensors that read whole degrees.
 
 Questions for `technical@powerworld-e.com` (sent 2026-12-04, text in `powerworld_email_2026-12-04.md`; the
 owner doubts a full reply; with the two findings files attached): (1) Which parameter sets
@@ -143,18 +144,13 @@ bands do valve entries 00–07 cover, and are 250 / 90 right for band 03 given s
 discharge superheat about 6 K at 40 Hz? (3) Can the heating maximum be set per mode? (4) Is the water-flow
 figure from DP 140 calibrated, and what does "Power linear compensation coefficient 75" scale?
 
-A consolidated follow-up (capacity 25–30 % below the datasheet table, the floor's parameter; `powerworld_email_2026-12-04.md`
+A consolidated follow-up (capacity 25–30 % below the datasheet table, why R12 = 40, the label of 0x0061; `powerworld_email_2026-12-04.md`
 § Follow-up) is drafted and not yet sent.
 
-What can be done without them: everything in the user menu (done, § A). Not without them: the floor and the
-valve limits, for the reason above. **Done 2026-12-04 10:14–10:19 (owner's go-ahead):** "Frequency low limit
-in constant" (DP 120[2]) set 40 → 39 while settled at 40 Hz; no fault; restored to 40. Uninformative: the reading
-alternated 39/40 through the whole settled phase before and after, with one 38 sample during the test. A 2 Hz
-test (40 → 38) at 10:27 landed in an off period (compressor stopped 10:26:31) and was restored at once; repeated
-10:57–11:03 in a settled phase: **38 for 5 min changed nothing, the reading stayed 39–40**. A factory write proved at
-11:45 to take effect without a restart (DP 124[17], below), so this parameter is not the heating floor. What
-30–35 Hz would do to superheat and oil
-return is still the manufacturer's question (email sent 2026-12-04, `powerworld_email_2026-12-04.md`).
+What was done without them, on the owner's decisions (state 2026-12-05 15:42; every cloud write followed by a whole-set diff): R12 40 → 35
+(live since 12-05 08:41), A33 90 → 70, 0x0061 80 → 70, in/out compensation −0.6 K, and D06 70 → 80 → 70 (the fan trial, no effect,
+reverted). The DP 120[2] tests of 12-04 10:14–11:03 (39, 38) were no negative: 38 is not a step of the 5 Hz table R00–R11. What 30–35 Hz does to
+oil return is still the manufacturer's question (email sent 2026-12-04, `powerworld_email_2026-12-04.md`).
 
 **Factory parameters take effect at once, no restart needed** (owner's hypothesis, tested 2026-12-04 11:45):
 "Inlet & outlet water temp difference compensation" (DP 124[17]) set to −0.6 K (stored −6) while running; the
@@ -164,8 +160,8 @@ circulating: heat figure 0.6 → 0.4 → 0.0 kW, against 1.2–1.7 kW before. **
 temperature difference of closing assistant expansion valve") from 5 to 16 as a side effect**, although the array
 sent carried 5 at that position; 5 could not be restored from the API or the app, only from the unit's display
 (owner, 12:44, B63 = 5; the cloud followed within a minute). Every other group index equals the 12-03 snapshot
-except the intended P22/P23/P24 and 124[17]. Consequence: **no further cloud writes to factory groups (DP 119–126)**;
-user parameters (DP 118) keep working as before. If a factory value must change, use the display. The assistant valve it governs reads 0
+except the intended P22/P23/P24 and 124[17]. Consequence: **no cloud write to DP 124** (it always sets [1] = 16); other factory groups only as an owner-requested test on a DP 119–123 index with the whole-set diff
+(from 12-04 22:35 to 12-05 15:03: DP 120[2] × 7, DP 122[16] × 4, DP 123[3] × 1, all clean); the fan table D03–D08 is in no Tuya array and is changed at the display. The assistant valve it governs reads 0
 whenever the compressor runs, defrosts included (6 in 12-02 to 12-04, discharge peak 73 °C against the valve's 95 °C
 target); its only non-zero readings are a one-sample stroke 2–3 min after each compressor stop. Lesson: every cloud write to DP 124 sets [1] = 16, whatever it sends (reproduced 12:50: [17] −6 → −5 flipped [1] 5 → 16 again, −5 → −6 left it at 16); the cloud read 5 again at 12:58, after a restore on the display. The heat/COP figures before and after 11:45 are not comparable; the kWh-per-degree-day
 metric is unaffected.
@@ -186,7 +182,7 @@ metric is unaffected.
 - Dashboard, Controls: the P23 tile "Comfort (P23, 1 step ≈ 0.5 K room)" replaced the heating-target tile (P05
   is inert while P22 = 1).
 - `tools/param_write.py`: one-index write with read-back (`parameter_group_N` ↔ DP 118+N−1), for DP 118 settings the
-  dashboard does not expose. The script still accepts DP 119–124; never use it there (§ C).
+  dashboard does not expose. The script still accepts DP 119–124; use it for a factory index only as an owner-requested test on DP 119–123 (§ C), never for DP 124.
 
 ## Rollout, each step with its check
 
@@ -216,12 +212,16 @@ metric is unaffected.
    of mild days, P22 on and off on alternate days, kWh per degree-day compared. The commonly quoted 2 % less
    electricity per K of flow temperature (Kensa, 2015, one vendor source) would make 4–11 K worth 8–20 % on such
    days. Measure it; do not quote it.
-7. **Factory steps (one per visit, log judged between):** F4 done 22:36, judged 12-05 08:10 no effect (approach 4.0 → 4.2 K at 40 Hz, 8.6 → 8.4 at 70 Hz), revert D06 to 70 at the display; F1 done 22:45–22:54 (R12 = 35 by cloud write with the whole-set diff, owner's instruction: 35 Hz runs, valve pins at 90, superheat 3 → 1 K, reverted by rule); F3 done 12-05 01:17 (A33 = 80 + R12 = 35 by cloud write: valve to 80, superheat 2 K held 13 min, both restored); **F2 running since 12-05 08:41** = hold R12 35 + A33 80 (A33 → 70 the same day if pinned, F3b), judge 12-07; then F6 (A01 30 → 20 s) for 2–3 days if superheat stayed
-   ≥ 2 K; F3 the valve's band lower limit if superheat limits; F4 the heating fan table one step; F5 R12 = 30 only after
-   F1–F4 with margin shown. The parameters are identified (reference doc § Modbus protocol and § Display factory menu);
-   the display is the only write path for them.
+7. **Factory steps (one change at a time, log judged between; state 2026-12-05 15:42):** F1 (R12 = 35 test, 12-04 22:45–22:54, reverted by rule)
+   and F4 (D06 70 → 80, 22:36) done; F3 done (12-05 00:59–01:37: A33 90 → 80 with R12 35, valve to 80, superheat 2 K held 13 min);
+   F4 judged 12-05 08:10 as no effect (approach 4.0 → 4.2 K at 40 Hz, 8.6 → 8.4 K at 70 Hz) and D06 set back to 70 by the owner;
+   **F2 running since 12-05 08:41** (R12 35 + A33 80); F3b done in two parts: A33 70 at 11:49, and the global minimum opening 0x0061
+   (DP 123[3]) 80 → 70 at 15:03, which was the binding floor (valve to 70 at 15:42). Live: R12 35, A33 70, 0x0061 70, D06 70,
+   in/out compensation −0.6. **Next: F6 (A01 30 → 25 s, approved, written in the off period about 16:40 on 12-05; 20 s only after a clean day at 25) and the F2 judgement on 12-07 evening, which now covers F6 too**; F5 (R12 = 30) only after the superheat margin
+   is shown at 35 Hz and a gauge check or Power World's yes. Cloud writes carry the whole-set diff; the fan table (D03–D08) is
+   display-only. The parameters are identified (reference doc § Modbus protocol and § Display factory menu).
 8. **Later:** a technician's gauge check (subcooling and superheat at 40 and 70 Hz; tracker item 15); Power World's answers
-   (email sent 2026-12-04, follow-up drafted and not yet sent; asks why R12 = 40 and about the fan table); external
+   (email sent 2026-12-04, follow-up drafted and not yet sent; asks why R12 = 40, whether 0x0061's label is narrower than its function, and whether the coil approach of 4.0 / 8.6 K is expected); external
    heat and electricity meters would tighten the cross-checks of 2026-12-04, not overturn them.
 
 ## Unverified or open
