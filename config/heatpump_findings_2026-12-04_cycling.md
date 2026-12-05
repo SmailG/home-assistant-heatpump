@@ -537,4 +537,13 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   drop came within 3 min. Reading: R12 is a clamp on a demanded speed, not a fixed set point; the demand after a boost is
   40 for a while and falls as the run goes on, and the 40 Hz clamp hid that. "Two-state" regulation (08:20 entry) is therefore
   a description of the clamped behaviour; with the clamp at 35 the pump may show more modulation between 35 and 40.
+- **2026-12-05 11:49–13:13, F3b step and its first two cycles.** At start #3 (11:49) the hold script wrote A33 → 70 (DP 122[16]
+  = 35), diff clean; trigger tally 45 / 73 pinned at 80, 58 / 73 superheat ≤ 2 K. Cycles since the F2 start (08:41): runs
+  08:39–09:19 (40 min), 09:30–10:39 (69, with a defrost at 10:29), 10:49–11:49 (60), 11:49–12:26 (37), 12:37–13:13 (36); off
+  periods 10–11 min; floor 34–35 Hz at 2.45–2.50 kW; stop at return 46 = target + 2, restart at 40 = target − 4 (rule unchanged).
+  **The 70 limit has not been reached yet:** the valve closes from ~250 at about 3–5 steps/min and arrives at 80 only 1–2 min
+  before the run ends (12:24 → stop 12:26; 13:11 → stop 13:13), so in 36–40 min runs at −1 °C the valve spends almost the whole
+  settled phase above 80 and the lower limit is not binding. Harmless, and it is the strongest evidence yet for item 2 / F6:
+  the valve's descent time (~35 min) is as long as the run itself, so the efficient end state is barely reached. Superheat at
+  the floor 2 K (one −1 and 0 sample in the 13:13 stop transient, not at the floor; no abort). D06 still 80 (owner to revert).
 
