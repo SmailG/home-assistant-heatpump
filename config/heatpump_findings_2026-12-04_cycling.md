@@ -560,4 +560,12 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   hot water mode") 40 → 35, displayed 80 → 70.** Whole-set diff clean (only 123[3] moved). Written in an off period (compressor
   stopped 14:55, valve homed at 350). Expected in the next run: valve passes 80 and stops at 70 if the register is a global
   minimum; stops at 80 again if the label is right and band 05 (A35 = 80) is the binding floor. Result: next entry.
+- **2026-12-05 15:42, result: 0x0061 is a global minimum opening, not hot-water only.** Run 15:07–15:49 (42 min): the valve
+  closed through 80 (15:40 79, 15:41 76 / 73, 15:42 70) and sat at 70, the new value of 123[3], for 7 min until the stop at
+  15:49 (return 46). So the register "Minimum opening of main expansion valve in hot water mode" (protocol 0x0061, display
+  value, DP 123[3]) floors the heating valve too; the label is narrower than the function. Band 03 (A33) stays the per-band
+  limit, now 70 as well. At 70 steps, 35 Hz: superheat read 1 then 2 K (no rise within the 7 min; integer sensor), discharge −
+  outlet 10–11 K, heat 5.9–6.3 kW, power 2.46–2.48 kW, all the same as at 80; no fault, no abort. The valve still reaches its
+  limit only ~7 min before the run ends, so the descent speed (F6) remains the dominant lever. Live factory values now: R12 35,
+  A33 70, 0x0061 70, D06 80 (to revert at the display), in/out compensation −0.6.
 

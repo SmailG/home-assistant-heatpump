@@ -256,7 +256,7 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 122[9–12] | Hot water main valve initial opening 00–03 | 350, 300, 200, 150 | Tuya stores half |
 | 122[13] – 123[0] | Heating main valve automatic adjustment lower limit 00–07 | 100, 100, 90, 90, 90, 80, 60, 60 | Tuya stores half |
 | 123[1] | Exhaust temperature regulated by main expansion valve | 90 °C | |
-| 123[2], [3] | Main EEV opening for defrosting; minimum opening in hot water mode | 450; 80 | Tuya stores half |
+| 123[2], [3] | Main EEV opening for defrosting; **minimum opening of the main EEV (labelled "in hot water mode", but it floors the heating valve too, ✔ 2026-12-05 15:42: valve went 80 → 70 only after this was lowered)** | 450; **70 since 2026-12-05 15:03** (was 80) | Tuya stores half |
 | 123[4], [5] | Mode selection of main EEV; manual steps | Table (2); 350 | steps stored half |
 | 123[6], [7] | Main EEV superheat ratio / differential coefficient | 5, 1 | |
 | 123[8], [9] | Mode selection of assistant EEV; manual steps | Auto (0); 350 | steps stored half |
