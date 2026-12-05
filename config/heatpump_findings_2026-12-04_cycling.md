@@ -513,4 +513,14 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   the value fits 70 Hz. The boost costs about 0.07 kWh per cycle against running the same heat at the floor (0.6 kWh at COP
   1.75 vs 2.0), roughly 1.5 kWh/day, 2–3 %; it cannot be removed in this controller. The real post-boost cost is the valve's
   slow travel down to the floor opening (item 2 / F6), not the boost itself. Verdict: leave the boost maximum (70) and A17 alone.
+- **2026-12-05 08:30, Silent mode and the fan; discharge temperature after the fan change.** (1) Silent vs Smart, 12-02 → 12-04
+  09:40, settled 40 Hz: fan 518 vs 518 rpm, discharge 57.3 vs 57.4 °C, approach 4.23 vs 4.19 K, heat 5.58 vs 5.76 kW, power 2.90
+  vs 2.95 kW (n 268 / 1298). Silent changes nothing at the floor; it only caps the boost (60 Hz: fan 599 vs 702, heat 7.6 vs
+  10.1 kW, power 4.55 vs 5.51 kW, reported COP 1.66 vs 1.83). The fan difference in the boost is the compressor-frequency
+  coupling (0x016D), not a Silent fan table (D09/D10 = 60 would only bite above 600 rpm). (2) Discharge vs fan at matched
+  valve position and ambient −2.5…−0.5 °C, settled 40 Hz: EEV 90–120: 59.8 → 59.1 °C; 120–160: 55.4 → 54.8; 160–200: 52.6 →
+  52.4; boost 54.2 → 53.8 (D06 70 → 80). Slightly lower with more fan, as expected for a slightly higher evaporating
+  temperature, not higher. The rise the owner saw right after the change (22:20–22:36 55.0 °C → 22:38–22:50 56.5 °C) tracks the
+  valve closing 155 → 126 in the same minutes: discharge climbs 52 → 60 °C through every settled phase as the valve closes,
+  whatever the fan does.
 
