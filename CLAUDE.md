@@ -111,7 +111,7 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   silently set DP 124[1] (B63) from 5 to 16 on 2026-12-04 and was only noticed hours later.
 - **Test a write by change, read back, restore.** A write of the same value cannot fail, so it proves nothing.
   Changing one setting and seeing which array index moves is also how Tuya positions get confirmed
-  (P18 → DP 118[7] was confirmed this way). **Never write a factory group (DP 119–126) from outside, except a test the owner asked for on a DP 119–123 index, with the whole-set diff** (four DP 120[2] writes on 2026-12-04 with the whole-set diff showed no side effect; DP 124 writes always do). Every cloud write to DP 124
+  (P18 → DP 118[7] was confirmed this way). **Never write a factory group (DP 119–126) from outside, except a test the owner asked for on a DP 119–123 index, with the whole-set diff** (six DP 120[2] writes and two DP 122[16] writes on 2026-12-04/05 with the whole-set diff showed no side effect; DP 124 writes always do). Every cloud write to DP 124
   (2026-12-04 11:45 for [17], reproduced 12:50) sets [1] from 5 to 16 whatever the array carries, and neither the API nor
   the app can set it back; only the unit's display can (B63). Detail: findings file, entries of 12:15 and 13:00. `tools/param_write.py` stays for DP 118 (user
   parameters). A factory change goes through the display's Factory parameters menu, which works with the unit running (the

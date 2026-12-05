@@ -477,4 +477,17 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   22:35–22:36, R12 at 35 for 60 s with no compressor change) is in `heatpump_test_R12-35_2026-12-04_2235_aborted.log`; both
   of those writes were clean too, so four DP 120[2] writes tonight with a whole-set diff, none with a side effect.
   Reported COP over the 8 min, 5.7 / 2.54 = 2.2 against 6.8 / 2.87 = 2.4 at 40 Hz: not a steady-state figure.
+- **2026-12-05 00:59–01:37, F3 + F1 retest by cloud write (owner-requested; log `heatpump_test_A33-80_R12-35_2026-12-05_0059.log`;
+  script `tools/f3_valve_floor_test.sh`).** Settled at 40 Hz, −1 °C, return 44, target 44.8. 00:59 A33 (DP 122[16]) 45 → 40
+  (displayed 90 → 80): first-ever cloud write to DP 122, whole-set diff clean. Valve closed 184 → 100 over 17 min at 40 Hz,
+  superheat 3 K, DmO 5 → 9 K. 01:17 R12 = 35 (diff clean): compressor 39 → 36 → 35 within 3 min, power 2.96 → 2.55 kW; the
+  valve went **below 90 to 80, the new limit, within 2 min and sat there** (so band 03 is the active band at −1 °C, and the
+  controller does apply the lower limit live); **suction superheat held at 2 K for the whole 13 min** at 35 Hz (median 2,
+  never a 1), DmO 9 → 11 K, reported heat 5.7–6.1 kW, no fault, no abort rule tripped. The phase ended by the cycle's own
+  stop at 01:31 (return reached target + 2). Restores R12 = 40 then A33 = 45, both diffs clean; final whole-set shadow identical
+  to the pre-test snapshot. **So:** 35 Hz with the band-03 valve limit at 80 is sustainable on this evidence (13 min, one
+  cycle, −1 °C), with superheat 1 K lower than at 40 Hz but stable; the earlier erosion to 1 K at 35 Hz was the valve limit.
+  Reported COP 5.9 / 2.55 = 2.3 vs 6.5 / 2.96 = 2.2 at 40 Hz at the end of the settled phase (pump's own figures, not calibrated).
+  Still unknown: whether the valve would want to go below 80 (it pinned at 80, so possibly yes), behaviour at other ambients
+  (other bands), and whether the controller's stop/restart cycle changes at 35 Hz over a day (step F2, owner's decision).
 

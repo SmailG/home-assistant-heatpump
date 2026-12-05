@@ -82,7 +82,9 @@ compressor at 40 Hz after the target is reached, with R00–R11 as the 5 Hz step
 limit of 90 steps within two minutes and the suction superheat fell from 3 K to 1 K, so I set R12 back to 40. Why is R12
 set to 40 Hz for this compressor rather than 30 or 35? If 35 Hz is acceptable in your application at −5 to +10 °C
 outdoor, which band of "heating main valve automatic adjustment lower limit 00–07" applies at about −2 °C, and may its
-lower limit go from 90 to 80 steps so that the valve can control superheat at 35 Hz? Related: at 40 Hz the evaporating
+lower limit go from 90 to 80 steps so that the valve can control superheat at 35 Hz? (A second short test with band 03's lower
+limit at 80 and R12 at 35 ran 13 minutes at 35 Hz with the valve at 80 and a steady 2 K suction superheat; both values are back
+at 90 and 40.) Related: at 40 Hz the evaporating
 temperature sits 7 K below ambient (9.5 K at 70 Hz) with the fan at about 530 rpm (heating fan speed 4 = 70, which I have
 raised to 80 as a trial). Is that coil approach expected, and what fan speed should the heating table give at 0 °C?
 
