@@ -556,4 +556,8 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   under A33 = 90 did point at band 03, because A35 and 0x0061 were already 80 then). Test that separates them: 123[3] 40 → 35
   (70 displayed), cloud write with the whole-set diff; heating does not use hot-water mode, so if the label is right nothing
   changes, and if the valve then goes to 70 the register is a global minimum. Not yet done (owner's go needed, new parameter).
+- **2026-12-05 15:03, test of the second floor (owner's go 15:02): DP 123[3] (0x0061 "Minimum opening of main expansion valve in
+  hot water mode") 40 → 35, displayed 80 → 70.** Whole-set diff clean (only 123[3] moved). Written in an off period (compressor
+  stopped 14:55, valve homed at 350). Expected in the next run: valve passes 80 and stops at 70 if the register is a global
+  minimum; stops at 80 again if the label is right and band 05 (A35 = 80) is the binding floor. Result: next entry.
 
