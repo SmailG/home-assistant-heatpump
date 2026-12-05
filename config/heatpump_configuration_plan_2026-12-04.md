@@ -216,7 +216,7 @@ metric is unaffected.
    of mild days, P22 on and off on alternate days, kWh per degree-day compared. The commonly quoted 2 % less
    electricity per K of flow temperature (Kensa, 2015, one vendor source) would make 4–11 K worth 8–20 % on such
    days. Measure it; do not quote it.
-7. **Factory steps (one per visit, log judged between):** F4 done 22:36, judged 12-05 08:10 no effect (approach 4.0 → 4.2 K at 40 Hz, 8.6 → 8.4 at 70 Hz), revert D06 to 70 at the display; F1 done 22:45–22:54 (R12 = 35 by cloud write with the whole-set diff, owner's instruction: 35 Hz runs, valve pins at 90, superheat 3 → 1 K, reverted by rule); F3 done 12-05 01:17 (A33 = 80 + R12 = 35 by cloud write: valve to 80, superheat 2 K held 13 min, both restored); **next F2** = hold R12 35 + A33 80 for 2–3 days if superheat stayed
+7. **Factory steps (one per visit, log judged between):** F4 done 22:36, judged 12-05 08:10 no effect (approach 4.0 → 4.2 K at 40 Hz, 8.6 → 8.4 at 70 Hz), revert D06 to 70 at the display; F1 done 22:45–22:54 (R12 = 35 by cloud write with the whole-set diff, owner's instruction: 35 Hz runs, valve pins at 90, superheat 3 → 1 K, reverted by rule); F3 done 12-05 01:17 (A33 = 80 + R12 = 35 by cloud write: valve to 80, superheat 2 K held 13 min, both restored); **F2 running since 12-05 08:41** = hold R12 35 + A33 80 (A33 → 70 the same day if pinned, F3b), judge 12-07; then F6 (A01 30 → 20 s) for 2–3 days if superheat stayed
    ≥ 2 K; F3 the valve's band lower limit if superheat limits; F4 the heating fan table one step; F5 R12 = 30 only after
    F1–F4 with margin shown. The parameters are identified (reference doc § Modbus protocol and § Display factory menu);
    the display is the only write path for them.

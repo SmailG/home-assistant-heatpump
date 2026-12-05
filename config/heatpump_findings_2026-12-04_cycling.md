@@ -523,4 +523,12 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   temperature, not higher. The rise the owner saw right after the change (22:20–22:36 55.0 °C → 22:38–22:50 56.5 °C) tracks the
   valve closing 155 → 126 in the same minutes: discharge climbs 52 → 60 °C through every settled phase as the valve closes,
   whatever the fan does.
+- **2026-12-05 08:41, F2 started (owner's go 08:39): A33 = 80 (DP 122[16] = 40) and R12 = 35 (DP 120[2] = 35) written, both
+  whole-set diffs clean; left in place.** Script `tools/f2_hold.sh 14` watches 14 h (log `f2_hold.log` in the scratchpad, copied
+  to the repo at the end): after 3 compressor starts (or 3 h) it steps A33 to 70 once if ≥ 60 % of settled 33–36 Hz samples
+  have the valve at the limit and the 5-min superheat median ≤ 2 K (F3b), and it reverts both to 40 / 90 on fault, superheat
+  median ≤ 0 twice at ≤ 36 Hz, median ≥ 8 K after the 70 step, or discharge − outlet > 20 K. Judgement of F2: kWh per
+  degree-day and starts per day for 12-05 to 12-07 against 12-04 settled operation (1.06 starts/h at 40 Hz, −1.5 °C); room
+  temperature unchanged; superheat median at the floor. D06 is still 80 (owner to revert at the display). Decision record:
+  the owner chose the two-step path (80 for the first cycles, 70 the same day) over starting at 70.
 
