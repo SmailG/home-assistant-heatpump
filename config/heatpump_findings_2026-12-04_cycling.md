@@ -568,4 +568,37 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   outlet 10–11 K, heat 5.9–6.3 kW, power 2.46–2.48 kW, all the same as at 80; no fault, no abort. The valve still reaches its
   limit only ~7 min before the run ends, so the descent speed (F6) remains the dominant lever. Live factory values now: R12 35,
   A33 70, 0x0061 70, D06 80 (to revert at the display), in/out compensation −0.6.
+- **2026-12-05 16:20, F6 assessment before the write (A01, DP 121[4], protocol 0x0047 "Action cycle of main expansion valve",
+  20–90 s): 30 → 25 s, owner's go 16:10.** What the register governs, by evidence grade:
+  - ✔ (data) It is the loop period of the main valve's superheat regulation: during the 15:07 run the valve moved 3 steps per
+    action, one action per 30 s, from 226 at 15:15 to 70 at 15:42 (27 min), with no slowing near the limit; on 12-04 at 40 Hz
+    the rate was ~2 steps per action. The step per action therefore scales with the superheat error, not a fixed stroke, and
+    the descent time scales with the period: 25 s → ~22 min expected, 20 s → ~18.
+  - ✔ (data) The same loop runs in the boost: valve 243–255 with 1–3 step moves per action around the band's initial
+    opening (250). A shorter period speeds those corrections too.
+  - ✔ (data) Not governed by it: the defrost opening (fixed 450 at 10:29:11, straight back to 80 at 10:32:11), the parked
+    350 / homing stroke at stop, the one-shot jump at the frequency drop (252 → 226 in one action at 15:15, the "frequency
+    variation coefficient" 0x0167), the assistant valve (own "regulation cycle" 0x006A, 10–20 s), compressor and pump control.
+  - ≈ (protocol names only) Companion registers in the same loop: proportional coefficient 0x0063 (1–20) and differential
+    coefficient 0x0064 (1–180); unchanged. A shorter period with the same coefficients is a ~20 % higher effective gain.
+  - Unverified: what else reads 0x0047. The protocol gives the register a name and a range and the manuals say nothing about
+    EEV regulation, so "nothing else uses it" is not established; cooling and hot-water modes share the main valve and will
+    share the period (not in use).
+  - Hunting risk: at 30 s the loop is heavily damped (upward moves since 12-04 are almost all +1, a few +4 at the hourly
+    frequency excursions, one +22 at 11:40 and +7 at 12:03 unexplained), but every settled heating phase so far had the valve
+    pinned at a lower limit, so regulation *around the superheat target* has never been observed in heating. Hunting can only
+    appear if the valve comes off its limit (a warmer band or a closed 70 limit that is no longer binding).
+  - Benefit and cost, from the 15:07 run: unit power fell 2.76 → 2.47 kW and heat went 4.3–4.6 kW (valve 160–200) → 5.6–6.0
+    (valve ≤ 100) over the descent; a 5-min shorter descent is ~0.1 kWh less heat deficit per cycle and ~25 W less average
+    input. More heat earlier also brings the return to target + 2 sooner, so runs may shorten and starts per hour rise a
+    little; judged alongside descent time.
+  - Write: first cloud write to DP 121 (pump limits, pump ΔT, superheat targets, three initial openings share the group). DP
+    124 is the precedent for a side effect that could not be undone from the cloud; the write goes in while the owner can
+    reach the display, in an off period so the first descent is whole. Abort (→ A01 = 30, read back): > 3 upward moves of
+    ≥ 2 steps in 10 min at the floor while unpinned; superheat median ≤ 0 twice or ≥ 8 K; discharge − outlet > 20 K; fault.
+    The F2 hold watcher's revert does not cover A01; a hold ABORT means A01 is set back by hand. Script
+    tools/f6_a01_test.sh; its log goes to config/ afterwards.
+  - Open from the docs pass, noted: bands 02 and 04 still have a lower limit of 90; if the ambient leaves band 03 the valve
+    floor is 90 again at 35 Hz (the F1 state with eroding superheat). The hold watcher ends at 22:44.
+  - D06 was set back to 70 at the display by the owner on the morning of 12-05 (fan ~500 rpm at the 35 Hz floor since).
 
