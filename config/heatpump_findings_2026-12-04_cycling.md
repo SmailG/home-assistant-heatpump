@@ -671,3 +671,9 @@ pressure or flow fault code during the top-up cannot trip its fault rule (the on
 A33 written 38 (displayed 76) at 19:12, diff clean; the hunting rule's "above the limit" value in `tools/f2_trial.sh` moved to 76.
 Live: R12 35, A33 76, A01 25, 0x0061 70, bands 02/04 80; binding floor in band 03 is 76. Factory values survive a power-off
 (every value set today was still there after the 12:00–12:30 off period). The watcher restarts in resume mode when the unit is back on.
+
+## 2026-12-05 19:59 — Unit back on after the water top-up; watcher resumed
+
+Full read after the restart: 120[2]=35, 121[4]=25, 122[16]=38 (76), 122[15]=122[17]=40, 123[3]=35 — every factory value kept
+through the power-off. Fault 0, flow 1.82 m³/h, compressor in its start boost at 74 Hz, valve 241. Watcher `tools/f2_trial.sh 13
+resume` running to about 09:00 on 12-06 (no writes; defrost exclusion, staged revert, hunting limit 76).
