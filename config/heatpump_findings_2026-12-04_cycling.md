@@ -601,4 +601,15 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   - Open from the docs pass, noted: bands 02 and 04 still have a lower limit of 90; if the ambient leaves band 03 the valve
     floor is 90 again at 35 Hz (the F1 state with eroding superheat). The hold watcher ends at 22:44.
   - D06 was set back to 70 at the display by the owner on the morning of 12-05 (fan ~500 rpm at the 35 Hz floor since).
+- **2026-12-05 16:40, F6 written: A01 (DP 121[4]) 30 → 25 s** in the off period after the 16:00–16:40 run (stop at return 46).
+  Whole-set diff clean: only 121[4] moved, no change in DP 118–124, 126 (first cloud write to DP 121). tools/f6_a01_test.sh is
+  watching the next runs: descent time from EEV ≤ 230 to 70 (baseline 27 min, expected ~22), upward moves at the floor, the
+  abort rules of the 16:20 entry.
+- **2026-12-05 16:42, bands 02 and 04 lower limits 90 → 80 (owner's go 16:31): DP 122[15] (A32) and 122[17] (A34), 45 → 40.**
+  Both diffs clean (only the written index moved). Reason: the ambient since 12-02 has ranged −5 to +1 °C with band 03 proven
+  active at −1 to 0, so the neighbours are the bands the pump can enter; at 35 Hz a 90 limit is the F1 state (superheat 3 → 1 K
+  in 8 min). 80 is the step with evidence (night test and today's morning cycles, superheat 2 K); 70 only has hours in one
+  band. Bands 00/01 (100) and 05–07 (80, 60, 60) unchanged. Inert while in band 03; judged only when the ambient leaves it
+  (valve stops at 80, superheat ≥ 2 K). Heating lower-limit table now 100, 100, 80, 70, 80, 80, 60, 60. DP 122 cloud writes: 6,
+  all clean.
 
