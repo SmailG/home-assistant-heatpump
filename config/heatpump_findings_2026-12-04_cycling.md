@@ -623,4 +623,5 @@ comparable with the baseline's 27 min because the start points differ (199 vs 22
 the floor, superheat 2 K throughout (median 2–2.5), discharge minus outlet 5–8 K, no fault. Heat 4.6 kW at valve 187 → 5.6 kW
 at valve 123, same shape as before. The descent is period-limited and linear at 25 s too, so 20 s would give about 8.6 steps/min
 (and is the register's hard minimum); that step waits for a clean day at 25 and a run where the valve comes off its limit.
-A01 stays 25. F6 watcher ends 20:40, hold watcher 22:44.
+A01 stays 25. F6 watcher ends 20:40, hold watcher 22:44. Second descent (run 10, start 17:40): 206 → 70 from 17:52 to 18:11,
+136 steps in 19 min = 7.2 steps/min, no reversal; run 9 had ended at 17:29 after 38 min with an 11-min off period, unchanged.
