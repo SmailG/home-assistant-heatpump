@@ -677,3 +677,40 @@ Live: R12 35, A33 76, A01 25, 0x0061 70, bands 02/04 80; binding floor in band 0
 Full read after the restart: 120[2]=35, 121[4]=25, 122[16]=38 (76), 122[15]=122[17]=40, 123[3]=35 — every factory value kept
 through the power-off. Fault 0, flow 1.82 m³/h, compressor in its start boost at 74 Hz, valve 241. Watcher `tools/f2_trial.sh 13
 resume` running to about 09:00 on 12-06 (no writes; defrost exclusion, staged revert, hunting limit 76).
+
+## 2026-12-06 20:45 — First full day of the trial (R12 35, A33 76, A01 25): work pattern and metrics
+
+Watcher ran 20:00–09:00 with no abort (14 starts, three defrosts detected, abort rules suspended each time); values unwatched
+09:00–20:45 and still live (full read 20:40: 120[2]=35, 121[4]=25, 122[16]=38, 122[15]=122[17]=40, 123[3]=35). Fault code 0 all
+day. Watcher restarted 20:43 in resume mode for the night.
+
+Settled-floor comparison (compressor at the floor, SH sampled at its own timestamps):
+
+| Period | Ambient | Runs | Run / off (median) | Starts/h | Floor SH median / <=1 K / <=0 | Valve median, % at limit | Heat, power, COP at floor |
+|---|---|---|---|---|---|---|---|
+| Baseline 12-04 10:00–12-05 08:30, 40 Hz / A33 90 / 30 s | −1.3 | 22 | 43 / 10.5 min | 0.98 | 3.0 / 14 % / 1 % | 162, 0 % | 5.62 kW, 2893 W, 1.94 |
+| 12-05 08:45–18:20, 35 Hz / 80→70 / 30→25 s | −0.5 | 9 | 41 / 10 | 0.94 | 2.0 / 21 % / 3 % | 123, 2 % | 5.50 kW, 2509 W, 2.19 |
+| Night 12-05 20:00–12-06 09:00, 35 / 76 / 25 s | −0.5 | 13 | 41 / 10 | 1.00 | 2.0 / 29 % / 0 % | 133, 3 % | 5.65 kW, 2518 W, 2.24 |
+| Today 09:00–20:30, same | +0.5 | 14 | 32 / 11.5 | 1.22 | 2.0 / 35 % / 1 % | 134, 3 % | 5.49 kW, 2487 W, 2.21 |
+
+Superheat in the last 5 min of runs: baseline median 2, <=1 in 39 %, <=0 in 5 %; night median 3, 26 %, 3 %; today median 1,
+68 %, 5 %. Reading: at 35 Hz the floor COP is 15 % above the baseline (2.24 vs 1.94) at the same heat, 13 % less input.
+Cycling is unchanged (one start an hour, 10-min off periods); today's shorter runs (32 min) go with the milder day (+0.5 C),
+not with the settings. The valve now rarely reaches its limit (3 % of floor samples at 76, against pinned at 80 and 70 on 12-05):
+runs end with the valve at 90–134 and the superheat already at 1–2 K. So the low superheat at the end of runs is not the limit
+being too low; it is the valve being too open for 35 Hz and closing too slowly to get there before the stop. The levers for that
+are the descent (A01 20 s, F6b) and the band's initial opening after the boost (A17 = 250, item 2), not the lower limit.
+Superheat <= 0 at the floor stayed at 0–1 % of samples, as in the baseline.
+
+Defrost recoveries at the 76 floor (12-min window after the valve leaves 450): 22:43, 02:17, 05:42 at −1 C: discharge margin max
+21–22 K, median 16–17; valve 76 immediately after the defrost, then 80–90 through the 69 Hz recovery (the band limit held; a single
+70 sample at the frequency drop is the sweep through the global minimum). Between the 80 floor (max 19, median 14) and the 70
+floor (max 24, median 21), as expected. 09:35 at 0 C recovered in the re-opening mode (valve 213–248, margin max 13).
+
+Electricity. kWh per degree-day (unit's own kWh over degree-hours/24, indoor 23.4–23.9 C from the Wi-Fi sensor):
+12-04 from 09:30 (counter start): 38.1 kWh / 15.0 dd = 2.53 (40 Hz); 12-05: 59.9 / 24.4 = 2.46 (35 Hz from 08:41);
+12-06 to 20:38: 48.6 / 20.7 = 2.35 (full trial set). Estimates for 12-03 and 12-04 whole days from the mean ambient
+(−2.3, −1.6 C): 2.64 and 2.62. Trend is down and in the right direction, but three days at different ambients do not separate
+weather from settings; the 12-07 judgement needs one more day. Room: 23.4–23.9 C, mean 23.7 against 23.5 on 12-04, so the lower
+floor has not cooled the house. The unit's cop_today of 4.17 on 12-05 is an artefact (the counter reset around the −0.6 K
+write and the 12:00 power-off); today's 2.09 is consistent with the floor COP 2.2 and the boosts at 1.75.
