@@ -744,3 +744,11 @@ Run 22:22–22:43 (short: the previous run was cut by the 22:00 defrost, so the 
 is taken when the frequency has just read 0 and the pressures are equalising. The end-of-run figures in the 20:45 entry were
 recomputed on compressor-on samples only: superheat <= 0 K never occurred at the floor in any period; <= 1 K in the last five
 minutes: 43 % baseline, 22 % on 12-05, 56 % the night at 76, 70 % today. The 220 opening is judged on that share over the night.
+
+## 2026-12-06 23:00 — P23 30 → 29 (owner, earlier on 12-06)
+
+The owner lowered the comfort step P23 by one in the app earlier today; live read 118[12] = 29 (P22 1, P24 8, P01 3 unchanged).
+One step is about 0.8 K of water target and about 0.5 K of room; the room read 23.6–23.9 C today. Consequence for the metric:
+12-06's kWh per degree-day (2.35) carries part of this change, so the 12-07 judgement compares against 12-05 (2.46) with both the
+floor and the curve step in play; the curve step's own share is about 2–3 % by the earlier estimate. The dashboard's
+"Comfort" tile shows the value.
