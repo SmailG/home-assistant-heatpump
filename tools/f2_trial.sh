@@ -9,7 +9,8 @@
 #   superheat 5-min median >= 8                -> staged
 #   discharge - outlet 5-min median > 20       -> staged
 #   > 3 upward valve moves of >= 2 steps in 10 min while above the limit (hunting) -> staged
-# Staged revert: first A01 -> 30 only (the last change); if any rule fires again >= 10 min later, R12 -> 40 and A33 -> 90.
+# Staged revert, last change first: stage 1 A17 (band 03 initial opening, DP 122[0]) -> 250 (stored 125; 220 since 12-06 21:40);
+# stage 2 (>= 10 min later) A01 -> 30; stage 3 (>= 10 min later) R12 -> 40 and A33 -> 90. A fault code reverts everything.
 # Every revert is verified by a read-back. Usage: f2_trial.sh [HOURS] [resume] ; selftest: f2_trial.sh selftest
 HOURS=${1:-14}; MODE=${2:-}
 REPO=~/Documents/Projects/home-assistant-heatpump
@@ -59,7 +60,8 @@ selftest() {
 written=""  # labels written so far, for the side-effect revert
 revert_a01() { for a in 1 2 3 4 5; do echo "$(stamp) == REVERT A01 = 30 (attempt $a)"; W parameter_group_4 4 30 | grep -E "changed|other groups"; v=$(READ_IDX parameter_group_4 4); echo "$(stamp) read-back 121[4]=$v"; [ "$v" = 30 ] && return 0; sleep 20; done; echo "$(stamp) REVERT A01 NOT VERIFIED: OWNER MUST SET A01 = 30 ON THE DISPLAY"; return 1; }
 revert_r12_a33() { for a in 1 2 3 4 5; do echo "$(stamp) == REVERT R12 = 40, A33 = 45 (90) (attempt $a)"; W parameter_group_3 2 40 | grep -E "changed|other groups"; sleep 5; W parameter_group_5 16 45 | grep -E "changed|other groups"; r=$(READ_IDX parameter_group_3 2); x=$(READ_IDX parameter_group_5 16); echo "$(stamp) read-back 120[2]=$r 122[16]=$x"; [ "$r" = 40 ] && [ "$x" = 45 ] && return 0; sleep 20; done; echo "$(stamp) REVERT R12/A33 NOT VERIFIED: OWNER MUST CHECK GROUP R12 AND A33 ON THE DISPLAY"; return 1; }
-revert_all() { revert_a01; revert_r12_a33; }
+revert_a17() { for a in 1 2 3 4 5; do echo "$(stamp) == REVERT A17 = 125 (250) (attempt $a)"; W parameter_group_5 0 125 | grep -E "changed|other groups"; v=$(READ_IDX parameter_group_5 0); echo "$(stamp) read-back 122[0]=$v"; [ "$v" = 125 ] && return 0; sleep 20; done; echo "$(stamp) REVERT A17 NOT VERIFIED: OWNER MUST SET A17 = 250 ON THE DISPLAY"; return 1; }
+revert_all() { revert_a17; revert_a01; revert_r12_a33; }
 write_checked() { # group index value label
   out=$(W $1 $2 $3); echo "$out" | grep -vE "^(before|sent)"
   echo "$out" | grep -q "other groups: no change" || { echo "$(stamp) SIDE EFFECT on $4: reverting everything written"; revert_all; exit 1; }
@@ -68,7 +70,7 @@ write_checked() { # group index value label
 }
 
 echo "$(stamp) F2 trial $MODE start. hz=$(last compressor_frequency) EEV=$(last main_eev) SH=$(last suction_superheat) coil=$(last evaporator_coil) return=$(last water_inlet) target=$(last curve_target) ambient=$(last ambient)"
-echo "$(stamp) before: 120[2]=$(READ_IDX parameter_group_3 2) 121[4]=$(READ_IDX parameter_group_4 4) 122[16]=$(READ_IDX parameter_group_5 16) 123[3]=$(READ_IDX parameter_group_6 3)"
+echo "$(stamp) before: 120[2]=$(READ_IDX parameter_group_3 2) 121[4]=$(READ_IDX parameter_group_4 4) 122[0]=$(READ_IDX parameter_group_5 0) 122[16]=$(READ_IDX parameter_group_5 16) 123[3]=$(READ_IDX parameter_group_6 3)"
 if [ "$MODE" != resume ]; then
   echo "$(stamp) == write A33 = 40 (displayed 80)"; write_checked parameter_group_5 16 40 "A33"
   echo "$(stamp) == write R12 = 35";                write_checked parameter_group_3 2 35 "R12"
@@ -105,8 +107,9 @@ while [ $(( $(date +%s) - t0 )) -lt $(( HOURS*3600 )) ]; do
   fi
   if [ -n "$reason" ]; then
     case "$reason" in fault*) echo "$(stamp) ABORT (fault): $reason -> revert everything"; revert_all; exit 1;; esac
-    if [ $stage = 0 ]; then echo "$(stamp) ABORT stage 1: $reason (EEV $eev, SH $sh) -> revert A01 only"; revert_a01; stage=1; stage_ts=$now; zs=0
-    elif [ $(( now - stage_ts )) -ge 600 ]; then echo "$(stamp) ABORT stage 2: $reason persists -> revert R12 and A33"; revert_r12_a33; exit 1
+    if [ $stage = 0 ]; then echo "$(stamp) ABORT stage 1: $reason (EEV $eev, SH $sh) -> revert A17 only"; revert_a17; stage=1; stage_ts=$now; zs=0
+    elif [ $stage = 1 ] && [ $(( now - stage_ts )) -ge 600 ]; then echo "$(stamp) ABORT stage 2: $reason persists -> revert A01"; revert_a01; stage=2; stage_ts=$now; zs=0
+    elif [ $stage = 2 ] && [ $(( now - stage_ts )) -ge 600 ]; then echo "$(stamp) ABORT stage 3: $reason persists -> revert R12 and A33"; revert_r12_a33; exit 1
     else echo "$(stamp) rule still firing ($reason), inside the 10-min stage window"; fi
   fi
   prev=$hz; prev_eev=$eev

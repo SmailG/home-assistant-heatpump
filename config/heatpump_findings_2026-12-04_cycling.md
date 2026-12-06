@@ -714,3 +714,21 @@ Electricity. kWh per degree-day (unit's own kWh over degree-hours/24, indoor 23.
 weather from settings; the 12-07 judgement needs one more day. Room: 23.4–23.9 C, mean 23.7 against 23.5 on 12-04, so the lower
 floor has not cooled the house. The unit's cop_today of 4.17 on 12-05 is an artefact (the counter reset around the −0.6 K
 write and the 12:00 power-off); today's 2.09 is consistent with the floor COP 2.2 and the boosts at 1.75.
+
+## 2026-12-06 21:40 — Band 03 initial opening A17 250 → 220 (owner's go)
+
+Written 122[0] = 110 (displayed 220) at 21:40 with the watcher stopped, diff clean; the compressor was at 38 Hz with the valve
+at 208, so the first run that starts from 220 is the next one. Rationale (20:45 entry): the valve rarely reaches its limit now
+and runs end at 90–134 steps with superheat 1–2 K, so the post-boost opening is too wide for 35 Hz; starting 30 steps lower
+removes about 4 min of descent at 7 steps/min. Expected: superheat in the last 5 min of runs moves up from median 1–3 K toward
+the band's 5–6 K target; heat right after the drop to 35 Hz a little higher than 4.6 kW. Abort (watcher, staged, last change
+first): A17 back to 250 on superheat median >= 8 K or discharge margin median > 20 K at the floor outside a defrost window.
+Watcher restarted in resume mode with the three-stage revert (A17, then A01, then R12/A33).
+
+On "is 1 K superheat too low given sensor accuracy": yes, it is at the edge. The reading is suction temperature minus the
+saturation temperature from the low-pressure transducer, both integer; an NTC is typically +-1 K and a transducer +-1 % of span
+(about +-0.5–1 K in saturation temperature), so a displayed 1 K can be 0 or 2 K in reality (typical sensor figures, not this
+unit's datasheet; unchecked). 0 K means liquid at the suction, which a scroll tolerates briefly, not as a habit. That is why no
+change here lowers the limit further and why the two next levers (initial opening, then A01 20 s) both move the superheat up.
+The controller's own target for band 03 is 5–6 K (A02–A09), which is also the usual manufacturer figure; the pump has been running
+below it at the end of every run since logging began, 40 Hz included (baseline: 39 % of end-of-run samples <= 1 K).
