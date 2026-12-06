@@ -693,8 +693,10 @@ Settled-floor comparison (compressor at the floor, SH sampled at its own timesta
 | Night 12-05 20:00–12-06 09:00, 35 / 76 / 25 s | −0.5 | 13 | 41 / 10 | 1.00 | 2.0 / 29 % / 0 % | 133, 3 % | 5.65 kW, 2518 W, 2.24 |
 | Today 09:00–20:30, same | +0.5 | 14 | 32 / 11.5 | 1.22 | 2.0 / 35 % / 1 % | 134, 3 % | 5.49 kW, 2487 W, 2.21 |
 
-Superheat in the last 5 min of runs: baseline median 2, <=1 in 39 %, <=0 in 5 %; night median 3, 26 %, 3 %; today median 1,
-68 %, 5 %. Reading: at 35 Hz the floor COP is 15 % above the baseline (2.24 vs 1.94) at the same heat, 13 % less input.
+Superheat in the last 5 min of runs, compressor-on samples only (the first version of this line included the stop transient,
+where the reading swings to −1…0 as the pressures equalise; corrected 22:50): baseline median 2 K, <=1 K in 43 %, <=0 never;
+12-05 at 35 Hz median 2, 22 %; night at 76 median 1, 56 %; today median 1, 70 %, <=0 never (samples are sparse, 16–28 per period,
+because the sensor logs only changes). Reading: at 35 Hz the floor COP is 15 % above the baseline (2.24 vs 1.94) at the same heat, 13 % less input.
 Cycling is unchanged (one start an hour, 10-min off periods); today's shorter runs (32 min) go with the milder day (+0.5 C),
 not with the settings. The valve now rarely reaches its limit (3 % of floor samples at 76, against pinned at 80 and 70 on 12-05):
 runs end with the valve at 90–134 and the superheat already at 1–2 K. So the low superheat at the end of runs is not the limit
@@ -732,3 +734,13 @@ unit's datasheet; unchecked). 0 K means liquid at the suction, which a scroll to
 change here lowers the limit further and why the two next levers (initial opening, then A01 20 s) both move the superheat up.
 The controller's own target for band 03 is 5–6 K (A02–A09), which is also the usual manufacturer figure; the pump has been running
 below it at the end of every run since logging began, 40 Hz included (baseline: 39 % of end-of-run samples <= 1 K).
+
+## 2026-12-06 22:50 — First run at the 220 opening; end-of-run superheat corrected
+
+Run 22:22–22:43 (short: the previous run was cut by the 22:00 defrost, so the return started at 40 and reached the stop at 45 in
+21 min). The valve opened to 220 as written, fell 212 → 83 in 14 min at the floor, superheat 2–3 K at the floor throughout, heat
+5.3–5.5 kW in the first minutes at 35 Hz against 5.0 kW on average for the 250 runs (one run; the 35 Hz heat then climbed to
+6.4 kW by the stop). The watcher's "SH 0.0 at stop" lines, here and in every earlier stop, are the stop transient: the reading
+is taken when the frequency has just read 0 and the pressures are equalising. The end-of-run figures in the 20:45 entry were
+recomputed on compressor-on samples only: superheat <= 0 K never occurred at the floor in any period; <= 1 K in the last five
+minutes: 43 % baseline, 22 % on 12-05, 56 % the night at 76, 70 % today. The 220 opening is judged on that share over the night.
