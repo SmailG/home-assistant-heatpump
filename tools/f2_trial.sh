@@ -1,7 +1,7 @@
 #!/bin/bash
 # F2 trial, single watcher (owner go 2026-12-05 18:52, after the 18:23 false abort on a post-defrost recovery).
 # Writes, in order, each with the whole-set diff (any side effect -> revert what was written, stop):
-#   A33 (DP 122[16]) -> 76 (stored 38; 80 from 18:55 to 19:12); R12 (DP 120[2]) -> 35; A01 (DP 121[4]) -> 25.
+#   A33 (DP 122[16]) -> 80 (stored 40; 76 from 12-05 19:12 to 12-06 23:12); R12 (DP 120[2]) -> 35; A01 (DP 121[4]) -> 25.
 # Then watches for HOURS hours, one check a minute. Abort rules apply only at the floor (33-36 Hz) and OUTSIDE a recovery
 # window (20 min after the valve read >= 400 or the coil read >= 15 C, i.e. a defrost):
 #   fault != 0 (any time)                      -> revert everything
@@ -10,7 +10,7 @@
 #   discharge - outlet 5-min median > 20       -> staged
 #   > 3 upward valve moves of >= 2 steps in 10 min while above the limit (hunting) -> staged
 # Staged revert, last change first: stage 1 A17 (band 03 initial opening, DP 122[0]) -> 250 (stored 125; 220 since 12-06 21:40);
-# stage 2 (>= 10 min later) A01 -> 30; stage 3 (>= 10 min later) R12 -> 40 and A33 -> 90. A fault code reverts everything.
+# stage 2 (>= 10 min later) A01 -> 30; stage 3 (>= 10 min later) R12 -> 40 and A33 -> 90. A fault code reverts everything. A17 220 and A33 80 are the trial pair from 12-06 23:12.
 # Every revert is verified by a read-back. Usage: f2_trial.sh [HOURS] [resume] ; selftest: f2_trial.sh selftest
 HOURS=${1:-14}; MODE=${2:-}
 REPO=~/Documents/Projects/home-assistant-heatpump
@@ -94,7 +94,7 @@ while [ $(( $(date +%s) - t0 )) -lt $(( HOURS*3600 )) ]; do
   if awk -v p="$prev" -v h="$hz" 'BEGIN{exit !(p>0 && h==0)}'; then echo "$(stamp) stop (EEV at stop $prev_eev, SH $sh)"; fi
   if is_floor "$hz"; then
     if num "$shm" && awk -v s="$shm" 'BEGIN{exit !(s<=0)}'; then zs=$((zs+1)); else zs=0; fi
-    lim=76; awk -v a="$prev_eev" -v b="$eev" -v l=$lim 'BEGIN{exit !(b-a>=2 && a>l)}' && { ups="$ups $now"; echo "$(stamp) upward move $prev_eev -> $eev (SH $sh)"; }
+    lim=80; awk -v a="$prev_eev" -v b="$eev" -v l=$lim 'BEGIN{exit !(b-a>=2 && a>l)}' && { ups="$ups $now"; echo "$(stamp) upward move $prev_eev -> $eev (SH $sh)"; }
   else zs=0; fi
   n10=$(for u in $ups; do [ $((now-u)) -le 600 ] && echo x; done | wc -l | tr -d ' ')
   [ $(( n % 10 )) = 0 ] && echo "$(stamp) hz=$hz EEV=$eev SH=$sh SHmed5=$shm DmOmed5=$dmom coil=$coil fault=$fc heat=$(last heat_output) W=$(last electrical_power) starts=$starts stage=$stage"

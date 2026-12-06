@@ -752,3 +752,14 @@ One step is about 0.8 K of water target and about 0.5 K of room; the room read 2
 12-06's kWh per degree-day (2.35) carries part of this change, so the 12-07 judgement compares against 12-05 (2.46) with both the
 floor and the curve step in play; the curve step's own share is about 2–3 % by the earlier estimate. The dashboard's
 "Comfort" tile shows the value.
+
+## 2026-12-06 23:12 — A33 76 → 80 (owner's go): the trial pair is now opening 220, limit 80
+
+Reasoning: at 76 the valve reached its limit in 3 % of floor samples, heat and input at the floor were the same as at 80
+(5.5–5.65 kW, 2.5 kW), defrost recoveries ran hotter (margin peaks 21–22 K vs 19 at 80) and the end-of-run superheat share
+at <= 1 K rose (22 % at 80 on 12-05, 56–70 % at 76 on 12-06; the milder day confounds it). With the 220 opening the valve will
+reach the limit more often, so the limit's value matters more from here, and 80 is the one that held 2 K pinned for a day.
+Written 122[16] = 40 at 23:12 with the watcher stopped, diff clean; the global minimum 0x0061 stays 70 (not binding), bands
+02/04 stay 80, R12 35, A01 25. Watcher restarted in resume mode (hunting threshold 80) to about 10:15 on 12-07.
+Live set: R12 35 Hz; A17 220; A33 80; A32/A34 80; 0x0061 70; A01 25 s; P22 1, P23 29, P24 8, P01 3; pump Manual 80 %; D06 70;
+in/out compensation −0.6 K. Nothing else is scheduled to change before the 12-07 judgement.
