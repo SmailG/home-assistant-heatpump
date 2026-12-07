@@ -189,3 +189,5 @@ bus is not allowed), and the DIP-switch address.
 If no answer comes: steps F1–F5 above proceed on the log's evidence with the abort rules; item 2 (F6, A01 30 → 25 s) is approved and goes ahead on 12-05, ahead of
 the 12-07 judgement of F2; the compressor's own range (15–110 rps) is the independent source that a lower R12 is not a hardware
 question.
+
+| 16 | P14 ambient − coil difference 5 → 6 or 7 K | wait: after the probe move | 18/25 onsets at the threshold, no frost signature (findings 12-07 17:00) | approach drift after the change |

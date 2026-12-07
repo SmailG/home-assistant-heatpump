@@ -911,3 +911,38 @@ only one with 33 % low readings, from the first minutes at the floor. Ambient 0 
 at 16:32 with a 29 ms ping and the recorder complete (no gap). Odroid uptime at 16:32 was 11 h 32 min: the 05:00 scheduled
 reboot, not a crash. The watcher's read uses ssh with no connect timeout, so a blind cycle can take minutes rather than 60 s;
 harmless, noted.
+
+## 2026-12-07 17:00 — Defrost frequency: not the weather. The P14 difference rule fires the moment ambient − coil reaches 5 K
+
+Correction of the 15:40 line "weather is the likely cause" (owner's objection: compare the logged weather first). Sources: the
+pump's own probe and coil sensors, and HA's `weather.home` (Met.no model data for this location, hourly; not a station).
+
+| Day | Defrosts | Compressor h | Defrosts per compressor-h | Probe ambient (running) | Met temp | Met RH | Met dew point | Coil at the floor | Valve at the floor |
+|---|---|---|---|---|---|---|---|---|---|
+| 12-02 | 3 | 17.1 | 0.18 | −2 | −3.1 | 86 % | −5.6 | −4 | 199 |
+| 12-03 | 2 | 19.3 | 0.10 | −2 | −3.6 | 88 % | −5.4 | −4 | 219 |
+| 12-04 | 4 | 19.0 | 0.21 | −2 | −0.3 | 84 % | −3.5 | −4 | 197 |
+| 12-05 | 6 | 18.9 | 0.32 | −1 | 0.3 | 88 % | −1.3 | −3 | 190 |
+| 12-06 | 4 | 18.5 | 0.22 | −1 | 0.5 | 91 % | −1.1 | −3 | 194 |
+| 12-07 (to 16:30) | 6 | 11.4 | 0.53 | 0 | 0.6 | 83 % | −2.4 | −2 | 183 |
+
+Humidity rules itself out: 12-07 is the driest day of the six (afternoon 56–65 % RH while the three afternoon defrosts fired;
+earlier days 84–91 %), and its temperature matches 12-05/06. The defrost rate doubled anyway.
+**What does explain it: the controller's own entry rule.** User parameters: P10 interval 45 min, P11 enter temperature −3 C,
+P14 ambient − coil difference 5 K (for ambient −7..17 C). At 18 of the 25 defrost onsets since 12-02 the coil minimum in the
+8 min before was ≤ −3 and the probe ambient minus that minimum was exactly 5 (the other 7 read 2–4 on integer sensors, i.e.
+within rounding of 5). The defrosts start the moment the difference reaches the threshold, which is a rule, not a frost load.
+Frost itself is not visible: over 45 long defrost-free runs the evaporator approach drifts +0.5 K median from minute 8 to the
+end of the run, with no relation to the hours since the previous defrost (0.3 h to 11 h give the same spread).
+**Why today fired more:** the boost pulls the coil to −3..−4 within 7 min of a start at any opening; with the probe reading
++2..+4 at those moments (sun-warmed air at the unit and a real 2–3 C by Met.no at 13–15 h) the 5 K difference is reached at
+minute 7 (12:57, 14:25 and 15:33 came 7–8 min into their runs); on 12-02..06 the probe read −2..0 at the same coil temperatures,
+difference 4, and defrosts came only when the coil dipped a degree further. The lower opening may add to it: at 200 the
+coil min in the boost is about 1 K further below the probe than at 220/250 (median minimum difference 5.0 vs 4.0), confounded
+with the warmer afternoon. Three starts on 12-07 in band 02/200 each carried a defrost at minute 7.
+**Consequences.** (1) The probe move matters for defrosting too: P14 compares the probe with the coil, so a sun-warmed probe
+buys unnecessary defrosts (each one reverses the cycle for minutes and restarts the boost). (2) P14 is a user parameter
+(0–15 K). Raising it 5 → 6 or 7 would stop the threshold-at-minute-7 defrosts; the safeguard against real frost is then the
+approach drift within runs, which the log can watch (a frosting coil shows as a growing ambient − coil during the pinned
+phase) and the 45-min interval + P11 stay. Not written: it waits for the probe move (fix the measurement before the rule) and
+for the owner's go. (3) The defrost count enters the 12-07 judgement as a cost of the warm probe, not of the valve settings.
