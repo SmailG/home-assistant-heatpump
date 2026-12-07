@@ -119,7 +119,12 @@ def timeline():
     T = {}
     with open(TIMELINE) as f:
         for r in csv.DictReader(f):
-            T.setdefault(r["param"], []).append((ts(r["cet"]), float(r["value"])))
+            v = r["value"]
+            try:
+                v = float(v)
+            except ValueError:
+                pass  # a text value (mode: smart | mute | strong) stays a string; numeric lookups never read it
+            T.setdefault(r["param"], []).append((ts(r["cet"]), v))
     for k in T:
         T[k].sort()
     for need in ("floor", "limit", "global_min", "opening", "period"):
