@@ -798,3 +798,25 @@ Decision for the 12-07 evening judgement: keep R12 35 (COP +15 % at the floor ag
 and the 220 opening (no harm, better recovery margins than 70/76, more early heat), keep A01 25 (descent 20 % faster, no
 hunting seen), keep P23 29 unless the room drifts. Watch starts/h: if it stays above 1.4 at −1 C, the remedy is P01 3 → 4
 (restart at target − 5 instead of − 4), not a valve change. Nothing else is queued at the controller.
+
+## 2026-12-07 10:05 — Run-phase analysis at the final pair: the descent is where the superheat and the heat are lost
+
+16 runs since 23:12 (12-06), ambient −2..0 C, no abort, discharge gas max 65 C. Each run splits into three phases; the figures
+are medians over the 16 runs, superheat sampled while the compressor runs:
+
+| Phase | Minutes per run | Suction superheat median, <= 1 K, <= 0 K | Heat | Input | COP |
+|---|---|---|---|---|---|
+| Boost (>= 50 Hz) | 4–5 | 6 K, 1 %, 0 % | 9.6 kW | 5.25 kW | 1.83 |
+| Descent (35 Hz, valve above 82) | 12–15 | 2 K, 26 %, 5 % | 5.4 kW | 2.50 kW | 2.16 |
+| Pinned (35 Hz, valve at 80) | 0–2 (7–19 in the three long morning runs) | 3 K, 19 %, 0 % | 6.1 kW | 2.42 kW | 2.5 |
+
+So the 07:50 conclusion ("1–2 K pinned is the steady state") was wrong in its attribution: pinned at 80 the superheat is 3 K and
+rises to 4–5 K in half the runs, with no zero readings; it is the descent that carries the low superheat (and the 5 % zeros) and
+the lower heat, and in a 25-minute run the descent is 12–15 of the minutes, the pinned phase 0–2. The valve is too open for
+35 Hz for most of the run. Two levers, both on the descent: the band's initial opening (220 now; the next colder band's factory
+value is 200) and the period A01 (25 s; 20 s is the minimum). Each 20 steps less at the start saves about 3 min of descent at
+7 steps/min; 20 s instead of 25 saves about 2.5 min on a 15-min descent. Worth about 0.7 kW more heat for the same input over
+the minutes saved, and fewer low-superheat minutes. A01 20 s goes back into the queue; the order proposed to the owner is
+A17 220 → 200 first (a factory value, one step), then A01 20 s if the descent still dominates. The pinned phase at 80 is sound:
+superheat 3–5 K, discharge minus outlet 11 K, the best COP of the cycle.
+Water at the floor: outlet 47, inlet 45, target 43.2. Starts 1.4/h overnight, falling in the morning as runs lengthen (38–46 min).
