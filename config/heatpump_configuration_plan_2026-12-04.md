@@ -217,8 +217,10 @@ metric is unaffected.
    **Judged 12-07 18:55 (findings entry):** safe (superheat ≤ 0 K never, discharge − outlet 10–11 K, no fault); floor power −15…−17 % at
    −7…−13 % heat with no demonstrated COP gain against 40 Hz (2.06–2.35 by day); kWh per degree-day not judgeable yet (one whole day,
    milder days, P23 29, the probe as denominator); 1.47 starts/h at opening 250 and 1.67 at 220 after dark against 1.00 at 40 Hz, from the
-   lower target and the opening steps, not from R12. **Recommended course (owner's decision pending):** keep the live values, A17 200
-   decided by tonight's dark hours (at or above 1.67/h → back to 250); drop A01 20 s and the band 04 step; P01 3 → 4 as the next change if any; band 02 at 260 observed at its first warm start; P14 5 → 6/7 after the ambient-probe move
+   lower target and the opening steps, not from R12. **Recommended course (owner's decision pending, findings 19:45):** keep the live values; A17 200
+   judged on the whole-window kWh electricity per kWh heat (`hp_analyse.py window`: 40 Hz / 250 0.500, 35 Hz / 250 0.498–0.508, 220 0.491,
+   200 0.468 provisional); then A01 25 → 20 s and the band 04 opening by the same figure, one dark window each; P01 3 → 4 only for fewer
+   starts (kWh-neutral: the boost runs until return = target, so the restart depth is heated at 70 Hz); band 02 at 260 observed at its first warm start; P14 5 → 6/7 after the ambient-probe move
    (tracker items 16, 17); F5 (R12 = 30) only after the superheat margin is shown at 35 Hz and a gauge check or Power World's yes. Cloud
    writes carry the whole-set diff; the fan table (D03–D08) is display-only. The parameters are identified (reference doc § Modbus
    protocol and § Display factory menu).

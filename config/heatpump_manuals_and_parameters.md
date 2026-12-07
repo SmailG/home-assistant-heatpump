@@ -313,7 +313,7 @@ about −0.5 to 0 C (night 2: findings 07:50; afternoon: 15:40, 16:35); model an
 
 - **Cycle:** restart at return = curve target − 4 (P01 = 3: target − P01 − 1; measured at P01 = 2, 3 and 5:
   13:56 stop at 46 with target 44.8, 14:07 restart at 40 with target 44.0, off 10.5 min); boost to 70 Hz (60 in Silent)
-  for 7.2 min on average (Smart boosts, 79 cycles 12-02 to 12-05) until the return reaches the target; then the floor (35 Hz now; the compressor may sit at 38–40 Hz for a while first, R12 being a clamp); stop at return = target + 2.
+  for 7.2 min on average (Smart boosts, 79 cycles 12-02 to 12-05) until the return reaches the target (so the restart differential P01 sets how much of a run's heat the boost delivers: the thermal mass 570 kJ/K × 4 K at a 5 kW surplus gives the 7 min; findings 12-07 19:45); then the floor (35 Hz now; the compressor may sit at 38–40 Hz for a while first, R12 being a clamp); stop at return = target + 2.
   Off period at P01 = 3: 11.5 min; at −0.5 C with P23 = 29 runs are 25 min median and starts 1.42 per hour, duty 64 % (findings 12-07 07:50;
   1.08 per hour, runs 41 min, at P23 = 30 the night before); P01 = 5 at −1 °C gave runs 34–41 min, off 16–18 min, about 1 start per 55 min.
   If starts stay above 1.4 per hour at −1 C the remedy is P01 4, not a valve change. Above 0 °C outdoors the runs shorten and
@@ -660,8 +660,9 @@ Not settled yet (most need someone at the pump):
 
 - **The 35 Hz trial (F2) and the valve settings** (live values as of 2026-12-07 18:55 in § What is normal now and the tracker). F2 was
   judged 2026-12-07 18:55 (findings log): safe, no demonstrated whole-day gain, cycling up from the lower target and the opening steps.
-  Open: the owner's decision on the recommended course (keep the values, drop A01 20 s and the band 04 step, P01 3 → 4 next); the whole-day
-  kWh per degree-day over 3 non-sun days once the probe is moved; band 02 at 260 at its first warm start; P14 5 → 6/7 after the probe
+  Open: the owner's decision on the recommended course (keep the values; A17 200 judged on the whole-window kWh electricity per kWh heat
+  at 21:23; then A01 20 s and the band 04 opening by the same figure, one dark window each; P01 4 only for fewer starts; findings 19:45); the
+  whole-day kWh per degree-day over 3 non-sun days once the probe is moved; band 02 at 260 at its first warm start; P14 5 → 6/7 after the probe
   move (tracker items 16, 17); behaviour at other ambient bands.
   The Smart-mode 70 Hz maximum's parameter is still unidentified (D34/D35 or the un-photographed R17–R24).
 - **Power World's answers** to the four questions in `powerworld_email_2026-12-04.md` (sent 2026-12-04): which

@@ -85,7 +85,9 @@ ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < to
 
 # Every operating figure (runs, phases, defrosts, daily) comes from this tool; FROM/TO in CET. Run selftest first.
 python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "2026-12-07 12:00" "2026-12-07 18:00"
-# subcommands: runs | phases [--by day] | defrosts | daily | raw | live-controls; --cache reuses a pull
+# subcommands: runs | phases [--by day] | defrosts | daily | window | raw | live-controls; --cache reuses a pull
+# `window FROM TO` (FROM/TO at run starts) = kWh electricity per kWh heat over whole runs, boost and off periods included: the figure that
+# compares two settings (findings 12-07 19:45). Phase medians cannot, because the phases' shares differ by setting.
 
 # Write ONE parameter value with read-back and a whole-set diff (prints before / sent / after, which index moved,
 # and "other groups: no change" or SIDE EFFECTS)
@@ -140,9 +142,14 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
     **Cycling rose:** after dark at P23 29, 1.47 starts/h and 29-min runs at opening 250, 1.67/h and 23–25 min at 220, against 1.00 and 50 min at 40 Hz on 12-04; R12 35 alone did not shorten the runs (12-05 at 250: median 45 min),
     the lower target (P23 29, mild days) and the opening steps 250 → 220 → 200 did, each cutting the descent and the run by about as much. Defrosts 0.23 per compressor-hour
     on 12-05/06 against 0.16 is three events; 12-07's 0.48 is the sunlit probe. The fallback stays R12 40.
-  - **Recommended course (owner's decision pending):** keep R12 35, A33 80, 0x0061 70, A01 25; **A17 200 decided by tonight's dark-hour starts/h** (at or above 220's 1.67 → back to 250);
-    **drop A01 20 s and the band 04 step** (prize under 1 %, each descent cut shortened the run and added starts); next change if any **P01 3 → 4** (the plan's rule at
-    1.4 starts/h: marginal at 250, clear at 220), DP 118 write with the whole-set diff,
+  - **Whole-window figure (findings 12-07 19:45, `hp_analyse.py window`):** kWh electricity per kWh heat, boost and off periods included: 40 Hz / opening 250 **0.500**;
+    35 Hz / 250 0.498–0.508 (the floor alone bought nothing); 35 Hz / 220 **0.491**; 35 Hz / 200 **0.468** on the first 1.8 h (provisional). The opening steps move the figure,
+    the extra starts cost less than the 18:55 estimate assumed; fewer starts is a wear question, not the goal.
+  - **How the boost ends:** the boost runs until return = target (24 of 26 drops), so the **restart differential (P01) sets the boost's share of a run's heat**: P01 4 means
+    about 15 % fewer starts with the extra kelvin heated at 70 Hz, a kWh-neutral trade; the boost is diluted by a smaller surplus at the floor, not by P01.
+  - **Recommended course (owner's decision pending):** keep R12 35, A33 80, 0x0061 70, A01 25; **A17 200 judged 21:23 on the full dark window by the whole-window figure**
+    (keep at or below 220's 0.491, back to 250 only if worse than 0.508); then **A01 25 → 20 s for one dark night, same judge**, then the band 04 opening when active;
+    **P01 3 → 4 only for fewer starts** (wear, defrost triggers), no kWh gain expected, DP 118 write with the whole-set diff,
     judged by dark-hour starts/h and the room; the probe move before anything judged on a sunny day; band 02 at 260 observed at its first warm start; P14 5 → 6/7 (item 16)
     after the probe move; P23 29 unjudged (room 23.8 and rising on mild days).
   - **The ambient probe is sun-heated when the fan is off** (8–13 K high) and drives band choice, curve target and the P14 defrost rule; the owner is moving it to the shaded intake side (findings 12-07 12:20).

@@ -1123,3 +1123,64 @@ writes and only watches.
   sensor (the move fixes the cause).
 - **P23 29: leave, unjudged** (room rising on mild days). **P14, band 02 at 260: unchanged** (wait for the probe; observe).
 - **Watcher: do not restart for the judged state**; start one (`resume` or a fresh stage list) with the next write, one at a time.
+
+### 2026-12-07 19:45 — How the boost ends, what that makes of the restart differential, and the whole-window figure
+
+Owner's question (19:27): how does the pump decide to leave the boost? Documented here so it is not re-derived.
+
+**The rule, measured (12-04 entry, 26 cycles; the technical manual's P25 = 0 text reads the same):** the controller regulates on the
+**return water against the heating target**. Return below target → demanded speed is the mode maximum (70 Hz Smart, 60 Hz Silent): the
+boost, reached 4–5 min after the start by the same ramp every time. Return at the target → the demand falls and the compressor comes down
+to the floor (24 of 26 drops exactly at return = target, two at target − 2). Return at target + 2 → stop. Restart at return = target −
+restart differential (P01) − 1. The floor's parameter, the lower limit of constant-temperature operating frequency (R12, 35 since 12-05),
+is a clamp on that demand, not a set point: after the drop the demand sits near 40 for minutes and falls with the return (12-05 08:58
+entry). The demanded speed itself is Modbus register 0x0024 (not on the Tuya path). The "FM point" limits R21–R28 (all 125 Hz) may be
+per-band frequency limits, unchecked.
+
+**Consistency check with the thermal mass:** the circuit holds about 570 kJ/K (12-04, 56 off periods). A boost lifts the return about
+4 K at P01 = 3 (target − 4 to target) with a surplus of about 5 kW (10 kW out, radiators taking about 5): 570 × 4 / 5 ≈ 7.6 min, against
+7.2 min measured over 70 Smart boosts. The last 2 K (target to target + 2) run at a surplus of 0.5–1.5 kW: 13–38 min, which is the
+descent plus pinned time seen. The off period (target + 2 back to target − 4) does not depend on the run's shape.
+
+**What follows for the restart differential (P01):** since the boost runs until return = target, the restart depth sets how much of
+each run's heat is delivered in the boost. P01 3 → 4 widens the band to 7 K: about 15 % fewer starts, but the extra kelvin is heated at
+70 Hz and COP 1.8–1.9, not at the floor. Estimate per cycle: 570 kJ (0.16 kWh heat) at COP 1.85 instead of 2.5 costs about 0.02 kWh; the
+start transients avoided (15 % of about 0.07 kWh each) save about 0.01. **P01 4 buys fewer starts and fewer boost-driven defrost triggers
+(the boost pulls the coil to −6 °C, where the P14 rule fires), not a kWh gain.** It is no longer the next change on efficiency grounds.
+What dilutes the boost instead is a smaller surplus at the floor (a lower floor frequency: R12 30, still gated), which stretches the last
+2 K over more minutes.
+
+**A whole-window figure, added to the tool (`hp_analyse.py window`):** electricity and heat integrated on the 30 s grid over a window
+aligned to run starts, boost, defrosts, off periods and standby included; kWh electricity per kWh heat is the figure that compares two
+settings over whole runs (the phase medians cannot, because the phases' shares differ by setting). Selftest holds three controls on the
+integration. Pump's own W readings; same manual pump speed (80 %) in every window, so relative comparisons are fair.
+
+| window (dark unless stated; Met.no −0.9 to +1.0 °C) | floor / opening / period | starts/h | boost share of on-samples | defrosts | kWh el per kWh heat | COP |
+|---|---|---|---|---|---|---|
+| 12-04 12:56–21:57 (day, 40 Hz) | 40 / 250 / 30 | 1.00 | 20 % | 3 | **0.500** | 2.00 |
+| 12-05 09:29–17:39 (day) | 35 / 250 / 30 | 1.10 | 13 % | 1 | 0.498 | 2.01 |
+| 12-06 16:00–21:27 | 35 / 250 / 25 | 1.47 | 13 % | 0 | 0.508 | 1.97 |
+| 12-06 22:21–03:08 | 35 / 220 / 25 | 1.67 | 15 % | 0 | 0.491 | 2.04 |
+| 12-07 17:40–19:29 (1.8 h, 3 starts, provisional) | 35 / 200 / 25 | 1.64 | 15 % | 0 | 0.468 | 2.14 |
+
+Reading, and what it corrects in the 18:55 entry:
+- **The floor change alone bought nothing over whole windows:** 35 Hz at the 250 opening reads 0.498–0.508 against 0.500 at 40 Hz (the 40 Hz
+  window carries 3 defrosts, the 35 Hz ones 0–1). The floor's lower power is spent as a longer run at a lower output. This agrees with the
+  18:55 verdict (no demonstrated gain) and sharpens it.
+- **The opening steps are what moves the figure:** 250 → 220 saved 3.4 % with 14 % more starts; 200 reads 8 % better than 250 so far, on 1.8 h.
+  The extra starts cost less than the 18:55 estimate assumed (that estimate priced a start at 0.07 kWh; the windows say the descent at
+  COP 2.0 for 13–19 min costs more than the boost it avoids). The 18:55 arguments for dropping the valve period step (A01 25 → 20 s)
+  and the band 04 opening step rested on that estimate and are withdrawn: both are candidates again, each judged by this figure over one
+  dark window against the window before it, one change at a time.
+- **Fewer starts is not the goal; kWh per kWh heat is.** Starts and defrost triggers are a wear question for the owner, where P01 4 is the lever.
+
+**Suggested course (owner's decisions; nothing written):**
+1. Band 03 initial opening (A17) 200: judged at 21:23 on the full dark window by this figure and starts/h against the 250 and 220 windows
+   above; keep if it holds near 0.47–0.49.
+2. Then the main valve adjustment period (A01) 25 → 20 s for one dark night, same judge; then the band 04 opening when band 04 is active.
+3. Restart differential (P01) 3 → 4 only if the owner wants fewer starts for wear or noise; expect no kWh change.
+4. Lower limit of constant-temperature operating frequency (R12) 35 stays (safe, no gain, no loss); 30 stays gated (superheat margin at
+   35 is already 1 K median; a gauge check or Power World's answer first).
+5. Boost maximum 60 Hz (Silent mode, DP 2 from HA, reversible): measured equal to 70 Hz over whole cycles on 12-02/03; one dark-window
+   retest by this figure is cheap, after items 1–2 so the windows stay single-change.
+6. The ambient-probe move before anything judged on a sunny day; P14 after it.

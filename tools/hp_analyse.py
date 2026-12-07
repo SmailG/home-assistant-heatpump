@@ -11,6 +11,9 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
   tools/hp_analyse.py phases   FROM TO [--by day|period]   superheat / heat / power by phase
   tools/hp_analyse.py defrosts FROM TO        onsets (compressor on + coil jump or valve >= 440), rate per compressor-hour
   tools/hp_analyse.py daily    FROM TO        starts/h, run/off minutes, kWh/degree-day, room, probe/coil at the floor
+  tools/hp_analyse.py window   FROM TO        one line: electricity and heat kWh integrated over the window (all samples, and compressor-on
+                                             only), kWh electricity per kWh heat, starts/h, boost share: the figure that compares two
+                                             settings over whole runs, boost and off periods included. Align FROM and TO to run starts.
   tools/hp_analyse.py raw      FROM TO        the 30 s grid, for reading a run by eye before reporting a surprise
   tools/hp_analyse.py selftest                predicate controls on synthetic data (must print "selftest: all passed")
   tools/hp_analyse.py live-controls           known real cases (12-07 15:33 counts as a defrost, 17:35 does not)
@@ -298,6 +301,43 @@ def cmd_daily(rows, T, onsets):
     print("# starts/h over the window's hours in that day; kWh/degree-day: read sensor.heat_pump_electricity_per_degree_day at 23:59 (utility meter)")
 
 
+def integrate_kwh(rows, key, only_on=False, unit_w=1000.0):
+    """Sum of key over the 30 s grid, in kWh; unit_w = the reading's unit in W (1000 for a kW series such as heat_output).
+    only_on: compressor-on samples (is_on) only."""
+    tot = 0.0
+    for i in range(len(rows) - 1):
+        r, nxt = rows[i][1], rows[i + 1][1]
+        v = r.get(key)
+        if v is None:
+            continue
+        if only_on and not is_on(r.get("compressor_frequency"), nxt.get("compressor_frequency")):
+            continue
+        tot += v * unit_w * GRID / 3600 / 1000
+    return tot
+
+
+def cmd_window(rows, T, onsets):
+    a, b = rows[0][0], rows[-1][0]
+    hours = (b - a) / 3600
+    starts = [s for s, e in runs(rows) if a <= s]
+    on = [(rows[i][1], rows[i + 1][1]) for i in range(len(rows) - 1)
+          if is_on(rows[i][1].get("compressor_frequency"), rows[i + 1][1].get("compressor_frequency"))]
+    boost = sum(1 for r, _ in on if (r.get("compressor_frequency") or 0) >= BOOST_HZ)
+    e_all, h_all = integrate_kwh(rows, "electrical_power", unit_w=1.0), integrate_kwh(rows, "heat_output", unit_w=1000.0)
+    e_on, h_on = integrate_kwh(rows, "electrical_power", True, unit_w=1.0), integrate_kwh(rows, "heat_output", True, unit_w=1000.0)
+    heat_w = [r.get("heat_output") for r, _ in on if r.get("heat_output") is not None]
+    mid = (a + b) / 2
+    print("window                         hours  starts  starts/h  on-h  boost%  defrosts | kWh el all  kWh heat all  el/heat | "
+          "kWh el on  kWh heat on  el/heat  mean kW out | floor/lim/open/per (mid)")
+    print(f"{cet(a)}..{cet(b, '%H:%M')}  {hours:5.2f}  {len(starts):6}  {len(starts) / hours if hours else 0:8.2f}  "
+          f"{len(on) * GRID / 3600:4.1f}  {100 * boost / len(on) if on else 0:5.0f}%  {sum(1 for o in onsets if a <= o <= b):8} | "
+          f"{e_all:10.2f}  {h_all:12.2f}  {e_all / h_all if h_all else 0:7.3f} | "
+          f"{e_on:9.2f}  {h_on:11.2f}  {e_on / h_on if h_on else 0:7.3f}  {st.mean(heat_w) if heat_w else 0:11.2f} | "
+          f"{param(T, 'floor', mid):.0f}/{eff_limit(T, mid):.0f}/{param(T, 'opening', mid):.0f}/{param(T, 'period', mid):.0f}")
+    print("# el/heat = kWh electricity per kWh heat (1/COP) from the pump's own W readings integrated on the 30 s grid; 'all' includes off "
+          "periods and standby, 'on' compressor-on samples only; post-defrost minutes are NOT excluded here (a defrost is a cost of the window)")
+
+
 def cmd_raw(rows, T, onsets):
     print("time      hz  valve  SH  coil  probe  heat  W   DmO  return target  phase")
     for i in range(len(rows) - 1):
@@ -343,6 +383,12 @@ def selftest():
     # runs
     R = [row(t, hz, 100, 0) for t, hz in ((0, 0), (30, 20), (60, 40), (90, 35), (120, 35), (150, 0), (180, 0))]
     chk("run start/stop", runs(R) == [(30, 150)])
+    # window integration: 1000 W for two 30 s samples = 1/60 kWh; the off sample is dropped with only_on
+    W = [(0, {"compressor_frequency": 35, "electrical_power": 1000}), (30, {"compressor_frequency": 35, "electrical_power": 1000}),
+         (60, {"compressor_frequency": 0, "electrical_power": 1000}), (90, {"compressor_frequency": 0, "electrical_power": 1000})]
+    chk("integrate all samples", abs(integrate_kwh(W, "electrical_power", unit_w=1.0) - 3 / 120) < 1e-9)
+    chk("integrate compressor-on only", abs(integrate_kwh(W, "electrical_power", True, unit_w=1.0) - 1 / 120) < 1e-9)
+    chk("kW series integrates with unit_w 1000", abs(integrate_kwh([(0, {"heat_output": 6.0}), (30, {"heat_output": 6.0})], "heat_output", unit_w=1000.0) - 0.05) < 1e-9)
     print("selftest: all passed" if not fails else f"selftest FAILED: {fails}")
     return not fails
 
@@ -386,6 +432,8 @@ def main():
         cmd_daily(rows, T, onsets)
     elif cmd == "raw":
         cmd_raw(rows, T, onsets)
+    elif cmd == "window":
+        cmd_window(rows, T, onsets)
     else:
         sys.exit(f"unknown command {cmd}")
 
