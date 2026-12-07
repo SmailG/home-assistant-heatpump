@@ -1,0 +1,393 @@
+#!/usr/bin/env python3
+"""hp_analyse.py: the one source of every operating figure reported about the heat pump.
+
+Why: between 2026-12-04 and 12-07 several figures (pinned superheat, defrost onsets, defrost rate) were
+computed by ad-hoc scripts with differing definitions and had to be corrected. This tool fixes the
+definitions in one place, prints what it dropped, errors on an empty entity, and reads the live
+parameter values from config/heatpump_param_timeline.csv instead of hand-typed constants.
+
+Usage (from the repo root; the recorder is read over ssh, read-only):
+  tools/hp_analyse.py runs     FROM TO        one line per compressor run (phases, valve, superheat, heat)
+  tools/hp_analyse.py phases   FROM TO [--by day|period]   superheat / heat / power by phase
+  tools/hp_analyse.py defrosts FROM TO        onsets (compressor on + coil jump or valve >= 440), rate per compressor-hour
+  tools/hp_analyse.py daily    FROM TO        starts/h, run/off minutes, kWh/degree-day, room, probe/coil at the floor
+  tools/hp_analyse.py raw      FROM TO        the 30 s grid, for reading a run by eye before reporting a surprise
+  tools/hp_analyse.py selftest                predicate controls on synthetic data (must print "selftest: all passed")
+  tools/hp_analyse.py live-controls           known real cases (12-07 15:33 counts as a defrost, 17:35 does not)
+FROM/TO are CET, "YYYY-MM-DD HH:MM". Add --cache to reuse a pull made in this session.
+
+Definitions (all figures in the findings log cite this tool and these):
+  grid           30 s, last value carried forward, built from recorder state changes
+  compressor on  frequency > 0 at this sample AND at the next (drops the stop transient)
+  run            contiguous compressor-on samples; start = first on sample, stop = first off sample
+  boost          on, frequency >= 60
+  floor          on, |frequency - floor(t)| <= 3        floor(t) from the timeline (R12)
+  pinned         floor and valve <= limit(t) + 2        limit(t) = max(band limit, global_min) from the timeline
+  descent        floor and valve > limit(t) + 2 and valve < 400
+  defrost onset  compressor on AND (coil jumps >= 15 K within 2 min, or valve >= 440); a new onset needs > 20 min
+                 since the last. Valve >= 400 with the compressor off is the shutdown stroke and is NOT a defrost.
+  post-defrost   20 min after an onset, excluded from phase statistics (the recovery is not a phase)
+  bad sample     |superheat| > 50, |temperature| > 150, dropped and counted
+"""
+import csv, datetime as dt, hashlib, os, pathlib, statistics as st, subprocess, sys
+
+REPO = pathlib.Path(__file__).resolve().parent.parent
+TIMELINE = REPO / "config" / "heatpump_param_timeline.csv"
+CACHE = pathlib.Path(os.environ.get("HP_CACHE", "/private/tmp/claude-501/s/219739864186/scratchpad/hp_cache"))
+DB = "/srv/nvme/docker-apps/homeassistant/config/home-assistant_v2.db"
+CET = dt.timezone(dt.timedelta(hours=1))
+GRID = 30
+ENTITIES = ["compressor_frequency", "main_eev", "suction_superheat", "evaporator_coil", "ambient",
+            "heat_output", "electrical_power", "discharge_minus_outlet", "water_inlet", "curve_target", "fault_code"]
+BOOST_HZ, FLOOR_TOL, PIN_TOL, DEFROST_VALVE, COIL_JUMP, POST_DEFROST, NEW_ONSET_GAP = 60, 3, 2, 440, 15, 1200, 1200
+
+
+def ts(s):
+    return dt.datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=CET).timestamp()
+
+
+def cet(t, fmt="%m-%d %H:%M"):
+    return dt.datetime.fromtimestamp(t, CET).strftime(fmt)
+
+
+# ---------- loader ----------
+def pull(a, b, entities, cache=False):
+    """Recorder state changes for [a-1h, b] over ssh (read-only). Errors if any entity returns no rows."""
+    key = hashlib.sha1(f"{a}|{b}|{','.join(entities)}".encode()).hexdigest()[:12]
+    CACHE.mkdir(parents=True, exist_ok=True)
+    f = CACHE / f"{key}.txt"
+    if not (cache and f.exists()):
+        ids = ",".join(f'\\"sensor.heat_pump_{e}\\"' for e in entities)
+        q = (f'select m.entity_id, s.last_updated_ts, s.state from states s join states_meta m on m.metadata_id=s.metadata_id '
+             f'where m.entity_id in ({ids}) and s.state not in (\\"unknown\\",\\"unavailable\\") '
+             f'and s.last_updated_ts between {a - 3600} and {b} '
+             # plus the last value before the window for each entity, so a slow-changing one (fault_code) is carried in
+             f'union all select m.entity_id, s.last_updated_ts, s.state from states_meta m join states s on s.state_id = '
+             f'(select s2.state_id from states s2 where s2.metadata_id = m.metadata_id and s2.last_updated_ts < {a - 3600} '
+             f'and s2.state not in (\\"unknown\\",\\"unavailable\\") order by s2.last_updated_ts desc limit 1) '
+             f'where m.entity_id in ({ids}) order by 2')
+        out = subprocess.run(["ssh", "-o", "ConnectTimeout=15", "odroid",
+                              f'sqlite3 -separator "|" "file:{DB}?mode=ro" "{q}"'], capture_output=True, text=True)
+        if out.returncode != 0:
+            sys.exit(f"recorder pull failed: {out.stderr.strip()[:200]}")
+        f.write_text(out.stdout)
+    S, bad = {e: [] for e in entities}, 0
+    for line in f.read_text().splitlines():
+        p = line.split("|")
+        if len(p) != 3:
+            continue
+        e = p[0].replace("sensor.heat_pump_", "")
+        try:
+            v = float(p[2])
+        except ValueError:
+            continue
+        if (e == "suction_superheat" and abs(v) > 50) or (e in ("evaporator_coil", "ambient", "water_inlet") and abs(v) > 150):
+            bad += 1
+            continue
+        S[e].append((float(p[1]), v))
+    empty = [e for e in entities if not S[e]]
+    if empty:
+        sys.exit(f"ERROR: no rows for {empty} in {cet(a)}..{cet(b)}; check the entity names (states_meta)")
+    print(f"# window {cet(a)}..{cet(b)} CET; rows: " + ", ".join(f"{e} {len(S[e])}" for e in entities) +
+          f"; bad samples dropped {bad}; last data {cet(max(S[e][-1][0] for e in entities), '%m-%d %H:%M:%S')}")
+    return S
+
+
+def grid(S, a, b):
+    """30 s grid of all series, last value carried forward."""
+    idx, cur, rows = {k: 0 for k in S}, {k: None for k in S}, []
+    for t in range(int(a), int(b), GRID):
+        for k in S:
+            while idx[k] < len(S[k]) and S[k][idx[k]][0] <= t:
+                cur[k] = S[k][idx[k]][1]
+                idx[k] += 1
+        rows.append((t, dict(cur)))
+    return rows
+
+
+# ---------- parameter timeline ----------
+def timeline():
+    if not TIMELINE.exists():
+        sys.exit(f"ERROR: {TIMELINE} missing; phase classification needs floor/limit/global_min/opening/period")
+    T = {}
+    with open(TIMELINE) as f:
+        for r in csv.DictReader(f):
+            T.setdefault(r["param"], []).append((ts(r["cet"]), float(r["value"])))
+    for k in T:
+        T[k].sort()
+    for need in ("floor", "limit", "global_min", "opening", "period"):
+        if need not in T:
+            sys.exit(f"ERROR: timeline has no '{need}' rows")
+    return T
+
+
+def param(T, name, t):
+    v = None
+    for t0, x in T[name]:
+        if t0 <= t:
+            v = x
+        else:
+            break
+    if v is None:
+        sys.exit(f"ERROR: timeline has no '{name}' value before {cet(t)}")
+    return v
+
+
+def eff_limit(T, t):
+    return max(param(T, "limit", t), param(T, "global_min", t))
+
+
+# ---------- predicates (pure, tested in selftest) ----------
+def is_on(hz, hz_next):
+    return bool(hz) and hz > 0 and bool(hz_next) and hz_next > 0
+
+
+def phase(hz, valve, floor, limit):
+    """'boost' | 'descent' | 'pinned' | None (ramp, defrost, off)."""
+    if hz is None or valve is None:
+        return None
+    if hz >= BOOST_HZ:
+        return "boost"
+    if abs(hz - floor) <= FLOOR_TOL and valve < 400:
+        return "pinned" if valve <= limit + PIN_TOL else "descent"
+    return None
+
+
+def defrost_onsets(rows):
+    """Compressor on AND (coil jump >= 15 K within 2 min OR valve >= 440). Shutdown strokes (compressor off) excluded."""
+    onsets, last = [], None
+    for i in range(1, len(rows)):
+        t, r = rows[i]
+        hz = r.get("compressor_frequency")
+        if not hz or hz <= 0:
+            continue
+        coil_prev = [x[1].get("evaporator_coil") for x in rows[max(0, i - 4):i] if x[1].get("evaporator_coil") is not None]
+        coil = r.get("evaporator_coil")
+        jump = coil is not None and coil_prev and coil - min(coil_prev) >= COIL_JUMP
+        valve = r.get("main_eev") or 0
+        if jump or valve >= DEFROST_VALVE:
+            if last is None or t - last > NEW_ONSET_GAP:
+                onsets.append(t)
+            last = t
+    return onsets
+
+
+def in_post_defrost(t, onsets):
+    return any(o <= t <= o + POST_DEFROST for o in onsets)
+
+
+def runs(rows):
+    out, cur = [], None
+    for i in range(len(rows) - 1):
+        t, r = rows[i]
+        hz = r.get("compressor_frequency")
+        on = hz is not None and hz > 0  # run boundaries use the raw reading; is_on() is for phase statistics
+        if on and cur is None:
+            cur = [t, None]
+        if not on and cur is not None and hz is not None:
+            cur[1] = t
+            out.append(tuple(cur))
+            cur = None
+    if cur:
+        out.append((cur[0], rows[-1][0]))
+    return out
+
+
+# ---------- reports ----------
+def q(v, f="{:.1f}"):
+    return "-" if not v else f.format(st.median(v))
+
+
+def pct_le(v, x):
+    return "-" if not v else f"{100 * sum(y <= x for y in v) / len(v):.0f}%"
+
+
+def cmd_runs(rows, T, onsets):
+    print("start      stop   min | opening->floor-start | desc min | pinned min | SH boost/desc/pin (med, %<=1) | heat desc/pin kW | W pin | defrost")
+    for s, e in runs(rows):
+        R = [r for r in rows if s <= r[0] < e]
+        ph = {"boost": [], "descent": [], "pinned": []}
+        heat, pw, first_floor, pin_t = {"descent": [], "pinned": []}, [], None, 0
+        for t, r in R:
+            if in_post_defrost(t, onsets) and t - s > 60:
+                continue
+            p = phase(r.get("compressor_frequency"), r.get("main_eev"), param(T, "floor", t), eff_limit(T, t))
+            if p and r.get("suction_superheat") is not None:
+                ph[p].append(r["suction_superheat"])
+            if p in heat and r.get("heat_output") is not None:
+                heat[p].append(r["heat_output"])
+            if p == "pinned":
+                pin_t += GRID
+                if r.get("electrical_power") is not None:
+                    pw.append(r["electrical_power"])
+            if p in ("descent", "pinned") and first_floor is None:
+                first_floor = (t, r.get("main_eev"))
+        d = [t for t, r in R if phase(r.get("compressor_frequency"), r.get("main_eev"), param(T, "floor", t), eff_limit(T, t)) == "descent"]
+        dmin = (d[-1] - d[0]) / 60 if len(d) > 1 else 0
+        defr = [cet(o, "%H:%M") for o in onsets if s <= o < e]
+        band = " (other band)" if first_floor and first_floor[1] and first_floor[1] > param(T, 'opening', s) + 30 else ""
+        print(f"{cet(s)} {cet(e, '%H:%M')} {(e - s) / 60:4.0f} | {param(T, 'opening', s):.0f}->{first_floor[1] if first_floor else '-'}{band} | "
+              f"{dmin:5.1f} | {pin_t / 60:5.1f} | {q(ph['boost'])}/{q(ph['descent'])}/{q(ph['pinned'])} ({pct_le(ph['pinned'], 1)}) | "
+              f"{q(heat['descent'])}/{q(heat['pinned'])} | {q(pw, '{:.0f}')} | {','.join(defr) or '-'}")
+
+
+def cmd_phases(rows, T, onsets, by):
+    groups = {}
+    for i in range(len(rows) - 1):
+        t, r = rows[i]
+        if not is_on(r.get("compressor_frequency"), rows[i + 1][1].get("compressor_frequency")) or in_post_defrost(t, onsets):
+            continue
+        p = phase(r["compressor_frequency"], r.get("main_eev"), param(T, "floor", t), eff_limit(T, t))
+        if not p:
+            continue
+        key = cet(t, "%m-%d") if by == "day" else (f"floor {param(T, 'floor', t):.0f} lim {eff_limit(T, t):.0f} "
+                                                      f"open {param(T, 'opening', t):.0f} per {param(T, 'period', t):.0f}")
+        g = groups.setdefault(key, {}).setdefault(p, {"sh": [], "heat": [], "w": [], "dmo": []})
+        for k, e in (("sh", "suction_superheat"), ("heat", "heat_output"), ("w", "electrical_power"), ("dmo", "discharge_minus_outlet")):
+            if r.get(e) is not None:
+                g[k].append(r[e])
+    print(f"{'group':44} {'phase':8} {'n':>5} {'SH med':>6} {'<=1K':>5} {'<=0K':>5} {'min':>4} {'heat':>5} {'W':>5} {'COP':>4} {'DmO':>4}")
+    for key, phs in groups.items():
+        for p in ("boost", "descent", "pinned"):
+            g = phs.get(p)
+            if not g or not g["sh"]:
+                continue
+            cop = (st.median(g["heat"]) / st.median(g["w"]) * 1000) if g["heat"] and g["w"] and st.median(g["w"]) > 0 else 0
+            print(f"{key:44} {p:8} {len(g['sh']):5} {st.median(g['sh']):6.1f} {pct_le(g['sh'], 1):>5} {pct_le(g['sh'], 0):>5} "
+                  f"{min(g['sh']):4.0f} {q(g['heat']):>5} {q(g['w'], '{:.0f}'):>5} {cop:4.2f} {q(g['dmo']):>4}")
+    print("# heat kW, W = unit power, COP = median heat / median power, DmO = discharge - outlet K; post-defrost 20 min excluded")
+
+
+def cmd_defrosts(rows, onsets):
+    on_h = sum(1 for i in range(len(rows) - 1) if is_on(rows[i][1].get("compressor_frequency"), rows[i + 1][1].get("compressor_frequency"))) * GRID / 3600
+    print(f"onsets {len(onsets)} in {on_h:.1f} compressor-hours = {len(onsets) / on_h if on_h else 0:.2f} per compressor-hour")
+    print("onset      coil_min(8 min before) probe  probe-coil  min since previous")
+    prev = None
+    for o in onsets:
+        coil = [r.get("evaporator_coil") for t, r in rows if o - 480 <= t < o and r.get("evaporator_coil") is not None]
+        probe = next((r.get("ambient") for t, r in rows if t >= o), None)
+        cm = min(coil) if coil else None
+        print(f"{cet(o)}  {cm if cm is not None else '-':>6}  {probe if probe is not None else '-':>5}  "
+              f"{(probe - cm) if (probe is not None and cm is not None) else '-':>5}  {((o - prev) / 60) if prev else '-':>6}")
+        prev = o
+    strokes = sum(1 for i in range(1, len(rows)) if (rows[i][1].get("main_eev") or 0) >= 400 and not (rows[i][1].get("compressor_frequency") or 0) > 0
+                  and (rows[i - 1][1].get("main_eev") or 0) < 400)
+    print(f"# shutdown strokes (valve >= 400 with compressor off), NOT counted: {strokes}")
+
+
+def cmd_daily(rows, T, onsets):
+    days = {}
+    for s, e in runs(rows):
+        d = days.setdefault(cet(s, "%m-%d"), {"starts": 0, "run": 0.0})
+        d["starts"] += 1
+        d["run"] += (e - s) / 60
+    print("day    starts  starts/h  run min med  on-hours  defrosts  probe@floor  coil@floor  P23  P01  floor/lim/open/per (at 12:00)")
+    for day, d in days.items():
+        A = ts(f"2026-{day} 00:00")
+        R = [(t, r) for t, r in rows if A <= t < A + 86400]
+        hours = (min(R[-1][0], rows[-1][0]) - R[0][0]) / 3600 if R else 0
+        fl = [r for t, r in R if r.get("compressor_frequency") and abs(r["compressor_frequency"] - param(T, "floor", t)) <= FLOOR_TOL and (r.get("main_eev") or 999) < 400]
+        n_def = sum(1 for o in onsets if A <= o < A + 86400)
+        mid = A + 43200
+        print(f"{day}  {d['starts']:6}  {d['starts'] / hours if hours else 0:8.2f}  {d['run'] / d['starts'] if d['starts'] else 0:11.0f}  "
+              f"{d['run'] / 60:8.1f}  {n_def:8}  {q([r['ambient'] for r in fl if r.get('ambient') is not None]):>11}  "
+              f"{q([r['evaporator_coil'] for r in fl if r.get('evaporator_coil') is not None]):>10}  "
+              f"{param(T, 'p23', mid) if 'p23' in T else '-':>3}  {param(T, 'p01', mid) if 'p01' in T else '-':>3}  "
+              f"{param(T, 'floor', mid):.0f}/{eff_limit(T, mid):.0f}/{param(T, 'opening', mid):.0f}/{param(T, 'period', mid):.0f}")
+    print("# starts/h over the window's hours in that day; kWh/degree-day: read sensor.heat_pump_electricity_per_degree_day at 23:59 (utility meter)")
+
+
+def cmd_raw(rows, T, onsets):
+    print("time      hz  valve  SH  coil  probe  heat  W   DmO  return target  phase")
+    for i in range(len(rows) - 1):
+        t, r = rows[i]
+        p = phase(r.get("compressor_frequency"), r.get("main_eev"), param(T, "floor", t), eff_limit(T, t)) or ""
+        tag = " post-defrost" if in_post_defrost(t, onsets) else ""
+        if not is_on(r.get("compressor_frequency"), rows[i + 1][1].get("compressor_frequency")) and r.get("compressor_frequency"):
+            tag += " stop-transient"
+        f = lambda k, w=5: f"{r.get(k):{w}.0f}" if r.get(k) is not None else " " * (w - 1) + "-"
+        print(f"{cet(t, '%H:%M:%S')} {f('compressor_frequency', 3)} {f('main_eev')} {f('suction_superheat', 3)} {f('evaporator_coil')} "
+              f"{f('ambient')} {f('heat_output')} {f('electrical_power')} {f('discharge_minus_outlet', 4)} {f('water_inlet', 6)} "
+              f"{f('curve_target', 6)}  {p}{tag}")
+
+
+# ---------- controls ----------
+def selftest():
+    fails = []
+    def chk(name, cond):
+        if not cond:
+            fails.append(name)
+    # phase classification against a timeline value, not a constant
+    chk("pinned at limit+2", phase(35, 82, 35, 80) == "pinned")
+    chk("descent above limit+2", phase(35, 83, 35, 80) == "descent")
+    chk("baseline pinned at 90", phase(40, 91, 40, 90) == "pinned")
+    chk("floor tolerance 3", phase(38, 100, 35, 80) == "descent" and phase(31, 100, 35, 80) is None)
+    chk("boost", phase(70, 200, 35, 80) == "boost")
+    chk("defrost valve is no phase", phase(40, 450, 40, 90) is None)
+    chk("off is no phase", phase(0, 350, 35, 80) is None)
+    # compressor-on drops the stop transient
+    chk("stop transient excluded", not is_on(35, 0) and is_on(35, 35) and not is_on(0, 35))
+    # defrost onsets: real one counts, shutdown stroke does not, 2 onsets 10 min apart merge
+    def row(t, hz, eev, coil):
+        return (t, {"compressor_frequency": hz, "main_eev": eev, "evaporator_coil": coil})
+    real = [row(0, 35, 90, -4), row(30, 35, 90, -4), row(60, 35, 450, 16), row(90, 35, 450, 35)]
+    chk("real defrost counts (12-07 15:33 shape)", defrost_onsets(real) == [60])
+    stroke = [row(0, 35, 80, -3), row(30, 0, 80, -2), row(60, 0, 550, 4), row(90, 0, 350, 5)]
+    chk("shutdown stroke not a defrost (12-07 17:35 shape)", defrost_onsets(stroke) == [])
+    jump_only = [row(0, 35, 120, -4), row(30, 35, 120, -3), row(60, 35, 120, 14), row(90, 35, 120, 30)]
+    chk("coil jump without valve reading counts", defrost_onsets(jump_only) == [60])
+    two = real + [row(600, 35, 450, 30)] + [row(1900, 35, 450, 30)]
+    chk("second onset within 20 min merges, after 20 min counts", defrost_onsets(two) == [60, 1900])
+    chk("post-defrost window 20 min", in_post_defrost(1200, [0]) and not in_post_defrost(1201, [0]))
+    # runs
+    R = [row(t, hz, 100, 0) for t, hz in ((0, 0), (30, 20), (60, 40), (90, 35), (120, 35), (150, 0), (180, 0))]
+    chk("run start/stop", runs(R) == [(30, 150)])
+    print("selftest: all passed" if not fails else f"selftest FAILED: {fails}")
+    return not fails
+
+
+def live_controls(cache):
+    """Known real cases from the recorder."""
+    a, b = ts("2026-12-07 15:00"), ts("2026-12-07 17:45")
+    S = pull(a, b, ENTITIES, cache)
+    rows = grid(S, a, b)
+    on = [cet(o, "%H:%M") for o in defrost_onsets(rows)]
+    ok1 = "15:33" in on
+    ok2 = "17:35" not in on and "17:34" not in on
+    print(f"onsets 15:00-17:45: {on}; 15:33 counted: {ok1}; 17:35 stroke not counted: {ok2}")
+    print("live-controls: all passed" if ok1 and ok2 else "live-controls FAILED")
+
+
+def main():
+    args = sys.argv[1:]
+    if not args:
+        sys.exit(__doc__)
+    cmd = args[0]
+    cache = "--cache" in args
+    if cmd == "selftest":
+        sys.exit(0 if selftest() else 1)
+    if cmd == "live-controls":
+        return live_controls(cache)
+    if len(args) < 3:
+        sys.exit("need FROM TO (CET 'YYYY-MM-DD HH:MM')")
+    a, b = ts(args[1]), ts(args[2])
+    T = timeline()
+    S = pull(a, b, ENTITIES, cache)
+    rows = grid(S, a, b)
+    onsets = defrost_onsets(rows)
+    if cmd == "runs":
+        cmd_runs(rows, T, onsets)
+    elif cmd == "phases":
+        cmd_phases(rows, T, onsets, args[args.index("--by") + 1] if "--by" in args else "period")
+    elif cmd == "defrosts":
+        cmd_defrosts(rows, onsets)
+    elif cmd == "daily":
+        cmd_daily(rows, T, onsets)
+    elif cmd == "raw":
+        cmd_raw(rows, T, onsets)
+    else:
+        sys.exit(f"unknown command {cmd}")
+
+
+if __name__ == "__main__":
+    main()

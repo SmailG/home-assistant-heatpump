@@ -1012,3 +1012,39 @@ Recorder, 30 s grid, compressor-on samples only (next sample also on, so the sto
 - Pinned superheat at 35 Hz / limit 80 is **lower** than the baseline at 40 Hz / limit 90 (median 1 vs 2 K, ≤ 1 K half to three quarters of the time vs 30 %). Zero is never read with the transients excluded. Boost is better (6 vs 5), descent equal.
 - Second instrument: discharge − outlet in the pinned phase 10–11 K at 35 Hz vs 8 K baseline (10:05 entry), i.e. no sign of liquid carry-over; a flooded compressor shows the discharge margin collapsing, not rising.
 - P05 read back 45 (118[4]) after the owner's display change; no other index moved.
+
+### 2026-12-07 18:20 — One analysis tool; every figure of 12-07 recomputed (reconciliation)
+
+Owner (17:58): "we are correcting the figures stated frequently, create reusable tools". Cause of the corrections: ad-hoc
+scripts with differing definitions (defrost onset by valve >= 440 with no compressor-on condition counted the shutdown
+stroke after every stop; "pinned" with hand-typed limits per period; stop-transient and post-defrost exclusions applied in
+some scripts and not others; an entity with no rows passed silently). Fix: `tools/hp_analyse.py` (definitions in its
+docstring; `selftest` on synthetic cases incl. the 15:33-shaped defrost and the 17:35-shaped stroke; `live-controls` on the
+recorder: 15:33 counted, 17:35 not), reading floor / limit / global minimum / opening / period / P01 / P23 by time from
+`config/heatpump_param_timeline.csv` (every parameter change, cloud or display, gets a row). Rule in CLAUDE.md: a figure
+reported about the pump comes from this tool, and a surprising one is read with `raw` first.
+
+**Recomputed (12-03 06:00 to 12-07 18:05), compressor-on samples, 20 min after each real defrost excluded:**
+
+| set (floor / limit / opening / period) | pinned SH med, ≤ 1 K, n | descent SH med, ≤ 1 K | pinned heat, W, COP | DmO pinned |
+|---|---|---|---|---|
+| 40 / 90 / 250 / 30 (baseline) | 2, 25 %, 528 | 3, 2 % | 6.8 kW, 2972 W, 2.29 | 11 |
+| 35 / 80 / 250 / 30 (12-05 morning) | 2, 12 %, 172 | 3, 6 % | 5.9, 2488, 2.37 | 10 |
+| 35 / 76 / 250 / 25 (12-05 night, 12-06) | 1, 53 %, 390 | 3, 8 % | 6.2, 2469, 2.51 | 10 |
+| 35 / 80 / 220 / 25 (12-06 night) | 2, 49 %, 107 | 2, 9 % | 5.9, 2462, 2.40 | 10 |
+| 35 / 80 / 200 / 25 (12-07 from 12:00) | 1, 70 %, 44 | 3, 10 % | 6.3, 2433, 2.61 | 11 |
+
+What stands and what changes against today's earlier entries:
+- **Stands:** pinned superheat at 35 Hz reads lower than the baseline (≤ 1 K half to three quarters of the time vs a quarter), zero
+  never read in any set; discharge − outlet 10–11 K in every set; floor COP up (2.29 → 2.37–2.61); the 15:40/16:35 "3.5–6 K pinned"
+  figures were wrong (18:00 correction confirmed). Pinned heat is lower than the baseline's (6.3 vs 6.8 kW) at 18 % less power.
+- **Changes:** defrost onsets. With the compressor-on condition: 22 onsets in 82.2 compressor-hours (0.27/h), 27 shutdown strokes
+  not counted. Per day (onsets / compressor-hours): 12-03 2 / 14.3 = 0.14; 12-04 4 / 19.4 = 0.21; 12-05 6 / 18.4 = 0.33; 12-06 4 / 18.5 = 0.22;
+  12-07 6 / 12.6 = 0.48 (to 18:05). The 17:25 table (0.37–0.39/h for 12-04..06, "7 a day") counted strokes and is withdrawn; the 17:00
+  table's per-day figures were close but came from a third definition and are replaced by these.
+- **Sharpened:** 20 of the 22 onsets have probe − coil(min of the 8 min before) **exactly 5** (P14); the two others are 12-07 10:32 (7, sun on
+  the probe) and 15:33 (4, integer rounding). Coil minimum before onset −9 to −3; probe −4 to +4.
+- **Daily** (starts, starts/h, run median): 12-03 22, 1.22, 39 min; 12-04 25, 1.04, 47; 12-05 25, 1.04, 44; 12-06 31, 1.29, 36; 12-07 28, 1.55, 27
+  (to 18:05; warm day, P23 29).
+- Today's runs since 12:00 (`runs`): floor start 159–170 at the 200 opening (99 once after a defrost), descent 10.5–12 min to the limit,
+  pinned 1–2 K; the 12:00 run started at 262 (band 02, opening then 300).

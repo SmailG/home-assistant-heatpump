@@ -83,6 +83,10 @@ ssh odroid 'tail -50 /srv/nvme/docker-apps/homeassistant/config/home-assistant.l
 # Read the pump's parameter groups (DP 118–124, 126), read-only; credentials stay in the container
 ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < tools/shadow_read.py
 
+# Every operating figure (runs, phases, defrosts, daily) comes from this tool; FROM/TO in CET. Run selftest first.
+python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "2026-12-07 12:00" "2026-12-07 18:00"
+# subcommands: runs | phases [--by day] | defrosts | daily | raw | live-controls; --cache reuses a pull
+
 # Write ONE parameter value with read-back and a whole-set diff (prints before / sent / after, which index moved,
 # and "other groups: no change" or SIDE EFFECTS)
 ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <value>' < tools/param_write.py
@@ -128,15 +132,21 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
     band 02 opening 260 (121[19]), D06 70, in/out compensation −0.6 K, P23 29 (owner, 12-06), P01 3. Heating opening ladder 350, 300, 260, 200, 200, 190, 120, 100.
     Trial since 12-05 18:55 (owner's go) under one staged watcher `tools/f2_trial.sh`; A33 70 gave the hottest defrost recovery, 76 no gain.
   - **A valve's lower limit is the strictest of several floors** (band limit, 0x0061): a test identifies only the binding one (80 now); a register's label is not its function.
-  - **Run at 35 Hz with the 200 opening** (findings 12-07 15:40, 16:35): valve 148–160 at the floor, 80 limit in 9–11.5 min, pinned superheat 3.5–6 K, 6.3–6.4 kW; the low superheat
-    and lower heat sit in the descent, not the pinned phase (10:05). Cycling 1.42 starts/h at −0.5 C with P23 29 (1.08 at 30); if it stays above 1.4, P01 3 → 4.
+  - **Run at 35 Hz with the 200 opening** (findings 12-07 18:20, `hp_analyse.py`): valve 159–170 at the floor, 80 limit in 10.5–12 min, pinned superheat median 1 K (70 % ≤ 1 K,
+    baseline 25 %; zero never read), discharge − outlet 10–11 K in every set, pinned 6.3 kW at 2433 W (COP 2.61 vs 2.29 baseline). The pinned-phase superheat is the open risk of the
+    trial; the fallback that restores it is R12 40. Cycling 1.55 starts/h on 12-07 (warm day, P23 29; 1.04–1.29 before); if it stays above 1.4, P01 3 → 4.
   - **Queue after the F2 judgement (12-07 evening):** A01 20 s only if the descent still dominates at 200; band 04 opening one step below 200 when it is next active; band 02 at 260
     judged at its first warm start; P14 5 → 6/7 (item 16) waits for the probe move.
   - **The ambient probe is sun-heated when the fan is off** (8–13 K high) and drives band choice, curve target and the P14 defrost rule; the owner is moving it to the shaded intake side (findings 12-07 12:20).
-  - **Defrosts are a threshold rule:** P10 45 min, P11 −3 C, P14 5 K probe − coil; 18 of 25 onsets sit exactly at 5, no frost signature, humidity ruled out (findings 12-07 17:00).
+  - **Defrosts are a threshold rule:** P10 45 min, P11 −3 C, P14 5 K probe − coil; 20 of 22 onsets (12-03..07) sit exactly at 5, no frost signature, humidity ruled out; 0.14–0.33
+    per compressor-hour on 12-03..06, 0.48 on the warm 12-07 (findings 12-07 18:20). The sun left the probe about 13:00, not at sunset (17:25).
   - **Never attribute a change in pump behaviour to the weather without the per-day table** (probe, coil, Met.no `weather.home`): the 15:40 "weather" reading of the defrosts was wrong.
   - **A staged watcher reverts the last change first and excludes the 20 min after a defrost; one watcher at a time on the device** (two watchers each read the other's revert as a side effect, 12-05 18:23).
   - **Watcher and test logs live in `logs/`**: `config/*.log` is gitignored.
+- **Figures come from `tools/hp_analyse.py` only** (owner, 2026-12-07 17:58, after several corrected numbers). Its docstring fixes the
+  definitions (compressor-on sample, boost / descent / pinned against the timeline's floor and limit, defrost = compressor on + coil jump or
+  valve ≥ 440, shutdown stroke excluded, 20 min post-defrost excluded, bad samples counted). Every parameter change, cloud or display, gets
+  a row in `config/heatpump_param_timeline.csv` first. A surprising number is read with `raw` before it is reported. No ad-hoc analysis scripts.
 - **Secrets.** `config/secrets.yaml` (mode 600) holds the Tuya project Access ID/Secret; the Mac copy is in
   Keychain service `tuya-openapi`. Never print them. `tools/shadow_read.py` loads them inside the container and
   prints only the arrays.

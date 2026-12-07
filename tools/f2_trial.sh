@@ -86,8 +86,9 @@ while [ $(( $(date +%s) - t0 )) -lt $(( HOURS*3600 )) ]; do
   if ! num "$hz" || ! num "$eev"; then miss=$((miss+1)); echo "$(stamp) reading missed (#$miss)"; [ $miss -ge 10 ] && echo "$(stamp) WARNING: 10 consecutive misses, the watch is blind"; continue; fi
   miss=0
   sh=$(last suction_superheat); shm=$(lastn suction_superheat 5 | median); dmom=$(lastn discharge_minus_outlet 5 | median); fc=$(last fault_code)
-  # defrost detection: valve >= 400 or coil >= 15 C
-  if awk -v e="$eev" 'BEGIN{exit !(e>=400)}' || { num "$coil" && awk -v c="$coil" 'BEGIN{exit !(c>=15)}'; }; then
+  # defrost detection: compressor running AND (valve >= 400 or coil >= 15 C). With the compressor off a
+  # valve >= 400 is the shutdown stroke and a warm coil is still air (12-07 17:35 false positive).
+  if awk -v h="$hz" 'BEGIN{exit !(h>0)}' && { awk -v e="$eev" 'BEGIN{exit !(e>=400)}' || { num "$coil" && awk -v c="$coil" 'BEGIN{exit !(c>=15)}'; }; }; then
     [ -z "$last_defrost" ] || ! in_recovery "$last_defrost" "$now" && echo "$(stamp) DEFROST detected (EEV $eev, coil $coil): abort rules suspended 20 min"
     last_defrost=$now
   fi

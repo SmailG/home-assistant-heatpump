@@ -1,0 +1,88 @@
+12:19:36 F2 trial resume start. hz=34.0 EEV=206.0 SH=3.0 coil=-1.0 return=40.0 target=40.8 ambient=3.0
+12:19:54 before: 120[2]=35 121[4]=25 122[0]=100 122[16]=40 123[3]=35
+12:20:19 after: 120[2]=35 121[4]=25 122[16]=40
+12:33:44 hz=34.0 EEV=119.0 SH=3.0 SHmed5=3.0 DmOmed5=6.5 coil=-2.0 fault=0.0 heat=6.2 W=2376.0 starts=0 stage=0
+12:39:38 reading missed (#1)
+12:41:02 stop (EEV at stop 119.0, SH 3.0)
+12:50:52 start #1 (EEV 200.0)
+12:52:18 hz=39.0 EEV=200.0 SH=4.0 SHmed5=4 DmOmed5=2 coil=-1.0 fault=0.0 heat=5.8 W=2670.0 starts=1 stage=0
+12:57:58 DEFROST detected (EEV 439.0, coil 33.0): abort rules suspended 20 min
+13:06:50 reading missed (#1)
+13:11:35 reading missed (#2)
+13:16:20 reading missed (#3)
+13:21:05 reading missed (#4)
+13:25:50 reading missed (#5)
+13:30:35 reading missed (#6)
+13:35:20 reading missed (#7)
+13:40:05 reading missed (#8)
+13:44:51 reading missed (#9)
+13:49:36 reading missed (#10)
+13:49:36 WARNING: 10 consecutive misses, the watch is blind
+13:54:21 reading missed (#11)
+13:54:21 WARNING: 10 consecutive misses, the watch is blind
+13:59:06 reading missed (#12)
+13:59:06 WARNING: 10 consecutive misses, the watch is blind
+14:03:51 reading missed (#13)
+14:03:51 WARNING: 10 consecutive misses, the watch is blind
+14:08:36 reading missed (#14)
+14:08:36 WARNING: 10 consecutive misses, the watch is blind
+14:15:04 reading missed (#15)
+14:15:04 WARNING: 10 consecutive misses, the watch is blind
+14:24:36 reading missed (#16)
+14:24:36 WARNING: 10 consecutive misses, the watch is blind
+14:33:09 reading missed (#17)
+14:33:09 WARNING: 10 consecutive misses, the watch is blind
+14:42:26 stop (EEV at stop 106.0, SH -1.0)
+14:42:26 hz=0.0 EEV=106.0 SH=-1.0 SHmed5=2 DmOmed5=8.0 coil=9.0 fault=0.0 heat=0.2 W=109.0 starts=1 stage=0
+14:50:54 start #2 (EEV 200.0)
+14:56:26 hz=69.0 EEV=204.0 SH=7.0 SHmed5=5.5 DmOmed5=4.5 coil=-3.0 fault=0.0 heat=10.6 W=5253.0 starts=2 stage=0
+15:09:55 hz=34.0 EEV=100.0 SH=2.0 SHmed5=2.0 DmOmed5=9.0 coil=-3.0 fault=0.0 heat=6.2 W=2415.0 starts=2 stage=0
+15:16:39 stop (EEV at stop 80.0, SH 0.0)
+15:23:54 reading missed (#1)
+15:26:16 reading missed (#2)
+15:27:39 start #3 (EEV 199.0)
+15:33:33 DEFROST detected (EEV 196.0, coil 16.0): abort rules suspended 20 min
+15:39:02 hz=41.0 EEV=184.0 SH=4.0 SHmed5=3.0 DmOmed5=7.0 coil=-3.0 fault=0.0 heat=6.4 W=2982.0 starts=3 stage=0
+15:56:33 reading missed (#1)
+15:57:33 reading missed (#2)
+15:59:48 reading missed (#3)
+16:03:18 reading missed (#4)
+16:04:19 reading missed (#5)
+16:05:19 reading missed (#6)
+16:06:19 reading missed (#7)
+16:09:49 reading missed (#8)
+16:10:49 reading missed (#9)
+16:11:49 reading missed (#10)
+16:11:49 WARNING: 10 consecutive misses, the watch is blind
+16:12:49 reading missed (#11)
+16:12:49 WARNING: 10 consecutive misses, the watch is blind
+16:15:04 reading missed (#12)
+16:15:04 WARNING: 10 consecutive misses, the watch is blind
+16:17:19 reading missed (#13)
+16:17:19 WARNING: 10 consecutive misses, the watch is blind
+16:18:19 reading missed (#14)
+16:18:19 WARNING: 10 consecutive misses, the watch is blind
+16:19:19 reading missed (#15)
+16:19:19 WARNING: 10 consecutive misses, the watch is blind
+16:20:19 reading missed (#16)
+16:20:19 WARNING: 10 consecutive misses, the watch is blind
+16:23:49 reading missed (#17)
+16:23:49 WARNING: 10 consecutive misses, the watch is blind
+16:24:49 reading missed (#18)
+16:24:49 WARNING: 10 consecutive misses, the watch is blind
+16:28:20 reading missed (#19)
+16:28:20 WARNING: 10 consecutive misses, the watch is blind
+16:33:24 hz=34.0 EEV=80.0 SH=1.0 SHmed5=1.0 DmOmed5=11.0 coil=-3.0 fault=0.0 heat=6.1 W=2425.0 starts=3 stage=0
+16:42:52 stop (EEV at stop 80.0, SH 0.0)
+16:46:53 hz=0.0 EEV=350.0 SH=7.0 SHmed5=2.5 DmOmed5=7.0 coil=6.0 fault=0.0 heat=0.4 W=109.0 starts=3 stage=0
+16:51:00 start #4 (EEV 200.0)
+17:00:21 hz=36.0 EEV=152.0 SH=3.0 SHmed5=3.5 DmOmed5=7 coil=-3.0 fault=0.0 heat=5.7 W=2645.0 starts=4 stage=0
+17:13:50 hz=34.0 EEV=80.0 SH=1.0 SHmed5=1.0 DmOmed5=11.0 coil=-3.0 fault=0.0 heat=6.4 W=2451.0 starts=4 stage=0
+17:15:15 stop (EEV at stop 80.0, SH 0.0)
+17:23:15 start #5 (EEV 200.0)
+17:27:18 hz=59.0 EEV=196.0 SH=7.0 SHmed5=4.5 DmOmed5=5.0 coil=-4.0 fault=0.0 heat=9.4 W=5394.0 starts=5 stage=0
+17:34:06 stop (EEV at stop 159.0, SH 0.0)
+17:35:27 DEFROST detected (EEV 550.0, coil 4.0): abort rules suspended 20 min
+17:40:48 start #6 (EEV 200.0)
+17:40:48 hz=20.0 EEV=200.0 SH=5.0 SHmed5=7.0 DmOmed5=1.5 coil=2.0 fault=0.0 heat=0.6 W=2658.0 starts=6 stage=0
+17:54:18 hz=36.0 EEV=141.0 SH=3.0 SHmed5=3.0 DmOmed5=7.5 coil=-3.0 fault=0.0 heat=5.5 W=2502.0 starts=6 stage=0

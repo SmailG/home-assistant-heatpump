@@ -1,0 +1,35 @@
+cet,param,value,source
+2026-12-03 00:00,floor,40,factory (R12 120[2])
+2026-12-03 00:00,limit,90,factory (A33 122[16]; band 03 effective)
+2026-12-03 00:00,global_min,80,factory (0x0061 123[3])
+2026-12-03 00:00,opening,250,factory (A17 122[0]; band 03)
+2026-12-03 00:00,opening_b02,300,factory (121[19])
+2026-12-03 00:00,period,30,factory (A01 121[4])
+2026-12-03 00:00,p01,2,user (118[0]) until 12-04
+2026-12-03 00:00,p23,30,user (118[12]) until 12-06
+2026-12-04 09:00,p01,5,plan load (approx time; findings 12-04)
+2026-12-04 13:07,p01,3,owner go (118[0])
+2026-12-04 22:46,floor,35,F1 test
+2026-12-04 22:54,floor,40,F1 test restored
+2026-12-05 00:59,limit,80,F3 test (A33)
+2026-12-05 01:17,floor,35,F3+F1 test
+2026-12-05 01:37,floor,40,test restored
+2026-12-05 01:37,limit,90,test restored
+2026-12-05 08:41,limit,80,F2 (A33)
+2026-12-05 08:41,floor,35,F2 (R12)
+2026-12-05 12:24,limit,70,F3b step (A33; valve still pinned at 80 by 0x0061)
+2026-12-05 15:03,global_min,70,0x0061 test
+2026-12-05 16:40,period,25,F6 (A01)
+2026-12-05 18:23,floor,40,both watchers reverted
+2026-12-05 18:23,limit,90,both watchers reverted
+2026-12-05 18:23,period,30,both watchers reverted
+2026-12-05 18:55,floor,35,re-applied
+2026-12-05 18:55,limit,80,re-applied
+2026-12-05 18:55,period,25,re-applied
+2026-12-05 19:12,limit,76,owner
+2026-12-06 15:46,p23,29,owner (118[12]; was 30)
+2026-12-06 21:40,opening,220,owner go (A17)
+2026-12-06 23:12,limit,80,owner go (A33)
+2026-12-07 12:00,opening,200,owner go (A17)
+2026-12-07 12:18,opening_b02,260,owner go (121[19])
+2026-12-07 17:50,p05,45,owner at display (118[4]; was 51)
