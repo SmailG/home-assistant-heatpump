@@ -79,10 +79,12 @@ sheet), so 40 Hz is 2400 rpm and the compressor itself allows far less. From you
 I take R12 "Lower limit of constant-temperature operating" (register 0x012B, 40 Hz on my unit) to be what holds the
 compressor at 40 Hz after the target is reached, with R00–R11 as the 5 Hz steps. A short test confirmed it: with R12 at
 35 for eight minutes the compressor ran at 35 Hz (input 2.54 kW instead of 2.87), the main valve went to its band lower
-limit of 90 steps within two minutes and the suction superheat fell from 3 K to 1 K, so I set R12 back to 40 for that test.
+limit of 90 steps within about three minutes (2 min 47 s) and the suction superheat fell from 3 K to 1 K, so I set R12 back to 40 for that test.
 Why is R12 set to 40 Hz for this compressor rather than 30 or 35? Since 2026-12-05 08:41 I run it at 35 Hz: with band 03's
 lower limit lowered from 90 to 80 and then 70 steps the valve holds a suction superheat of 1–2 K at 35 Hz (discharge minus
-outlet 10–11 K, no fault, runs of 36–69 min at about −1 °C outdoor), and the unit delivers 5.7–6.3 kW for 2.46–2.55 kW input.
+outlet 10–11 K, no fault, runs of 36–69 min at about −1 °C outdoor on 12-05; 22–34 min on 12-07 with the 200 opening), and the unit delivers 5.7–6.3 kW for 2.46–2.55 kW input.
+(As of 12-07: band 03's lower limit is back at 80 while 0x0061 stays at 70, so the valve's floor is 80; pinned at 80 the superheat
+is 3–5 K, findings 12-07 10:05.)
 Is 35 Hz acceptable in your application at −5 to +10 °C outdoor, and which band of "heating main valve automatic adjustment
 lower limit 00–07" applies at about −2 °C? One finding I would like confirmed: lowering band 03's limit to 70 did not let the
 valve below 80; it stopped there until I also lowered register 0x0061, "Minimum opening of main expansion valve in hot water

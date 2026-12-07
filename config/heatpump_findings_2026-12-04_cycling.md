@@ -946,3 +946,32 @@ buys unnecessary defrosts (each one reverses the cycle for minutes and restarts 
 approach drift within runs, which the log can watch (a frosting coil shows as a growing ambient − coil during the pinned
 phase) and the 45-min interval + P11 stay. Not written: it waits for the probe move (fix the measurement before the rule) and
 for the owner's go. (3) The defrost count enters the 12-07 judgement as a cost of the warm probe, not of the valve settings.
+
+Note 12-07 17:05 (correcting the 17:00 entry's wording): "three starts in band 02/200" means the three 12-07 starts that opened the
+valve to 300 (band 02, 10:25) or 200 (band 03, 12:50 and 14:19) and carried a defrost at minute 7; band 03 was the active band
+from 12:50 on. Defrost times differ by a few minutes between entries because 15:40/16:35 quote the coil's peak and 17:00 the
+onset (first coil sample at or above 15 C): 14:25 onset / 14:33 peak, 15:27 valve-450 / 15:33 coil 16. The 12-07 count of 6 by
+16:30 includes the 03:59 one.
+
+## 2026-12-07 17:10 — Verifier pass: P05 is 51, not 45; the cloud-schedule check passes; defrost onset times from the recorder
+
+- **P05 (heating target, DP 118[4]) reads 51 live.** The recorder shows 45 → 48 at 12-04 17:09:32 and 48 → 51 at 12-05 07:30:40.
+  No other writable entity changed at either moment, nothing in HA writes it (dashboard tile removed in fa86e93, no automation),
+  no findings entry records either change, and the recorder's context columns are blank for both (as for the owner's own
+  P23 change). Most likely, unverified: the wired display's home-screen arrows step the heating setpoint by 1 per press, and
+  both changes fall in the owner's display sessions (12-04 evening, the group A–D photographs; 12-05 morning, the D06 revert).
+  Each change is exactly +3. Inert while P22 = 1 (the curve sets the target); it would matter the moment the curve is switched
+  off (target 51 instead of 45). Proposed: write 45 back (DP 118[4], user parameter, whole-set diff) on the owner's go, and
+  note the arrow behaviour for the next display session. Not a sign of a returned cloud writer: the Smart Life automations and
+  the routine stayed off (no mode change at 15:45/18:40/00:00 since 12-03 06:15, see next point).
+- **The cloud-schedule check passes.** `select.heat_pump_frequency_mode` shows Silent at 12-02 15:45:30, Smart at 18:40:02,
+  Silent at 12-03 00:00:16 and Smart at 06:15:42 (the control: the schedule did write), and no Silent at all after 12-03 06:15,
+  so nothing fired at 15:45/18:40 on 12-04 or at 00:00 on 12-05. The "pending check" lines in CLAUDE.md, plan, reference and
+  memory are closed.
+- **Defrost onsets from the recorder (first main-valve sample at or above 440), 12-07:** 03:57, 08:32, 10:31, 12:56, 14:25,
+  15:33. The earlier entries' 14:33 and 15:27 were coil-peak and watcher times, off by 6–8 min; the 17:05 note's "15:27
+  valve-450" is wrong, 15:33:12 is the first 450. Four of the six came 6–8 min after a start (10:31 from a 300 opening, 12:56,
+  14:25 and 15:33 from 200). The daily counts 3, 2, 4, 6, 4, 6 reproduce from valve-450 onsets once stop strokes
+  (450 → 350 at a compressor stop) are excluded.
+- **Wording:** the probe excess in the 12:20 entry is 8–13 K (11–16 C read against 3 C), not 8–10. The "7 K approach → 4 K"
+  correction dates from 12-05 08:10, not 12-06.

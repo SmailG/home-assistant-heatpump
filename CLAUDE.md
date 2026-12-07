@@ -30,7 +30,7 @@ not in this folder:
 | Tuya device identity, local mode, cloud project, host and network setup, the Mac rollback copy | `config/heatpump_tuya_device_and_hosting.md` |
 | Change the "Compare parameters" chart card | `config/www/hp-compare/README.md` |
 | How the pump cycles and modulates (48 h analysis, settings test, what to try) | `config/heatpump_findings_2026-12-04_cycling.md` |
-| The settings to run, the rollout state (steps 1–5 done 2026-12-04; step 7 factory steps: F2 running since 12-05 08:41, judged 12-07; still pending: step 2's schedule check at 15:45 / 18:40 / 00:00 and step 6, judging from 12-05) and the metric that judges each change | `config/heatpump_configuration_plan_2026-12-04.md` |
+| The settings to run, the rollout state (steps 1–5 done 2026-12-04; step 7 factory steps: F2 running since 12-05 08:41, judgement 12-07 evening; still pending: step 6, judging from 12-05; step 2's schedule check at 15:45 / 18:40 / 00:00 passed, findings 12-07 17:10) and the metric that judges each change | `config/heatpump_configuration_plan_2026-12-04.md` |
 | What could still be optimised, with a verdict per item and what would change it; where the datasheet figures come from; the capacity shortfall against the table (item 15) | `config/heatpump_potential_optimisations.md` (tracker) |
 | What was asked of the manufacturer (four questions, sent 2026-12-04; one consolidated follow-up on the capacity shortfall and the floor, drafted, not sent) | `config/powerworld_email_2026-12-04.md` |
 | Write one user parameter (DP 118) from outside HA, with read-back | `tools/param_write.py` (command under § Commands) |
@@ -111,7 +111,7 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   silently set DP 124[1] (B63) from 5 to 16 on 2026-12-04 and was only noticed hours later.
 - **Test a write by change, read back, restore.** A write of the same value cannot fail, so it proves nothing.
   Changing one setting and seeing which array index moves is also how Tuya positions get confirmed
-  (P18 → DP 118[7] was confirmed this way). **Never write a factory group (DP 119–126) from outside, except a test the owner asked for on a DP 119–123 index, with the whole-set diff** (DP 120[2] ×7, DP 122 ×6 ([16] ×4, [15], [17]), DP 123[3] ×1, DP 121[4] ×1, 2026-12-04 22:35 to 12-05 15:03, each with the whole-set diff: no side effect; DP 124 writes always have one). Every cloud write to DP 124
+  (P18 → DP 118[7] was confirmed this way). **Never write a factory group (DP 119–126) from outside, except a test the owner asked for on a DP 119–123 index, with the whole-set diff** (2026-12-04 22:35 to 12-07 12:18: DP 120[2], 121[4], 121[19], 122[0], 122[15–17], 123[3], each with the whole-set diff: no side effect; DP 124 writes always have one). Every cloud write to DP 124
   (2026-12-04 11:45 for [17], reproduced 12:50) sets [1] from 5 to 16 whatever the array carries, and neither the API nor
   the app can set it back; only the unit's display can (B63). Detail: findings file, entries of 12:15 and 13:00. `tools/param_write.py` stays for DP 118 (user
   parameters). A factory change otherwise goes through the display's Factory parameters menu, which works with the unit running (the
@@ -121,11 +121,22 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   The app lists DP 119[2] through DP 126 in Tuya order. Valve openings (EEV steps) are stored at **half** the
   displayed value.
   **The app's / shadow's copy of DP 119–124 equals the controller** (every display value with an app counterpart matched,
-  groups A, B, C, D, F, R, 2026-12-04; one photo-read ambiguity at A05/A06); only DP 126 reads zeros against the display's pressure limits. The heating floor is
-  display **R12** (DP 120[2]): **35 Hz since 2026-12-05 08:41** (F2 trial; 40 factory); the 5 Hz steps are R00–R11 (30 … 85). The valve's floor is the strictest of
-  the band limit **A33 (DP 122[16]) = 70 since 11:49** (90 before) and the global minimum opening **0x0061 (DP 123[3], labelled hot-water) = 70 since 15:03**
-  (80 before); a test identifies only the binding one. D06 is back at 70 (fan trial 12-04 22:36: no effect); the −0.6 K in/out
-  compensation stays. **Trial live again since 12-05 18:55 (owner's go): R12 35, A33 80 (76 from 12-05 19:12 to 12-06 23:12, back to 80 on the owner's go), A17 220, A01 25 s**; 0x0061 70 and bands 02/04 80 stay, binding valve floor 80. One watcher, `tools/f2_trial.sh`, with a 20-min defrost exclusion and a staged revert (A01 first, then R12/A33). The 18:23 abort was a watcher rule firing on a post-defrost recovery transient (findings 18:23, 18:55). First trial day 12-06: floor COP 2.24 vs 1.94 baseline, same heat, cycling unchanged, no abort, room 23.7 C; kWh/degree-day 2.53 → 2.46 → 2.35 (12-04/05/06, weather not separated). Valve rarely reaches 76 now; low end-of-run superheat is the descent, not the limit (findings 12-06 20:45). 12-06 21:40: band 03 initial opening A17 (DP 122[0]) 250 → 220 (owner's go); 23:12 A33 back to 80; 12-07 12:00 A17 → 200 (band 04's factory value; band 04 to go lower later). 12:18 band 02 opening (DP 121[19]) 300 → 260 (not yet used: every start since chose band 03 at 0–3 C). First clean run at 200 (14:50): valve 160 at the floor, limit in 11.5 min, pinned superheat 6 K, 6.4 kW. The ambient probe reads 8–10 K high after a sunny off period (band and curve target chosen on it); owner moving it to the shaded intake side (findings 12-07 12:20). Defrosts are threshold-triggered by P14 (probe − coil ≥ 5 K): 18/25 onsets sit exactly at 5, no frost signature, humidity ruled out; P14 5 → 6/7 is a candidate after the probe move (findings 12-07 17:00). Never attribute a change in behaviour to the weather without the per-day table (probe, Met.no `weather.home`, coil). P23 = 29 since 12-06 (owner, from 30). Night 2 (12-07): +23 % heat right after the drop, superheat unchanged (end-of-run 1–2 K is the controller's steady state at any limit tried), starts/h 1.08 → 1.42 mostly from P23 29; floor COP 2.24 both nights; kWh/dd 2.32 (12-06). Run-phase analysis 12-07 10:05: pinned at 80 the superheat is 3–5 K (sound); the low superheat and lower heat sit in the 12–15 min descent, so the levers are the initial opening (A17 220 → 200 proposed) and then A01 20 s (back in the queue). If starts/h stays > 1.4: P01 3 → 4. Next: F2 judgement 12-07; A01 20 s after. Plan and state: tracker § The plan, rethought.
+  groups A, B, C, D, F, R, 2026-12-04; one photo-read ambiguity at A05/A06); only DP 126 reads zeros against the display's pressure limits. The live values are in the state bullet below.
+- **Current state, 2026-12-07 17:00** (one line per topic, replaced as it changes; measurements and history: findings log, plan, tracker § The plan, rethought).
+  - **Live set:** R12 35 Hz (DP 120[2], display R12; 40 factory; the 5 Hz steps are R00–R11 = 30 … 85), A33 80 (band 03 lower limit, DP 122[16]), bands 02/04 limits 80
+    (122[15], 122[17]), global minimum opening 0x0061 70 (DP 123[3], labelled hot-water), A01 25 s (DP 121[4]), A17 200 (band 03 opening, DP 122[0]),
+    band 02 opening 260 (121[19]), D06 70, in/out compensation −0.6 K, P23 29 (owner, 12-06), P01 3. Heating opening ladder 350, 300, 260, 200, 200, 190, 120, 100.
+    Trial since 12-05 18:55 (owner's go) under one staged watcher `tools/f2_trial.sh`; A33 70 gave the hottest defrost recovery, 76 no gain.
+  - **A valve's lower limit is the strictest of several floors** (band limit, 0x0061): a test identifies only the binding one (80 now); a register's label is not its function.
+  - **Run at 35 Hz with the 200 opening** (findings 12-07 15:40, 16:35): valve 148–160 at the floor, 80 limit in 9–11.5 min, pinned superheat 3.5–6 K, 6.3–6.4 kW; the low superheat
+    and lower heat sit in the descent, not the pinned phase (10:05). Cycling 1.42 starts/h at −0.5 C with P23 29 (1.08 at 30); if it stays above 1.4, P01 3 → 4.
+  - **Queue after the F2 judgement (12-07 evening):** A01 20 s only if the descent still dominates at 200; band 04 opening one step below 200 when it is next active; band 02 at 260
+    judged at its first warm start; P14 5 → 6/7 (item 16) waits for the probe move.
+  - **The ambient probe is sun-heated when the fan is off** (8–13 K high) and drives band choice, curve target and the P14 defrost rule; the owner is moving it to the shaded intake side (findings 12-07 12:20).
+  - **Defrosts are a threshold rule:** P10 45 min, P11 −3 C, P14 5 K probe − coil; 18 of 25 onsets sit exactly at 5, no frost signature, humidity ruled out (findings 12-07 17:00).
+  - **Never attribute a change in pump behaviour to the weather without the per-day table** (probe, coil, Met.no `weather.home`): the 15:40 "weather" reading of the defrosts was wrong.
+  - **A staged watcher reverts the last change first and excludes the 20 min after a defrost; one watcher at a time on the device** (two watchers each read the other's revert as a side effect, 12-05 18:23).
+  - **Watcher and test logs live in `logs/`**: `config/*.log` is gitignored.
 - **Secrets.** `config/secrets.yaml` (mode 600) holds the Tuya project Access ID/Secret; the Mac copy is in
   Keychain service `tuya-openapi`. Never print them. `tools/shadow_read.py` loads them inside the container and
   prints only the arrays.
@@ -149,8 +160,8 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   5 K flow/return difference (low flow at part load).
 - **Nothing in the Smart Life cloud writes to the pump any more.** The owner's cloud automations (heating target
   per outdoor step; Silent/Smart schedule among the app's Comfort Space routines) were switched off 2026-12-04
-  (09:44, 09:58). A target or mode change with no HA context in the logbook now means one has come back. With
-  P22 on (since 09:25) the pump's target is the curve's (`sensor.heat_pump_curve_target`) and P05 is inert.
+  (09:44, 09:58). A target or mode change with no HA context in the logbook now means one has come back, except the two P05 changes (45 → 48 at 12-04 17:09, 48 → 51 at 12-05 07:30): the display explains those (most likely its arrow keys, unverified), not a cloud writer (findings 12-07 17:10). The cloud-schedule check proves the writers are off: no Silent/Smart change at 15:45 / 18:40 / 00:00 after 12-03 06:15 (findings 12-07 17:10). With
+  P22 on (since 09:25) the pump's target is the curve's (`sensor.heat_pump_curve_target`) and P05 (51 live; write-back to 45 proposed) is inert.
 - **A backup heater is wired** (owner), and nothing here can see it: no status bit in the DP map, and the pump's
   meter does not see an externally fed heater. It needs 30 min (P27) of compressor running (technical manual), so it stays
   off in normal cycling. Its start condition and the open questions are in the reference
