@@ -1220,3 +1220,22 @@ unless the 21:23 check shows a safety sign or a figure outside 0.47–0.51. Main
 2–3 % question that one window cannot answer; if the owner wants it settled, alternate nights (three at each value) and judge with
 `window`. Restart differential (P01) 3 → 4 only for fewer starts (wear, defrost triggers); kWh effect unmeasured. Lower limit of
 constant-temperature operating frequency (R12) 35 stays; 30 stays gated. The ambient-probe move first for anything judged on a sunny day.
+
+### 2026-12-07 19:55 — Why the 17:22 run lasted 11 minutes (owner's question)
+
+`raw "2026-12-07 17:10" "2026-12-07 18:16"`. The previous run stopped at 17:14 with the return at 45 (target 44). The off period was 8 min:
+the return fell 45 → 40 by 17:22 (about 5.9 kW drawn from the circuit's 570 kJ/K, radiators warm, room 23.8–24.0 °C). Restart at 17:22:30
+at return 40 = target − 4 (rule). Ramp 39–40 Hz to 17:26, 49–59 Hz, 69–70 Hz from 17:27:30; heat 10–11 kW against about 5 kW taken by
+the radiators, so the return rose 40 → 44 by 17:31:00, 9 min, as the thermal-mass arithmetic predicts. The controller then dropped the
+demand (59 Hz at 17:31:00, 39 at 17:31:30, valve 196 → 160), but the heat was still 8 kW at 59 Hz and 6 kW at 38 Hz, and the return read
+45 from 17:32:00; stop at 17:33:00. **The curve target read 43 during this run** (probe 0 °C; HA's `curve_target`, the pump's own is not
+readable), so 45 was target + 2 and the ordinary stop rule fired. No fault code, no defrost (the 17:35 valve 550 is the shutdown stroke).
+The same shape at 11:20–11:29.
+
+Control, the next run: 17:40:30 start at return 40, **target 44** (probe −1 °C); boost 17:45–17:49 to return 44; drop to 40 Hz at 17:49:30;
+the return touched 45 at 17:50:30–17:51:00, fell back to 44 for 12 min of descent, reached 45 at 18:03:30 when pinned, 46 at the 18:14
+stop. Same start, same ramp-down overshoot; 1 K more target turned an 11-min run into a 34-min one.
+
+What makes the short run happen: a short off period after a stop near target + 2, a large boost surplus (mild day, low target, warm room),
+the ramp-down lag, and a target low enough that target + 2 sits inside the overshoot. Such a run is boost only, COP about 1.9, and the next
+off period starts from a hot exchanger. It is the controller's logic, not a fault. Added to the reference doc's "looks broken, isn't" table.
