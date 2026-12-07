@@ -851,3 +851,21 @@ hunting at 20 s is an unmeasured risk while a lower start point changes no loop 
 - Watcher caveat for a band-02 day: its abort rules are not band-aware. A superheat median at or below 0 K twice at the floor
   reverts A17 (band 03, inert today), then A01, then R12/A33; the chain still ends in the protective state (40 Hz), which is
   right if 35 Hz with a 300 opening drives superheat to zero. If that happens the knob to change is 121[19], not A17.
+
+## 2026-12-07 12:20 — Sun-heated ambient probe picks the band and the curve target; band 02 opening 300 → 260 (owner's go)
+
+**The ambient probe reads 8–10 K high after a sunny off period.** 11:40–11:58, compressor off, sun on the unit: ambient 11–16 C.
+Fan on at 11:59: 8, 7, 6, 5 (12:00), 4 (12:02), 3 C (12:05) and steady. Two consequences, both read from this run:
+(1) the controller chose band 02 (valve to 300 at 11:59) on a reading of about 8 C, in air of 3 C that band 03 served
+yesterday; (2) the curve target was 37.6 at the start and 40.8 by 12:05 as the reading cooled, so the return had fallen to 32 C
+before the restart (restart rule return < target − 4 on a depressed target). A comfort and a valve cost on every sunny day,
+independent of any setting. Owner will move the probe to the wall (intake) side, shaded, off the wall surface, clear of the coil,
+drip and the fan outlet, unit off while handling. Judge: the off-period reading in sun should stop climbing above the running one.
+**Band 02 under 35 Hz, first run (12:10 floor):** valve 266 at the first floor sample, closing 7 steps/min; superheat 2–3 K;
+discharge minus outlet 3–4 K; heat 4.4 kW at the floor (band 03 at 220: 5.4–6.1). A too-open valve for 35 Hz, the same picture
+band 03 showed at 250. Owner's reasoning accepted: closing the opening pre-emptively is the safe direction (toward higher
+superheat), so no need to wait for a zero reading. 12:18 write DP 121[19] = 130 (band 02 initial opening 300 → 260, the same
+proportion as band 03's first step): changed index [19] only, no change in DP 118–124, 126. Applies at the next start.
+Heating opening ladder now 350, 300, 260, 200, 200, 190, 120, 100 (bands 00–07). Watcher: stage 1 now reverts both of today's
+opening changes (121[19] → 150, 122[0] → 110), then A01, then R12/A33; restarted in resume mode.
+Open: band 04 (200) one step lower once band 03 holds 200; whether 260 is enough for band 02 (read the next runs the same way).

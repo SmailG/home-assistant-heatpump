@@ -9,7 +9,7 @@
 #   superheat 5-min median >= 8                -> staged
 #   discharge - outlet 5-min median > 20       -> staged
 #   > 3 upward valve moves of >= 2 steps in 10 min while above the limit (hunting) -> staged
-# Staged revert, last change first: stage 1 A17 (band 03 initial opening, DP 122[0]) -> 220 (stored 110; 200 since 12-07 12:00, 220 from 12-06 21:40);
+# Staged revert, last change first: stage 1 = today's opening changes: band 02 opening (DP 121[19]) -> 300 (stored 150; 260 since 12-07 12:18) and A17 band 03 opening (DP 122[0]) -> 220 (stored 110; 200 since 12-07 12:00);
 # stage 2 (>= 10 min later) A01 -> 30; stage 3 (>= 10 min later) R12 -> 40 and A33 -> 90. A fault code reverts everything. A17 220 and A33 80 are the trial pair from 12-06 23:12.
 # Every revert is verified by a read-back. Usage: f2_trial.sh [HOURS] [resume] ; selftest: f2_trial.sh selftest
 HOURS=${1:-14}; MODE=${2:-}
@@ -60,7 +60,8 @@ selftest() {
 written=""  # labels written so far, for the side-effect revert
 revert_a01() { for a in 1 2 3 4 5; do echo "$(stamp) == REVERT A01 = 30 (attempt $a)"; W parameter_group_4 4 30 | grep -E "changed|other groups"; v=$(READ_IDX parameter_group_4 4); echo "$(stamp) read-back 121[4]=$v"; [ "$v" = 30 ] && return 0; sleep 20; done; echo "$(stamp) REVERT A01 NOT VERIFIED: OWNER MUST SET A01 = 30 ON THE DISPLAY"; return 1; }
 revert_r12_a33() { for a in 1 2 3 4 5; do echo "$(stamp) == REVERT R12 = 40, A33 = 45 (90) (attempt $a)"; W parameter_group_3 2 40 | grep -E "changed|other groups"; sleep 5; W parameter_group_5 16 45 | grep -E "changed|other groups"; r=$(READ_IDX parameter_group_3 2); x=$(READ_IDX parameter_group_5 16); echo "$(stamp) read-back 120[2]=$r 122[16]=$x"; [ "$r" = 40 ] && [ "$x" = 45 ] && return 0; sleep 20; done; echo "$(stamp) REVERT R12/A33 NOT VERIFIED: OWNER MUST CHECK GROUP R12 AND A33 ON THE DISPLAY"; return 1; }
-revert_a17() { for a in 1 2 3 4 5; do echo "$(stamp) == REVERT A17 = 110 (220) (attempt $a)"; W parameter_group_5 0 110 | grep -E "changed|other groups"; v=$(READ_IDX parameter_group_5 0); echo "$(stamp) read-back 122[0]=$v"; [ "$v" = 110 ] && return 0; sleep 20; done; echo "$(stamp) REVERT A17 NOT VERIFIED: OWNER MUST SET A17 = 220 ON THE DISPLAY"; return 1; }
+revert_one() { g=$1; i=$2; val=$3; name=$4; for a in 1 2 3 4 5; do echo "$(stamp) == REVERT $name = $val (attempt $a)"; W $g $i $val | grep -E "changed|other groups"; v=$(READ_IDX $g $i); echo "$(stamp) read-back $g[$i]=$v"; [ "$v" = "$val" ] && return 0; sleep 20; done; echo "$(stamp) REVERT $name NOT VERIFIED: OWNER MUST SET $name ON THE DISPLAY"; return 1; }
+revert_a17() { revert_one parameter_group_4 19 150 "band02-opening(300)"; revert_one parameter_group_5 0 110 "A17(220)"; }
 revert_all() { revert_a17; revert_a01; revert_r12_a33; }
 write_checked() { # group index value label
   out=$(W $1 $2 $3); echo "$out" | grep -vE "^(before|sent)"
@@ -107,7 +108,7 @@ while [ $(( $(date +%s) - t0 )) -lt $(( HOURS*3600 )) ]; do
   fi
   if [ -n "$reason" ]; then
     case "$reason" in fault*) echo "$(stamp) ABORT (fault): $reason -> revert everything"; revert_all; exit 1;; esac
-    if [ $stage = 0 ]; then echo "$(stamp) ABORT stage 1: $reason (EEV $eev, SH $sh) -> revert A17 only"; revert_a17; stage=1; stage_ts=$now; zs=0
+    if [ $stage = 0 ]; then echo "$(stamp) ABORT stage 1: $reason (EEV $eev, SH $sh) -> revert the two opening changes only"; revert_a17; stage=1; stage_ts=$now; zs=0
     elif [ $stage = 1 ] && [ $(( now - stage_ts )) -ge 600 ]; then echo "$(stamp) ABORT stage 2: $reason persists -> revert A01"; revert_a01; stage=2; stage_ts=$now; zs=0
     elif [ $stage = 2 ] && [ $(( now - stage_ts )) -ge 600 ]; then echo "$(stamp) ABORT stage 3: $reason persists -> revert R12 and A33"; revert_r12_a33; exit 1
     else echo "$(stamp) rule still firing ($reason), inside the 10-min stage window"; fi
