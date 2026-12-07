@@ -199,7 +199,9 @@ Live-value notes:
   7 min of a start, so a sun-warmed probe at +2..+4 reaches the 5 K difference at minute 7.
 - **Controller rule** (measured, 2026-12-04): boost at 70 Hz (60 in Silent) until the return reaches the
   target, then the floor (R12: 40 Hz factory, 35 Hz since 2026-12-05 08:41); stop at return = target + 2; restart at return = target − P01 − 1 (measured at P01 = 2, 3
-  and 5). P01 moves only the restart point.
+  and 5). P01 moves only the restart point. **The + 2 stop, the boost → floor switch (return = target) and the 39–40 Hz start-up step have no
+  parameter**: not in the app's factory list, the display groups A–F/R, or the CC1010B register map (checked 2026-12-07 20:20, findings); the only
+  knob on the transition is P25 (0 = reduce frequency and keep running, live). The stop side moves only with the target (curve).
 - **A backup heater is wired** (owner, 2026-12-04). Start conditions, all required (technical manual
   `heatpump_manual_EN_technical_PW030-070-E.pdf`, "Auxiliary electric heater for space heating", enable
   conditions 1–5): heating mode; ambient < P26 (0 °C) or ambient sensor fault; heating demand and **return ≤
@@ -665,7 +667,8 @@ Not settled yet (most need someone at the pump):
   electricity per kWh heat, 0.47–0.51 everywhere; A01 20 s, the band 04 opening and a 60 Hz boost need alternating nights to decide; P01 4
   only for fewer starts; findings 20:10); the whole-day kWh per degree-day over 3 non-sun days once the probe is moved; band 02 at 260 at its first warm start; P14 5 → 6/7 after the probe
   move (tracker items 16, 17); behaviour at other ambient bands.
-  The Smart-mode 70 Hz maximum's parameter is still unidentified (D34/D35 or the un-photographed R17–R24).
+  The Smart-mode 70 Hz maximum's parameter is still unidentified (D34/D35; R17–R24 are exhaust TPs and FM point lower limits by the protocol).
+  R21–R28 "FM point lower/upper limit 01–04" (all 125 Hz) are unidentified; A45–A48 (1, 1, 1, 5) have no protocol name.
 - **Power World's answers** to the four questions in `powerworld_email_2026-12-04.md` (sent 2026-12-04): which
   why R12 = 40, which outdoor band each valve entry covers, a per-mode maximum, whether flow/COP
   are calibrated. The owner doubts a full reply. The follow-up (capacity shortfall against the table, why R12 = 40 and whether 35 is acceptable,

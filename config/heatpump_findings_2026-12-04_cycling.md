@@ -1239,3 +1239,36 @@ stop. Same start, same ramp-down overshoot; 1 K more target turned an 11-min run
 What makes the short run happen: a short off period after a stop near target + 2, a large boost surplus (mild day, low target, warm room),
 the ramp-down lag, and a target low enough that target + 2 sits inside the overshoot. Such a run is boost only, COP about 1.9, and the next
 off period starts from a hot exchanger. It is the controller's logic, not a fault. Added to the reference doc's "looks broken, isn't" table.
+
+### 2026-12-07 20:20 — Is there a parameter for the stop side of the band, the boost → floor switch, or the start-up step? (owner's question)
+
+Checked: the 16 app screenshots of the Factory Parameters list (`heatpump_factory_params_app_2026-12-04_1..16.png`, the complete
+DP 119–126 list in Tuya order), the display photos of groups R (R00–R16, R25–R32) and F (F04–F11), the doc's transcription of the
+display groups A–D (every value with an app counterpart matched on 12-04), and every writable register name in the CC1010B Modbus
+protocol (`heatpump_modbus_protocol_CC1010B_v1.0.txt`, 0x003F–0x016C).
+
+**No such parameter exists.** Every temperature difference in the list is accounted for: restart differential heating/cooling (P01, 0x00E7,
+2–18 °C) and hot water (P02), the defrost differences (P14, P15), the exhaust-gas hysteresis of the assistant valve (B63) and its
+exhaust-minus-outlet tables (B64–B75), and the DC circulation pump's inlet/outlet target (0x010D, F10, 5 °C). None is a stop
+differential: the stop at return = target + 2 is firmware. The boost → floor switch (return = target) has no parameter either; the only
+knob on that transition is P25 "frequency operating mode after constant temperature" (0 = reduce frequency and keep running, the live
+setting; 1 = run to the target and stop, which would make every run boost only). The start-up step (39–40 Hz for 2.5–3.5 min at every
+start) has no register; its value coincides with frequency point 3 (R02, 40 Hz) and the factory R12, unverified, and R02 is one of the
+twelve demand steps, so a change test on it would have side effects.
+
+The un-photographed display pages cannot hold it: R17–R20 are exhaust-gas settings TP1–TP4, R21–R24 the "FM point lower limits
+01–04" (125 Hz in the app, as R25–R28), and F01–F03 sit in the water-pump group (F04 mode 2 = manual, F05 60 s cycle, F06 80 % manual
+speed, F07–F09 100 / 50 / 10 %, F10 5 °C, F11 0), by the protocol the pump mode in constant temperature (0x015B), its start/stop cycle
+(0x015C) and the DC pump mode (0x015F). Four display values in group A (A45–A48: 1, 1, 1, 5) have no protocol name; three look like
+enables and none is a temperature in the 2 K range, unchecked otherwise.
+
+Consequence: the band's stop side can only be moved indirectly, by the target itself (curve, P23/P24). The question goes into the
+Power World follow-up (`powerworld_email_2026-12-04.md`, not sent) as question 6: is the +2 K stop fixed in firmware, and is there a way to
+widen the stop side. R21–R28 "FM point limits" stay unidentified (all 125 Hz; per-band frequency limits is a guess).
+
+On the owner's follow-up ("a start is not expensive, so A01 25 → 20 would make things more efficient?"): the ≤ 0.06 kWh figure is the
+start transient (the 39–40 Hz step, pressure build-up), not the cost of a cycle. A cycle's cost is its boost share: the boost heats a fixed
+4 K at 70 Hz (COP 1.8–1.9) whatever the run length, so a shorter run delivers a larger fraction of its heat in the boost. A faster descent
+saves about 0.02 kWh per run (2.4 min moved from COP 2.1 to 2.5) and shortens the run by about the same minutes, which raises the boost
+share. The measured answer is the whole-window table (20:10): 250 → 220 → 200 cut the descent each time and the figure stayed at
+0.47–0.51. A01 20 s is the same kind of change, expected within ±1 %, and only alternating nights can show its sign.

@@ -94,4 +94,9 @@ Related: at 40 Hz the evaporating temperature (low-pressure saturation) sits 4.0
 12-03 to 12-05 at about −1.7 °C), with the fan at about 520 / 670 rpm (heating fan speed 4 = 70); raising that entry to 80 for a
 night (fan +12 %) changed neither figure (4.2 and 8.4 K), and I have set it back to 70. Is that coil approach expected, and what fan speed should the heating table give at 0 °C?
 
+One more on the heating cycle. I measure the compressor stopping at return water = target + 2 K and restarting at target − P01 − 1 K,
+with the boost at 70 Hz lasting until the return reaches the target. I find no parameter for the + 2 K stop side in the factory list or the
+protocol. Is it fixed in firmware, and is there any way to widen the stop side (so that more of each run happens at the constant-temperature
+frequency rather than in the 70 Hz phase)? Also, what are R21–R28 "FM point lower/upper limit 01–04" (all 125 Hz on my unit)?
+
 Thank you,
