@@ -995,3 +995,20 @@ Recorder, 30 s grid, floor samples = 33–41 Hz with valve < 400.
 - The two afternoon defrosts (14:25 probe 2 / coil −3, 15:33 probe 0 / coil −4) came after the sun excess had fallen to ≤ 1 K: the probe was still +2 to 0 (real air, warm day) with the coil at −3/−4. None since 15:33 (101 min at 17:15). At 16:17 coil −5 / probe 0 (diff 5) did not trigger: 44 min after the last defrost, under P10 = 45 min. Consistent with entry = coil ≤ P11 (−3) and probe − coil ≥ P14 (5) and ≥ P10 since the last defrost.
 - Probe median at the floor rose from −2 (12-04) to 0 (12-06/07) while the coil stayed −3/−4: a warmer day, not a colder coil. The defrost-rate counts here (valve ≥ 440 onset) run 0.37–0.39/h for 12-04..06, higher than the 17:00 table's figures, which used a different onset definition; the ranking between days is the same.
 - Judgement of the night rate (probe −1 and falling, diff 3): first clean read of the 200 opening without sun, tomorrow morning.
+
+### 2026-12-07 18:00 — superheat by phase, baseline versus trial (correction)
+
+Recorder, 30 s grid, compressor-on samples only (next sample also on, so the stop transient is out), 20 min after each defrost excluded, bad samples (|SH| > 50) dropped. Pinned = 33–41 Hz with valve ≤ limit + 2.
+
+| period | boost med | descent med, ≤ 1 K | pinned med, ≤ 1 K, n | ≤ 0 K anywhere |
+|---|---|---|---|---|
+| baseline 12-03/04 (40 Hz, 90, 250, 30 s) | 5 | 3, 3 % | 2, 30 %, 451 | never |
+| 12-05 (35, 80→70, 250) | 6 | 2, 12 % | 1, 56 %, 36 | never |
+| 12-06 (35, 76–80, 220, 25 s) | 6 | 3, 8 % | 1, 54 %, 294 | never |
+| 12-07 00–12 (35, 80, 220) | 6 | 2, 7 % | 2, 48 %, 106 | never |
+| 12-07 12:00– (35, 80, 200) | 6 | 3, 5 % | 1, 76 %, 41 | never |
+
+- **Correction.** The 15:40 and 16:35 entries gave pinned superheat of 3.5–6 K for the 14:50, 15:25 and 16:10 runs. Per-run from the recorder: 14:50 run pinned 2 K (6 samples), 15:25 1 K (6), 16:10 1–2 K (21, median 1), 16:50 1 K (8). The earlier figures were wrong; the aggregate above stands.
+- Pinned superheat at 35 Hz / limit 80 is **lower** than the baseline at 40 Hz / limit 90 (median 1 vs 2 K, ≤ 1 K half to three quarters of the time vs 30 %). Zero is never read with the transients excluded. Boost is better (6 vs 5), descent equal.
+- Second instrument: discharge − outlet in the pinned phase 10–11 K at 35 Hz vs 8 K baseline (10:05 entry), i.e. no sign of liquid carry-over; a flooded compressor shows the discharge margin collapsing, not rising.
+- P05 read back 45 (118[4]) after the owner's display change; no other index moved.
