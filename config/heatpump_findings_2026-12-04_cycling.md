@@ -896,3 +896,18 @@ sunny morning) is the likely cause; unattributed, noted for the defrost count in
 host was unreachable again 15:20–15:27 (no ping, no 8123); the recorder has no gap, so Home Assistant ran throughout and only
 the ZeroTier path dropped. The watcher missed the 13:10/13:22/13:36/13:49/14:07/14:19 events and could not have reverted
 during the blind windows; nothing needed reverting. Cause of the drops unknown (owner asked to check the home network).
+
+## 2026-12-07 16:35 — Two more runs at the 200 opening; third link drop
+
+| Run | Length | Floor reached, valve | To the 80 limit | Floor SH median, <= 1 K | Pinned SH | Heat descent / pinned |
+|---|---|---|---|---|---|---|
+| 15:25–15:59 | 34 min (defrost 15:27 inside) | 15:47, 148 | 9.0 min | 2 K, 20 % | 3.5 K | 5.8 / 6.3 kW |
+| 16:10–16:32 | 22 min | 16:20, 154 | 10.5 min | 2 K, 33 % | (1 sample) | 5.9 / 6.3 kW |
+
+Three runs at 200 that reached the limit: 9–11.5 min from floor starts of 148–160 (18 min at 250, 13.5 at 220). Pinned
+superheat 3.5–6 K, descent-phase superheat 2–4 K with 0–33 % at or below 1 K and no zero; no fault. The 16:10 run is the
+only one with 33 % low readings, from the first minutes at the floor. Ambient 0 C at 16:10.
+**Link:** third drop of the day, watcher blind about 16:02–16:30 (ssh connect failures over ZeroTier), host answering again
+at 16:32 with a 29 ms ping and the recorder complete (no gap). Odroid uptime at 16:32 was 11 h 32 min: the 05:00 scheduled
+reboot, not a crash. The watcher's read uses ssh with no connect timeout, so a blind cycle can take minutes rather than 60 s;
+harmless, noted.
