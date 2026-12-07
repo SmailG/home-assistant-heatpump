@@ -822,3 +822,14 @@ superheat 3–5 K, discharge minus outlet 11 K, the best COP of the cycle.
 Water at the floor: outlet 47, inlet 45, target 43.2. Starts 1.4/h overnight, falling in the morning as runs lengthen (38–46 min).
 
 Note 12-07 10:20: all watcher and test logs live in `logs/` (`config/*.log` is gitignored, so the earlier "kept in the repo" lines were wrong until this move).
+
+## 2026-12-07 12:00 — What A17 250 → 220 measurably did, and why the opening comes before the period
+
+Runs longer than 10 min, 12-05 20:00 to 12-07 10:00: A17 250 (32 runs) against A17 220 (17 runs). Valve at the first
+35 Hz sample 206 → 176 (medians); descent to the limit 18.0 → 13.5 min. So the 30-step cut at the start saved 4.5 min of
+descent, more than the 3 min estimated at 10:05 (the valve also closes during the ramp-down, from a lower start).
+Projected: 220 → 200 saves about 3 min more; A01 25 → 20 s saves about 2.7 min on the 13.5-min descent (rate × 1.25).
+The gains are the same size, so the order is decided by risk: 200 is a value the factory itself uses (band 04), A01 20 s is
+the register's hard minimum and 1.5× the factory loop gain; A17 acts on one band at one moment, A01 on every regulation
+(boost, pinned, defrost, cooling, hot water); and the loop's behaviour off a limit has never been observed in heating, so
+hunting at 20 s is an unmeasured risk while a lower start point changes no loop dynamics.
