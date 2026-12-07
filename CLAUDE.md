@@ -128,7 +128,7 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   displayed value.
   **The app's / shadow's copy of DP 119–124 equals the controller** (every display value with an app counterpart matched,
   groups A, B, C, D, F, R, 2026-12-04; one photo-read ambiguity at A05/A06); only DP 126 reads zeros against the display's pressure limits. The live values are in the state bullet below.
-- **Current state, 2026-12-07 18:55** (one line per topic, replaced as it changes; measurements and history: findings log, plan, tracker § The plan, rethought).
+- **Current state, 2026-12-07 22:45** (one line per topic, replaced as it changes; measurements and history: findings log, plan, tracker § The plan, rethought).
   - **Live set:** R12 35 Hz (DP 120[2], display R12; 40 factory; the 5 Hz steps are R00–R11 = 30 … 85), A33 80 (band 03 lower limit, DP 122[16]), bands 02/04 limits 80
     (122[15], 122[17]), global minimum opening 0x0061 70 (DP 123[3], labelled hot-water), A01 25 s (DP 121[4]), A17 200 (band 03 opening, DP 122[0]),
     band 02 opening 260 (121[19]), D06 70, in/out compensation −0.6 K, P23 29 (owner, 12-06), P01 3. Heating opening ladder 350, 300, 260, 200, 200, 190, 120, 100.
@@ -153,6 +153,11 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
     defrost triggers), kWh effect unmeasured; P01 2 is about +0.5 % for 11 % more starts, P01 1 does not exist (findings 21:00); opening + A01 set the same descent length, 220 at 20 s is longer than 200 at 25 s; DP 118 write with the whole-set diff,
     judged by dark-hour starts/h and the room; the probe move before anything judged on a sunny day; band 02 at 260 observed at its first warm start; P14 5 → 6/7 (item 16)
     after the probe move; P23 29 unjudged (room 23.8 and rising on mild days).
+  - **Silent cycle 21:20–22:19 judged (findings 22:45):** the 60 Hz boost ran at COP 1.76–1.82 against 1.97 at 70 Hz, the floor read 4–8 % worse at the
+    same 35 Hz (fan rpm equal, cause unidentified), whole-window 0.49 against 0.454–0.461 for the Smart cycles tonight (0.494 on the short one), although
+    the run was the evening's longest (59 min). One cycle; with 12-02/03 the second measurement against a lower boost maximum, none for it. Mode back to
+    Smart 22:27 (`tools/mode_write.py`, DP 2 with read-back and whole-set diff). A fair test would be alternating Smart / Silent cycles from HA, owner's call.
+  - **The recorder stores a state row only on change**: a watcher that waits for two equal consecutive values never fires (the 21:14 waiter, findings 22:45).
   - **The ambient probe is sun-heated when the fan is off** (8–13 K high) and drives band choice, curve target and the P14 defrost rule; the owner is moving it to the shaded intake side (findings 12-07 12:20).
   - **Defrosts are a threshold rule:** P10 45 min, P11 −3 C, P14 5 K probe − coil; 20 of 22 onsets (12-03..07) sit exactly at 5, no frost signature, humidity ruled out; 0.14–0.33
     per compressor-hour on 12-03..06, 0.48 on the warm 12-07 (findings 12-07 18:20). The sun left the probe about 13:00, not at sunset (17:25).

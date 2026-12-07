@@ -1357,3 +1357,44 @@ tonight's four Smart cycles at the same opening (boost 10.6 kW / 5.38 kW = 1.97;
 with `hp_analyse.py raw` for the boost minutes and COP at 59–60 Hz (the tool's boost class is ≥ 60 Hz, so a 59 Hz boost falls into no phase;
 `window` does not depend on phases) and `window` on the Silent run(s) start-aligned. The mode goes back to Smart after the judged cycle(s)
 unless the owner decides otherwise; a mode change is a DP 2 write with read-back and diff, like this one.
+
+### 2026-12-07 22:45 — The controlled Silent cycle (60 Hz boost maximum), judged; mode back to Smart
+
+Owner's request (21:13): "run a controlled next cycle in silent mode and judge the COP with the 60 Hz". Figures from `hp_analyse.py`
+(`raw`, `runs`, `phases`, `window`), run 21:20:30–22:19:00, 59 min, the longest run of the evening, no defrost, fault code 0 (last changed 05:03).
+
+- **Start and boost.** Start-up step 39–40 Hz 21:21–21:23:30 (3 min, 2.8 kW), 49 Hz for one sample, then **59–60 Hz 21:24:30–21:30:30
+  (6.5 min): heat 8.0–8.4 kW at 4.46–4.65 kW, COP 1.76–1.82** (phase table on the ≥ 60 Hz samples: 8.4 / 4.607 = 1.82). Smart boost tonight at
+  70 Hz: 10.6 / 5.38 = 1.97. **The 60 Hz boost's COP is lower, not higher**, as on the eleven Silent cycles of 12-02/03 (findings 12-05 08:20).
+  The boost lifted the return 41 → 45 in 6.5 min, no longer than the Smart boosts (mean 7.2 min); the surplus arithmetic of 21:15 (13 min) was wrong.
+- **The drop** came at 21:31 with the return at 44 → 45 and the target 46, one kelvin before the target, then **40 Hz for 12 min (21:31–21:43:
+  2.9–3.0 kW, heat 5–6 kW, COP about 1.9)** while the valve walked 189 → 115; the frequency went 38 → 34 by 21:46 (valve 108 → 80) with the
+  return still 45. The tool classifies 39–40 Hz as no phase (above floor + 3), so `runs` prints descent 3.0 and pinned 33 min with 12 min unlabelled.
+- **Floor 21:46–22:19 (33 min):** 34–35 Hz, 2484–2516 W, heat 5.7 kW, **COP 2.28**; superheat 1–2 K (≤ 1 K 29 %, ≤ 0 K never), coil −6,
+  probe −3, discharge − outlet 10–11 K. Smart floors tonight: 2429–2476 W, 5.9–6.2 kW, COP 2.39–2.50 at probe −1 … −3 and coil −4 … −5; the
+  20:48 run at probe −3: 2474 W, 5.9 kW, 2.39. **The Silent floor reads 4–8 % worse at the same 35 Hz.** The fan is ruled out: fan 1 / fan 2
+  averaged 498 / 493 rpm over the Silent floor (21:50–22:15 CET, recorder states) against 484–494 / 480–490 over the Smart floors (19:27–19:40,
+  20:15–20:40), so Silent's 60 % fan cap (D09) did not act at the floor. The cause of the colder coil is not identified; one run.
+- **Stop** at 22:19:00 with the return at 47 and the HA curve target at 46: + 1 on the integer sensors, where the 17:40 run stopped at 46 against
+  44 (+ 2). Return and target are integers, so the rule's threshold lies between + 1 and + 2 and these sensors cannot fix it. One-run observation.
+- **Whole-window, start-aligned 21:20 → 22:37** (the next start, in Smart): **el/heat 0.49** (0.482 for the run plus 5 min of off period; the full
+  18-min off period at 108 W adds 0.03 kWh electricity and no heat). Smart cycles tonight, start-aligned: **0.460, 0.461, 0.457, 0.454** (runs 32–51
+  min) and **0.494** (the 24-min 20:48 run). Mean output 5.82 kW against 6.06–6.31.
+- **Cycle:** 59 min on + 18 min off = 77 min, 0.78 starts/h for this cycle, against 1.38–1.90 per Smart cycle tonight.
+
+**Judgement.** One cycle, **6–8 % worse than the typical Smart cycle tonight and equal to the worst one, while being the longest run of the
+evening.** The longer run did not buy efficiency: the boost at 59–60 Hz ran at a lower COP (1.76–1.82 against 1.97), the 40 Hz plateau after
+the drop ran 12 min at about 1.9, and the floor itself read 4–8 % worse for a reason not identified. One window, and the Smart windows tonight
+spread 0.454–0.494, so this is not a verdict against 60 Hz; but it is the second measurement (after 12-02/03) pointing the same way and nothing
+points the other way. The 55 / 50 Hz idea (21:15) therefore has no measured support: it stays an untested idea, and a factory write for it is not
+recommended on this evidence. A fair test is alternating cycles Smart / Silent through one night from the HA dashboard (DP 2, no factory write);
+whether that is worth the owner's time is the owner's call, the effect, if any, being within ± 3 %.
+
+**Mode back to Smart at 22:27** through `tools/mode_write.py` ("mode after: smart OK", no parameter group changed), in the off period; the 22:37
+restart ran in Smart. Timeline row 22:27.
+
+**Instrument lesson.** The background waiter (a read-only poll of the recorder) never fired: it waited for "two zero frequency rows after a
+non-zero one", but **the recorder writes a state row only when the value changes**, so a second zero can never appear (47 frequency rows since
+21:14, exactly one of them zero). The check could not pass, and it had not been shown to pass before it was trusted; the owner saw the run end on
+the dashboard. The right condition is "the latest frequency row is 0 and a non-zero row lies between SINCE and it", or a poll of the tool's `runs`
+table. Rule (`check-it-yourself`): a wait is a check and is first shown to fire.
