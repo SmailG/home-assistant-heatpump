@@ -148,9 +148,9 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   - **How the boost ends:** the boost runs until return = target (24 of 26 drops), so the **restart differential (P01) sets the boost's share of a run's heat**: P01 4 means
     about 15 % fewer starts with the extra kelvin heated at 70 Hz, a kWh-neutral trade; the boost is diluted by a smaller surplus at the floor, not by P01.
   - **Recommended course (owner's decision pending, findings 20:10):** no write tonight. Keep R12 35, A33 80, 0x0061 70, A01 25, A17 200 (after dark at 200: 32–36 min runs,
-    1.4 starts/h, pinned superheat 1–2 K); the 21:23 check looks for a safety sign or a figure outside 0.47–0.51, nothing else. **A01 25 → 20 s is undecided**: settle it, if at
+    1.4 starts/h, pinned superheat 1–2 K); the dark-hour check was run at 20:55 (findings 21:00): 4 runs of 32–51 min, 1.58 starts/h, superheat ≤ 0 K never, 0 defrosts, 0.459: no write. **A01 25 → 20 s is undecided**: settle it, if at
     all, by alternating nights (three at each value) judged with `window`; the same for the band 04 opening and a 60 Hz boost. **P01 3 → 4 only for fewer starts** (wear,
-    defrost triggers), kWh effect unmeasured, DP 118 write with the whole-set diff,
+    defrost triggers), kWh effect unmeasured; P01 2 is about +0.5 % for 11 % more starts, P01 1 does not exist (findings 21:00); opening + A01 set the same descent length, 220 at 20 s is longer than 200 at 25 s; DP 118 write with the whole-set diff,
     judged by dark-hour starts/h and the room; the probe move before anything judged on a sunny day; band 02 at 260 observed at its first warm start; P14 5 → 6/7 (item 16)
     after the probe move; P23 29 unjudged (room 23.8 and rising on mild days).
   - **The ambient probe is sun-heated when the fan is off** (8–13 K high) and drives band choice, curve target and the P14 defrost rule; the owner is moving it to the shaded intake side (findings 12-07 12:20).

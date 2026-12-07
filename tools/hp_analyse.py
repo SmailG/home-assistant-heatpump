@@ -43,6 +43,7 @@ GRID = 30
 ENTITIES = ["compressor_frequency", "main_eev", "suction_superheat", "evaporator_coil", "ambient",
             "heat_output", "electrical_power", "discharge_minus_outlet", "water_inlet", "curve_target", "fault_code"]
 BOOST_HZ, FLOOR_TOL, PIN_TOL, DEFROST_VALVE, COIL_JUMP, POST_DEFROST, NEW_ONSET_GAP = 60, 3, 2, 440, 15, 1200, 1200
+OPTIONAL = {"curve_target"}  # display only; missing before P22 was switched on (12-04 09:06)
 
 
 def ts(s):
@@ -88,11 +89,14 @@ def pull(a, b, entities, cache=False):
             bad += 1
             continue
         S[e].append((float(p[1]), v))
-    empty = [e for e in entities if not S[e]]
+    empty = [e for e in entities if not S[e] and e not in OPTIONAL]
     if empty:
         sys.exit(f"ERROR: no rows for {empty} in {cet(a)}..{cet(b)}; check the entity names (states_meta)")
+    for e in OPTIONAL:
+        if e in entities and not S[e]:
+            print(f"# note: no {e} rows in this window (the curve sensor exists since 12-04 09:06); shown as -")
     print(f"# window {cet(a)}..{cet(b)} CET; rows: " + ", ".join(f"{e} {len(S[e])}" for e in entities) +
-          f"; bad samples dropped {bad}; last data {cet(max(S[e][-1][0] for e in entities), '%m-%d %H:%M:%S')}")
+          f"; bad samples dropped {bad}; last data {cet(max(S[e][-1][0] for e in entities if S[e]), '%m-%d %H:%M:%S')}")
     return S
 
 

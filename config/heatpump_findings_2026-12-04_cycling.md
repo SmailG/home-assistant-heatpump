@@ -1281,4 +1281,51 @@ measurement): the boost heats a fixed amount per cycle (about 7 min at 10 kW), a
 **Fewer cycles are worth up to 4–5 %, not 2 %, when the longer runs come from the floor side** (lower floor output, R12 30 still gated;
 colder weather); nothing when the added length is boost (P01 3 → 4: 5 K of 7 in the boost instead of 4 of 6), and nothing measurable from a
 faster descent (A01). The windows did not show it because every change that shortened runs also changed the floor or the weather, and the
-spread is 0.04.
+spread is 0.04. (Revised 21:00: the boost share is about 20 %, not a third, so 2–3 %, see the 21:00 entry.)
+
+### 2026-12-07 21:00 — The dark-hour check at opening 200, run early (owner's request); opening + A01 together; P01 2
+
+**Tonight at 200 (`hp_analyse.py` runs / phases / window / defrosts, 17:40–20:50, start-aligned, probe −1 … −2 °C):**
+
+| run | min | descent (raw) | pinned | SH boost / desc / pinned | off before next |
+|---|---|---|---|---|---|
+| 17:40 | 34 | 12.0 | 11.0 | 6 / 2 / 2 K | 10 |
+| 18:24 | 32 | 11.5 | 10.5 | 6 / 2 / 2 | 9 |
+| 19:05 | 36 | 12 (raw 19:15–19:27) | 14.0 | 5.5 / 2 / 1 | 8 |
+| 19:49 | 51 | 12 (raw) | 28.5 | 5.5 / 2 / 2 | 8 |
+
+Phases: boost 10.6 kW / 5.38 kW (COP 1.97), descent 5.5 / 2.50 (2.20), pinned 5.9 / 2.46 (2.40), superheat ≤ 0 K never, ≤ 1 K 23 % of
+pinned samples, discharge − outlet 10 K pinned. Window: 5 starts in 3.16 h = 1.58/h, boost 12 % of compressor time, 0 defrosts,
+**0.459 kWh el per kWh heat (0.467 compressor-on)**, mean output 6.15 kW. No safety sign. The figure is the lowest window so far but sits
+at the edge of the 0.47–0.51 band on a colder, defrost-free evening: not separable. **No write; A17 200 stays.** The 21:23 job is cancelled.
+
+*Tool note:* the runs table shows "desc min 20.5 / 21.5" and "200->200" for the 19:05 and 19:49 runs because the start ramp sat at 38 Hz
+(within the floor tolerance of 3) and the tool opened the floor phase there; the raw grid gives 12 min for both, as for the first two runs
+(ramp at 39 Hz). The descent figure in the runs table is unreliable when the start ramp reads 38 Hz; use `raw`. `curve_target` is now
+optional in the tool (no rows before 12-04 09:06), so windows on 12-02/03 run; selftest passes.
+
+**Boost share, from tonight's table:** 12 % of compressor time at 10.6 kW against 88 % at about 5.8 kW is **about 20 % of a run's heat**,
+not the third assumed in the 20:20 correction. With 20 %: going from 1.67 to 1.0 starts/h with the same boost per cycle moves about 10 % of
+the heat from COP 1.97 to 2.3–2.4, about 1.7 %, plus the 1–2 % transient: **fewer cycles from the floor side are worth 2–3 %**, between the
+2 % first stated and the 4–5 % of the correction. The ordering of the levers does not change.
+
+**Opening 200 → 220 or higher together with A01 25 → 20 s.** Both set the same thing, the descent length: the valve walks from where it
+lands after the drop (165–172 tonight) to the 80 floor at about 7 steps/min at a 25 s period (raw 19:15–19:27), 8.75/min at 20 s. 220 at
+20 s gives a descent of about 14 min, longer than the 12 min of 200 at 25 s; the pair is a step back from where the descent is now. A higher
+opening buys only superheat margin in the first minutes after the drop, and tonight's is 2–3 K at 200. If the descent is to be cut at all,
+the move is 200 at 20 s (about 10 min), worth under 1 %, and only alternating nights can show its sign.
+
+**Restart differential (P01) 2 instead of 3.** P01 1 does not exist (range 2–18, protocol 0x00E7). What P01 2 does: the restart moves to
+target − 3, the boost lifts 3 K instead of 4, so it lasts about 5.7 min instead of 7.6; the boost ends at target as before, so the floor
+phase from target to target + 2 is unchanged (the owner's "target + 2 reached quicker" is not the mechanism: the stop side does not move);
+the off period cools 5 K instead of 6, about 9 min instead of 11. Starts rise about 11 %. Boost share of heat falls from about 20 % to 16 %,
+which is 4 % of the heat moved from COP 1.97 to about 2.3: about 0.7 %, less the extra start transients (about 0.2 %): **about +0.5 %,
+inside the noise**, bought with 11 % more starts and 2 min less off time against the 3-min restart delay. P01 2 was the setting until
+12-04 09:00; the 12-03 night (40 Hz / 250, 13 starts in 12 h = 1.08/h, boost median 3 min per run against 4 tonight, 0.500) is not evidence:
+the cloud automations still wrote the target (raw 12-03 21:05: a 70 Hz boost in the middle of a run at return 44, stop at 47), and the heat
+figures predate the −0.6 K compensation. A test is cheap (DP 118[0], `param_write.py`, whole-set diff, reversible in a minute), but its
+expected effect is below what alternating nights can resolve (spread 0.04).
+
+**What this evening settles:** every lever in this family (opening, A01, P01 either way, the 60 Hz boost) is a ≤ 1 % question; none is
+worth a write on efficiency grounds. The 2–3 % is in longer floor runs (R12 30, gated on the manufacturer or a gauge check), and the largest
+known effect on starts and defrosts is still the probe move.
