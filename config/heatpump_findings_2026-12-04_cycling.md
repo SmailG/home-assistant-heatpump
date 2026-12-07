@@ -833,3 +833,21 @@ The gains are the same size, so the order is decided by risk: 200 is a value the
 the register's hard minimum and 1.5× the factory loop gain; A17 acts on one band at one moment, A01 on every regulation
 (boost, pinned, defrost, cooling, hot water); and the loop's behaviour off a limit has never been observed in heating, so
 hunting at 20 s is an unmeasured risk while a lower start point changes no loop dynamics.
+
+## 2026-12-07 12:00 — A17 band 03 opening 220 → 200 written (owner's go); band 02 seen active at 7 C
+
+- 12:00 write DP 122[0] = 100 (A17 200): changed index [0] only, no change in DP 118–124, 126. Watcher restarted in resume
+  mode (10 h) with the stage-1 revert retargeted to 220 (stored 110), the previous value, in line with "last change first".
+- At the time of the write the ambient read 7 C, curve target 37.6, return 32, compressor 39 Hz on its way up, and the main
+  valve at exactly 300: band 02's initial opening (121[19], stored 150). So band 02 is active at 7 C, band 03 is not, and
+  today's A17 change cannot be judged until the ambient falls back into band 03. Today is instead the first look at band 02
+  under the 35 Hz floor: initial opening 300 (80 steps more than band 03 had at 220), lower limit 80 (set 12-05), descent
+  300 → 80 would take about 31 min at 7 steps/min, longer than most runs. The afternoon's runs are to be read for: valve at
+  the first floor sample and descent time, floor superheat, whether the valve ever regulates off its limit (the first chance
+  to see the loop's behaviour at A01 25 s unpinned), and run length at a 37–38 C target.
+- Ladder note (owner): band 04's opening is also 200, so bands 03 and 04 are now equal. If 200 is kept in band 03, band 04
+  goes one step lower later (180 is not a factory value; band 05 has 190, so 190 or 180), one change at a time, when band 04
+  is next active (below about −5 C).
+- Watcher caveat for a band-02 day: its abort rules are not band-aware. A superheat median at or below 0 K twice at the floor
+  reverts A17 (band 03, inert today), then A01, then R12/A33; the chain still ends in the protective state (40 Hz), which is
+  right if 35 Hz with a 300 opening drives superheat to zero. If that happens the knob to change is 121[19], not A17.
