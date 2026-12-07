@@ -869,3 +869,30 @@ proportion as band 03's first step): changed index [19] only, no change in DP 11
 Heating opening ladder now 350, 300, 260, 200, 200, 190, 120, 100 (bands 00–07). Watcher: stage 1 now reverts both of today's
 opening changes (121[19] → 150, 122[0] → 110), then A01, then R12/A33; restarted in resume mode.
 Open: band 04 (200) one step lower once band 03 holds 200; whether 260 is enough for band 02 (read the next runs the same way).
+
+## 2026-12-07 15:40 — Afternoon at the 200 opening: the first run that reached the limit with 6 K superheat; three defrosts; link outages
+
+Ambient (probe, fan running) 3 → 0 C over the afternoon, so every start since 12:50 chose band 03 and opened the valve to
+about 200: A17 200 is in use, band 02's 260 has not been used yet (no start followed a long sunny off period).
+
+| Run | Length | Floor reached, valve | To the 80 limit | Floor SH median, <= 1 K | Heat descent / pinned | Note |
+|---|---|---|---|---|---|---|
+| 12:50–13:10 | 20 min | 13:05, 149 | not reached | 3 K, 0 % | 5.8 / – | defrost 12:57 (coil 33) cut the run |
+| 13:22–13:36 | 14 min | 13:23, 200 | not reached | 2.5 K, 50 % | 4.8 / – | no boost, straight to 35 Hz (return near target after the defrost) |
+| 13:49–14:07 | 17 min | 13:49, 200 | not reached | 4 K, 33 % | 5.7 / – | no boost either |
+| 14:19–14:40 | 21 min | 14:33, 149 | not reached | 3 K, 0 % | 5.9 / – | defrost about 14:33 (coil 30) |
+| 14:50–15:15 | 25 min | 15:00, 160 | 11.5 min | 4 K, 0 % | 5.9 / 6.4 | the clean run; pinned SH 6 K |
+| 15:25– | | | | | | defrost 15:27 (coil 35) |
+
+The clean run is the first in the whole log where the valve reached its limit with the superheat at the band's target: pinned
+phase 6 K, heat 6.4 kW, discharge margin 9–10 K, descent 11.5 min from a first floor sample of 160 (176 at 220, 206 at 250).
+Prediction held: 200 → floor start 160, descent about 2 min shorter than at 220. No run read superheat at or below 1 K
+outside the two short no-boost runs, where the compressor sat at 35 Hz with the valve still at 200 (an open valve at the
+floor without a boost is exactly the low-superheat case; it is what a short off period after a defrost produces, and no
+setting we have changes it).
+**Three defrosts in 2.5 h** (12:57, about 14:33, 15:27) against about two a day on 12-02..12-06: weather (0–3 C, after a
+sunny morning) is the likely cause; unattributed, noted for the defrost count in the 12-07 judgement.
+**Link outages, not Odroid outages:** the watcher logged itself blind 13:45–14:40 (ssh "Host is down" over ZeroTier) and the
+host was unreachable again 15:20–15:27 (no ping, no 8123); the recorder has no gap, so Home Assistant ran throughout and only
+the ZeroTier path dropped. The watcher missed the 13:10/13:22/13:36/13:49/14:07/14:19 events and could not have reverted
+during the blind windows; nothing needed reverting. Cause of the drops unknown (owner asked to check the home network).
