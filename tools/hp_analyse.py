@@ -246,7 +246,7 @@ def cmd_phases(rows, T, onsets, by):
         for k, e in (("sh", "suction_superheat"), ("heat", "heat_output"), ("w", "electrical_power"), ("dmo", "discharge_minus_outlet")):
             if r.get(e) is not None:
                 g[k].append(r[e])
-    print(f"{'group':44} {'phase':8} {'n':>5} {'SH med':>6} {'<=1K':>5} {'<=0K':>5} {'min':>4} {'heat':>5} {'W':>5} {'COP':>4} {'DmO':>4}")
+    print(f"{'group':44} {'phase':8} {'n':>5} {'SH med':>6} {'<=1K':>5} {'<=0K':>5} {'min':>4} {'heat':>5} {'W':>5} {'COP':>4} {'DmO':>4} {'DmO p10':>7} {'DmO<5':>5}")
     for key, phs in groups.items():
         for p in ("boost", "descent", "pinned"):
             g = phs.get(p)
@@ -254,7 +254,8 @@ def cmd_phases(rows, T, onsets, by):
                 continue
             cop = (st.median(g["heat"]) / st.median(g["w"]) * 1000) if g["heat"] and g["w"] and st.median(g["w"]) > 0 else 0
             print(f"{key:44} {p:8} {len(g['sh']):5} {st.median(g['sh']):6.1f} {pct_le(g['sh'], 1):>5} {pct_le(g['sh'], 0):>5} "
-                  f"{min(g['sh']):4.0f} {q(g['heat']):>5} {q(g['w'], '{:.0f}'):>5} {cop:4.2f} {q(g['dmo']):>4}")
+                  f"{min(g['sh']):4.0f} {q(g['heat']):>5} {q(g['w'], '{:.0f}'):>5} {cop:4.2f} {q(g['dmo']):>4} "
+                  f"{(sorted(g['dmo'])[len(g['dmo']) // 10] if g['dmo'] else 0):7.1f} {pct_le(g['dmo'], 4.9):>5}")
     print("# heat kW, W = unit power, COP = median heat / median power, DmO = discharge - outlet K; post-defrost 20 min excluded")
 
 

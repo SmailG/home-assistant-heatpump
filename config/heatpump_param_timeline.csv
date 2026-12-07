@@ -1,12 +1,12 @@
 cet,param,value,source
-2026-12-03 00:00,floor,40,factory (R12 120[2])
-2026-12-03 00:00,limit,90,factory (A33 122[16]; band 03 effective)
-2026-12-03 00:00,global_min,80,factory (0x0061 123[3])
-2026-12-03 00:00,opening,250,factory (A17 122[0]; band 03)
-2026-12-03 00:00,opening_b02,300,factory (121[19])
-2026-12-03 00:00,period,30,factory (A01 121[4])
-2026-12-03 00:00,p01,2,user (118[0]) until 12-04
-2026-12-03 00:00,p23,30,user (118[12]) until 12-06
+2026-12-02 00:00,floor,40,factory (R12 120[2])
+2026-12-02 00:00,limit,90,factory (A33 122[16]; band 03 effective)
+2026-12-02 00:00,global_min,80,factory (0x0061 123[3])
+2026-12-02 00:00,opening,250,factory (A17 122[0]; band 03)
+2026-12-02 00:00,opening_b02,300,factory (121[19])
+2026-12-02 00:00,period,30,factory (A01 121[4])
+2026-12-02 00:00,p01,2,user (118[0]) until 12-04
+2026-12-02 00:00,p23,30,user (118[12]) until 12-06
 2026-12-04 09:00,p01,5,plan load (approx time; findings 12-04)
 2026-12-04 13:07,p01,3,owner go (118[0])
 2026-12-04 22:46,floor,35,F1 test
