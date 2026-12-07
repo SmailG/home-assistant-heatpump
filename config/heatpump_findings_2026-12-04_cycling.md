@@ -1468,3 +1468,21 @@ e.g. P23 27, then two nights of indoor readings before the next step, until the 
 the condensing temperature (about 2–2.5 % less electricity per K, tracker). **Not during the capped-boost cycle**: a target change alters the
 boost's lift and the window figure; P23 after that cycle is judged and R08 / R09 are reverted. The slope stays unjudged until two settled rooms at
 two ambients several kelvin apart exist (the room settles in days, so this takes a weather change at constant P23).
+
+### 2026-12-08 00:05 — A 60 Hz spike inside the running floor phase after the frequency-point writes (owner's observation 23:48)
+
+Recorder rows since 22:52 (`sensor.heat_pump_compressor_frequency`): 34 / 35 Hz throughout, then **50 @ 23:39:13, 60 @ 23:39:43, 59 @ 23:40:13, 44 @ 23:41:43,
+34 @ 23:42:13**: one rise to the boost of about 2.5 min, inside the run that started 22:37 (Smart, before the writes). Grid: valve stayed at 80,
+coil −6 → −8 → −6, superheat 2–3 K, discharge − outlet 10–12 K, heat 9–10 kW at 4.5 kW, return 46 → 47; no valve stroke to 450, so not a defrost.
+
+- **It reached exactly 60, the new value of point 9**, not 65 (point 10) and not 70: the demand indexes the frequency-point table, which settles the
+  first branch of the 22:55 test before the capped run has begun.
+- **No such rise exists in the five days before** (12-03 … 12-07): every rise from the floor to ≥ 55 Hz that came more than 15 min into a run
+  (recorder, LAG query) coincides with one of the 22 defrost onsets (`hp_analyse.py defrosts`; checked in `raw` for 12-05 22:41 and 12-06 21:59:
+  valve 450, coil jump, then the post-defrost boost) or is a start ramp after a long off period (12-07 12:03). **The spike is the first of its kind.**
+- **Cause not identified.** Candidates, all unchecked: a demand step after the return had sat at the target for 47 min (22:52–23:39) without
+  reaching target + 2; a 45-min interval (P10 is 45 min; the spike came 45 min after the second write at 22:54 and 62 min after the start); the
+  table change itself. In Smart at 70 the same rule would have shown a 70 Hz spike in the many long floor phases of 12-05/06, and none did.
+- **The run itself:** 87 min at 00:04 and still on, the return held at 47 (target 46, stop at 48) by the floor alone at −4 °C: **the first time
+  the 35 Hz floor carries the load** instead of overshooting into a stop. Window figure of this run is read when it ends.
+- **Safety: nothing.** Superheat 2–3 K, discharge margin 10–12 K, no fault. The test continues; a revert needs two DP 119 writes and is ready.
