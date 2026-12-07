@@ -1455,3 +1455,16 @@ present data cannot separate a too-flat slope from the week's warming trend. Als
 sunny days (today the sun-heated probe lowered the day-time target, an accidental solar compensation), so the slope is judged after it. No write
 tonight: the capped-boost cycle is the one change on the device. When judged, P23 and P24 are DP 118 writes from the dashboard
 (`number.heat_pump_curve_ambient_point_p23`, `number.heat_pump_curve_slope_p24`), with the whole-set diff.
+
+**Correction, 23:20 (owner's pushback: "outdoor −4, indoor 24.1, −4 is pretty cold").** Live reads: probe −3 / −4 since 22:32, curve target 45.6 / 46.4,
+indoor sensor 24.2 (20:03), 24.3 (21:51), 24.2 (22:51). **The room is warmest on the coldest night of the week**, so the "0.1 K per K" fit above is
+spurious: the room does not follow the ambient within −4 … 0, it climbs steadily at any ambient (23.4 → 24.2 over five days at P23 30 then 29).
+A room that keeps rising at fixed settings sits below the curve's equilibrium, i.e. **the whole curve is too high for this house, which is a
+P23 matter, not a slope matter**; the data give no sign that the slope is wrong. "No cold period" meant the narrow spread of ambient (3.5 K), not
+that −4 is mild; the wording was poor and the conclusion drawn from the spread was wrong as well.
+
+What follows: the comfort knob is used as one. P23 down by 2–3 steps (each 0.8 K of water, about 0.5 K of room by the doc's rule, itself unverified),
+e.g. P23 27, then two nights of indoor readings before the next step, until the room settles where the owner wants it. A lower target also lowers
+the condensing temperature (about 2–2.5 % less electricity per K, tracker). **Not during the capped-boost cycle**: a target change alters the
+boost's lift and the window figure; P23 after that cycle is judged and R08 / R09 are reverted. The slope stays unjudged until two settled rooms at
+two ambients several kelvin apart exist (the room settles in days, so this takes a weather change at constant P23).
