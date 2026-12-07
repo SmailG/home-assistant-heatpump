@@ -660,9 +660,9 @@ Not settled yet (most need someone at the pump):
 
 - **The 35 Hz trial (F2) and the valve settings** (live values as of 2026-12-07 18:55 in § What is normal now and the tracker). F2 was
   judged 2026-12-07 18:55 (findings log): safe, no demonstrated whole-day gain, cycling up from the lower target and the opening steps.
-  Open: the owner's decision on the recommended course (keep the values; A17 200 judged on the whole-window kWh electricity per kWh heat
-  at 21:23; then A01 20 s and the band 04 opening by the same figure, one dark window each; P01 4 only for fewer starts; findings 19:45); the
-  whole-day kWh per degree-day over 3 non-sun days once the probe is moved; band 02 at 260 at its first warm start; P14 5 → 6/7 after the probe
+  Open: the owner's decision on the recommended course (keep the values; no setting tried is separable from another on the whole-window kWh
+  electricity per kWh heat, 0.47–0.51 everywhere; A01 20 s, the band 04 opening and a 60 Hz boost need alternating nights to decide; P01 4
+  only for fewer starts; findings 20:10); the whole-day kWh per degree-day over 3 non-sun days once the probe is moved; band 02 at 260 at its first warm start; P14 5 → 6/7 after the probe
   move (tracker items 16, 17); behaviour at other ambient bands.
   The Smart-mode 70 Hz maximum's parameter is still unidentified (D34/D35 or the un-photographed R17–R24).
 - **Power World's answers** to the four questions in `powerworld_email_2026-12-04.md` (sent 2026-12-04): which

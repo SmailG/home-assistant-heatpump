@@ -1184,3 +1184,39 @@ Reading, and what it corrects in the 18:55 entry:
 5. Boost maximum 60 Hz (Silent mode, DP 2 from HA, reversible): measured equal to 70 Hz over whole cycles on 12-02/03; one dark-window
    retest by this figure is cheap, after items 1–2 so the windows stay single-change.
 6. The ambient-probe move before anything judged on a sunny day; P14 after it.
+
+### 2026-12-07 20:10 — Controls on the whole-window figure: the 19:45 reading of the opening steps is withdrawn
+
+Run before the 19:45 table was used for anything (advisor's check). All from `hp_analyse.py window`, start-aligned.
+
+**The instrument is right:** `window "2026-12-06 00:00" "2026-12-07 00:00"` integrates 55.90 kWh electricity and 114.83 kWh heat against the
+meters' 55.91 and 114.83.
+
+**The same-setting spread is as wide as the differences the 19:45 entry read as effects:**
+
+| setting | start-aligned windows, kWh electricity per kWh heat |
+|---|---|
+| 40 Hz / opening 250 (12-04 12:56–18:34, 18:35–21:57) | 0.510, 0.484 |
+| 35 Hz / 250 (12-05 19:53–00:00; 12-06 00:00–06:00, 06:00–12:16, 12:16–16:00, 16:00–21:27) | 0.471, 0.480, 0.482, 0.498, 0.508 |
+| 35 Hz / 220 (12-06 22:21–03:08; 12-07 03:09–09:01) | 0.491, 0.467 |
+| 35 Hz / 200 (12-07 17:40–19:29, three runs) | 0.468 |
+
+Whole days from the meters: 12-03 0.513 (heat read high before the compensation), 12-04 0.494, 12-05 0.494, 12-06 0.487, 12-07 to 18:00
+0.468 (sunny, warm). Every setting sits at 0.47–0.51; the day-to-day drift with the milder weather is as large as any setting's effect.
+**None of the settings tried (floor 40 → 35, opening 250 → 220 → 200) is separable from the others by this figure on single windows.** The
+19:45 claims "the floor alone bought nothing" and "the opening steps move the figure" both rest on one window each and are withdrawn; so
+is the price of a start used at 18:55 and again in the 19:45 restart-differential paragraph (0.07 kWh): the per-start cost is unmeasured.
+A 2–3 % effect needs repeated windows, best alternating nights at the two settings, judged by this figure.
+
+**Tonight at the 200 opening, after dark (`runs`):** 17:40–18:14, 18:24–18:56, 19:05–19:41: 32–36 min runs, 1.4 starts/h, pinned
+superheat 1–2 K, zero not read. The "60-min run" in the 19:45 table came from a pull whose last rows had not yet landed and was wrong;
+the rule stands: a surprising number is read with `raw` before it is reported.
+
+**What stands:** the boost-end rule (return = target) and the thermal-mass check; the floor change is safe over 2.3 days; the restart
+differential (P01) sets the boost's share of a run's heat, so widening it trades starts for boost minutes (direction known, size unmeasured).
+
+**Course (owner's decisions; nothing written):** no write tonight. Band 03 initial opening of the main expansion valve (A17) 200 stays
+unless the 21:23 check shows a safety sign or a figure outside 0.47–0.51. Main valve adjustment period (A01) 25 → 20 s is undecided: it is a
+2–3 % question that one window cannot answer; if the owner wants it settled, alternate nights (three at each value) and judge with
+`window`. Restart differential (P01) 3 → 4 only for fewer starts (wear, defrost triggers); kWh effect unmeasured. Lower limit of
+constant-temperature operating frequency (R12) 35 stays; 30 stays gated. The ambient-probe move first for anything judged on a sunny day.

@@ -142,14 +142,15 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
     **Cycling rose:** after dark at P23 29, 1.47 starts/h and 29-min runs at opening 250, 1.67/h and 23–25 min at 220, against 1.00 and 50 min at 40 Hz on 12-04; R12 35 alone did not shorten the runs (12-05 at 250: median 45 min),
     the lower target (P23 29, mild days) and the opening steps 250 → 220 → 200 did, each cutting the descent and the run by about as much. Defrosts 0.23 per compressor-hour
     on 12-05/06 against 0.16 is three events; 12-07's 0.48 is the sunlit probe. The fallback stays R12 40.
-  - **Whole-window figure (findings 12-07 19:45, `hp_analyse.py window`):** kWh electricity per kWh heat, boost and off periods included: 40 Hz / opening 250 **0.500**;
-    35 Hz / 250 0.498–0.508 (the floor alone bought nothing); 35 Hz / 220 **0.491**; 35 Hz / 200 **0.468** on the first 1.8 h (provisional). The opening steps move the figure,
-    the extra starts cost less than the 18:55 estimate assumed; fewer starts is a wear question, not the goal.
+  - **Whole-window figure (findings 12-07 20:10, `hp_analyse.py window`, checked against the day meters to 0.01 kWh):** kWh electricity per kWh heat, boost and off
+    periods included, reads **0.47–0.51 at every setting tried** (40 Hz / 250: 0.484–0.510; 35 Hz / 250: 0.471–0.508 over five windows; 220: 0.467–0.491; 200: 0.468 on
+    three runs). **No setting is separable from another on single windows**; a 2–3 % question needs alternating nights at the two values. The per-start cost is unmeasured.
   - **How the boost ends:** the boost runs until return = target (24 of 26 drops), so the **restart differential (P01) sets the boost's share of a run's heat**: P01 4 means
     about 15 % fewer starts with the extra kelvin heated at 70 Hz, a kWh-neutral trade; the boost is diluted by a smaller surplus at the floor, not by P01.
-  - **Recommended course (owner's decision pending):** keep R12 35, A33 80, 0x0061 70, A01 25; **A17 200 judged 21:23 on the full dark window by the whole-window figure**
-    (keep at or below 220's 0.491, back to 250 only if worse than 0.508); then **A01 25 → 20 s for one dark night, same judge**, then the band 04 opening when active;
-    **P01 3 → 4 only for fewer starts** (wear, defrost triggers), no kWh gain expected, DP 118 write with the whole-set diff,
+  - **Recommended course (owner's decision pending, findings 20:10):** no write tonight. Keep R12 35, A33 80, 0x0061 70, A01 25, A17 200 (after dark at 200: 32–36 min runs,
+    1.4 starts/h, pinned superheat 1–2 K); the 21:23 check looks for a safety sign or a figure outside 0.47–0.51, nothing else. **A01 25 → 20 s is undecided**: settle it, if at
+    all, by alternating nights (three at each value) judged with `window`; the same for the band 04 opening and a 60 Hz boost. **P01 3 → 4 only for fewer starts** (wear,
+    defrost triggers), kWh effect unmeasured, DP 118 write with the whole-set diff,
     judged by dark-hour starts/h and the room; the probe move before anything judged on a sunny day; band 02 at 260 observed at its first warm start; P14 5 → 6/7 (item 16)
     after the probe move; P23 29 unjudged (room 23.8 and rising on mild days).
   - **The ambient probe is sun-heated when the fan is off** (8–13 K high) and drives band choice, curve target and the P14 defrost rule; the owner is moving it to the shaded intake side (findings 12-07 12:20).
