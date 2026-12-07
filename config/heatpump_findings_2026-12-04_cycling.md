@@ -1422,3 +1422,36 @@ Owner's request (22:43): the same test without Silent's side effects, "just lowe
 - **Waiter:** `wait_run_end.sh` (scratchpad), condition "a zero frequency row after a non-zero row, both after SINCE", with a NO DATA line when the
   SSH read fails; proven before use: fires on the finished Silent run (SINCE 21:14), waits on the running 22:37 run (SINCE 22:30). Chained: first
   the end of the 22:37 run, then the end of the capped run. One watcher on the device.
+
+### 2026-12-07 23:05 — The heating curve's slope: does the comfort knob (P23) act as one? (owner's question)
+
+Owner: "the temperature slope might need adjustment so that the comfort knob becomes truly that." The curve is target = 20 + P24/10 × (P23 − ambient)
+(P24 = 8, P23 = 29): P23 shifts the target by P24/10 = 0.8 K of water at every ambient, so it already acts as a parallel offset. Whether it stays a
+comfort knob depends on the slope: if the slope is wrong, the owner turns P23 to follow the weather (30 → 29 on 12-06, a mild day), which is slope
+correction, not comfort. Data: hourly statistics means since 12-03 (`sensor.wifi_t_h_temperature` = the one indoor sensor with statistics; the
+thermostat and the second sensor have none), the probe at night only (18:00–08:00, when the sun does not heat it), heat output, curve target.
+
+| day | indoor mean (min–max) | night probe mean | heat kW mean | P23 |
+|---|---|---|---|---|
+| 12-03 | 23.4 (23.2–23.6) | −2.6 | 5.53 | 30 |
+| 12-04 | 23.5 (23.1–23.9) | −2.1 | 5.58 | 30 |
+| 12-05 | 23.7 (23.5–24.0) | −1.0 | 5.06 | 30 |
+| 12-06 | 23.8 (23.6–24.1) | −0.4 | 4.78 | 30 (29 from 15:46) |
+| 12-07 | 23.9 (23.7–24.2) | −0.9 | 4.63 | 29 |
+
+Night hours (n = 68, probe −3.5 … 0.0): indoor = 23.82 + 0.099 × probe. By probe bin: −3 → 23.5, −2 → 23.7, −1 → 23.7, 0 → 23.8 (curve target 45.5,
+45.2, 44.6, 43.4). So **the room drifts about 0.1 K warmer per kelvin of milder weather: the curve is a little too flat**, by the size of the drift
+roughly 0.3 K of water per K of ambient (P24 about 11 instead of 8), **but the evidence is weak**: 3.5 K of ambient range, 0.4 K of room drift, a slow
+room (the drift also follows the five-day warming trend and 12-07's sun), and no cold-weather point at all. The lowering of P23 to 29 on 12-06 did
+not stop the drift (12-07 is the warmest day at 29). The day-time rise (max 24.2 on the sunny 12-07) is solar gain, which no slope removes; night
+hours judge the slope.
+
+**What a corrected curve would look like, if the drift holds:** P24 11 with P23 20 keeps the cold end (target 45.3 at −3 against 45.6 now) and
+lowers the mild end (42.0 at 0 against 43.2; 36.5 at +5 against 39.2) while raising the cold side (53.0 at −10 against 51.2). Cost: a P23 step
+becomes 1.1 K of water (about 0.7 K of room) instead of 0.8 — a coarser knob, because the knob's step is the slope divided by ten.
+
+**Verdict: not yet.** The slope needs one colder spell (night probe at −6 or below, with the room read at fixed P23) before a change; the
+present data cannot separate a too-flat slope from the week's warming trend. Also, the probe move (tracker item 17) changes the curve's input on
+sunny days (today the sun-heated probe lowered the day-time target, an accidental solar compensation), so the slope is judged after it. No write
+tonight: the capped-boost cycle is the one change on the device. When judged, P23 and P24 are DP 118 writes from the dashboard
+(`number.heat_pump_curve_ambient_point_p23`, `number.heat_pump_curve_slope_p24`), with the whole-set diff.
