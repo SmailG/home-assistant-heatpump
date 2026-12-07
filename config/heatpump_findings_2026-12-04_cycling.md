@@ -763,3 +763,38 @@ Written 122[16] = 40 at 23:12 with the watcher stopped, diff clean; the global m
 02/04 stay 80, R12 35, A01 25. Watcher restarted in resume mode (hunting threshold 80) to about 10:15 on 12-07.
 Live set: R12 35 Hz; A17 220; A33 80; A32/A34 80; 0x0061 70; A01 25 s; P22 1, P23 29, P24 8, P01 3; pump Manual 80 %; D06 70;
 in/out compensation −0.6 K. Nothing else is scheduled to change before the 12-07 judgement.
+
+## 2026-12-07 07:50 — Night 2 at the final pair (opening 220, limit 80, 35 Hz, 25 s, P23 29): early heat up, superheat unchanged, more starts
+
+Same ambient as night 1 (−0.5 C, −2..0). 23:12–07:40, 12 runs, no abort, one defrost (03:59) that recovered in the re-opening
+mode (valve 166–195, margin max 10 K).
+
+| | Night 1 (250 / 76, P23 30) | Night 2 (220 / 80, P23 29) |
+|---|---|---|
+| Run / off (median) | 41 / 10 min | 25 / 11.5 min |
+| Starts per hour, compressor duty | 1.08, 79 % | 1.42, 64 % |
+| Heat in the first 5 min at 35 Hz | 4.67 kW | 5.76 kW |
+| Floor heat, input, COP | 5.65 kW, 2518 W, 2.24 | 5.51 kW, 2461 W, 2.24 |
+| Floor SH median, share <= 1 K | 2 K, 29 % | 2 K, 28 % |
+| End-of-run SH (compressor on) median, <= 1 K | 1 K, 56 % | 1 K, 60 % |
+| Runs ending with the valve at the limit | 14/14 (at 76) | 5/12 (at 80) |
+| Floor valve median | 133 | 120 |
+
+Reading. (1) The opening change did what it was written for mechanically: 23 % more heat right after the drop, and the valve
+reaches its limit before the stop in fewer runs because the runs are shorter. (2) It did not move the superheat: the end-of-run
+share at <= 1 K is 56 → 60 %, floor median 2 K both nights. With the valve pinned at 80 the superheat sits at 1–2 K, exactly
+as it did pinned at 90 at 40 Hz (baseline 43 %) and at 76. So 1–2 K at the end of a run is this controller's steady state at
+any limit and opening we have tried; the band's 5–6 K target (A02–A09, as I read the list) is not what the loop settles to, and
+the hoped-for superheat gain from the opening is not there. No further valve change is justified on superheat grounds; A01 20 s
+is dropped from the queue (the valve now gets to its limit in time, and more speed cannot raise a superheat that sits at 1–2 K
+pinned). (3) Cycling rose: 1.42 starts/h against 1.08, runs 25 instead of 41 min, duty 64 instead of 79 %. The lower demand
+from P23 29 is the main cause (less heat needed at the same ambient means the 6 K band fills sooner), with the earlier heat
+adding to it. Cost: about 0.07 kWh per extra start (12-04 estimate), 0.3 start/h more = about 0.5 kWh/day, 1 %. Floor COP is
+unchanged at 2.24, so the pair is a wash on efficiency and a small plus on comfort response. (4) kWh per degree-day: 12-06 full
+day 2.32, 12-07 to 07:44 2.26; the series since the trial began is 2.53 (12-04, 40 Hz), 2.46, 2.32, 2.26, at ambients −1.6, −1.0,
+−0.3, −0.5 C. Room 23.8 C overnight (Wi-Fi sensor), unchanged by P23 29 so far.
+
+Decision for the 12-07 evening judgement: keep R12 35 (COP +15 % at the floor against 40 Hz, the one clear gain), keep A33 80
+and the 220 opening (no harm, better recovery margins than 70/76, more early heat), keep A01 25 (descent 20 % faster, no
+hunting seen), keep P23 29 unless the room drifts. Watch starts/h: if it stays above 1.4 at −1 C, the remedy is P01 3 → 4
+(restart at target − 5 instead of − 4), not a valve change. Nothing else is queued at the controller.
