@@ -1,0 +1,33 @@
+16:21:08 F6 start. hz=37.0 EEV=155.0 return=44.0 target=44.0 121[4]=30
+16:21:24 waiting for the compressor to stop
+16:40:00 compressor off (return 46.0). == write A01 = 25
+after  121 [100, 50, 10, 5, 25, 7, 6, 6, 5, 4, 4, 4, 4, 5, 4, 4, 4, 175, 150, 150]
+changed indexes: [4] OK
+other groups: no change in DP 118-124, 126
+16:45:43 hz=0.0 EEV=350.0 SH=10.0 SHmed5=5.5 DmO=4.0 heat=0.2 W=108.0
+16:50:26 hz=0.0 EEV=250.0 SH=13.0 SHmed5=11.0 DmO=7.0 heat=0.2 W=1386.0
+16:51:18 start (EEV 250.0)
+17:00:36 hz=39.0 EEV=221.0 SH=2.0 SHmed5=4 DmO=6.0 heat=5.2 W=2969.0
+17:03:47 descent begins at EEV 199.0 (12 min after start)
+17:05:20 hz=37.0 EEV=187.0 SH=2.0 SHmed5=2.5 DmO=5.0 heat=4.6 W=2664.0
+17:15:28 hz=36.0 EEV=123.0 SH=2.0 SHmed5=2.0 DmO=8.0 heat=5.6 W=2568.0
+17:22:31 DESCENT 18 min from <=230 to 70 (baseline 27 min at 30 s; expected ~22 at 25 s)
+17:25:36 hz=35.0 EEV=70.0 SH=1.0 SHmed5=1.0 DmO=10.0 heat=6.3 W=2473.0
+17:29:34 stop; run 38 min, EEV at stop 70.0, descent done=1
+17:30:20 hz=0.0 EEV=70.0 SH=0.0 SHmed5=1.5 DmO=11.0 heat=0.6 W=108.0
+17:40:29 start (EEV 250.0)
+17:40:29 hz=18.0 EEV=250.0 SH=2.0 SHmed5=12 DmO=6.0 heat=0.4 W=2267.0
+17:50:31 hz=40.0 EEV=220.0 SH=2.0 SHmed5=5.0 DmO=5.0 heat=4.6 W=2878.0
+17:52:09 descent begins at EEV 206.0 (11 min after start)
+18:00:34 hz=36.0 EEV=146.0 SH=2.0 SHmed5=2.0 DmO=7.0 heat=5.0 W=2569.0
+18:05:14 hz=36.0 EEV=114.0 SH=2.0 SHmed5=2.0 DmO=8.0 heat=5.4 W=2545.0
+18:10:40 hz=34.0 EEV=74.0 SH=2.0 SHmed5=1.5 DmO=10.0 heat=6.1 W=2457.0
+18:11:30 DESCENT 19 min from <=230 to 70 (baseline 27 min at 30 s; expected ~22 at 25 s)
+18:15:21 hz=52.0 EEV=450.0 SH=13.0 SHmed5=19.5 DmO=24.0 heat=6.3 W=1804.0
+18:23:05 ABORT: discharge - outlet 23.0 > 20
+18:23:05 == REVERT attempt 1: A01 = 30
+changed indexes: [4] OK
+other groups: SIDE EFFECTS [(120, 2, 35, 40)]
+18:23:23 read-back 121[4]=30
+18:23:23 REVERT VERIFIED
+exit=1

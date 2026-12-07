@@ -1,0 +1,17 @@
+18:54:05 F2 trial  start. hz=39.0 EEV=158.0 SH=3.0 coil=-3.0 return=45.0 target=44.0 ambient=0.0
+18:54:23 before: 120[2]=40 121[4]=30 122[16]=45 123[3]=35
+18:54:44 == write A33 = 40 (displayed 80)
+after  122 [125, 100, 95, 60, 50, 225, 175, 150, 150, 175, 150, 100, 75, 50, 50, 40, 40, 40, 40, 30]
+changed indexes: [16] OK
+other groups: no change in DP 118-124, 126
+18:55:05 == write R12 = 35
+after  120 [80, 85, 35, 80, -5, 0, 93, 125, 125, 125, 125, 125, 125, 125, 125, 15, 60, 10, 60, 60]
+changed indexes: [2] OK
+other groups: no change in DP 118-124, 126
+18:55:27 == write A01 = 25
+after  121 [100, 50, 10, 5, 25, 7, 6, 6, 5, 4, 4, 4, 4, 5, 4, 4, 4, 175, 150, 150]
+changed indexes: [4] OK
+other groups: no change in DP 118-124, 126
+18:55:48 after: 120[2]=35 121[4]=25 122[16]=40
+19:06:38 stop (EEV at stop 88.0, SH 0.0)
+19:09:16 hz=0.0 EEV=350.0 SH=7.0 SHmed5=2 DmOmed5=7.0 coil=0.0 fault=0.0 heat=0.4 W=108.0 starts=0 stage=0

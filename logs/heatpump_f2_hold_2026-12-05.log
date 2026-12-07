@@ -1,0 +1,88 @@
+08:44:13 F2 resume start. hz=38.0 EEV=200.0 SH=3.0 ambient=-1.0 return=44.0 target=44.8
+08:44:28 resume: 120[2]=35 122[16]=40
+09:09:55 hz=34.0 SH=2.0 SHmed5=2.0 EEV=80.0 DmO=11.0 fault=0.0 heat=5.9 W=2506.0 | settled=10 pinned80=4 lowSH=7 starts=0 stepped=0
+09:30:11 start #1 (EEV 250.0, SH 1.0)
+10:00:20 hz=34.0 SH=2.0 SHmed5=2.0 EEV=108.0 DmO=8.0 fault=0.0 heat=5.3 W=2487.0 | settled=20 pinned80=11 lowSH=15 starts=1 stepped=0
+10:12:59 hz=34.0 SH=2.0 SHmed5=2.0 EEV=80.0 DmO=10.0 fault=0.0 heat=5.9 W=2482.0 | settled=30 pinned80=18 lowSH=25 starts=1 stepped=0
+10:25:39 hz=34.0 SH=2.0 SHmed5=1.5 EEV=80.0 DmO=10.0 fault=0.0 heat=5.5 W=2498.0 | settled=40 pinned80=28 lowSH=35 starts=1 stepped=0
+10:49:38 start #2 (EEV 250.0, SH 3.0)
+11:09:47 hz=36.0 SH=3.0 SHmed5=3.0 EEV=148.0 DmO=6.0 fault=0.0 heat=5.2 W=2560.0 | settled=50 pinned80=31 lowSH=37 starts=2 stepped=0
+11:22:32 hz=34.0 SH=2.0 SHmed5=2.0 EEV=80.0 DmO=11.0 fault=0.0 heat=6.3 W=2454.0 | settled=60 pinned80=32 lowSH=45 starts=2 stepped=0
+11:35:13 hz=34.0 SH=2.0 SHmed5=2.0 EEV=80.0 DmO=11.0 fault=0.0 heat=6.1 W=2469.0 | settled=70 pinned80=42 lowSH=55 starts=2 stepped=0
+11:49:09 start #3 (EEV 250.0, SH 2.0)
+11:49:09 F3b trigger met: settled=73 pinned80=45 lowSH=58 starts=3
+11:49:09 == write A33 = 35 (displayed 70)
+before 122 [125, 100, 95, 60, 50, 225, 175, 150, 150, 175, 150, 100, 75, 50, 50, 45, 40, 45, 40, 30]
+sent   122 [125, 100, 95, 60, 50, 225, 175, 150, 150, 175, 150, 100, 75, 50, 50, 45, 35, 45, 40, 30]
+after  122 [125, 100, 95, 60, 50, 225, 175, 150, 150, 175, 150, 100, 75, 50, 50, 45, 35, 45, 40, 30]
+changed indexes: [16] OK
+other groups: no change in DP 118-124, 126
+12:38:27 start #4 (EEV 250.0, SH 2.0)
+12:48:35 hz=36.0 SH=3.0 SHmed5=3.0 EEV=208.0 DmO=5.0 fault=0.0 heat=4.6 W=2709.0 | settled=10 pinned70=0 lowSH=9 starts=4 stepped=1
+13:01:19 hz=34.0 SH=2.0 SHmed5=2.0 EEV=141.0 DmO=6.0 fault=0.0 heat=5.0 W=2511.0 | settled=20 pinned70=0 lowSH=11 starts=4 stepped=1
+13:25:20 start #5 (EEV 250.0, SH 1.0)
+13:36:40 hz=36.0 SH=3.0 SHmed5=3 EEV=202.0 DmO=5.0 fault=0.0 heat=4.6 W=2671.0 | settled=30 pinned70=0 lowSH=19 starts=5 stepped=1
+13:49:20 hz=35.0 SH=3.0 SHmed5=3.0 EEV=133.0 DmO=7.0 fault=0.0 heat=5.2 W=2504.0 | settled=40 pinned70=0 lowSH=19 starts=5 stepped=1
+14:02:00 hz=35.0 SH=2.0 SHmed5=2.0 EEV=80.0 DmO=10.0 fault=0.0 heat=6.1 W=2488.0 | settled=50 pinned70=0 lowSH=28 starts=5 stepped=1
+14:14:41 start #6 (EEV 250.0, SH 2.0)
+14:42:27 hz=35.0 SH=3.0 SHmed5=2.0 EEV=110.0 DmO=9.0 fault=0.0 heat=5.3 W=2483.0 | settled=60 pinned70=0 lowSH=31 starts=6 stepped=1
+14:55:09 hz=35.0 SH=2.0 SHmed5=2.0 EEV=80.0 DmO=10.0 fault=0.0 heat=6.2 W=2491.0 | settled=70 pinned70=0 lowSH=40 starts=6 stepped=1
+14:56:30 hz=0.0 SH=0.0 SHmed5=1.5 EEV=80.0 DmO=8.0 fault=0.0 heat=0.2 W=109.0 | settled=70 pinned70=0 lowSH=40 starts=6 stepped=1
+14:57:51 hz=0.0 SH=3.0 SHmed5=2 EEV=359.0 DmO=6.0 fault=0.0 heat=0.4 W=109.0 | settled=70 pinned70=0 lowSH=40 starts=6 stepped=1
+14:59:11 hz=0.0 SH=7.0 SHmed5=3.0 EEV=350.0 DmO=5.0 fault=0.0 heat=0.2 W=109.0 | settled=70 pinned70=0 lowSH=40 starts=6 stepped=1
+15:00:32 hz=0.0 SH=9.0 SHmed5=4.0 EEV=350.0 DmO=3.0 fault=0.0 heat=0.2 W=109.0 | settled=70 pinned70=0 lowSH=40 starts=6 stepped=1
+15:01:53 hz=0.0 SH=10.0 SHmed5=7.0 EEV=350.0 DmO=2.0 fault=0.0 heat=0.4 W=109.0 | settled=70 pinned70=0 lowSH=40 starts=6 stepped=1
+15:03:14 hz=0.0 SH=12.0 SHmed5=9.0 EEV=350.0 DmO=2.0 fault=0.0 heat=0.4 W=109.0 | settled=70 pinned70=0 lowSH=40 starts=6 stepped=1
+15:04:34 hz=0.0 SH=12.0 SHmed5=10.5 EEV=350.0 DmO=0.0 fault=0.0 heat=0.2 W=109.0 | settled=70 pinned70=0 lowSH=40 starts=6 stepped=1
+15:05:55 hz=0.0 SH=13.0 SHmed5=12.0 EEV=250.0 DmO=6.0 fault=0.0 heat=0.0 W=836.0 | settled=70 pinned70=0 lowSH=40 starts=6 stepped=1
+15:07:16 start #7 (EEV 250.0, SH 3.0)
+15:07:16 hz=39.0 SH=3.0 SHmed5=3.0 EEV=250.0 DmO=5.0 fault=0.0 heat=5.0 W=2710.0 | settled=70 pinned70=0 lowSH=40 starts=7 stepped=1
+15:08:37 hz=39.0 SH=5.0 SHmed5=3.0 EEV=249.0 DmO=3.0 fault=0.0 heat=4.2 W=2800.0 | settled=70 pinned70=0 lowSH=40 starts=7 stepped=1
+15:09:57 hz=49.0 SH=6.0 SHmed5=4.0 EEV=247.0 DmO=3.0 fault=0.0 heat=6.3 W=4151.0 | settled=70 pinned70=0 lowSH=40 starts=7 stepped=1
+15:11:18 hz=69.0 SH=7.0 SHmed5=4.0 EEV=247.0 DmO=5.0 fault=0.0 heat=9.5 W=5384.0 | settled=70 pinned70=0 lowSH=40 starts=7 stepped=1
+15:12:39 hz=69.0 SH=6.0 SHmed5=6.0 EEV=248.0 DmO=5.0 fault=0.0 heat=10.0 W=5427.0 | settled=70 pinned70=0 lowSH=40 starts=7 stepped=1
+15:14:00 hz=69.0 SH=5.0 SHmed5=6.0 EEV=251.0 DmO=5.0 fault=0.0 heat=9.9 W=5509.0 | settled=70 pinned70=0 lowSH=40 starts=7 stepped=1
+15:15:22 hz=69.0 SH=5.0 SHmed5=6.0 EEV=250.0 DmO=5.0 fault=0.0 heat=9.1 W=3711.0 | settled=70 pinned70=0 lowSH=40 starts=7 stepped=1
+15:16:43 hz=38.0 SH=2.0 SHmed5=4.0 EEV=219.0 DmO=5.0 fault=0.0 heat=4.6 W=2875.0 | settled=70 pinned70=0 lowSH=40 starts=7 stepped=1
+15:31:54 hz=36.0 SH=3.0 SHmed5=3.0 EEV=131.0 DmO=6.0 fault=0.0 heat=5.7 W=2647.0 | settled=80 pinned70=0 lowSH=40 starts=7 stepped=1
+15:44:37 hz=34.0 SH=1.0 SHmed5=1.0 EEV=70.0 DmO=11.0 fault=0.0 heat=6.1 W=2469.0 | settled=90 pinned70=2 lowSH=50 starts=7 stepped=1
+15:59:59 start #8 (EEV 250.0, SH 14.0)
+16:24:06 hz=36.0 SH=3.0 SHmed5=3.0 EEV=141.0 DmO=7.0 fault=0.0 heat=5.5 W=2650.0 | settled=100 pinned70=5 lowSH=53 starts=8 stepped=1
+16:25:28 hz=37.0 SH=3.0 SHmed5=3.0 EEV=128.0 DmO=8.0 fault=0.0 heat=5.5 W=2571.0 | settled=100 pinned70=5 lowSH=53 starts=8 stepped=1
+16:38:13 hz=35.0 SH=2.0 SHmed5=2.0 EEV=70.0 DmO=11.0 fault=0.0 heat=6.3 W=2474.0 | settled=110 pinned70=8 lowSH=63 starts=8 stepped=1
+16:51:05 start #9 (EEV 250.0, SH 1.0)
+17:16:38 hz=35.0 SH=2.0 SHmed5=2.0 EEV=109.0 DmO=8.0 fault=0.0 heat=5.5 W=2494.0 | settled=120 pinned70=9 lowSH=69 starts=9 stepped=1
+17:29:28 hz=34.0 SH=2.0 SHmed5=1.5 EEV=70.0 DmO=11.0 fault=0.0 heat=5.9 W=175.0 | settled=130 pinned70=15 lowSH=79 starts=9 stepped=1
+17:30:50 hz=0.0 SH=0.0 SHmed5=1.5 EEV=70.0 DmO=9.0 fault=0.0 heat=0.2 W=108.0 | settled=130 pinned70=15 lowSH=79 starts=9 stepped=1
+17:32:12 hz=0.0 SH=4.0 SHmed5=2.0 EEV=350.0 DmO=7.0 fault=0.0 heat=0.4 W=108.0 | settled=130 pinned70=15 lowSH=79 starts=9 stepped=1
+17:33:35 hz=0.0 SH=8.0 SHmed5=3.5 EEV=350.0 DmO=5.0 fault=0.0 heat=0.4 W=108.0 | settled=130 pinned70=15 lowSH=79 starts=9 stepped=1
+17:34:57 hz=0.0 SH=9.0 SHmed5=4.5 EEV=350.0 DmO=4.0 fault=0.0 heat=0.4 W=108.0 | settled=130 pinned70=15 lowSH=79 starts=9 stepped=1
+17:36:19 hz=0.0 SH=11.0 SHmed5=7.0 EEV=350.0 DmO=3.0 fault=0.0 heat=0.4 W=108.0 | settled=130 pinned70=15 lowSH=79 starts=9 stepped=1
+17:37:41 hz=0.0 SH=12.0 SHmed5=9.0 EEV=350.0 DmO=2.0 fault=0.0 heat=0.4 W=108.0 | settled=130 pinned70=15 lowSH=79 starts=9 stepped=1
+17:39:03 hz=0.0 SH=13.0 SHmed5=11.5 EEV=350.0 DmO=1.0 fault=0.0 heat=0.0 W=108.0 | settled=130 pinned70=15 lowSH=79 starts=9 stepped=1
+17:40:25 start #10 (EEV 250.0, SH 13.0)
+17:40:25 hz=18.0 SH=13.0 SHmed5=12.5 EEV=250.0 DmO=6.0 fault=0.0 heat=0.4 W=2267.0 | settled=130 pinned70=15 lowSH=79 starts=10 stepped=1
+17:41:46 hz=39.0 SH=4.0 SHmed5=3 EEV=250.0 DmO=4.0 fault=0.0 heat=5.5 W=2774.0 | settled=130 pinned70=15 lowSH=79 starts=10 stepped=1
+17:43:07 hz=40.0 SH=5.0 SHmed5=3 EEV=248.0 DmO=3.0 fault=0.0 heat=4.4 W=2829.0 | settled=130 pinned70=15 lowSH=79 starts=10 stepped=1
+17:44:28 hz=49.0 SH=6.0 SHmed5=4.0 EEV=246.0 DmO=5.0 fault=0.0 heat=7.3 W=4507.0 | settled=130 pinned70=15 lowSH=79 starts=10 stepped=1
+17:45:50 hz=69.0 SH=6.0 SHmed5=5.0 EEV=246.0 DmO=5.0 fault=0.0 heat=9.7 W=5401.0 | settled=130 pinned70=15 lowSH=79 starts=10 stepped=1
+17:47:12 hz=69.0 SH=6.0 SHmed5=6.0 EEV=249.0 DmO=5.0 fault=0.0 heat=10.1 W=5448.0 | settled=130 pinned70=15 lowSH=79 starts=10 stepped=1
+17:48:34 hz=69.0 SH=5.0 SHmed5=6.0 EEV=253.0 DmO=6.0 fault=0.0 heat=9.9 W=5514.0 | settled=130 pinned70=15 lowSH=79 starts=10 stepped=1
+17:49:55 hz=47.0 SH=4.0 SHmed5=6.0 EEV=224.0 DmO=5.0 fault=0.0 heat=5.4 W=2964.0 | settled=130 pinned70=15 lowSH=79 starts=10 stepped=1
+17:51:16 hz=37.0 SH=2.0 SHmed5=5.0 EEV=216.0 DmO=5.0 fault=0.0 heat=4.4 W=2704.0 | settled=130 pinned70=15 lowSH=79 starts=10 stepped=1
+18:04:03 hz=36.0 SH=2.0 SHmed5=2.0 EEV=123.0 DmO=8.0 fault=0.0 heat=5.7 W=2546.0 | settled=140 pinned70=15 lowSH=83 starts=10 stepped=1
+18:23:09 ABORT: discharge - outlet 23.0 K > 20 (EEV 71.0, SH 4.0)
+18:23:09 == REVERT attempt 1: R12 = 40, A33 = 45 (90)
+before 120 [80, 85, 35, 80, -5, 0, 93, 125, 125, 125, 125, 125, 125, 125, 125, 15, 60, 10, 60, 60]
+sent   120 [80, 85, 40, 80, -5, 0, 93, 125, 125, 125, 125, 125, 125, 125, 125, 15, 60, 10, 60, 60]
+after  120 [80, 85, 40, 80, -5, 0, 93, 125, 125, 125, 125, 125, 125, 125, 125, 15, 60, 10, 60, 60]
+changed indexes: [2] OK
+other groups: no change in DP 118-124, 126
+before 122 [125, 100, 95, 60, 50, 225, 175, 150, 150, 175, 150, 100, 75, 50, 50, 40, 35, 40, 40, 30]
+sent   122 [125, 100, 95, 60, 50, 225, 175, 150, 150, 175, 150, 100, 75, 50, 50, 40, 45, 40, 40, 30]
+after  122 [125, 100, 95, 60, 50, 225, 175, 150, 150, 175, 150, 100, 75, 50, 50, 40, 45, 40, 40, 30]
+changed indexes: [16] OK
+other groups: no change in DP 118-124, 126
+18:23:43 read-back: 120[2]=40 122[16]=45
+18:23:43 REVERT VERIFIED
+exit=1

@@ -1,0 +1,93 @@
+23:11:38 F2 trial resume start. hz=35.0 EEV=133.0 SH=3.0 coil=-3.0 return=43.0 target=43.2 ambient=0.0
+23:11:56 before: 120[2]=35 121[4]=25 122[0]=110 122[16]=40 123[3]=35
+23:12:23 after: 120[2]=35 121[4]=25 122[16]=40
+23:20:33 stop (EEV at stop 82.0, SH 0.0)
+23:25:45 hz=0.0 EEV=350.0 SH=11.0 SHmed5=5.5 DmOmed5=5.5 coil=0.0 fault=0.0 heat=0.4 W=109.0 starts=0 stage=0
+23:32:22 start #1 (EEV 220.0)
+23:38:54 hz=69.0 EEV=216.0 SH=6.0 SHmed5=7.0 DmOmed5=4.0 coil=-4.0 fault=0.0 heat=10.9 W=5415.0 starts=1 stage=0
+23:52:01 hz=35.0 EEV=108.0 SH=2.0 SHmed5=1.0 DmOmed5=9 coil=-3.0 fault=0.0 heat=5.8 W=2466.0 starts=1 stage=0
+23:54:42 stop (EEV at stop 97.0, SH 0.0)
+00:05:08 hz=0.0 EEV=350.0 SH=13.0 SHmed5=12.5 DmOmed5=0.5 coil=1.0 fault=0.0 heat=0.4 W=109.0 starts=1 stage=0
+00:06:32 start #2 (EEV 220.0)
+00:18:16 hz=35.0 EEV=161.0 SH=3.0 SHmed5=3.5 DmOmed5=6.0 coil=-3.0 fault=0.0 heat=4.9 W=2504.0 starts=2 stage=0
+00:31:25 stop (EEV at stop 82.0, SH 0.0)
+00:31:25 hz=0.0 EEV=80.0 SH=0.0 SHmed5=1.0 DmOmed5=10 coil=-2.0 fault=0.0 heat=0.8 W=109.0 starts=2 stage=0
+00:43:14 start #3 (EEV 220.0)
+00:44:32 hz=40.0 EEV=220.0 SH=5.0 SHmed5=2.0 DmOmed5=0.0 coil=0.0 fault=0.0 heat=5.1 W=2761.0 starts=3 stage=0
+00:57:42 hz=34.0 EEV=144.0 SH=3.0 SHmed5=3.0 DmOmed5=6.0 coil=-3.0 fault=0.0 heat=4.9 W=2484.0 starts=3 stage=0
+01:08:12 stop (EEV at stop 80.0, SH 0.0)
+01:10:49 hz=0.0 EEV=350.0 SH=5.0 SHmed5=2.5 DmOmed5=6.5 coil=0.0 fault=0.0 heat=0.4 W=109.0 starts=3 stage=0
+01:21:22 start #4 (EEV 220.0)
+01:23:59 hz=49.0 EEV=216.0 SH=6.0 SHmed5=2.5 DmOmed5=4 coil=-3.0 fault=0.0 heat=7.7 W=4468.0 starts=4 stage=0
+01:37:06 hz=35.0 EEV=128.0 SH=2.0 SHmed5=2.0 DmOmed5=6.5 coil=-3.0 fault=0.0 heat=5.3 W=2469.0 starts=4 stage=0
+01:43:43 stop (EEV at stop 91.0, SH 1.0)
+01:50:15 hz=0.0 EEV=350.0 SH=12.0 SHmed5=8.5 DmOmed5=3.0 coil=0.0 fault=0.0 heat=0.0 W=109.0 starts=4 stage=0
+01:55:32 start #5 (EEV 220.0)
+02:03:21 hz=39.0 EEV=189.0 SH=2.0 SHmed5=6.0 DmOmed5=5.5 coil=-3.0 fault=0.0 heat=6.0 W=2847.0 starts=5 stage=0
+02:16:30 hz=35.0 EEV=95.0 SH=1.0 SHmed5=2 DmOmed5=8.5 coil=-4.0 fault=0.0 heat=6.0 W=2470.0 starts=5 stage=0
+02:20:30 stop (EEV at stop 80.0, SH -1.0)
+02:29:37 hz=0.0 EEV=350.0 SH=12.0 SHmed5=11.5 DmOmed5=1 coil=1.0 fault=0.0 heat=0.2 W=109.0 starts=5 stage=0
+02:32:19 start #6 (EEV 220.0)
+02:42:46 hz=36.0 EEV=173.0 SH=2.0 SHmed5=3.0 DmOmed5=6.0 coil=-3.0 fault=0.0 heat=5.1 W=2671.0 starts=6 stage=0
+02:55:52 hz=34.0 EEV=80.0 SH=2.0 SHmed5=2.0 DmOmed5=9.0 coil=-4.0 fault=0.0 heat=6.2 W=2461.0 starts=6 stage=0
+02:58:34 stop (EEV at stop 80.0, SH 0.0)
+03:09:01 hz=0.0 EEV=350.0 SH=13.0 SHmed5=13.0 DmOmed5=-0.5 coil=0.0 fault=0.0 heat=0.2 W=129.0 starts=6 stage=0
+03:10:25 start #7 (EEV 220.0)
+03:22:07 hz=34.0 EEV=163.0 SH=2.0 SHmed5=3 DmOmed5=6 coil=-3.0 fault=0.0 heat=4.4 W=2500.0 starts=7 stage=0
+03:35:17 hz=34.0 EEV=80.0 SH=1.0 SHmed5=1.0 DmOmed5=9.5 coil=-4.0 fault=0.0 heat=6.0 W=2459.0 starts=7 stage=0
+03:38:00 stop (EEV at stop 80.0, SH 0.0)
+03:43:50 reading missed (#1)
+03:49:03 start #8 (EEV 220.0)
+03:49:03 hz=19.0 EEV=220.0 SH=6.0 SHmed5=3.0 DmOmed5=-0.5 coil=0.0 fault=0.0 heat=1.2 W=2701.0 starts=8 stage=0
+03:58:14 DEFROST detected (EEV 450.0, coil 0.0): abort rules suspended 20 min
+04:02:08 hz=59.0 EEV=223.0 SH=5.0 SHmed5=15.5 DmOmed5=10.5 coil=-2.0 fault=0.0 heat=11.6 W=4928.0 starts=8 stage=0
+04:15:16 hz=36.0 EEV=148.0 SH=3.0 SHmed5=3.0 DmOmed5=6.0 coil=-3.0 fault=0.0 heat=5.5 W=2662.0 starts=8 stage=0
+04:23:09 stop (EEV at stop 100.0, SH 0.0)
+04:28:21 hz=0.0 EEV=350.0 SH=10.0 SHmed5=5.5 DmOmed5=4.0 coil=0.0 fault=0.0 heat=0.4 W=109.0 starts=8 stage=0
+04:34:58 start #9 (EEV 220.0)
+04:41:29 hz=69.0 EEV=218.0 SH=6.0 SHmed5=6.0 DmOmed5=5.0 coil=-4.0 fault=0.0 heat=10.5 W=5411.0 starts=9 stage=0
+04:54:35 hz=35.0 EEV=114.0 SH=2.0 SHmed5=2.0 DmOmed5=7.5 coil=-3.0 fault=0.0 heat=5.7 W=2490.0 starts=9 stage=0
+04:57:17 stop (EEV at stop 103.0, SH 0.0)
+05:01:35 reading missed (#1)
+05:08:11 hz=0.0 EEV=220.0 SH=13.0 SHmed5=12.5 DmOmed5=-1 coil=1.0 fault=0.0 heat=0.0 W=147.0 starts=9 stage=0
+05:09:34 start #10 (EEV 220.0)
+05:21:19 hz=36.0 EEV=165.0 SH=2.0 SHmed5=3 DmOmed5=6 coil=-3.0 fault=0.0 heat=4.7 W=2610.0 starts=10 stage=0
+05:34:26 stop (EEV at stop 82.0, SH 1.0)
+05:34:26 hz=0.0 EEV=82.0 SH=1.0 SHmed5=1.0 DmOmed5=9.0 coil=0.0 fault=0.0 heat=0.6 W=109.0 starts=10 stage=0
+05:46:15 start #11 (EEV 220.0)
+05:47:34 hz=39.0 EEV=219.0 SH=5.0 SHmed5=3.5 DmOmed5=-1.0 coil=-2.0 fault=0.0 heat=4.9 W=2764.0 starts=11 stage=0
+06:00:41 hz=35.0 EEV=149.0 SH=2.0 SHmed5=2.5 DmOmed5=6.0 coil=-3.0 fault=0.0 heat=4.9 W=2516.0 starts=11 stage=0
+06:13:51 hz=34.0 EEV=80.0 SH=2.0 SHmed5=2.0 DmOmed5=10.0 coil=-4.0 fault=0.0 heat=5.7 W=2491.0 starts=11 stage=0
+06:17:50 stop (EEV at stop 80.0, SH 1.0)
+06:25:39 start #12 (EEV 220.0)
+06:26:57 hz=40.0 EEV=220.0 SH=4.0 SHmed5=4.0 DmOmed5=3.0 coil=0.0 fault=0.0 heat=5.5 W=2683.0 starts=12 stage=0
+06:40:06 hz=38.0 EEV=155.0 SH=2.0 SHmed5=2.0 DmOmed5=6.0 coil=-4.0 fault=0.0 heat=5.9 W=2805.0 starts=12 stage=0
+06:53:13 hz=35.0 EEV=80.0 SH=1.0 SHmed5=1.0 DmOmed5=10.5 coil=-4.0 fault=0.0 heat=5.9 W=2453.0 starts=12 stage=0
+07:03:45 stop (EEV at stop 80.0, SH 0.0)
+07:06:22 hz=0.0 EEV=350.0 SH=5.0 SHmed5=2.0 DmOmed5=7.0 coil=0.0 fault=0.0 heat=0.4 W=109.0 starts=12 stage=0
+07:14:16 start #13 (EEV 220.0)
+07:19:29 hz=69.0 EEV=216.0 SH=6.0 SHmed5=6.0 DmOmed5=4 coil=-5.0 fault=0.0 heat=9.8 W=5362.0 starts=13 stage=0
+07:32:38 hz=34.0 EEV=122.0 SH=2.0 SHmed5=2 DmOmed5=7.5 coil=-3.0 fault=0.0 heat=5.5 W=2491.0 starts=13 stage=0
+07:45:44 hz=34.0 EEV=80.0 SH=2.0 SHmed5=2.0 DmOmed5=11.0 coil=-5.0 fault=0.0 heat=5.9 W=2460.0 starts=13 stage=0
+07:58:53 hz=35.0 EEV=80.0 SH=1.0 SHmed5=1.0 DmOmed5=10.0 coil=-5.0 fault=0.0 heat=5.7 W=176.0 starts=13 stage=0
+08:00:16 stop (EEV at stop 80.0, SH 0.0)
+08:10:41 start #14 (EEV 220.0)
+08:11:59 hz=40.0 EEV=219.0 SH=4.0 SHmed5=4.5 DmOmed5=1.0 coil=-3.0 fault=0.0 heat=4.7 W=2816.0 starts=14 stage=0
+08:25:08 hz=35.0 EEV=144.0 SH=3.0 SHmed5=3.0 DmOmed5=6.0 coil=-5.0 fault=0.0 heat=4.9 W=2561.0 starts=14 stage=0
+08:33:03 DEFROST detected (EEV 450.0, coil 0.0): abort rules suspended 20 min
+08:38:15 hz=69.0 EEV=98.0 SH=5.0 SHmed5=5 DmOmed5=14.5 coil=-6.0 fault=0.0 heat=12.4 W=5032.0 starts=14 stage=0
+08:50:06 stop (EEV at stop 80.0, SH 0.0)
+08:51:24 hz=0.0 EEV=505.0 SH=3.0 SHmed5=1.5 DmOmed5=7.0 coil=0.0 fault=0.0 heat=0.4 W=109.0 starts=14 stage=0
+09:03:12 start #15 (EEV 220.0)
+09:04:31 hz=40.0 EEV=220.0 SH=5.0 SHmed5=2.0 DmOmed5=2 coil=-2.0 fault=0.0 heat=5.1 W=2698.0 starts=15 stage=0
+09:17:41 hz=35.0 EEV=151.0 SH=2.0 SHmed5=2.0 DmOmed5=5.0 coil=-3.0 fault=0.0 heat=4.7 W=2475.0 starts=15 stage=0
+09:30:48 hz=35.0 EEV=80.0 SH=1.0 SHmed5=1.0 DmOmed5=10.0 coil=-3.0 fault=0.0 heat=6.2 W=2441.0 starts=15 stage=0
+09:36:06 stop (EEV at stop 80.0, SH 1.0)
+09:43:57 hz=0.0 EEV=350.0 SH=13.0 SHmed5=11.5 DmOmed5=2.5 coil=0.0 fault=0.0 heat=0.0 W=109.0 starts=15 stage=0
+09:46:39 start #16 (EEV 220.0)
+09:57:04 hz=36.0 EEV=164.0 SH=2.0 SHmed5=3.0 DmOmed5=6.0 coil=-3.0 fault=0.0 heat=5.5 W=2629.0 starts=16 stage=0
+10:03:48 stop (EEV at stop 127.0, SH 0.0)
+10:10:19 hz=0.0 EEV=350.0 SH=11.0 SHmed5=8.5 DmOmed5=1.5 coil=0.0 fault=0.0 heat=0.2 W=23.0 starts=16 stage=0
+10:13:00 watch window over; values left as set (stage=0). starts=16
+10:13:00 done
+exit=0
