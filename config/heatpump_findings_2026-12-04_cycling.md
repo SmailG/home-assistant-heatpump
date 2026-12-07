@@ -975,3 +975,23 @@ onset (first coil sample at or above 15 C): 14:25 onset / 14:33 peak, 15:27 valv
   (450 → 350 at a compressor stop) are excluded.
 - **Wording:** the probe excess in the 12:20 entry is 8–13 K (11–16 C read against 3 C), not 8–10. The "7 K approach → 4 K"
   correction dates from 12-05 08:10, not 12-06.
+
+### 2026-12-07 17:25 — defrosts after the sun left the probe
+
+Recorder, 30 s grid, floor samples = 33–41 Hz with valve < 400.
+
+- **Sun effect ended about 13:00.** Off-period probe excess over the running reading: 8–13 K at 11:59; 1 K at 14:19 and 14:50 (2/3 flicker); 0 at 15:25 and 16:10. Sunset about 16:10.
+- **Per period, floor samples:**
+
+| period | coil med | probe med | probe−coil med | diff ≥ 5 % | comp h | defrosts | per h |
+|---|---|---|---|---|---|---|---|
+| 12-04 | −4 | −2 | 3 | 1 | 17.7 | 7 | 0.39 |
+| 12-05 | −4 | −1 | 3 | 3 | 18.9 | 7 | 0.37 |
+| 12-06 | −3 | 0 | 3 | 3 | 18.5 | 7 | 0.38 |
+| 12-07 00–08 | −3 | 0 | 3 | 0 | 5.8 | 1 | 0.17 |
+| 12-07 08–14 (sun) | −2 | 2 | 4 | 11 | 3.8 | 3 | 0.80 |
+| 12-07 14:00–17:15 | −3 | 0 | 3 | 0 | 2.4 | 2 | 0.83 |
+
+- The two afternoon defrosts (14:25 probe 2 / coil −3, 15:33 probe 0 / coil −4) came after the sun excess had fallen to ≤ 1 K: the probe was still +2 to 0 (real air, warm day) with the coil at −3/−4. None since 15:33 (101 min at 17:15). At 16:17 coil −5 / probe 0 (diff 5) did not trigger: 44 min after the last defrost, under P10 = 45 min. Consistent with entry = coil ≤ P11 (−3) and probe − coil ≥ P14 (5) and ≥ P10 since the last defrost.
+- Probe median at the floor rose from −2 (12-04) to 0 (12-06/07) while the coil stayed −3/−4: a warmer day, not a colder coil. The defrost-rate counts here (valve ≥ 440 onset) run 0.37–0.39/h for 12-04..06, higher than the 17:00 table's figures, which used a different onset definition; the ranking between days is the same.
+- Judgement of the night rate (probe −1 and falling, diff 3): first clean read of the 200 opening without sun, tomorrow morning.
