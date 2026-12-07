@@ -157,6 +157,9 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
     same 35 Hz (fan rpm equal, cause unidentified), whole-window 0.49 against 0.454–0.461 for the Smart cycles tonight (0.494 on the short one), although
     the run was the evening's longest (59 min). One cycle; with 12-02/03 the second measurement against a lower boost maximum, none for it. Mode back to
     Smart 22:27 (`tools/mode_write.py`, DP 2 with read-back and whole-set diff). A fair test would be alternating Smart / Silent cycles from HA, owner's call.
+  - **Second controlled cycle running (findings 22:55):** frequency points R08 / R09 (DP 119[18], [19]) written 70 → 60 and 75 → 65 at 22:52 by cloud with the
+    whole-set diff (no side effect), to cap the Smart boost for one judged cycle; **revert to 70 / 75 afterwards**. The Smart boost is not fixed at 70: 74–75 Hz
+    (point 10) appears in a minority of boosts on every day since 12-02; no 'Smart maximum' parameter exists, group D is fan only (D35 guess withdrawn).
   - **The recorder stores a state row only on change**: a watcher that waits for two equal consecutive values never fires (the 21:14 waiter, findings 22:45).
   - **The ambient probe is sun-heated when the fan is off** (8–13 K high) and drives band choice, curve target and the P14 defrost rule; the owner is moving it to the shaded intake side (findings 12-07 12:20).
   - **Defrosts are a threshold rule:** P10 45 min, P11 −3 C, P14 5 K probe − coil; 20 of 22 onsets (12-03..07) sit exactly at 5, no frost signature, humidity ruled out; 0.14–0.33

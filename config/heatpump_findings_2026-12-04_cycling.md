@@ -1398,3 +1398,27 @@ non-zero one", but **the recorder writes a state row only when the value changes
 21:14, exactly one of them zero). The check could not pass, and it had not been shown to pass before it was trusted; the owner saw the run end on
 the dashboard. The right condition is "the latest frequency row is 0 and a non-zero row lies between SINCE and it", or a poll of the tool's `runs`
 table. Rule (`check-it-yourself`): a wait is a check and is first shown to fire.
+
+### 2026-12-07 22:55 — Second controlled cycle: the Smart boost capped through the frequency-point table (owner's go: R08 70 → 60, R09 75 → 65)
+
+Owner's request (22:43): the same test without Silent's side effects, "just lower the frequency to 60 Hz".
+
+- **There is no 'Smart maximum frequency' parameter** in the protocol map, the app's DP 119–126 list or the display groups; the protocol's group D
+  is fan only, so the 21:15 guess "D35 70 = Smart heating maximum" is withdrawn (D33–D35 are unnamed fan values). The compressor runs on the
+  twelve frequency points R00–R11 = 30, 35 … 85 Hz (DP 119[10]–120[1], shadow read 22:47: 30 35 40 45 50 55 60 65 70 75 | 80 85).
+- **The Smart boost is not fixed at 70 Hz.** The 22:37 run (Smart, probe −4) boosted at 74–75 Hz (11 kW at 5.9–6.0 kW, COP 1.83–1.86), and the
+  recorder shows 74–75 Hz rows on every day since 12-02 (12-02 18:41–22:59, 12-03 06:28–06:32, 12-04 13:01 and 14:18, 12-05 18:17 and 19:59,
+  12-06 22:04, 12-07 10:35 and 22:33) against 50–90 rows a day at 69–70 Hz: point 10 (75) is taken in a minority of boosts, point 9 (70) is the
+  usual plateau, and 80 / 85 never appeared in Smart. What selects point 10 is not identified (not the mode switch: it predates it).
+- **Writes, 22:52–22:54, both by cloud with `tools/param_write.py`, read-back and whole-set diff:** DP 119[18] (R08, point 9) 70 → 60, "changed
+  indexes [18] OK, other groups: no change"; DP 119[19] (R09, point 10) 75 → 65, "[19] OK, no change". The owner chose 65 for point 10 so the table
+  stays monotonic. Written during the 22:37 run's floor phase (35 Hz, return 46), so the running compressor was not affected; the next run is
+  the first with the cap. Timeline rows 22:52. Revert to 70 / 75 after the judged cycle, the same way.
+- **What the next boost will show:** 60 Hz = the demand indexes the table and the cap works; 65 = point 10 was chosen and the cap holds at 65;
+  70 or more = the compressor does not run on this table (the doc's claim at § Modbus, R12 line, would be wrong) → revert at once.
+- **Judgement, as for the Silent cycle:** `raw` for the boost minutes and COP at the capped frequency, `window` start-aligned on the capped run
+  against tonight's Smart cycles (0.454–0.461 on four runs, 0.494 on the short one; boost COP 1.97 at 70 Hz, 1.83–1.86 at 75) and against the
+  Silent cycle (0.49; boost 1.76–1.82 at 59–60 Hz; floor 2.28). Fan speed read from the recorder as a control (the Silent cycle's fan was equal).
+- **Waiter:** `wait_run_end.sh` (scratchpad), condition "a zero frequency row after a non-zero row, both after SINCE", with a NO DATA line when the
+  SSH read fails; proven before use: fires on the finished Silent run (SINCE 21:14), waits on the running 22:37 run (SINCE 22:30). Chained: first
+  the end of the 22:37 run, then the end of the capped run. One watcher on the device.
