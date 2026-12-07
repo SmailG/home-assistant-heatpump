@@ -1048,3 +1048,68 @@ What stands and what changes against today's earlier entries:
   (to 18:05; warm day, P23 29).
 - Today's runs since 12:00 (`runs`): floor start 159–170 at the 200 opening (99 once after a defrost), descent 10.5–12 min to the limit,
   pinned 1–2 K; the 12:00 run started at 262 (band 02, opening then 300).
+
+### 2026-12-07 18:55 — F2 judgement (R12 35 since 12-05 08:41) and an adversarial pass over the queue
+
+Every figure from `tools/hp_analyse.py` (windows named per figure); daily totals from HA's own meters (`*_today` at 23:59, 12-07 at 18:00);
+outdoor reference Met.no `weather.home` daily means (row averages, rough). Trial window 12-05 08:41 → 12-07 18:30 (the 12-05 18:23–18:55
+revert is grouped by the timeline). Baseline windows: pooled 12-03 00:00 → 12-04 22:40, and **post-compensation 12-04 11:45 → 12-05 08:41**
+(the 40/90/250/30 group there is the only 40 Hz set whose heat is comparable with the trial's). Live shadow read at 18:45: every changed
+index equals the timeline (118[0] 3, [4] 45, [11] 1, [12] 29, [13] 8; 120[2] 35; 121[4] 25, [19] 130; 122[0] 100, [15–17] 40; 123[3] 35;
+124[1] 5, [17] −6).
+
+**1. Safety: passed.** Fault code 0 throughout (the `unknown` rows at 05:02 each day are the token refresh). Superheat ≤ 0 K in **0 %** of
+compressor-on samples in every set and phase (pinned n 148 / 390 / 107 / 62 for the 80/250/30, 76/250/25, 80/220/25, 80/200/25 sets).
+Pinned superheat median 2 / 1 / 2 / 1 K, ≤ 1 K in 14 / 53 / 49 / 52 % against 27 % at 40 Hz post-compensation (n 104) and 30 % pooled
+(n 586). Discharge − outlet pinned median 10–11 K, p10 10 K, < 5 K never, in every set. The margin is one integer step for half the pinned
+time; nothing in 2.3 days crossed it. **Correction to the 18:20 table:** the 200 set now reads 52 % ≤ 1 K and COP 2.58 (n 62), not 70 % / 2.61 (n 44).
+
+**2. Efficiency: a real power cut at the floor, no demonstrated COP gain.** Pinned at 35 Hz: 5.9–6.3 kW at 2442–2484 W (COP 2.38–2.58).
+Pinned at 40 Hz **post-compensation**: 6.8 kW at 2893 W, COP **2.35** (n 104), inside the trial's spread; the "2.29 → 2.61" of 18:20
+compared against the pooled baseline, whose 12-03 heat was read before the −0.6 K compensation and is not comparable. So: power −15…−17 %,
+heat −7…−13 %, COP +0…+7 % (the 2.58 is the sunny 12-07 afternoon, probe mean 3.4 °C against Met.no 1.0; the fairest set is 76/250/25, n 390,
+2.51 = +7 %). Descent (60–70 % of samples): 5.1–5.3 kW at 2481–2588 W, COP 1.92–2.14 against 1.88 (+2…+14 %). Boost unchanged
+(1.77–1.95). Boost share of compressor-on samples: 16 % at 250, 19 % at 220, 23 % at 200 (40 Hz: 20–21 %). Daily meter COP
+(heat_today / electricity_today): 12-05 2.02, 12-06 2.05, 12-07 2.13 (to 18:00) against 12-04 2.03 (half of it before the compensation) and
+12-03 1.95 (all of it before, heat reading about 8 % high): flat within the compensation shift.
+
+**3. kWh per degree-day: not judgeable tonight.** 12-05 2.46, 12-06 2.32, 12-07 2.22 (to 18:00) against 2.59 (12-02/03) and 2.53
+(12-04 recomputed). The plan asks for at least 3 whole days per state and there is one (12-06). Confounds the size of the difference: the
+trial days are 2–4 K milder (Met.no −2.9, −0.9 → +0.8, +0.6, +1.0 °C), so the curve asked less; P23 30 → 29 at 12-06 15:46; the metric's
+denominator is the pump's probe, which read +0.6 K above Met.no on 12-03, 1.8 K below on 12-05/06 and 2.4 K above on 12-07 (sun), i.e. ±7–10 %
+on the figure. The room rose 23.4 → 23.8 °C (daily means) over the trial despite P23 29: no comfort cost, and nothing to judge P23 by yet.
+
+**4. Cycling: up, and not only the sunlit probe.** Starts/h 1.05 / 1.29 / 1.57 (12-05 / 06 / 07; run medians 45 / 36 / 26 min) against
+1.17 / 1.06 pooled and **1.00, 49 min** at 40 Hz on 12-04 12:00–24:00 (post-compensation). After dark at P23 29: 12-06 15:46–21:40 at
+opening 250 **1.70/h, 25 min**; 12-06 22:21 → 12-07 03:09 at 220 **1.6–1.8/h, 23–25 min**, descent 13–14 min against 18–19 at 250.
+Both above the plan's 1.4 trigger with no sun on the probe. What shortened the runs: R12 35 alone did not (12-05 at 250 / P23 30 ran
+38–70 min, median 45, like the baseline); the floor's output fell only 6.8 → 6.3 kW, while P23 29 and the milder days lowered the target
+(the radiators emit less, the return rises faster), and each opening step cut the descent (19–35 → 11–14 min) and the run by about as much.
+Every start adds a 3–5 min boost at 5.4 kW (COP 1.8–1.9) and pulls the coil to −6 °C.
+
+**5. Defrosts: no shown change from the settings; 12-07 is the probe.** 13 onsets in 42.7 compressor-hours (0.30/h) against 6 in 36.8
+(0.16): 12-05/06 7 in 30 h (0.23) is a three-event difference. Position in the run (from `runs`): before 12-07 09:00, 6 of 9 onsets at 31–60
+min into a run, 3 at 9–23 min; 12-07 10:32–15:33, 4 of 4 at minute 6–8 with the probe at +2…+4 °C. Probe − coil 5 (P14) at every onset
+but 10:32 (7) and 15:33 (4), as before.
+
+**6. Watcher.** No `f2_trial.sh` process is running; `logs/heatpump_f2_trial_2026-12-07_1219.log` ends at 17:54 with no "done" line (the
+previous session's background job died with it, about 18:00). The device has been unwatched since. The 17:35 "DEFROST detected" in that log
+is the shutdown stroke: the process ran the old predicate; the file now carries the compressor-on condition (line 91). `resume` skips the
+writes and only watches.
+
+**Adversarial pass over the queue (recommendations; every device change is the owner's):**
+- **Keep R12 35, A33 80, 0x0061 70, A01 25 s** as the state: safe over 2.3 days, −15 % power at the floor, descent COP up; the whole-day gain
+  is unproven and will be small (a few %). Fallback stays R12 40.
+- **A17 200: keep, but it is the step that trades the descent for shorter runs.** Judge it on the first dark non-sun hours, not on 12-07.
+- **Drop A01 25 → 20 s and the band 04 step from the active queue (course change).** The criterion "descent still dominates at 200" is met
+  (184 descent vs 62 pinned samples) but the prize is bounded: 20 % of a 12-min descent at COP 2.1 instead of 2.5 is about 0.014 kWh per
+  run, ~0.4 kWh/day, under 1 %, below the metric's resolution; each shortening so far shortened the run by about as much, and one extra start
+  (boost ≈ 0.07 kWh over the pinned equivalent, plus a possible P14 defrost) cancels five runs' worth. Band changes are also chosen on the probe.
+- **Next change, if any: P01 3 → 4** (the plan's own rule, "cycling above 1.4 → P01 4", met after dark at both openings). It is the one cheap
+  lever on the cost that rose (starts, boosts); the room at 23.8 and rising absorbs the ~0.5 K lower mean return. A DP 118 write with the
+  whole-set diff; judged by starts/h and run length in dark hours and the room over 2 days. R12 30 (F5) stays gated.
+- **The probe move is the highest-value item:** it drives early stops through the curve target, band choice and the P14 defrosts on every
+  sunny day, and biases the metric's denominator. No kWh-per-degree-day judgement on a sunny day until it is moved; no second denominator
+  sensor (the move fixes the cause).
+- **P23 29: leave, unjudged** (room rising on mild days). **P14, band 02 at 260: unchanged** (wait for the probe; observe).
+- **Watcher: do not restart for the judged state**; start one (`resume` or a fresh stage list) with the next write, one at a time.

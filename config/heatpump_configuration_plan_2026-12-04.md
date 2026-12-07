@@ -91,7 +91,7 @@ A capped mode on a cold day is also when P26 would switch on the electric backup
 | **P22** heating curve | 0 | **1** (on since 2026-12-04 09:25) | The controller then sets the target from its own outdoor sensor, continuously, offline, instead of a cloud scene that changes the target in the middle of cycles (12-03 22:44: target dropped while running, compressor stopped at once). Lower water in mild weather is the main saving available; how much lower than the scene depends on what the automations set above 0 °C (not observed: outdoor stayed −4 to 0 °C, § B). In the 48 h seen it held 43–47 °C. |
 | **P24** curve slope | 6 | **8** (0.8 K per K), **loaded 2026-12-04 09:10** | With P23 below, computed at the live 29 (0.8 K higher at the loaded 30): 45.0 °C at −2.3 °C (anchor, see P23), 39.2 at +5, 35.2 at +10, 51.2 at −10, 55.2 at −15. The radiator law wants 45 / 38 / 35 / 48.5 / 51.5 for the Auto-mode spread: the line fits the mild side, where the hours are, and runs 2–4 K warm on the few cold days (safe side, and the capacity limit above). |
 | **P23** curve ambient point | 23 | **30**, **loaded 2026-12-04 09:10**; **29 since 2026-12-06** (owner; findings 12-06 23:00) | Anchor at the live 29: 20 + 0.8 × (29 + 2.3) = 45.04, so 45.0 (45.8 at the loaded 30). The measured anchor (return 45 holds 23.5 °C) was taken with the pump in Auto at a 5 K spread; in Manual the spread is 3.5 K, so the same return gives 0.75 K lower mean radiator water, hence one step up. Range 0–40 leaves 10 steps each way. **This is the comfort knob**: one step of P23 is 0.8 K of water and about 0.5 K of room (room sensitivity 0.6 K per K of water, from the loss and radiator constants). For a 22 °C house start at **P23 = 27**. Both are inert until P22 = 1. |
-| **P05** heating target | 45 (scene) | leave 45; **51 live** (45 → 48 → 51 at 12-04 17:09 and 12-05 07:30, most likely the display's arrow keys, unverified; write back to 45 on the owner's go, findings 12-07 17:10) | Ignored while P22 = 1; stays the fallback if the curve is switched off. |
+| **P05** heating target | 45 (scene) | **45** (restored at the display 12-07 17:50; it had drifted 45 → 48 → 51 at 12-04 17:09 and 12-05 07:30, most likely the display's arrow keys, unverified, findings 12-07 17:10) | Ignored while P22 = 1; stays the fallback if the curve is switched off. |
 | **P01** restart differential | 2 | **3** (5 from 09:25, 3 from 13:10) | Measured rule: restart at return = target − P01 − 1, stop at target + 2. The plan was designed for a restart 4 K below target, which the manual's rule (target − P01) gave at P01 = 5; the measured rule gives it at **P01 = 3**, a 6 K band. At 5 the band was 7 K and the cycle-mean return about 1.5 K lower than the anchor assumed, which costs room temperature over a day; at 2 the band is 5 K with starts about every 20 min. Owner chose to set the band before judging comfort (13:06). Judge over 24 h by the indoor sensor, then P23 if needed. |
 | P25 frequency after target | 0 | keep 0 | 1 was tested on 12-03: 70 Hz held, runs halved, more energy at the worst COP. |
 | P09–P16 defrost | factory | keep; P14 5 → 6/7 is tracker item 16, waiting for the ambient-probe move | 4 defrosts in 48 h at −2 °C, 1–2 min each. Entry rule P10 45 min, P11 −3 °C, P14 5 K probe − coil: 18 of 25 onsets 12-02 to 12-07 sit exactly at the P14 threshold (findings 12-07 17:00). |
@@ -208,14 +208,17 @@ metric is unaffected.
    of mild days, P22 on and off on alternate days, kWh per degree-day compared. The commonly quoted 2 % less
    electricity per K of flow temperature (Kensa, 2015, one vendor source) would make 4–11 K worth 8–20 % on such
    days. Measure it; do not quote it.
-7. **Factory steps (one change at a time, log judged between; state 2026-12-07 17:00):** F1, F3, F3b, F4 and F6 are done and F2 is running
+7. **Factory steps (one change at a time, log judged between; state 2026-12-07 18:55):** F1, F3, F3b, F4 and F6 are done and F2 is judged (findings 12-07 18:55)
    (step table and queue: tracker § The plan, rethought). **Live:** R12 35 (since 12-05 08:41), A33 80, bands 02/04 limits 80, 0x0061 70
    (binding valve floor 80), A01 25 s, A17 200 (12-07 12:00), band 02 opening 260 (12-07 12:18), D06 70, in/out compensation −0.6, P23 29, P01 3.
    A33 stands at 80 because 70 gave the hottest defrost recovery (margin 24 K, 12-05 18:14) and 76 gave no measurable gain (findings 12-06 23:12).
    One staged watcher (`tools/f2_trial.sh`: last change reverted first, 20-min defrost exclusion) replaced the two parallel watchers that
-   aborted everything at 12-05 18:23 (findings 18:23, 18:55). **Pending:** the F2 judgement on 12-07 evening (kWh per degree-day, starts
-   per hour, room, superheat), covering F6, A17 and the band changes; then A01 20 s only if the descent still dominates at 200; band 04's
-   opening one step below 200 when it is next active; band 02 at 260 at its first warm start; P14 5 → 6/7 after the ambient-probe move
+   aborted everything at 12-05 18:23 (findings 18:23, 18:55); none runs since 12-07 about 18:00, and the next write gets its own.
+   **Judged 12-07 18:55 (findings entry):** safe (superheat ≤ 0 K never, discharge − outlet 10–11 K, no fault); floor power −15…−17 % at
+   −7…−13 % heat with no demonstrated COP gain against the 40 Hz post-compensation group (2.35); kWh per degree-day not judgeable yet (one
+   whole day, milder days, P23 29, the probe as denominator); 1.6–1.8 starts/h after dark against 1.00 at 40 Hz, from the lower target and
+   the opening steps, not from R12. **Recommended course (owner's decision pending):** keep the live values; drop A01 20 s and the band 04
+   step; P01 3 → 4 as the next change if any; band 02 at 260 observed at its first warm start; P14 5 → 6/7 after the ambient-probe move
    (tracker items 16, 17); F5 (R12 = 30) only after the superheat margin is shown at 35 Hz and a gauge check or Power World's yes. Cloud
    writes carry the whole-set diff; the fan table (D03–D08) is display-only. The parameters are identified (reference doc § Modbus
    protocol and § Display factory menu).

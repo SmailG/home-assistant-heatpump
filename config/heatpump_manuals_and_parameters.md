@@ -338,7 +338,7 @@ about −0.5 to 0 C (night 2: findings 07:50; afternoon: 15:40, 16:35); model an
 |---|---|
 | COP shows 20–67 for minutes | The compressor is stopped: heat from the flow/return difference over standby power. Ignore COP at 0 Hz. |
 | Compressor stops while the return is above the target | It stops at target + 2. |
-| P05 (51) differs from `sensor.heat_pump_curve_target` | P05 is inert while P22 = 1; the curve sensor is the target the pump follows. |
+| P05 (45) differs from `sensor.heat_pump_curve_target` | P05 is inert while P22 = 1; the curve sensor is the target the pump follows. |
 | Pump "actual" speed (32) is far below the setting (80) | Another scale (§ Where settings sit in Tuya); the setting is applied in 10 % steps. |
 | Outlet 1 K above inlet for a few minutes after a stop | Settles to 0 within minutes (P08 = 1 is unexplained, § Open). |
 | Heat output about 4.8 kW right after the drop to 40 Hz, rising to 6.8 kW at constant input | The main valve re-opens to the band's initial opening at the start of a run (band 03: 200 now, 250 on 12-04; 450 only after a defrost) and closes towards its lower limit (80 now, 90 on 12-04): at 40 Hz and 250 it took about 35 min, heat 4.8 → 6.8 kW at a constant 2.9 kW input, discharge gas 51 → 60 °C, about 0.5 kWh per cycle (about 8 %); at 35 Hz and 200 it takes 9–11.5 min (heat 5.8–5.9 → 6.3–6.4 kW). Live values: A17 200, A01 25 s (`heatpump_potential_optimisations.md` item 2, step F6). |
@@ -658,11 +658,11 @@ What this changes:
 
 Not settled yet (most need someone at the pump):
 
-- **The 35 Hz trial (F2) and the valve settings** (live set as of 2026-12-07 17:00 in § What is normal now and the tracker). Open:
-  the F2 judgement on 2026-12-07 evening by kWh per degree-day, starts per day, room temperature and suction superheat at the floor
-  (the baseline is 12-04's starts, 1.06 per hour at 40 Hz and −1.5 °C: its kWh per degree-day is invalid and 12-05 is part 40 Hz);
-  then A01 20 s only if the descent still dominates at the 200 opening; band 04's opening one step below 200 when it is next active;
-  band 02 at 260 at its first warm start; P14 5 → 6/7 after the probe move (tracker items 16, 17); behaviour at other ambient bands.
+- **The 35 Hz trial (F2) and the valve settings** (live values as of 2026-12-07 18:55 in § What is normal now and the tracker). F2 was
+  judged 2026-12-07 18:55 (findings log): safe, no demonstrated whole-day gain, cycling up from the lower target and the opening steps.
+  Open: the owner's decision on the recommended course (keep the values, drop A01 20 s and the band 04 step, P01 3 → 4 next); the whole-day
+  kWh per degree-day over 3 non-sun days once the probe is moved; band 02 at 260 at its first warm start; P14 5 → 6/7 after the probe
+  move (tracker items 16, 17); behaviour at other ambient bands.
   The Smart-mode 70 Hz maximum's parameter is still unidentified (D34/D35 or the un-photographed R17–R24).
 - **Power World's answers** to the four questions in `powerworld_email_2026-12-04.md` (sent 2026-12-04): which
   why R12 = 40, which outdoor band each valve entry covers, a per-mode maximum, whether flow/COP

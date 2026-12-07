@@ -30,7 +30,7 @@ not in this folder:
 | Tuya device identity, local mode, cloud project, host and network setup, the Mac rollback copy | `config/heatpump_tuya_device_and_hosting.md` |
 | Change the "Compare parameters" chart card | `config/www/hp-compare/README.md` |
 | How the pump cycles and modulates (48 h analysis, settings test, what to try) | `config/heatpump_findings_2026-12-04_cycling.md` |
-| The settings to run, the rollout state (steps 1–5 done 2026-12-04; step 7 factory steps: F2 running since 12-05 08:41, judgement 12-07 evening; still pending: step 6, judging from 12-05; step 2's schedule check at 15:45 / 18:40 / 00:00 passed, findings 12-07 17:10) and the metric that judges each change | `config/heatpump_configuration_plan_2026-12-04.md` |
+| The settings to run, the rollout state (steps 1–5 done 2026-12-04; step 7 factory steps: F2 judged 12-07 18:55: safe, no shown whole-day gain, course change recommended, findings 18:55; still pending: step 6, judging from 12-05; step 2's schedule check at 15:45 / 18:40 / 00:00 passed, findings 12-07 17:10) and the metric that judges each change | `config/heatpump_configuration_plan_2026-12-04.md` |
 | What could still be optimised, with a verdict per item and what would change it; where the datasheet figures come from; the capacity shortfall against the table (item 15) | `config/heatpump_potential_optimisations.md` (tracker) |
 | What was asked of the manufacturer (four questions, sent 2026-12-04; one consolidated follow-up on the capacity shortfall and the floor, drafted, not sent) | `config/powerworld_email_2026-12-04.md` |
 | Write one user parameter (DP 118) from outside HA, with read-back | `tools/param_write.py` (command under § Commands) |
@@ -126,17 +126,24 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   displayed value.
   **The app's / shadow's copy of DP 119–124 equals the controller** (every display value with an app counterpart matched,
   groups A, B, C, D, F, R, 2026-12-04; one photo-read ambiguity at A05/A06); only DP 126 reads zeros against the display's pressure limits. The live values are in the state bullet below.
-- **Current state, 2026-12-07 17:00** (one line per topic, replaced as it changes; measurements and history: findings log, plan, tracker § The plan, rethought).
+- **Current state, 2026-12-07 18:55** (one line per topic, replaced as it changes; measurements and history: findings log, plan, tracker § The plan, rethought).
   - **Live set:** R12 35 Hz (DP 120[2], display R12; 40 factory; the 5 Hz steps are R00–R11 = 30 … 85), A33 80 (band 03 lower limit, DP 122[16]), bands 02/04 limits 80
     (122[15], 122[17]), global minimum opening 0x0061 70 (DP 123[3], labelled hot-water), A01 25 s (DP 121[4]), A17 200 (band 03 opening, DP 122[0]),
     band 02 opening 260 (121[19]), D06 70, in/out compensation −0.6 K, P23 29 (owner, 12-06), P01 3. Heating opening ladder 350, 300, 260, 200, 200, 190, 120, 100.
-    Trial since 12-05 18:55 (owner's go) under one staged watcher `tools/f2_trial.sh`; A33 70 gave the hottest defrost recovery, 76 no gain.
+    Trial since 12-05 18:55 (owner's go). **No watcher runs since about 18:00 on 12-07** (the `tools/f2_trial.sh` job died with its session, log ends 17:54);
+    the next write gets its own, one at a time. A33 70 gave the hottest defrost recovery, 76 no gain.
   - **A valve's lower limit is the strictest of several floors** (band limit, 0x0061): a test identifies only the binding one (80 now); a register's label is not its function.
-  - **Run at 35 Hz with the 200 opening** (findings 12-07 18:20, `hp_analyse.py`): valve 159–170 at the floor, 80 limit in 10.5–12 min, pinned superheat median 1 K (70 % ≤ 1 K,
-    baseline 25 %; zero never read), discharge − outlet 10–11 K in every set, pinned 6.3 kW at 2433 W (COP 2.61 vs 2.29 baseline). The pinned-phase superheat is the open risk of the
-    trial; the fallback that restores it is R12 40. Cycling 1.55 starts/h on 12-07 (warm day, P23 29; 1.04–1.29 before); if it stays above 1.4, P01 3 → 4.
-  - **Queue after the F2 judgement (12-07 evening):** A01 20 s only if the descent still dominates at 200; band 04 opening one step below 200 when it is next active; band 02 at 260
-    judged at its first warm start; P14 5 → 6/7 (item 16) waits for the probe move.
+  - **F2 judged 12-07 18:55** (findings 18:55, `hp_analyse.py`): **safe** (superheat ≤ 0 K never read in 2.3 days, pinned median 1–2 K, ≤ 1 K about half the time
+    against 27 % at 40 Hz; discharge − outlet 10–11 K; no fault). **Pinned power −15…−17 % at −7…−13 % heat, COP 2.38–2.58 against 2.35 at 40 Hz post-compensation:
+    no demonstrated COP gain** (the 18:20 "2.61 vs 2.29" compared against pre-compensation heat); descent COP 1.92–2.14 against 1.88; daily meter COP flat (2.02–2.13).
+    kWh per degree-day 2.46 / 2.32 / 2.22 against 2.59 / 2.53 is **not judgeable** (one whole day, 2–4 K milder, P23 29, the probe denominator ±7–10 %). **Cycling rose:**
+    1.6–1.8 starts/h and 23–25 min runs after dark at P23 29 against 1.00 and 49 min at 40 Hz on 12-04; R12 35 alone did not shorten the runs (12-05 at 250: median 45 min),
+    the lower target (P23 29, mild days) and the opening steps 250 → 220 → 200 did, each cutting the descent and the run by about as much. Defrosts 0.23 per compressor-hour
+    on 12-05/06 against 0.16 is three events; 12-07's 0.48 is the sunlit probe. The fallback stays R12 40.
+  - **Recommended course (owner's decision pending):** keep R12 35, A33 80, 0x0061 70, A01 25, A17 200; **drop A01 20 s and the band 04 step** (prize under 1 %, each
+    descent cut shortened the run and added starts); next change if any **P01 3 → 4** (the plan's rule at 1.4 starts/h, met after dark), DP 118 write with the whole-set diff,
+    judged by dark-hour starts/h and the room; the probe move before anything judged on a sunny day; band 02 at 260 observed at its first warm start; P14 5 → 6/7 (item 16)
+    after the probe move; P23 29 unjudged (room 23.8 and rising on mild days).
   - **The ambient probe is sun-heated when the fan is off** (8–13 K high) and drives band choice, curve target and the P14 defrost rule; the owner is moving it to the shaded intake side (findings 12-07 12:20).
   - **Defrosts are a threshold rule:** P10 45 min, P11 −3 C, P14 5 K probe − coil; 20 of 22 onsets (12-03..07) sit exactly at 5, no frost signature, humidity ruled out; 0.14–0.33
     per compressor-hour on 12-03..06, 0.48 on the warm 12-07 (findings 12-07 18:20). The sun left the probe about 13:00, not at sunset (17:25).
@@ -171,7 +178,7 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
 - **Nothing in the Smart Life cloud writes to the pump any more.** The owner's cloud automations (heating target
   per outdoor step; Silent/Smart schedule among the app's Comfort Space routines) were switched off 2026-12-04
   (09:44, 09:58). A target or mode change with no HA context in the logbook now means one has come back, except the two P05 changes (45 → 48 at 12-04 17:09, 48 → 51 at 12-05 07:30): the display explains those (most likely its arrow keys, unverified), not a cloud writer (findings 12-07 17:10). The cloud-schedule check proves the writers are off: no Silent/Smart change at 15:45 / 18:40 / 00:00 after 12-03 06:15 (findings 12-07 17:10). With
-  P22 on (since 09:25) the pump's target is the curve's (`sensor.heat_pump_curve_target`) and P05 (51 live; write-back to 45 proposed) is inert.
+  P22 on (since 09:25) the pump's target is the curve's (`sensor.heat_pump_curve_target`) and P05 (45 again since 12-07 17:50, owner at the display) is inert.
 - **A backup heater is wired** (owner), and nothing here can see it: no status bit in the DP map, and the pump's
   meter does not see an externally fed heater. It needs 30 min (P27) of compressor running (technical manual), so it stays
   off in normal cycling. Its start condition and the open questions are in the reference
