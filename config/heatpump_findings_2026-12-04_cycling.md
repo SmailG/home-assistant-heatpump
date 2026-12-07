@@ -1272,3 +1272,13 @@ start transient (the 39–40 Hz step, pressure build-up), not the cost of a cycl
 saves about 0.02 kWh per run (2.4 min moved from COP 2.1 to 2.5) and shortens the run by about the same minutes, which raises the boost
 share. The measured answer is the whole-window table (20:10): 250 → 220 → 200 cut the descent each time and the figure stayed at
 0.47–0.51. A01 20 s is the same kind of change, expected within ±1 %, and only alternating nights can show its sign.
+
+**Correction to the 19:xx challenge reply, point 1 ("a start is not expensive here", owner's push-back 20:28).** That point counted the start
+transient only (about 0.05 kWh, 35 starts a day, "halving the starts is worth 2 % at best") and left out the boost share, which is the larger
+part of a cycle's cost; point 3's A01 bullet had it, point 1 did not. With it (back of the envelope from the 20:10 phase shares, not a new
+measurement): the boost heats a fixed amount per cycle (about 7 min at 10 kW), about a third of a 32-min run's heat; going from 1.67 to
+1.0 starts/h with the same boost per cycle moves roughly 13 % of the day's heat from COP 1.85 to 2.4, about 3 %, plus the 1–2 % transient.
+**Fewer cycles are worth up to 4–5 %, not 2 %, when the longer runs come from the floor side** (lower floor output, R12 30 still gated;
+colder weather); nothing when the added length is boost (P01 3 → 4: 5 K of 7 in the boost instead of 4 of 6), and nothing measurable from a
+faster descent (A01). The windows did not show it because every change that shortened runs also changed the floor or the weather, and the
+spread is 0.04.
