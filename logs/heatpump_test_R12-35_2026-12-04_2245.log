@@ -1,0 +1,35 @@
+22:41:23 waiting for settled 40 Hz (10 consecutive samples 38-41)
+22:41:26 hz: 39.0 40.0 39.0 40.0 39.0 
+22:42:29 hz: 40.0 39.0 40.0 39.0 40.0 39.0 
+22:43:31 hz: 39.0 40.0 39.0 40.0 39.0 40.0 39.0 
+22:44:34 hz: 40.0 39.0 40.0 39.0 40.0 39.0 40.0 39.0 
+22:45:45 SETTLED. baseline 10 min: SH median 3.0, DmO mean 8.00, EEV 109.0, ambient -2.0, return 45.0, target 45.6
+22:45:53 == write R12 = 35
+before 120 [80, 85, 40, 80, -5, 0, 93, 125, 125, 125, 125, 125, 125, 125, 125, 15, 60, 10, 60, 60]
+sent   120 [80, 85, 35, 80, -5, 0, 93, 125, 125, 125, 125, 125, 125, 125, 125, 15, 60, 10, 60, 60]
+after  120 [80, 85, 35, 80, -5, 0, 93, 125, 125, 125, 125, 125, 125, 125, 125, 15, 60, 10, 60, 60]
+changed indexes: [2] OK
+other groups: no change in DP 118-124, 126
+22:46:56 +0m hz=39.0 SH=3.0 SHmed5=3.0 DmOmean5=8.50 EEV=102.0 heat=6.8 W=2867.0 fault=0.0
+22:47:48 +1m hz=37.0 SH=2.0 SHmed5=2.0 DmOmean5=8.50 EEV=98.0 heat=6.1 W=2704.0 fault=0.0
+22:48:40 +2m hz=36.0 SH=2.0 SHmed5=2.0 DmOmean5=9.50 EEV=90.0 heat=5.9 W=2620.0 fault=0.0
+22:49:32 +3m hz=34.0 SH=2.0 SHmed5=2.0 DmOmean5=9.50 EEV=90.0 heat=5.7 W=2541.0 fault=0.0
+22:50:24 +4m hz=34.0 SH=2.0 SHmed5=2.0 DmOmean5=9.50 EEV=90.0 heat=5.9 W=2541.0 fault=0.0
+22:51:16 +5m hz=34.0 SH=2.0 SHmed5=2.0 DmOmean5=10.00 EEV=90.0 heat=5.7 W=2535.0 fault=0.0
+22:52:07 +6m hz=34.0 SH=2.0 SHmed5=2.0 DmOmean5=10.00 EEV=90.0 heat=5.7 W=2542.0 fault=0.0
+22:52:59 +6m hz=34.0 SH=2.0 SHmed5=2.0 DmOmean5=10.00 EEV=90.0 heat=5.7 W=2535.0 fault=0.0
+22:53:51 +7m hz=34.0 SH=2.0 SHmed5=1.0 DmOmean5=10.00 EEV=90.0 heat=5.7 W=2541.0 fault=0.0
+22:53:51 == restore R12 = 40 (ABORT: SH median fell >= 1.5 K vs baseline)
+before 120 [80, 85, 35, 80, -5, 0, 93, 125, 125, 125, 125, 125, 125, 125, 125, 15, 60, 10, 60, 60]
+sent   120 [80, 85, 40, 80, -5, 0, 93, 125, 125, 125, 125, 125, 125, 125, 125, 15, 60, 10, 60, 60]
+after  120 [80, 85, 40, 80, -5, 0, 93, 125, 125, 125, 125, 125, 125, 125, 125, 15, 60, 10, 60, 60]
+changed indexes: [2] OK
+other groups: no change in DP 118-124, 126
+22:54:33 after restore hz=34.0 SH=2.0 DmO=10.0 EEV=93.0
+22:55:13 after restore hz=40.0 SH=2.0 DmO=10.0 EEV=90.0
+22:55:54 after restore hz=39.0 SH=2.0 DmO=10.0 EEV=90.0
+22:56:35 after restore hz=39.0 SH=2.0 DmO=11.0 EEV=90.0
+22:57:15 after restore hz=40.0 SH=2.0 DmO=11.0 EEV=90.0
+22:57:57 after restore hz=40.0 SH=2.0 DmO=11.0 EEV=90.0
+22:58:07 done
+exit=0

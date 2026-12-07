@@ -463,7 +463,7 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   from the fan's response to D06. Full shadow read at
   22:37 identical to 22:15 in all eight groups (the fan table is not in them). Judged 12-05 evening by the evaporator
   approach at settled 40 Hz against the 7 K baseline.
-- **22:45–22:58, F1 run: R12 = 35 for 8 min (log `heatpump_test_R12-35_2026-12-04_2245.log`).** Settled at 40 Hz, −2 °C,
+- **22:45–22:58, F1 run: R12 = 35 for 8 min (log `logs/heatpump_test_R12-35_2026-12-04_2245.log`).** Settled at 40 Hz, −2 °C,
   return 45, target 45.6, fan already at the new D06 = 80. Write 120[2] = 35 at 22:45:53, whole-set diff clean. The
   compressor followed: 39 → 37 → 36 → 34 Hz, the 34 first read 3 min 39 s after the write (the reading sits 1 below the
   step, as 39 does for 40); unit power 2.87 → 2.54 kW, reported heat 6.8 → 5.7 kW. The main EEV went from 109 to its lower
@@ -474,10 +474,10 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   Discharge − outlet rose 8 → 10 K throughout (no wet-discharge sign); no fault. **So:** the controller runs 35 Hz the
   moment R12 allows it, and the limiter is exactly the valve's band lower limit, as predicted: at 35 Hz the valve wants
   to close below 90 and cannot, and superheat erodes. The first-attempt script bug (empty 5-min window read as 0,
-  22:35–22:36, R12 at 35 for 60 s with no compressor change) is in `heatpump_test_R12-35_2026-12-04_2235_aborted.log`; both
+  22:35–22:36, R12 at 35 for 60 s with no compressor change) is in `logs/heatpump_test_R12-35_2026-12-04_2235_aborted.log`; both
   of those writes were clean too, so four DP 120[2] writes tonight with a whole-set diff, none with a side effect.
   Reported COP over the 8 min, 5.7 / 2.54 = 2.2 against 6.8 / 2.87 = 2.4 at 40 Hz: not a steady-state figure.
-- **2026-12-05 00:59–01:37, F3 + F1 retest by cloud write (owner-requested; log `heatpump_test_A33-80_R12-35_2026-12-05_0059.log`;
+- **2026-12-05 00:59–01:37, F3 + F1 retest by cloud write (owner-requested; log `logs/heatpump_test_A33-80_R12-35_2026-12-05_0059.log`;
   script `tools/f3_valve_floor_test.sh`).** Settled at 40 Hz, −1 °C, return 44, target 44.8. 00:59 A33 (DP 122[16]) 45 → 40
   (displayed 90 → 80): first-ever cloud write to DP 122, whole-set diff clean. Valve closed 184 → 100 over 17 min at 40 Hz,
   superheat 3 K, DmO 5 → 9 K. 01:17 R12 = 35 (diff clean): compressor 39 → 36 → 35 within 3 min, power 2.96 → 2.55 kW; the
@@ -524,7 +524,7 @@ files. Open items stay in `heatpump_potential_optimisations.md` and the referenc
   valve closing 155 → 126 in the same minutes: discharge climbs 52 → 60 °C through every settled phase as the valve closes,
   whatever the fan does.
 - **2026-12-05 08:41, F2 started (owner's go 08:39): A33 = 80 (DP 122[16] = 40) and R12 = 35 (DP 120[2] = 35) written, both
-  whole-set diffs clean; left in place.** Script `tools/f2_hold.sh 14` watches 14 h (log `f2_hold.log` in the scratchpad, copied
+  whole-set diffs clean; left in place.** Script `tools/f2_hold.sh 14` watches 14 h (log `logs/heatpump_f2_hold_2026-12-05.log`; was `f2_hold.log` in the scratchpad, copied
   to the repo at the end): after 3 compressor starts (or 3 h) it steps A33 to 70 once if ≥ 60 % of settled 33–36 Hz samples
   have the valve at the limit and the 5-min superheat median ≤ 2 K (F3b), and it reverts both to 40 / 90 on fault, superheat
   median ≤ 0 twice at ≤ 36 Hz, median ≥ 8 K after the 70 step, or discharge − outlet > 20 K. Judgement of F2: kWh per
@@ -820,3 +820,5 @@ the minutes saved, and fewer low-superheat minutes. A01 20 s goes back into the 
 A17 220 → 200 first (a factory value, one step), then A01 20 s if the descent still dominates. The pinned phase at 80 is sound:
 superheat 3–5 K, discharge minus outlet 11 K, the best COP of the cycle.
 Water at the floor: outlet 47, inlet 45, target 43.2. Starts 1.4/h overnight, falling in the morning as runs lengthen (38–46 min).
+
+Note 12-07 10:20: all watcher and test logs live in `logs/` (`config/*.log` is gitignored, so the earlier "kept in the repo" lines were wrong until this move).

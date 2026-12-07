@@ -1,0 +1,25 @@
+22:33:10 waiting for settled 40 Hz (10 consecutive samples 38-41)
+22:33:13 hz: 46.0 45.0 43.0 42.0 41.0 40.0 39.0 40.0 39.0 40.0 
+22:34:16 hz: 43.0 42.0 41.0 40.0 39.0 40.0 39.0 40.0 39.0 40.0 
+22:35:27 SETTLED. baseline 10 min: SH median 3.0, DmO mean 6.50, EEV 149.0, ambient -2.0, return 45.0, target 45.6
+22:35:35 == write R12 = 35
+before 120 [80, 85, 40, 80, -5, 0, 93, 125, 125, 125, 125, 125, 125, 125, 125, 15, 60, 10, 60, 60]
+sent   120 [80, 85, 35, 80, -5, 0, 93, 125, 125, 125, 125, 125, 125, 125, 125, 15, 60, 10, 60, 60]
+after  120 [80, 85, 35, 80, -5, 0, 93, 125, 125, 125, 125, 125, 125, 125, 125, 15, 60, 10, 60, 60]
+changed indexes: [2] OK
+other groups: no change in DP 118-124, 126
+22:36:38 +0m hz=39.0 SH=3.0 SHmed5=nan DmOmean5=nan EEV=147.0 heat=6.1 W=2935.0 fault=0.0
+22:36:38 == restore R12 = 40 (ABORT: SH 5-min median <= 0)
+before 120 [80, 85, 35, 80, -5, 0, 93, 125, 125, 125, 125, 125, 125, 125, 125, 15, 60, 10, 60, 60]
+sent   120 [80, 85, 40, 80, -5, 0, 93, 125, 125, 125, 125, 125, 125, 125, 125, 15, 60, 10, 60, 60]
+after  120 [80, 85, 40, 80, -5, 0, 93, 125, 125, 125, 125, 125, 125, 125, 125, 15, 60, 10, 60, 60]
+changed indexes: [2] OK
+other groups: no change in DP 118-124, 126
+22:37:20 after restore hz=40.0 SH=3.0 DmO=7.0 EEV=143.0
+22:38:01 after restore hz=40.0 SH=3.0 DmO=7.0 EEV=141.0
+22:38:42 after restore hz=39.0 SH=3.0 DmO=8.0 EEV=140.0
+22:39:23 after restore hz=39.0 SH=3.0 DmO=8.0 EEV=139.0
+22:40:04 after restore hz=39.0 SH=3.0 DmO=7.0 EEV=137.0
+22:40:45 after restore hz=39.0 SH=3.0 DmO=7.0 EEV=134.0
+22:40:56 done
+exit=0
