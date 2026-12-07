@@ -215,10 +215,10 @@ metric is unaffected.
    One staged watcher (`tools/f2_trial.sh`: last change reverted first, 20-min defrost exclusion) replaced the two parallel watchers that
    aborted everything at 12-05 18:23 (findings 18:23, 18:55); none runs since 12-07 about 18:00, and the next write gets its own.
    **Judged 12-07 18:55 (findings entry):** safe (superheat ≤ 0 K never, discharge − outlet 10–11 K, no fault); floor power −15…−17 % at
-   −7…−13 % heat with no demonstrated COP gain against the 40 Hz post-compensation group (2.35); kWh per degree-day not judgeable yet (one
-   whole day, milder days, P23 29, the probe as denominator); 1.6–1.8 starts/h after dark against 1.00 at 40 Hz, from the lower target and
-   the opening steps, not from R12. **Recommended course (owner's decision pending):** keep the live values; drop A01 20 s and the band 04
-   step; P01 3 → 4 as the next change if any; band 02 at 260 observed at its first warm start; P14 5 → 6/7 after the ambient-probe move
+   −7…−13 % heat with no demonstrated COP gain against 40 Hz (2.06–2.35 by day); kWh per degree-day not judgeable yet (one whole day,
+   milder days, P23 29, the probe as denominator); 1.47 starts/h at opening 250 and 1.67 at 220 after dark against 1.00 at 40 Hz, from the
+   lower target and the opening steps, not from R12. **Recommended course (owner's decision pending):** keep the live values, A17 200
+   decided by tonight's dark hours (at or above 1.67/h → back to 250); drop A01 20 s and the band 04 step; P01 3 → 4 as the next change if any; band 02 at 260 observed at its first warm start; P14 5 → 6/7 after the ambient-probe move
    (tracker items 16, 17); F5 (R12 = 30) only after the superheat margin is shown at 35 Hz and a gauge check or Power World's yes. Cloud
    writes carry the whole-set diff; the fan table (D03–D08) is display-only. The parameters are identified (reference doc § Modbus
    protocol and § Display factory menu).

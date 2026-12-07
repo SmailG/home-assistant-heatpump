@@ -134,14 +134,15 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
     the next write gets its own, one at a time. A33 70 gave the hottest defrost recovery, 76 no gain.
   - **A valve's lower limit is the strictest of several floors** (band limit, 0x0061): a test identifies only the binding one (80 now); a register's label is not its function.
   - **F2 judged 12-07 18:55** (findings 18:55, `hp_analyse.py`): **safe** (superheat ≤ 0 K never read in 2.3 days, pinned median 1–2 K, ≤ 1 K about half the time
-    against 27 % at 40 Hz; discharge − outlet 10–11 K; no fault). **Pinned power −15…−17 % at −7…−13 % heat, COP 2.38–2.58 against 2.35 at 40 Hz post-compensation:
-    no demonstrated COP gain** (the 18:20 "2.61 vs 2.29" compared against pre-compensation heat); descent COP 1.92–2.14 against 1.88; daily meter COP flat (2.02–2.13).
-    kWh per degree-day 2.46 / 2.32 / 2.22 against 2.59 / 2.53 is **not judgeable** (one whole day, 2–4 K milder, P23 29, the probe denominator ±7–10 %). **Cycling rose:**
-    1.6–1.8 starts/h and 23–25 min runs after dark at P23 29 against 1.00 and 49 min at 40 Hz on 12-04; R12 35 alone did not shorten the runs (12-05 at 250: median 45 min),
+    against 27 % at 40 Hz; discharge − outlet 10–11 K; no fault). **Pinned power −15…−17 % at −7…−13 % heat, COP 2.38–2.58 against 2.06 (12-03) to 2.35 (12-04) at 40 Hz,
+    a day-to-day spread with no identified cause: no demonstrated COP gain**; descent COP 1.92–2.14 against 1.88; daily meter COP 2.02–2.13 against 2.03 / 1.95.
+    kWh per degree-day 2.46 / 2.32 / 2.22 against 2.59 / 2.53 is **not judgeable** (one whole day, 2–4 K milder, P23 29, the probe denominator 4–6 % in the trial's favour).
+    **Cycling rose:** after dark at P23 29, 1.47 starts/h and 29-min runs at opening 250, 1.67/h and 23–25 min at 220, against 1.00 and 50 min at 40 Hz on 12-04; R12 35 alone did not shorten the runs (12-05 at 250: median 45 min),
     the lower target (P23 29, mild days) and the opening steps 250 → 220 → 200 did, each cutting the descent and the run by about as much. Defrosts 0.23 per compressor-hour
     on 12-05/06 against 0.16 is three events; 12-07's 0.48 is the sunlit probe. The fallback stays R12 40.
-  - **Recommended course (owner's decision pending):** keep R12 35, A33 80, 0x0061 70, A01 25, A17 200; **drop A01 20 s and the band 04 step** (prize under 1 %, each
-    descent cut shortened the run and added starts); next change if any **P01 3 → 4** (the plan's rule at 1.4 starts/h, met after dark), DP 118 write with the whole-set diff,
+  - **Recommended course (owner's decision pending):** keep R12 35, A33 80, 0x0061 70, A01 25; **A17 200 decided by tonight's dark-hour starts/h** (at or above 220's 1.67 → back to 250);
+    **drop A01 20 s and the band 04 step** (prize under 1 %, each descent cut shortened the run and added starts); next change if any **P01 3 → 4** (the plan's rule at
+    1.4 starts/h: marginal at 250, clear at 220), DP 118 write with the whole-set diff,
     judged by dark-hour starts/h and the room; the probe move before anything judged on a sunny day; band 02 at 260 observed at its first warm start; P14 5 → 6/7 (item 16)
     after the probe move; P23 29 unjudged (room 23.8 and rising on mild days).
   - **The ambient probe is sun-heated when the fan is off** (8–13 K high) and drives band choice, curve target and the P14 defrost rule; the owner is moving it to the shaded intake side (findings 12-07 12:20).
