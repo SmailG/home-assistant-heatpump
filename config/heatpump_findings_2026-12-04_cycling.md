@@ -1329,3 +1329,31 @@ expected effect is below what alternating nights can resolve (spread 0.04).
 **What this evening settles:** every lever in this family (opening, A01, P01 either way, the 60 Hz boost) is a ≤ 1 % question; none is
 worth a write on efficiency grounds. The 2–3 % is in longer floor runs (R12 30, gated on the manufacturer or a gauge check), and the largest
 known effect on starts and defrosts is still the probe move.
+
+### 2026-12-07 21:15 — What to do when every lever is a 1 % question; the boost maximum (55 / 50 Hz with Powerful mode for cold days); a controlled Silent cycle
+
+**Course proposed to the owner (21:05):** (1) freeze the set (R12 35, A33 80, 0x0061 70, A01 25, A17 200, P01 3) and stop tuning the cycle
+shape: every step in that family is under 1 %, below what a night resolves, and each write costs a watcher; (2) move the ambient probe;
+(3) send the Power World follow-up (six questions), since the 2–3 % sits in longer floor runs (R12 30, gated); (4) look at the water target
+itself: the room reads 23.8 °C and rising, and each kelvin of lower flow target is worth about 2–2.5 % on COP, more than tonight's levers
+together, at the cost already seen (faster floor phase, shorter runs, more starts); (5) test the boost-maximum idea the cheap way first.
+
+**The owner's idea: lower the Smart maximum from 70 Hz to 55 or 50 Hz and switch to Powerful mode (R29: Smart + 15 Hz) in cold weather.**
+Coherent, and the one change in this family with a 1–3 % potential, because it changes the boost's own COP (1.97 tonight) rather than the
+shares. What bounds it: (a) the Smart maximum's parameter is unidentified; D35 reads 70 next to D34 60 and D33 85, which fits a
+Smart / Silent / Powerful triple (85 = 70 + R29 15), a guess that a display change test on D35 would settle (group D is DP 124: display only,
+never by cloud); (b) the one measurement at 60 Hz (11 Silent cycles, 12-02/03, pre-compensation, cloud writers active) showed a lower boost
+COP than at 70 Hz and an equal whole-cycle COP, a warning that the valve's band table, not the compressor speed, may set the boost COP;
+(c) at 55 Hz the boost surplus falls from about 5 kW to 3, so the 4 K lift takes about 13 min instead of 8, and on cold days the floor cannot
+carry the load, which is what Powerful would give back (55 + 15 = today's 70). Back of the envelope: 3 % if the boost COP at 55 Hz reaches
+about 2.15, 1 % at 2.05. The switching belongs in Home Assistant (DP 2 is writable from the dashboard; the automation that selects Powerful
+below −9 °C exists), never in the Smart Life cloud (its automations were switched off 12-04 by rule).
+
+**Controlled Silent cycle, owner's go (21:13):** DP 2 set to `mute` at 21:14 from the Mac through the new `tools/mode_write.py` (issue + read-back
++ whole-set diff of DP 118–124, 126: "mode after: mute OK", no parameter group changed), during the off period that began at 21:13 (stop at
+return 46, target 46; the restart at 42 was about 8 min away), so the next cycle starts and runs entirely in Silent. Timeline row 21:14.
+Silent caps the boost at 60 Hz (R30) and the fan at 60 % (D09): both change at once, stated as a confound. Judgement: the Silent cycle(s) against
+tonight's four Smart cycles at the same opening (boost 10.6 kW / 5.38 kW = 1.97; whole-window 0.459–0.467; runs 32–51 min; 1.58 starts/h),
+with `hp_analyse.py raw` for the boost minutes and COP at 59–60 Hz (the tool's boost class is ≥ 60 Hz, so a 59 Hz boost falls into no phase;
+`window` does not depend on phases) and `window` on the Silent run(s) start-aligned. The mode goes back to Smart after the judged cycle(s)
+unless the owner decides otherwise; a mode change is a DP 2 write with read-back and diff, like this one.
