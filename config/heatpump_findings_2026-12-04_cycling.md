@@ -2275,3 +2275,20 @@ valve 194, superheat 4.0 K, discharge − outlet 5.0 K, compressor running since
 message rendered ("superheat 4.0 K while running" at 40 Hz, valve 191; "discharge − outlet 4.0 K in a settled run" at 49 Hz, valve 188,
 discharge 46 °C, outlet 42 °C); both dismissed. The `for:` hold itself is only proven by the replay (`alerts`): no live reading below the
 thresholds exists to hold it on.
+
+### 2026-12-08 17:31 — Band 04 initial opening (A18) 140 → 160 (owner go 17:30 "The steps down from 160 is argubly even more efficient, lets change 140 to 160, safety is priority")
+
+Written at 17:31 by cloud, `changed indexes [1] OK`, other groups DP 118–124, 126 no change: band 04 initial opening (A18, DP 122[1]) 140 → 160
+(stored 70 → 80). Pump at the write: off since 17:2x (0 Hz, valve parked 350, probe 1 °C, return 41 against a target of 42), so the value acts at
+the next start whose probe reads −5 or colder. No start at 140 ever ran (written 09:26, 09:50 and 11:10, undone twice by watcher false
+reverts, then no band 04 start all day: probe +1 to +5). The step ladder for band 04 becomes 200 → 160 → 140 → 100, one step per proven
+night. Third device change of this night (A05 / A06 at 16:46, now A18): the three are separable, the targets by the modulation after a start
+(`phases --by period`), the opening by the first opening and the first boost of a band 04 start (`starts`, `boost`).
+
+What 160 is expected to show (same judgement as 140, findings 17:25 answer and the design § 7 item 1): the first opening reads 160 (`starts`);
+the first boost pairs against the 200 reference (08:04: 74 Hz 10.0–10.6 kW at 5.96–6.05 kW, superheat 3–5 K, discharge 55–63 °C at probe −6)
+at the same probe ± 1 K and return ± 2 K; the valve reaches 85 before the next demand rise (from 200 it took 25 min); superheat on the first
+three boosts under 15 K, discharge under 85 °C, fault 0, defrost rate ≤ 0.33 per compressor hour. Recorded boosts at 161–220 steps (n 335,
+COP 1.87–2.08, superheat 6 K, discharge 53 °C) are the nearest reference for the boost itself; 160 sits at that bucket's lower edge, so a boost
+gain smaller than the 101–160 bucket's (COP 2.31) is the prediction, with a shorter closing time (about 7 steps a minute: 160 → 80 in about
+11 min against 17 from 200). The watcher v4 keeps its bounds and still reverts to 200 (stored 100).

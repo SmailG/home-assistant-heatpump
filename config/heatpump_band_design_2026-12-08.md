@@ -104,7 +104,7 @@ one night settles safety, alternating nights (three at each value) settle effici
 | 01 | A15 121[18] | +5 … +8 (or band 02) | 2 | 300, keep until identified | 6 (A03) | 100 | identify at the next warm start, then follow band 03 |
 | 02 | A16 121[19] | unseen (+3 … +4 ?) | 0 | 260, keep | 6 (A04) | 80 | unobserved |
 | **03** | **A17 122[0]** | −4 … +2 | ~95 % | **200 → 140 → 100** | 5 (A05), keep | 80 (A33) | observed; most of the season's hours |
-| **04** | **A18 122[1]** | ≤ −5 | 1 | **200 → 140 → 100** | 4 (A06), keep; 7 K is the proven recovery lever | 80 | observed; the cold nights where the load exceeds the floor |
+| **04** | **A18 122[1]** | ≤ −5 | 1 | **200 → 160 → 140 → 100** (owner 12-08 17:30: safety first, 160 before 140) | 4 (A06), keep; 7 K is the proven recovery lever | 80 | observed; the cold nights where the load exceeds the floor |
 | 05 | A19 122[2] | unseen (below −7) | 0 | 190 → mirror band 04 once proven, before a colder spell | 4 (A07) | 80 | unobserved; the HA automation selects Powerful below −9 °C |
 | 06 | A20 122[3] | unseen | 0 | 120, keep | 4 | 60 | factory already near the limit |
 | 07 | A21 122[4] | unseen | 0 | 100, keep | 4 | 60 | factory already near the limit |
@@ -135,12 +135,12 @@ untested case, which is why 140 goes first).
    began at 29 Hz, a slow start no natural restart showed. Question it answers: does the valve reach 80 before the demand rises, or does the
    open branch appear at an uncapped start? Recovery if it does: A06 4 → 7 K until the valve is at 80, then restore (25 min, proven). Result
    in the findings log. P23 29 → 28 would not have produced a stop (0.8 K against a stop rule at target + 1…2 with the floor under the load).
-1. **Night 2: band 04 only** (probe ≤ −5 at 22:00; if the night is milder, nothing is written): A18 → 140. Expected state first: the first
+1. **Night 2: band 04 only** (probe ≤ −5 at 22:00; if the night is milder, nothing is written): A18 → 160 (owner 12-08 17:30, safety first; 140 the night after a proven 160). Expected state first: the first
    opening must read 140 (`starts`); if it reads 200 the index is wrong, stop, attribute nothing. Safety on the first three boosts and the
    first hour: discharge ≤ 85 °C, superheat under 15 K, fault 0, defrosts per compressor-hour not above 0.33 (discharge − outlet is logged, not a bound: § 5 note)
    (`defrosts`; the P14 rule reads probe − coil and a tighter valve pulls the coil colder); valve ≤ 85 before the demand rises. Efficiency
    per boost, not per window: `window` cannot show 2–5 % in three nights (five same-setting windows: SD 0.015 on 0.49, so about 17 nights per
-   arm for 3 %); pair each cold-start boost at 140 with open cold-start boosts at the same probe ± 1 K and return ± 2 K on the alternate
+   arm for 3 %); pair each cold-start boost at the new opening (160, later 140) with open cold-start boosts at the same probe ± 1 K and return ± 2 K on the alternate
    night (`boost`), keep `window` as the net figure that includes the defrost cost, hold P23 fixed through the whole series; starts/h reported.
 2. **Band 03 (A17 → 140) only after P14 5 → 6 / 7 is in place (§ 7 item 7) and band 04's result is read**, same judgement; before that, 75 % of
    its pinned boosts would be defrost-eligible (§ 1).
@@ -175,8 +175,8 @@ Stored = Tuya array value (valve steps are stored at half the displayed value). 
 
 | # | parameter | code, DP[index] | live (stored) | step 1 (stored) | step 2 (stored) | when | judged by |
 |---|---|---|---|---|---|---|---|
-| 1 | heating band 04 initial opening | A18, DP 122[1] | 200 (100) | **140 (70) since 12-08 11:10** (writes 09:26 and 09:50 undone by watcher false reverts 09:47 and 10:29; no start at 140 yet), watcher v4 on the Odroid since 11:45 (`param_watch.sh`; onsets counted only at probe ≤ 0 °C after the history replay would have reverted twice on the sunny afternoon of 12-07; margin bound logs only, `DMO_REVERT=1` restores it as a revert) | 100 (50) | first; control = the natural band 04 start 08:59 at 200 (findings 09:30) | first opening reads 140 (`starts`), else stop; § 5 bounds on the first three boosts; valve ≤ 85 before the demand rises; paired `boost` COP; `defrosts`; `window`; starts/h reported |
-| 2 | heating band 03 initial opening | A17, DP 122[0] | 200 (100) | 140 (70) | 100 (50) | only after item 7 and item 1's result | same |
+| 1 | heating band 04 initial opening | A18, DP 122[1] | 200 (100) | **160 (80) since 12-08 17:33** (140 written 09:26, 09:50 and 11:10, undone twice by watcher false reverts 09:47 and 10:29, never started at; owner go 17:30 "safety is priority": 160 first), watcher v4 on the Odroid since 11:45 (`param_watch.sh`; onsets counted only at probe ≤ 0 °C after the history replay would have reverted twice on the sunny afternoon of 12-07; margin bound logs only, `DMO_REVERT=1` restores it as a revert) | 100 (50) | first; control = the natural band 04 start 08:59 at 200 (findings 09:30) | first opening reads 140 (`starts`), else stop; § 5 bounds on the first three boosts; valve ≤ 85 before the demand rises; paired `boost` COP; `defrosts`; `window`; starts/h reported |
+| 2 | heating band 03 initial opening | A17, DP 122[0] | 200 (100) | 160 (80), then 140 (70) | 100 (50) | only after item 7 and item 1's result | same |
 | 3 | heating band 05 initial opening | A19, DP 122[2] | 190 (95) | keep | — | not until one band 05 start at 190 is on record (Powerful mode below −9 puts boosts at 85 Hz) | — |
 | 4 (**28 written 12-08 08:48**) | ambient reference point | P23, DP 118 (dashboard) | 29 | 28 | 27 if the room keeps rising after two nights | owner, any night; not inside a judged window | indoor temperature over two nights; kWh per degree-day |
 | 5 | baseline start | power switch DP 1 (`tools/power_write.py`) | — | off 07:57, on 08:04 at return 44 | — | **done** (a power cycle, not a natural stop: § 5 step 0) | does the valve reach 80 before the demand rises (first uncapped band 04 start on record); findings log |
@@ -198,6 +198,6 @@ one command; one write per night, no other change on the device that night; find
 above 0.33 per compressor-hour over the night (`hp_analyse.py defrosts`): back to the previous value at once, then the whole-set diff. Discharge − outlet
 under 5 K is logged only (§ 5 note).
 
-**What ends the plan early:** three cold-start boosts at 140 reading no better than their paired open boosts at 200 (same probe ± 1 K, return
+**What ends the plan early:** three cold-start boosts at the new opening (160, later 140) reading no better than their paired open boosts at 200 (same probe ± 1 K, return
 ± 2 K, `boost`), or a defrost rate above 0.33 per compressor-hour: the post-defrost samples did not transfer to a cold coil, the opening
 stays at 200, and item 8 is reconsidered.

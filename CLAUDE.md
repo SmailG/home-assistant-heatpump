@@ -133,7 +133,7 @@ One line per topic, replaced as it changes; measurements and history are in the 
 
 - **Live table:** R12 35 Hz (DP 120[2]; 40 factory), frequency points 30 … 85 in 5 Hz steps (DP 119[10]–120[1]; points 9 / 10 at 70 / 75),
   A33 80 (band 03 lower limit, 122[16]), bands 02 / 04 limits 80 (122[15], [17]), minimum opening 0x0061 70 (123[3], labelled hot-water, floors
-  heating too), A01 25 s (121[4]), heating opening ladder 350, 300, 260, 200, 140, 190, 120, 100 (121[17]–122[4]), band target superheat
+  heating too), A01 25 s (121[4]), heating opening ladder 350, 300, 260, 200, 160, 190, 120, 100 (121[17]–122[4]; A18 140 → 160 at 12-08 17:33, owner go 17:30, never started at 140), band target superheat
   7, 6, 6, 7, 7, 4, 4, 4 K (121[5–12]; A05 / A06 5 / 4 → 7 K standing since 12-08 16:46, owner go 16:44, judged by `phases --by period`), D06 70, in/out compensation −0.6 K, P22 on, P23 28, P24 8, P01 3, P14 6, circulation pump Manual 80 %
   (1.82 m³/h), mode Smart. The ambient probe sits on the shaded intake side since 12-08 12:54.
 - **Watcher:** `param_watch.sh` v4 (via `a18_watch.sh`) runs on the Odroid since 12-08 11:45, log `tools/logs/param_watch_A18_20261208_1145.log`
@@ -142,7 +142,7 @@ One line per topic, replaced as it changes; measurements and history are in the 
   signature (`heat_pump_open_valve_modulation`), a running superheat below 1 K for 2 min (`heat_pump_wet_suction`) and a discharge − outlet
   below 3 K for 3 min in a run ≥ 15 min old (`heat_pump_discharge_collapse`); both replayed 12-02..12-08 with 0 fires (`alerts`, findings 12-08 16:58).
 - **Pending owner decisions** (design `config/heatpump_band_design_2026-12-08.md` § 7, tracker `config/heatpump_potential_optimisations.md`):
-  a forced DP 1 off / on at probe ≤ −5 for the first band 04 start at 140; whether `DMO_REVERT=1`; band 03 A17 → 140 after a start at 140;
+  a forced DP 1 off / on at probe ≤ −5 for the first band 04 start at 160; whether `DMO_REVERT=1`; band 03 A17 → 160 after a start at 160;
   P14 7 after two nights; A01 20 s and the opening steps on alternating nights; the flatter curve (P24 8 → 6 with P23 28 → 38) after a day
   of new-probe data (findings 12-08 12:25).
 
