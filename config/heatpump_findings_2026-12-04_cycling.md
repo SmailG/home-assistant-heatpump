@@ -2026,3 +2026,19 @@ Daily room min / mean / max 12-03 .. 12-07: 23.1/23.4/23.6, 23.1/23.5/24.0, 23.4
 probe rising −6.4 → +4.8 for the rest (sun on the probe with the fan off; compressor off until 11:59). Same pattern on 12-07 at probe +7.2: room
 24.0 → 23.8, back to 24.0 by 17:00 (one day). Recommendation given: no slope change (the room was warmest of the week at −6 overnight; a steeper
 slope raises the nights and does not correct a wrong input); the fix is the probe move; P23 back to 29 is the comfort knob if wanted (owner's call).
+
+### 2026-12-08 12:25 — Correction to 12:06: the probe was not sun-heated at midday; the target of 38–40 is the curve's answer at +3 to +4
+
+The owner reads about +3 °C outside at 12:22; the probe read +4 at 12:00–12:19 and +5 at 12:20–12:21 (`raw`), with the compressor and fan running
+12:00–12:16. So the probe is 1–2 K high, not 8–13 K, and the 12:06 attribution of the target drop to "sun on the probe with the fan off" is withdrawn.
+By the curve formula the target at +3 is 20 + 0.8 × (28 − 3) = 40 °C: the curve is doing what it is set to.
+
+**Runs since 10:00 (`runs`):** 10:26 (11 min), 10:49 (10), 11:11 (8), 11:36 (8), 11:59–12:16 (16, the first with 9 min at the floor). Each starts at
+return = target − 3..4, boosts to 69 Hz (10–12 kW heat), and stops at target + 2. In the 12:08–12:15 floor phase (34–35 Hz, 5 kW heat, 2.26 kW) the
+return held at target + 1 and then reached target + 2: at about 40 °C water the radiators take just under the floor's 5 kW. Mild-day cycling at this
+target is structural, not a sensor fault.
+
+**Room against the curve (two transients, not settled rooms):** 24.4–24.6 at probe −6 (05–07 h, water 47–48, rising); 23.4 at probe +4 (12:01,
+water 38–40, falling 0.3 K/h). Warm when cold and cooling when mild is what a curve that is too steep produces, so if anything the slope of the
+heating curve (P24) wants to be lower with the ambient reference point (P23) raised, the opposite of a steeper slope. Unchecked: where the room
+settles at +3 (still falling at 12:01), the lag of the night's 48 °C water in the midday fall, and P23 29 → 28 at 08:48 inside the window.
