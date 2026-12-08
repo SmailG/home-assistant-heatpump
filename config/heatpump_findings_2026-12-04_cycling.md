@@ -1807,22 +1807,29 @@ valve 165 → 95 in 11 min (6.4 steps a minute), superheat 2 K, **80 at 09:23:45
 This is the paired control for the band 04 opening step: probe −5, return 42–46, uncapped, natural stop and restart. With the 07:57 power
 cycle (probe −6, 10.0–10.6 kW at 5.96–6.05 kW, 74 Hz) there are two open-valve boosts at 200 to pair against.
 
-**The whole-window picture after P23 28:** at −5 the pump now cycles (stop 08:49, restart 08:59, run with a 14-min race, then the floor
-holding 45–46). On 12-07/08 at P23 29 and −6 it modulated for ten hours without a stop. So the lower curve brings band 04 starts, and with
-them boosts, into normal operation at this ambient; the opening step is therefore not confined to power cuts (correction to 08:15).
+**Does P23 28 make the pump cycle at −5? Not shown.** The 08:49 stop was caused by the write itself (the target stepped 48 → 46 under a return
+of 48), not by the floor overshooting. After the restart the floor at 34–36 Hz holds the return exactly at the target 46 (09:24–09:40,
+`raw`), with no drift up, so the load at −4/−5 matches the floor's output and no stop is in sight; colder tonight means modulation without a
+stop, as on 12-07/08 at P23 29. A band 04 start at 140 therefore needs either a natural stop (a milder spell with the probe still ≤ −5, a
+narrow window) or a forced off / on. § 7 held one forced start; a second is the owner's decision.
 
 **HA restart 09:24 for the notification automation** (`heat_pump_open_valve_modulation`: 44–68 Hz, valve > 120, superheat ≥ 4 K for 15 min).
-Replay on the recorder 12-02..12-08 07:00 (`raw` dump, 30 s grid): true for 17.5, 12, 12.5, 21 and 17.5 min stretches on 12-08 02:54–05:11
-(the poor branch; four of five would fire), never ≥ 15 min on any run since 12-05; on 12-02 one 16-min stretch (a Silent-mode 60 Hz boost)
+Replay on the raw recorder rows of 12-08 02:40–06:10 (every state change, as HA's `for` timer sees them: any momentary false resets it):
+true for 17, 12, 12.5, 19 and 17.5 min stretches between 02:54 and 05:11 (the poor branch; **three of five reach 15 min**, so it would have
+fired three times that night); on the 30 s grid 12-02..12-08 07:00 never ≥ 15 min on any run since 12-05; on 12-02 one 16-min stretch (a Silent-mode 60 Hz boost)
 and 10–11 min stretches (12-02/03 Silent boosts, 12-04 descents) under 15. On today's baseline (08:18–08:43) superheat stayed 2–3 K, so the
 rule was false throughout. Loaded "on" after the restart with the two existing automations; MQ re-attached 09:25:26; one minute of rows
 lost. Silent mode can false-alarm on a long boost: known, accepted.
 
 **A18 200 → 140 at 09:26:14** (`param_write.py parameter_group_5 1 70`, before 100 after 70, other groups unchanged). The pump was at the
 floor (valve 80), so nothing changed in the running cycle; the next band 04 start (probe ≤ −5) opens at 140. **Watcher**
-`tools/a18_watch.sh 14 100` detached (nohup setsid; log `logs/a18_watch_20261208_0926.log`): once a minute, reverts A18 to stored 100 on
-fault ≠ 0, discharge ≥ 85 °C, superheat ≥ 15 K twice, discharge − outlet < 5 K twice with the compressor on outside a defrost recovery, or
-3 defrost onsets in 4 h. Proven before arming: predicates on fixed values (13 cases), data plumbing on three recorded instants (values match
+`tools/a18_watch.sh` (second start 09:35, after the advisor's review of the first: it ran on the Mac for 14 h, i.e. until 23:28, over the
+ZeroTier link that dropped twice this morning, and gave up after five failed revert attempts). Now runs **on the Odroid** (`LOCAL=1`,
+`/srv/nvme/docker-apps/homeassistant/tools/`, 24 h, log in `tools/logs/` there): once a minute, reverts A18 to stored 100 on fault ≠ 0,
+discharge ≥ 85 °C, superheat ≥ 15 K twice with the compressor running (it reads up to 14 K in off periods), discharge − outlet < 5 K twice
+with the compressor on outside a defrost recovery, or 3 defrost onsets in 4 h counted only while the compressor runs (the shutdown stroke
+reads 550 at 0 Hz); logs a failed poll instead of deciding on empty values; retries an unverified revert every minute and prints OWNER MUST
+SET A18 = 200 ON THE DISPLAY. Proven before arming: predicates on fixed values (13 cases), data plumbing on three recorded instants (values match
 `raw`), and the revert branch in dry mode on 12-05 00:05 with the onset window widened to 5 h (3 onsets → "REVERT"; default window → none).
 No recorded instant crosses a bound at the default settings, so the margin bound (< 5 K twice) has not fired on real data: the sensor flips
 4 / 5 K within seconds in the poor branch, and two consecutive minute reads under 5 never occurred.
