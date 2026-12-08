@@ -2111,3 +2111,6 @@ The owner: the pump runs always. Checked on the pump's own rows (`water_flow`, `
 while running. The 13:55 inference (23 W = pump stopped; stagnant return on mild days) is withdrawn with its consequence. What the extra 85 W at a
 probe of about +2 and below is stays open: a load switched by the ambient reading (a crankcase or chassis heater is the candidate; unchecked).
 The DP 1 power-off does stop the pump (07:58:14: flow 0.0, pump "actual" 0.0, power 0 W; 08:04:44 flow back), so that note stands.
+- **13:53, owner:** the ~85 W load is the base-plate (drain pan) anti-freeze heater under the unit, a small heater that switches on to prevent
+  freezing. It is inside `electrical_power`, so off-period draw on cold days and every `window` figure include it; its switch-on threshold follows
+  the ambient probe (about +2 on the old position), which moved at 12:54.
