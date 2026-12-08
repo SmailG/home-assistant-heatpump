@@ -2,8 +2,9 @@
 # Staged watcher for the band 04 initial-opening step (design doc 12-08 § 5 / § 7 item 1; owner go 08:42).
 # Watches the recorder once a minute and REVERTS A18 (DP 122[1]) to its previous stored value when a bound is crossed:
 #   fault code != 0 (any row)                                   -> revert
-#   discharge gas >= 85 C (any row)                             -> revert
-#   superheat >= 15 K on two consecutive minute reads           -> revert
+#   discharge gas >= 85 C, compressor on, outside the 20 min after a defrost onset            -> revert
+#   superheat >= 15 K on two consecutive minute reads, compressor on, outside that window    -> revert
+#   (a defrost reverses the cycle: superheat read 23-36 K and the margin 2 K at 09:45 on 12-08; the first watcher reverted on it)
 #   discharge - outlet < 5 K on two consecutive reads, compressor on, outside the 20 min after a defrost -> revert
 #   3 defrost onsets (valve >= 440 while the compressor runs) within 4 h                                 -> revert
 # It does not act on the poor-branch signature (that is the HA notification). Every revert is read back; an unverified
@@ -40,8 +41,8 @@ fi
 decide() {
   local fc=$1 dis=$2 sh=$3 shp=$4 dmo=$5 dmop=$6 hz=$7 rec=$8 ons=$9
   num "$fc" && awk -v f="$fc" 'BEGIN{exit !(f!=0)}' && { echo "fault code $fc"; return; }
-  num "$dis" && awk -v d="$dis" 'BEGIN{exit !(d>=85)}' && { echo "discharge $dis C >= 85"; return; }
-  if num "$hz" && awk -v h="$hz" 'BEGIN{exit !(h>0)}'; then
+  if [ "$rec" = 0 ] && num "$hz" && awk -v h="$hz" 'BEGIN{exit !(h>0)}'; then
+    num "$dis" && awk -v d="$dis" 'BEGIN{exit !(d>=85)}' && { echo "discharge $dis C >= 85"; return; }
     num "$sh" && num "$shp" && awk -v a="$sh" -v b="$shp" 'BEGIN{exit !(a>=15 && b>=15)}' && { echo "superheat $shp, $sh K >= 15 twice"; return; }
   fi
   if [ "$rec" = 0 ] && num "$hz" && awk -v h="$hz" 'BEGIN{exit !(h>0)}'; then
@@ -60,6 +61,9 @@ selftest() {
   t "superheat" 0 62 15 16 8 8 70 0 0
   t none        0 62 15 3 8 8 70 0 0          # one high read only
   t none        0 62 16 16 8 8 0 0 0          # off period: superheat reads high with the compressor stopped, no action
+  t none        0 62 31 23 2 14 49 1 1        # the 12-08 09:46 defrost: superheat 31/23, margin 2, inside the recovery window: no action
+  t "superheat" 0 62 31 23 8 8 49 0 1        # the same readings outside a defrost window still revert
+  t none        0 86 3 3 8 8 70 1 0           # discharge 86 inside a defrost window: no action
   t "outlet"    0 62 3 3 4 4 56 0 0           # the 12-08 03:22 shape
   t none        0 62 3 3 4 4 56 1 0           # same inside a recovery window
   t none        0 62 3 3 4 4 0 0 0            # same, compressor off

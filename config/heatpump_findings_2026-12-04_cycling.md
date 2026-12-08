@@ -1838,3 +1838,22 @@ No recorded instant crosses a bound at the default settings, so the margin bound
 means band 03 (probe above −5 at the instant) or a wrong index; the probe at the start is read before anything is concluded. Boost COP at 140
 is paired against the two 200 boosts above at probe −5/−6 and return 42–48 (`boost`); `defrosts` per compressor-hour over the night;
 `window` as the net figure. P23 stays at 28 through the series.
+
+### 2026-12-08 09:50 — Watcher false revert on a defrost (A18 back to 200 at 09:47, re-written 140 after the fix); the P14 defrost came at 46 min, as predicted
+
+**The defrost.** The natural control run (start 08:59, pinned at 80 since 09:23, probe −4 by 09:18 as the sun reached the probe, coil −8/−9)
+went into a defrost at **09:45:36, 46.5 min after the start**: P10 (45 min) had just elapsed and probe − coil was 5 K, the P14 threshold. This
+is the reviewer's finding 1 happening on the control itself: a pinned coil at band 03 temperatures (probe above −4) meets the P14 rule, and the
+defrost fires as soon as the lockout ends. Cost: a reverse-cycle defrost (valve 450, superheat reading 23–36 K, discharge − outlet 2 K, then a
+recovery boost at 69 Hz), with the return at 45–46. Item 7 (P14 5 → 6 / 7) is what addresses it; it stays gated behind item 1's result as
+planned, but this is its first instance at the current settings.
+
+**The false revert.** The Odroid watcher (started 09:34) read superheat 31 and 23 K on two consecutive minutes during that defrost and
+reverted A18 to stored 100 (200) at 09:47:03, read back OK. Its superheat and discharge bounds were gated on the compressor running but not on
+the 20-min defrost recovery window (only the margin bound was), against the standing note that a watcher excludes the 20 min after a defrost.
+No start had happened since the 09:26 write, so nothing ran at 140 and nothing is lost but 20 min of coverage. Fix (commit after this
+entry): superheat ≥ 15 and discharge ≥ 85 now apply only with the compressor on and outside the recovery window; the fault bound stays
+unconditional; selftest cases added with the 09:46 readings (inside the window → none; the same readings outside it → revert; discharge 86
+inside it → none); replay at 09:47 on the recorder → "none" with recovery=1; the forced onset case still fires. **A18 → 140 re-written** and
+the watcher restarted on the Odroid for 24 h (timeline rows 09:47 and 09:50). Rule confirmed the hard way: every bound of a watcher is tested
+against a recorded defrost before it is armed.

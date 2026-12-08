@@ -48,3 +48,5 @@ cet,param,value,source
 2026-12-08 08:04,power,on,owner go (baseline band 04 start: return 44 after 7 min off; probe about -6; opening 200, points 70/75, target 4 K)
 2026-12-08 08:48,P23,28,owner go 08:42 (proceed with the reviewed § 7; ambient reference point 29 -> 28 before the opening series, held fixed through it; room 24.4 and rising; findings 12-08 08:50)
 2026-12-08 09:26,A18,140,owner go 08:42 (band 04 initial opening, DP 122[1], 200 -> 140 (stored 100 -> 70); design 12-08 § 7 item 1; control: natural band 04 start 08:59 at 200 pinned in 14 min; watcher tools/a18_watch.sh reverts on bounds; findings 09:30)
+2026-12-08 09:47,A18,200,watcher false revert 09:47 (superheat 31/23 K read during the 09:45 defrost; bound not gated on the defrost window; stored 100 read back)
+2026-12-08 09:50,A18,140,owner go 08:42 (re-written after the watcher fix: superheat and discharge bounds now excluded in the 20 min after a defrost onset; stored 70)
