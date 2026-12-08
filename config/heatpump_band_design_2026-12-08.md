@@ -135,3 +135,33 @@ waits for two equal ones.
 - Why an open valve starves this coil at 55–70 Hz (capacity −30 % at target superheat): circuit (charge, restriction) or sensor placement;
   tracker item 15; a gauge check by an installer. The redesign works around it, it does not explain it.
 - Band 04 has one start on record. Its values are proposed from band 03's data and tonight's test.
+
+## 7. Planned configuration (draft 07:55, for adversarial review; nothing written)
+
+Every value the plan touches, with the live value as read from the shadow at 06:25 (DP 121 / 122 / 119) and the parameter timeline.
+Stored = Tuya array value (valve steps are stored at half the displayed value). "Owner" = the owner's go before each write.
+
+| # | parameter | code, DP[index] | live (stored) | step 1 (stored) | step 2 (stored) | when | judged by |
+|---|---|---|---|---|---|---|---|
+| 1 | heating band 04 initial opening | A18, DP 122[1] | 200 (100) | 140 (70) | 100 (50) | night 2 if the probe reads ≤ −5 at 22:00, else after band 03 | § 5 safety bounds on the first three boosts; valve ≤ 85 before the demand rises; `boost` COP; `window`; starts/h reported |
+| 2 | heating band 03 initial opening | A17, DP 122[0] | 200 (100) | 140 (70) | 100 (50) | night 2 or 3 (the band active at 22:00 goes first) | same |
+| 3 | heating band 05 initial opening | A19, DP 122[2] | 190 (95) | the value band 04 holds with margin | — | before the probe is forecast below −8 | the first band 05 start, same bounds |
+| 4 | ambient reference point | P23, DP 118 (dashboard) | 29 | 28 | 27 if the room keeps rising after two nights | owner, any night; not inside a judged window | indoor temperature over two nights; kWh per degree-day |
+| 5 | baseline start | work mode off / on, DP 5 (HA dashboard) | — | one off / on while the probe reads ≤ −5 | — | now, owner's decision | does the valve reach 80 before the demand rises (first uncapped band 04 cold start on record) |
+| 6 | poor-branch notification | HA automation (`heatpump_automations.yaml`) | none | notify when frequency 44–68 Hz for 15 min with the valve > 120 | — | with the first write | fires on the 12-08 02:50–05:58 shape when replayed; silent on 06:43 (pinned) |
+
+**Unchanged, by decision (each with its failure path checked in § 4):** R12 35 (DP 120[2]); frequency points 30 … 85 in 5 Hz steps
+(DP 119[10]–120[1], points 9 / 10 at 70 / 75); A01 25 s (121[4]); band target superheats 7, 6, 6, 5, 4, 4, 4, 4 K (121[5–12]); band lower
+limits 100, 100, 80, 80, 80, 80, 60, 60 (122[13]–123[0]) and the minimum opening 0x0061 70 (123[3]); bands 00–02 and 06–07 initial openings
+350, 300, 260, 120, 100 (121[17–19], 122[3–4]); P01 3; P22 on; P25 0 (reduce frequency and keep running); mode Smart (DP 2); D06 70; in/out
+compensation −0.6 K. Never: DP 124 by cloud, DP 125.
+
+**Write procedure, each step:** timeline row first; `tools/param_write.py parameter_group_5 <index> <stored>` (DP 122 = parameter_group_5)
+with read-back and whole-set diff; a watch armed before the first boost with the § 5 bounds; the revert (previous stored value) ready as
+one command; one write per night, no other change on the device that night; findings entry with the first three boosts read with `raw`.
+
+**Revert rules (§ 5):** discharge ≥ 85 °C, superheat ≥ 15 K for two minutes, a fault code, the coil 3 K under the previous night's boost
+minimum, or defrosts above 0.33 per compressor-hour: back to the previous value at once, then the whole-set diff.
+
+**What ends the plan early:** a cold-start boost at 140 that reads worse than 1.9 (the 161–220 bucket) on three boosts: the post-defrost
+boost samples did not transfer to a cold coil, and the opening stays at 200 while the target-superheat lever is reconsidered.
