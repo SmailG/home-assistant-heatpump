@@ -1554,3 +1554,14 @@ the label stays a hypothesis. Two consequences hold regardless of the label: the
 on 12-04 02:13), and the 23:39 / 00:40 rises reached 59–60 Hz with the cap at 60 while the 12-04 rise reached 59 with the cap at 70 (cut short by the defrost), so
 "the spike reached exactly point 9's new value" (findings 00:05) is no longer evidence that the table is indexed; the cap's effect on the boost (64–65 Hz, point 10)
 is. The 02:36–02:41 rise and the 02:09–02:18 one were load-driven ramps (return under target), not this routine.
+
+**Refinement (owner's observation 04:49: the frequency falls back to 53, not a boost pattern).** Correct: since 03:12 the pump has not been in a boost but in
+constant-temperature modulation (P25 = 0, "reduce frequency and keep running"), holding the return at the target with the demand between 47 and the cap. It is
+the first time this regime is visible, for two reasons together: the load at probe −6 and target 48 exceeds the 35 Hz floor's output, so the demand has to sit
+above the floor; and the capped boost did not overshoot, so the drop after it lasted 3 min (03:12–03:14) instead of 15–20. **The valve closes only in a sustained
+low-frequency phase** (about 7 steps a minute: 205 → 80 needs 18 min); with the drop that short it got from 205 to 177 and the demand rose again with the valve open.
+The valve's superheat control then keeps it open (SH 4–5, target not identified) and the operating point is the poor one. The 22:37 run shows the other branch:
+after a long floor phase with the valve pinned at 80, the load-driven ramp 01:02–01:19 to 55 Hz ran **with the valve still at 80** (SH 2–3, 8 kW at 3.7–4.2 kW,
+COP 2.0–2.2). So the valve regime is bistable, pinned at 80 or superheat-controlled at 180–250, and which one modulation lands in depends on whether a floor phase
+long enough to close the valve came first. The 70–75 Hz boost's overshoot provides that phase; the capped boost did not. This also explains the lower COP of
+every 60 Hz boost measured (Silent 12-02/03 and 21:20; tonight) against 70 Hz: not the speed, the valve.
