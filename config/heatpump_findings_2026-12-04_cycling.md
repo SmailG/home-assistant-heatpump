@@ -2425,3 +2425,14 @@ is the load below the floor output (12:25) and no curve step removes it; a flatt
 near 50 under a return of 42 and starts a boost). Judged at the new probe position by hourly `room` against 23.8–24.0: the next night at or
 below −5 and the next day at +3 or warmer. Tracker item 3's earlier direction rule (a mild-day drift down → steeper) was inverted and is replaced.
 Not written: the owner's sentence names a target, not a parameter; and the two DP 118 writes would be the fourth device change of 12-08.
+
+### 2026-12-08 23:55 — Curve step written: slope (P24) 8 → 7, ambient reference point (P23) 29 → 33 (owner go 23:41 "change it")
+
+Two cloud writes by `tools/param_write.py` at 23:42, slope first: `changed indexes [13] OK` then `[12] OK`, other groups DP 118–124, 126 no
+change both times. Pump at the write: off since 23:3x, return 39 against a target of 42 (restart due at 38), probe 1 °C, valve parked 350.
+Target at probe 1 after the step: 42.4 (unchanged at the pivot); the restart threshold moves by the same 0 K, so the next start is the natural one.
+Predictions (findings 23:50): room about 24.0 at −6 (was 24.4–24.6 rising at 47–48 °C water), +0.2 K at +4, unchanged at 0 to 2; judged by hourly
+`room` at the new probe position on the next night at or below −5 and the next day at +3 or warmer. Failure path: none thermal (the targets move
+≤ 0.7 K at −6, +0.3 K at +4); comfort only, bounded by the next step (P23 32 or P24 6 / P23 38). Undo: `parameter_group_1 13 8`, then `12 29`.
+Fourth device change of 12-08 (A05 / A06 16:46, A18 17:31, this); the targets are judged by `phases`, the opening by `starts`, the curve by
+`room`, so they stay separable. Open: who set P23 29 at 16:29.
