@@ -11,6 +11,9 @@ Applies to every session: a report is written in the chat, not in a file, so thi
 - **Read the header's `last data` and the `+` marker.** A run that reaches the end of the data is not final.
 - **Compare settings with `window`** (kWh electricity per kWh heat over whole runs, aligned to run starts), never with phase medians: the
   phases' shares differ by setting.
+- **`of ideal` (`window`, `cycle`) is the lift-normalised efficiency: compare settings across different weather with it.** The condensing temperature is
+  assumed (water outlet + 2 K, no high-pressure sensor), so quote it with that. Never quote a compressor efficiency from the discharge sensor: it reads at or
+  below the isentropic discharge temperature (`cycle` prints the check).
 - **One window is not a verdict.** The spread within one setting (0.47-0.51) equals the spread between settings; judge by alternating nights.
 - **Never attribute a change to the weather, a setting or the time of day without the per-day or per-setting table** (probe ambient, coil,
   HA `weather.home`). Onset correlation is not cause: the 12-07 defrosts looked like weather (findings 12-07 15:40) and were the P14 rule on a

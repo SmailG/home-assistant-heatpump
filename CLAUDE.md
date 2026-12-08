@@ -89,11 +89,18 @@ ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < to
 
 # Every operating figure (runs, phases, defrosts, daily) comes from this tool; FROM/TO in CET. Run selftest first.
 python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "2026-12-07 12:00" "2026-12-07 18:00"
-# subcommands: runs | phases [--by day] | defrosts | daily | window | raw | starts | boost | rises | live-controls; --cache reuses a pull
+# subcommands: runs | phases [--by day] | defrosts | daily | window | raw | starts | boost | rises | cycle | offperiods | room | aux | live-controls; --cache reuses a pull
 # `starts FROM TO` = every run start with the probe and the opening 60 s after it (which band served it), also return - curve target at the start
 #   and the boost peak (first 30 min); `boost FROM TO` = boost COP by valve bucket and minutes since the last defrost onset.
 # `rises FROM TO` lists every mid-run rise ≥ 55 Hz with what followed (defrost / stop / continues) and classes every defrost by what preceded it.
-# `window FROM TO` (FROM/TO at run starts) = kWh electricity per kWh heat over whole runs, boost and off periods included.
+# `window FROM TO` (FROM/TO at run starts) = kWh electricity per kWh heat over whole runs, boost and off periods included, plus `ideal` (electricity-weighted
+#   ideal-cycle COP) and `of ideal` (heat / the heat the running electricity would buy in the ideal R290 cycle; condensing assumed at water outlet + 2 K).
+#   Both columns read "needs .venv" under plain python3.
+# One-time setup for CoolProp (R290 properties): uv venv .venv && uv pip install -p .venv -r tools/requirements.txt   (uv: ~/.local/bin/uv; .venv is git-ignored)
+.venv/bin/python -I tools/hp_analyse.py selftest   # the cycle cases run only here; under python3 they are reported SKIPPED, under .venv a skip is a failure
+.venv/bin/python -I tools/hp_analyse.py cycle "2026-12-08 00:00" "2026-12-08 14:00"   # per run: Te, assumed Tc, ideal COP, measured COP, of ideal, skipped; + sensor checks
+# `offperiods FROM TO` = every off period between runs (probe, W, share of samples >= 60 W = base-plate heater, water flow) and a summary by probe bucket;
+# `room FROM TO` = hourly room / probe / curve target / water inlet from the statistics table; `aux FROM TO` = non-zero aux_eev rows split by compressor on / off.
 
 # Switch the frequency mode (DP 2) with read-back and whole-set diff: smart | mute | strong
 ssh odroid 'docker exec -i homeassistant python3 - mute' < tools/mode_write.py
@@ -116,7 +123,7 @@ bash tools/hp_wait.sh test && SINCE="$(date +'%Y-%m-%d %H:%M')" TIMEOUT_MIN=240 
 
 - **History and statistics** are read from the recorder over ssh, read-only (`sqlite3 "file:<path>/home-assistant_v2.db?mode=ro"`), which is
   what `tools/hp_analyse.py` does. The recorder starts 2026-12-02 and keeps 60 days. The room is `sensor.wifi_t_h_temperature`, which
-  `hp_analyse.py` does not read: hourly means come from the recorder's `statistics` table.
+  only `hp_analyse.py room` reads: hourly means from the recorder's `statistics` table.
 - There are no tests or linters. A change is verified on the live system: config check, restart, log, then the entity state or a shadow read.
 
 ## Current state, 2026-12-08 14:20

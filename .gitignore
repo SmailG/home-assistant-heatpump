@@ -12,6 +12,8 @@ config/*.log.fault
 config/.ha_run.lock
 config/.HA_VERSION
 __pycache__/
+# Python venv for tools/hp_analyse.py cycle (CoolProp): uv venv .venv && uv pip install -p .venv -r tools/requirements.txt
+.venv/
 ._*
 .DS_Store
 # Stock or third-party, not ours
