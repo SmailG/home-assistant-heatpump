@@ -2055,3 +2055,16 @@ Not yet known: where the new position settles against the outside air with the f
 check is the off-period reading against the run reading (fan on) over the afternoon, and the first sunny off period. The old-position notes
 (8–13 K high after a sunny off period; findings 12-07 12:20) stay as history; the curve proposal of 12:25 (P24 8 → 6, P23 28 → 38) waits for a
 day of new-position data.
+
+### 2026-12-08 13:20 — Frequency-point cap (points 9 / 10 at 60 / 65, 12-07 22:52 to 12-08 04:45) re-checked (owner's question)
+
+`window` (kWh electricity per kWh heat, whole windows): evening Smart 18:24–21:20 0.463; Silent cycle 21:20–22:29 0.481; the long run 22:29–02:50
+0.468 (1 start, 4.2 h on, 1 defrost); capped start 02:50–04:45 0.701; same run after the revert 04:45–07:57 0.665; uncapped natural start
+08:59–10:26 0.476. The long 254-min run was not a cap effect: its boost ran at 74 Hz and ended 22:40, before the 22:52 write, and it then held the
+floor with the valve pinned at 80 for 170 min (load about equal to the floor's output at probe −4). Its two 59–60 Hz rises (23:40, 00:40) are the
+hourly routine with a pre-cap precedent (12-04), not the cap. The only start under the cap is 02:50. Paired with 08:59 (both probe −5, opening 200,
+return 4 K under target; `raw`): capped boost 64 → 59 Hz, about 8 kW heat for 5.1 kW, 20 min to the target; uncapped 75 Hz, about 10 kW for 6.0 kW,
+10 min to the target; boost COP about 1.6 against 1.7 (integer kW, one pair). After the target the uncapped start dropped to 38 Hz and the valve
+closed to 80 (pinned, about 6 kW for 2.7 kW); the capped start held 40 Hz for 4 min, then modulated 44–60 Hz with the valve opening 177 → 212.
+Verdict unchanged (tracker item 18): no desired effect shown, no better boost COP, no gentler end, and the one capped start entered the open-valve
+branch. One capped start; the branch condition is the candidate of the 12-08 state bullet, not the cap alone (the regime outlived the revert).
