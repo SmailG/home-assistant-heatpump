@@ -17,3 +17,7 @@ Loads every session (no `paths`): files are edited and copied with shell command
   Odroid only.
 
 What triggered this: `config/heatpump_tuya_device_and_hosting.md` (hosting and rollback copies); `tools/sync_from_odroid.sh` (the exclude list).
+
+- **The installed `home-assistant-best-practices` skill (homeassistant-ai/skills, pinned in `skills-lock.json`) guides Home Assistant config
+  choices; this rule decides the deploy path.** Where the skill says to edit through the UI or the File editor app, edit the file in the repo,
+  `scp` it, run the config check and reload or restart as above. Its backup, restore and registry-removal steps are owner decisions here.
