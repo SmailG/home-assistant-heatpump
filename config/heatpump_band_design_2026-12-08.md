@@ -54,7 +54,12 @@ high mark; discharge never passed 74 °C in 127 pinned boost samples (the contro
 | 200 | 16 | 11 | 12 min (11.5 min at best) |
 
 About 7–10 steps a minute (a 35-step jump at the drop, then about 7 a minute: 164 → 80 in 12 min on 12-07 22:39). A run whose drop is shorter
-than this time meets the next demand rise with the valve open: the entry to the poor branch (findings 12-08 05:20, 05:45).
+than this time meets the next demand rise with the valve open. **That alone does not enter the poor branch** (correction 08:50 from the
+baseline start, § 5 step 0): on 12-08 08:18–08:43 the drop lasted 4 min, the demand rose at valve 150 to 50 Hz and held eight minutes, and
+the valve went on closing to 80 because superheat stayed 2–3 K under the 4 K target (COP 1.75 rising to 2.0). In the capped run (03:09–05:58)
+superheat sat at the 4–5 K target when the demand rose and the valve drifted open. The branch is decided by the superheat loop at the demand
+rise; superheat at or above the band target there is the candidate condition, two cases, unverified beyond them. The only entry on record is
+the capped boost, now reverted.
 
 **The P14 defrost condition in pinned boosts** (reviewer finding 1, reproduced 08:08 from the same `raw` dump). P14 starts a defrost when probe −
 coil reaches 5 K and P10 (45 min) has elapsed; 20 of 22 onsets on 12-03..07 sat exactly at 5 K. A pinned coil reads 2–3 K colder, so in
@@ -79,13 +84,14 @@ the branch only by forcing a stop. **R12 35 stays** (findings 12-07 18:55: safe,
 ## 3. Design principle
 
 Start every run with the valve where the efficient state is, instead of 120–170 steps above it with 12–20 minutes of closing to do.
-The factory already does this in its two coldest bands (openings 120 and 100). It removes the poor branch's entry (the valve is at the
-limit when the demand rises) and moves the boost from COP 1.7–1.9 toward 2.1–2.4 (§ 1), plus the descent phase (COP 2.0–2.1 for 12 minutes a
-run) that no longer exists. Expected size, two numbers that must not be added (owner, 08:00): **an everyday gain of 2–5 %** of a day's electricity (boost COP +15–30 %
-at 20 % of a run's heat, plus the descent phase), and **an avoided loss of 30–60 % on every night the poor branch would otherwise appear**
-(0.75 against 0.46 kWh electricity per kWh heat on 12-08; left alone it runs until the next stop, at −6 °C possibly the whole night, 10–15 kWh).
-Its frequency is unknown: once in six days, under a cap we had imposed, and it needs a start into a load above the floor's output, which the
-plan's later steps (target changes; a room-thermostat cut-out, if one is ever added, would too) and outages create. The notification (§ 7 item 6) is the backstop. **Predicted side effect:** without the descent, band 03 runs shorten by about the 12 minutes it took, so starts/h rise (250 → 220 → 200
+The factory already does this in its two coldest bands (openings 120 and 100). It moves the boost from COP 1.7–1.9 toward 2.1–2.4 (§ 1) and
+removes the descent phase (COP 2.0–2.1 for 12 minutes a run). Expected size: **an everyday gain of 2–5 %** of a day's electricity (boost COP
++15–30 % at 20 % of a run's heat, plus the descent phase). **Correction 08:50:** the draft also claimed an avoided loss of 30–60 % on nights the
+poor branch would appear (0.75 against 0.46 kWh electricity per kWh heat on 12-08, 10–15 kWh a night), on the premise that a demand rise
+meeting an open valve enters it. The baseline start (§ 5 step 0, § 1) refuted that premise: an uncapped start at 200 met the rise open and
+pinned anyway. The avoided loss has no instance at an uncapped start, so it is **not** a benefit of the opening steps; the only entry on record
+is the capped boost, reverted. What the steps are: a boost-efficiency change, judged per paired boost. The notification (§ 7 item 6) stays as
+the detector for an entry we cannot yet predict. **Predicted side effect:** without the descent, band 03 runs shorten by about the 12 minutes it took, so starts/h rise (250 → 220 → 200
 already moved 1.47 → 1.67/h at 23–36 min runs; expect about 1.9–2.1/h at 20–24 min). The whole-window figure did not move with those
 steps because the boost's share rose while its COP did not; this time the boost's COP is what changes. The judgement is therefore split:
 one night settles safety, alternating nights (three at each value) settle efficiency with `window`, and starts/h is reported, not gated.

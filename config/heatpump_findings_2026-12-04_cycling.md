@@ -1761,3 +1761,32 @@ before the doc was changed (commit b63527d):
 Not accepted: none. Not checked (device or manufacturer needed): P10 semantics; whether DP 1 stops the circulation pump (the 0 W reading says
 yes). Claim A (the valve's position decides the branch; R12 not the cause) stood: closing the valve at 05:59 recovered the heat without a
 defrost, and 40 Hz with the valve open gave 3–4 kW (03:12).
+
+### 2026-12-08 08:50 — Baseline band 04 start (after the 07:57 power cycle): good branch; the entry rule as written is refuted; P23 29 → 28 written
+
+**Run (`raw 08:04..08:45`):** power on 08:04:32, return 44 (stagnant) → 47 with flow, probe −6, band 04 by the 05:59 test, opening 200,
+frequency points 70 / 75 (uncapped). Start step 29 Hz to 08:07, 49 Hz to 08:10, 74 Hz 08:10–08:14 (10.0–10.6 kW at 5.96–6.05 kW, COP 1.7),
+70 Hz to 08:18 (10 kW at 5.65–5.73 kW, COP 1.75), valve 193 → 201 through the boost. Return reached the target 48 at 08:18; drop to 39 Hz at
+08:18:30; valve closing from 186. **The race:** demand rose again from 08:22 (return 47, 1 K under target): 40 Hz at 08:23, 46 at 08:26, 50–51
+Hz from 08:29 to 08:37 with the valve at 139 → 123 and superheat 2–3 K (under the 4 K band target); heat 7 kW at 3.95 kW (COP 1.77). The valve
+kept closing at 2–4 steps a minute; the return reached 48 at 08:33; the demand eased from 08:37 (49 → 36 Hz by 08:44); the valve reached
+85 at 08:42:15 and 80 at 08:43:15, 25 min after the drop; pinned at 36 Hz, superheat 1 K, 6 kW at 2.76 kW (COP 2.2) at 08:45. No fault,
+discharge margin 7–11 K, no defrost.
+
+**What it settles.** The documented entry rule, "a demand rise that finds the valve open enters the poor branch", is refuted by this run: the
+rise came 4 min after the drop with the valve at about 150 and the pump still pinned. In the capped run (03:09–05:58) the same shape — a
+3-min drop, the demand rising at valve 177–205 — ended open. The visible difference is superheat at the moment of the rise: 2–3 K (under
+target) today, 4–5 K (at target) then. Why it differed is not identified (coil −9 today against −7/−8; probe −6 in both; the capped boost
+had reached only 60–65 Hz, so the return and condensing pressure at the drop were lower). Consequences: (1) the branch is decided by the
+superheat loop at the demand rise, not by valve position alone; (2) the only entry on record is the capped boost, and the cap is reverted;
+(3) the design's "avoided loss of 30–60 % per poor-branch night" has no instance at an uncapped start and is withdrawn as a benefit of the
+opening steps, which remain a boost-efficiency change (§ 3 corrected); (4) this is one run after a power cycle (circulation pump stopped,
+29 Hz start step), not a natural restart. CLAUDE.md state and design § 1 / § 3 corrected; memory lesson corrected.
+
+**Boost reference for the pairing (opening 200, probe −6, return 44–48, uncapped):** 74 Hz 10.0–10.6 kW / 5.96–6.05 kW; 70 Hz 10 kW / 5.65–5.73
+kW; valve 193–201; superheat 3–5 K; discharge 55–63 °C (margin 7–8 K to the outlet... read as discharge − outlet ≥ 7 K); coil −9.
+
+**P23 29 → 28 at 08:48** (`param_write.py parameter_group_1 12 28`, read back, other groups unchanged; owner's go 08:42 "proceed with
+everything when you think it's time", read as the reviewed § 7 with its gates). Curve target 48 → 47.2 at −6; held fixed through the
+opening series (reviewer). Watch armed for a stop (the return at 48 is target + 1 after the change; design § 5 step 0 says no stop, CLAUDE.md
+had said a stop; the watch decides) and for the first opening of any restart, which would be a natural band 04 control at 200.
