@@ -32,6 +32,7 @@ not in this folder:
 | How the pump cycles and modulates (48 h analysis, settings test, what to try) | `config/heatpump_findings_2026-12-04_cycling.md` |
 | The settings to run, the rollout state (steps 1–5 done 2026-12-04; later state in § Current state and the findings log) and the metric that judges each change | `config/heatpump_configuration_plan_2026-12-04.md` |
 | The per-band redesign (band map, boost COP by valve position, the per-band table, the one-write-a-night sequence; draft, owner's decision pending) | `config/heatpump_band_design_2026-12-08.md` |
+| The cycling plan (demand against floor output; R12 35 → 32 → 30 with the low-side watcher and what can be moved against wet suction; the demand-gated pause; P01 5; a Silent ceiling by automation; plan only) | `config/heatpump_cycling_plan_2026-12-09.md` |
 | What could still be optimised, with a verdict per item and what would change it; where the datasheet figures come from; the capacity shortfall against the table (item 15) | `config/heatpump_potential_optimisations.md` (tracker) |
 | What was asked of the manufacturer (four questions, sent 2026-12-04; unanswered; the drafted follow-up was dropped 12-08: they do not answer) | `config/powerworld_email_2026-12-04.md` |
 | Write one user parameter (DP 118) from outside HA, with read-back | `tools/param_write.py` (command under § Commands) |
@@ -146,7 +147,8 @@ One line per topic, replaced as it changes; measurements and history are in the 
   a forced DP 1 off / on at probe ≤ −5 for the first band 04 start at 160; whether `DMO_REVERT=1`; band 04 target superheat (A06) 6 K as a later
   single-night step if the defrost rate or the descent figures ask for it; band 03 A17 → 160 after a start at 160;
   P14 7 after two nights; A01 20 s and the opening steps on alternating nights; the curve step P24 7 / P23 33 is live since 12-08 23:42 and is judged by hourly `room` against 23.8–24.0 at the next night ≤ −5 (above 24.0 → P23 32)
-  and the next day ≥ +3 (below 23.8 → P24 6 with P23 38).
+  and the next day ≥ +3 (below 23.8 → P24 6 with P23 38); the cycling plan `config/heatpump_cycling_plan_2026-12-09.md` § 6 order (P01 5 first, then R12 32 / 30 with
+  the gauge and resonance gates the owner would have to drop, Silent above −2 by automation, the pause after its room count).
 
 How the pump behaves (the two valve states, the poor branch, run logic, the "looks broken, isn't" table):
 `config/heatpump_manuals_and_parameters.md` § What is normal now. What never to do and the checklists: `.claude/rules/`.

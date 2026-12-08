@@ -2454,3 +2454,14 @@ Fourth device change of 12-08 (A05 / A06 16:46, A18 17:31, this); the targets ar
   suction superheat margin with no outdoor access and no reflash. Reflashing the Wi-Fi module (cloudcutter) would still yield only the rounded
   data points locally, so the tap is strictly better. Network recon (own LAN): pump 192.168.68.51 (fc:67:1f:32:7d:3f), router 192.168.68.1
   (b0:19:21:7b:36:6c) with admin at https://192.168.68.1 (login not attempted); RSSI is not exposed by the Tuya cloud (no signal data point).
+
+### 2026-12-09 00:55 — Cycling plan written (owner 00:01 "we should really do something about this cycling", 00:20 demand-based pause and R12 30 defined, 00:22 ceiling by curve)
+
+`config/heatpump_cycling_plan_2026-12-09.md`, plan only, nothing written. What it rests on: demand 4.0 kW at +1 against a floor output of
+6.4–6.7 kW (window 12-08 17:08–22:50), 5.1 at −1.5, 6.1 at −5 (windows); the band is 6 K of return and fixed; the cycling cost at +1 is an
+estimate of about 4 % plus the starts. R12 35 → 32 → 30 is defined with the low-side bounds on the signals that have never fired at 35 Hz
+(running superheat ≤ 0 K for 2 min; discharge − outlet < 3 K for 3 min in a run ≥ 15 min; fault), the tracker's gauge and resonance gates kept
+as the owner's to drop, and A33 80 → 70 as the first mitigation if it reverts. The pause: a demand signal gates, the room bounds; replayed on the
+room table, 12 of 143 hours since 12-03 had room ≥ 24.0 at probe ≥ −2, most at ≥ 78 % duty. The ceiling: Silent above about −2 °C through the
+existing mode automation is the cheap form, untested in the cycling regime (both recorded cap tests were single cold cycles; the 0.701 window
+was the open-valve branch, not the cap). Order proposed: P01 5, then R12, then the Silent rule, then the pause.
