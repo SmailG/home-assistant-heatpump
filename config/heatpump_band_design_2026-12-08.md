@@ -17,8 +17,8 @@ the reference doc: ✔ confirmed, ≈ by matching, ? guess.
 | +5, +8 (12-07 10:25, 11:59) | 300 | **01 or 02** ? | bands 01 and 02 were both 300 until A16 → 260 at 12:18; no warm start since. The next start above +3 settles it: 300 = band 01, 260 = band 02 |
 | below −7, or +3 … +4 | — | 02, 05–07 never observed | |
 
-The band 03 / 04 boundary lies between −4 and −5 (probe at start). The warm boundary of band 03 is at least +2. The sun-heated probe
-(8–13 K high with the fan off) picks the warm bands on sunny days, so the band map above is by the probe's reading, not the air's.
+The band 03 / 04 boundary lies between −4 and −5 (probe at start). The warm boundary of band 03 is at least +2. At its old position (until 12-08 12:54) the sun-heated probe
+(8–13 K high with the fan off) picked the warm bands on sunny days, so the band map above is by the probe's reading, not the air's (the shaded position is not yet characterised).
 
 **Boost efficiency depends on the valve position, not the band** (compressor ≥ 64 Hz, valve < 440, 30-s samples since 12-02).
 
@@ -103,24 +103,24 @@ one night settles safety, alternating nights (three at each value) settle effici
 | 00 | A14 121[17] | warmest, unseen | 0 | 350, keep | 7 (A02) | 100 | unobserved: no change until seen |
 | 01 | A15 121[18] | +5 … +8 (or band 02) | 2 | 300, keep until identified | 6 (A03) | 100 | identify at the next warm start, then follow band 03 |
 | 02 | A16 121[19] | unseen (+3 … +4 ?) | 0 | 260, keep | 6 (A04) | 80 | unobserved |
-| **03** | **A17 122[0]** | −4 … +2 | ~95 % | **200 → 140 → 100** | 5 (A05), keep | 80 (A33) | observed; most of the season's hours |
-| **04** | **A18 122[1]** | ≤ −5 | 1 | **200 → 160 → 140 → 100** (owner 12-08 17:30: safety first, 160 before 140) | 4 (A06), keep; 7 K is the proven recovery lever | 80 | observed; the cold nights where the load exceeds the floor |
+| **03** | **A17 122[0]** | −4 … +2 | ~95 % | **200 → 160 → 140 → 100** | 7 (A05) since 12-08 16:46 (§ 7 item 8) | 80 (A33) | observed; most of the season's hours |
+| **04** | **A18 122[1]** | ≤ −5 | 1 | **200 → 160 → 140 → 100** (owner 12-08 17:30: safety first, 160 before 140) | 7 (A06) since 12-08 16:46 (§ 7 item 8); 6 K a later single-night step if the defrost rate or the descent figures ask for it (owner's decision pending) | 80 | observed; the cold nights where the load exceeds the floor |
 | 05 | A19 122[2] | unseen (below −7) | 0 | 190 → mirror band 04 once proven, before a colder spell | 4 (A07) | 80 | unobserved; the HA automation selects Powerful below −9 °C |
 | 06 | A20 122[3] | unseen | 0 | 120, keep | 4 | 60 | factory already near the limit |
 | 07 | A21 122[4] | unseen | 0 | 100, keep | 4 | 60 | factory already near the limit |
 
-Stored values are half the displayed steps (140 → 70, 100 → 50). Step 1 (140) sits inside the 101–160 bucket (COP 2.30, superheat ≤ 5,
-discharge ≤ 61 °C, 28 samples); step 2 (100) inside the ≤ 100 bucket (127 samples, all post-defrost: a cold coil at a cold start is the
-untested case, which is why 140 goes first).
+Stored values are half the displayed steps (160 → 80, 140 → 70, 100 → 50). Step 1 (160) is the upper edge of the 101–160 bucket and 140 lies inside it (COP 2.30, superheat ≤ 5,
+discharge ≤ 61 °C, 28 samples; findings 12-08 17:31 reads 160 as the lower edge of the 161–220 bucket, COP 1.87–2.08, n 335: the edge convention is unchecked); the last step (100) lies inside the ≤ 100 bucket (127 samples, all post-defrost: a cold coil at a cold start is the
+untested case, which is why the softer step goes first, owner 12-08 17:30).
 
 **Not changed, and why** (each a mechanism that would need a failure it alone stops):
 - **A01 25 s:** the closing speed matters only for a valve that has distance to close; at 100–140 it has 20–60 steps.
 - **Lower limits 80:** the binding floor is the efficient state; nothing below 80 was ever read (0x0061 = 70 floors every band anyway).
-- **Band target superheats:** pinned, the loop already asks to close (superheat 1–3 K under every target). A higher target closes an open
+- **Band target superheats (changed 12-08 16:46, § 7 item 8):** pinned, the loop already asks to close (superheat 1–3 K under every target). A higher target closes an open
   valve in modulation (7 K: 316 → 80 in 25 min, 12-08 05:59). It stays the **recovery lever** in this plan. The reviewer's alternative (finding
   5): a standing 6–7 K in bands 03 / 04 acts on what sustains the poor branch (the 4–5 K target drifts the valve open), where the opening
-  step acts only on its entry; it is untested as a standing setting and shares the colder coil of § 1, so the same P14 check applies. Listed
-  as § 7 item 8 for the owner.
+  step acts only on its entry; it is untested as a standing setting and shares the colder coil of § 1, so the same P14 check applies. Live as
+  § 7 item 8 since 12-08 16:46 (7 K in both bands, owner go 16:44).
 - **Frequency points 70 / 75:** the 60 Hz cap was how the poor branch was entered (a boost that cannot overshoot gives no drop); a lower
   maximum does not cut the boost's cost (Silent cycle 12-07 21:20, capped run 12-08 02:50).
 - **R12 35:** § 2.
@@ -136,13 +136,13 @@ untested case, which is why 140 goes first).
    open branch appear at an uncapped start? Recovery if it does: A06 4 → 7 K until the valve is at 80, then restore (25 min, proven). Result
    in the findings log. P23 29 → 28 would not have produced a stop (0.8 K against a stop rule at target + 1…2 with the floor under the load).
 1. **Night 2: band 04 only** (probe ≤ −5 at 22:00; if the night is milder, nothing is written): A18 → 160 (owner 12-08 17:30, safety first; 140 the night after a proven 160). Expected state first: the first
-   opening must read 140 (`starts`); if it reads 200 the index is wrong, stop, attribute nothing. Safety on the first three boosts and the
+   opening must read 160 (`starts`); if it reads 200 the index is wrong, stop, attribute nothing. Safety on the first three boosts and the
    first hour: discharge ≤ 85 °C, superheat under 15 K, fault 0, defrosts per compressor-hour not above 0.33 (discharge − outlet is logged, not a bound: § 5 note)
    (`defrosts`; the P14 rule reads probe − coil and a tighter valve pulls the coil colder); valve ≤ 85 before the demand rises. Efficiency
    per boost, not per window: `window` cannot show 2–5 % in three nights (five same-setting windows: SD 0.015 on 0.49, so about 17 nights per
    arm for 3 %); pair each cold-start boost at the new opening (160, later 140) with open cold-start boosts at the same probe ± 1 K and return ± 2 K on the alternate
    night (`boost`), keep `window` as the net figure that includes the defrost cost, hold P23 fixed through the whole series; starts/h reported.
-2. **Band 03 (A17 → 140) only after P14 5 → 6 / 7 is in place (§ 7 item 7) and band 04's result is read**, same judgement; before that, 75 % of
+2. **Band 03 (A17 → 160, later 140) only after P14 5 → 6 / 7 is in place (§ 7 item 7) and band 04's result is read**, same judgement; before that, 75 % of
    its pinned boosts would be defrost-eligible (§ 1).
 3. **Nights 4–5:** → 100 in a band whose 140 held with margin (discharge ≤ 75 °C in every boost).
 4. **Band 05 stays at 190** until one band 05 start at 190 is on record: below −9 °C the HA automation selects Powerful (85 Hz boosts), outside
@@ -175,14 +175,14 @@ Stored = Tuya array value (valve steps are stored at half the displayed value). 
 
 | # | parameter | code, DP[index] | live (stored) | step 1 (stored) | step 2 (stored) | when | judged by |
 |---|---|---|---|---|---|---|---|
-| 1 | heating band 04 initial opening | A18, DP 122[1] | 200 (100) | **160 (80) since 12-08 17:33** (140 written 09:26, 09:50 and 11:10, undone twice by watcher false reverts 09:47 and 10:29, never started at; owner go 17:30 "safety is priority": 160 first), watcher v4 on the Odroid since 11:45 (`param_watch.sh`; onsets counted only at probe ≤ 0 °C after the history replay would have reverted twice on the sunny afternoon of 12-07; margin bound logs only, `DMO_REVERT=1` restores it as a revert) | 100 (50) | first; control = the natural band 04 start 08:59 at 200 (findings 09:30) | first opening reads 140 (`starts`), else stop; § 5 bounds on the first three boosts; valve ≤ 85 before the demand rises; paired `boost` COP; `defrosts`; `window`; starts/h reported |
+| 1 | heating band 04 initial opening | A18, DP 122[1] | 200 (100) | **160 (80) since 12-08 17:31** (140 written 09:26, 09:50 and 11:10, undone twice by watcher false reverts 09:47 and 10:29, never started at; owner go 17:30 "safety is priority": 160 first), watcher v4 on the Odroid since 11:45 (`param_watch.sh`; onsets counted only at probe ≤ 0 °C after the history replay would have reverted twice on the sunny afternoon of 12-07; margin bound logs only, `DMO_REVERT=1` restores it as a revert) | 100 (50) | first; control = the natural band 04 start 08:59 at 200 (findings 09:30) | first opening reads 140 (`starts`), else stop; § 5 bounds on the first three boosts; valve ≤ 85 before the demand rises; paired `boost` COP; `defrosts`; `window`; starts/h reported |
 | 2 | heating band 03 initial opening | A17, DP 122[0] | 200 (100) | 160 (80), then 140 (70) | 100 (50) | only after item 7 and item 1's result | same |
 | 3 | heating band 05 initial opening | A19, DP 122[2] | 190 (95) | keep | — | not until one band 05 start at 190 is on record (Powerful mode below −9 puts boosts at 85 Hz) | — |
 | 4 (**28 written 12-08 08:48**) | ambient reference point | P23, DP 118 (dashboard) | 29 | 28 | 27 if the room keeps rising after two nights | owner, any night; not inside a judged window | indoor temperature over two nights; kWh per degree-day |
 | 5 | baseline start | power switch DP 1 (`tools/power_write.py`) | — | off 07:57, on 08:04 at return 44 | — | **done** (a power cycle, not a natural stop: § 5 step 0) | does the valve reach 80 before the demand rises (first uncapped band 04 start on record); findings log |
 | 6 | poor-branch notification | HA automation (`heatpump_automations.yaml`) | none | **live 12-08 09:25**: 44–68 Hz, valve > 120, superheat ≥ 4 K, 15 min | — | done | checked against the recorder by hand: true on the 12-08 02:50–05:58 rows, false on 06:43 (pinned); no replay tool exists |
 | 7 | ambient − coil difference to defrost | P14, DP 119[7] | 5 | **6 written 12-08 09:54** | 7 after two nights | before item 2 (was tracker item 16, queued behind the probe move; the review moves it ahead of band 03's step) | `defrosts` per compressor-hour over two nights against 0.14–0.33; coil at defrost onset |
-| 8 | band target superheats, standing (reviewer's alternative, option) | A05 / A06, DP 121[8] / [9] | 5 / 4 | 6 / 6 or 7 / 7 | **live 12-08 16:46** (7 / 7, owner go 16:44) | owner's option instead of, or after, items 1–2 | acts on what sustains the branch; standing since 16:46, predictions in findings 16:50; same P14 check as item 7 |
+| 8 | band target superheats, standing (reviewer's alternative, option) | A05 / A06, DP 121[8] / [9] | 5 / 4 | 6 / 6 or 7 / 7 | **live 12-08 16:46** (7 / 7, owner go 16:44); A06 6 K a later single-night step if the defrost rate or the descent figures ask for it (owner's decision pending) | owner's option instead of, or after, items 1–2 | acts on what sustains the branch; standing since 16:46, predictions in findings 16:50; same P14 check as item 7 |
 
 **Unchanged, by decision (each with its failure path checked in § 4):** R12 35 (DP 120[2]); frequency points 30 … 85 in 5 Hz steps
 (DP 119[10]–120[1], points 9 / 10 at 70 / 75); A01 25 s (121[4]); band target superheats 7, 6, 6, 7, 7, 4, 4, 4 K (121[5–12]; A05 / A06 at 7 since 12-08 16:46); band lower

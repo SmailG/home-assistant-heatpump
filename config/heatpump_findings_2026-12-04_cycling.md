@@ -2292,3 +2292,28 @@ three boosts under 15 K, discharge under 85 °C, fault 0, defrost rate ≤ 0.33 
 COP 1.87–2.08, superheat 6 K, discharge 53 °C) are the nearest reference for the boost itself; 160 sits at that bucket's lower edge, so a boost
 gain smaller than the 101–160 bucket's (COP 2.31) is the prediction, with a shorter closing time (about 7 steps a minute: 160 → 80 in about
 11 min against 17 from 200). The watcher v4 keeps its bounds and still reverts to 200 (stored 100).
+
+### 2026-12-08 18:30 — Ambient probe reseated again (owner, about 18:25); the evening's changes in one table
+
+Owner at 18:26: "I also reseated the ambient sensor again around 18:25 so if any odd values apear it's from handling the sensor". Unchecked: whether the
+position changed, and whether the ambient rows at about 18:25 carry a handling signature. The recorder could not be read at 18:26 (ssh to the Odroid
+timed out, the known ZeroTier link drop: the Odroid stays up, § Open of the reference doc). The first check is `raw` and `room` over 18:15 to 18:45 once the link is back; until then no figure that bins by probe is read across
+18:25 (band at start, curve target, defrost entries, P14 rule).
+
+Session record, 15:30 to 18:30 (no re-analysis; each row's evidence is in the cited entry):
+
+| time | what | commit | findings entry | judged by |
+|---|---|---|---|---|
+| 15:39 | owner saw suction superheat at −1 K: the stop transient, not a margin (no write) | none | 16:50 | n/a |
+| 16:46 | A05 / A06 (band 03 / 04 target superheat, DP 121[8] / [9]) 5 / 4 → 7 K, standing, owner go 16:44 | 7e7124d | 16:50 | `phases --by period` (descent and open-state superheat, COP, pinned share ≤ 1 K), the open-valve notification, `defrosts` per compressor hour (≤ 0.33) |
+| 16:59 | `heat_pump_wet_suction` and `heat_pump_discharge_collapse` added to `heatpump_automations.yaml`; `alerts FROM TO` added to `hp_analyse.py`; HA restarted 16:59:42 (recorder gap to 17:00:40, inside an off period) | 02f72b3 | 16:58 | `alerts` replay: 0 fires 12-02..12-08; a live fire is a new state |
+| 17:08 | `alerts` second pass: rejected spans, misses, 303 sub-second between-update rows classified | 81ef4f8 | 17:08 | `alerts` |
+| 17:12 | fire path of both notifications exercised in the HA tools (templates rendered, `automation.trigger`, test notifications dismissed) | 0892d9b | 17:12 | n/a (control) |
+| 17:31 | A18 (band 04 initial opening, DP 122[1]) 140 → 160, stored 70 → 80, owner go 17:30 | b1e99ca | 17:31 | first opening 160 in `starts`; first boost against the 200 reference in `boost`; valve ≤ 85 before the next demand rise; discharge under 85 °C, superheat under 15 K, fault 0, defrosts ≤ 0.33 per compressor hour |
+
+Time of the A18 write: the timeline row and the 17:31 entry say 17:31, the commit is 17:32:32; several state lines had carried 17:33 and are corrected to
+17:31 in the docs of this commit. The three writes of the evening (two parameters at 16:46, one at 17:31) are separable by the observables above: the targets by the
+modulation after a start, the opening by the first opening and the first boost of a band 04 start. No band 04 start has run since 17:31 (probe 1 °C at the write; unchecked since).
+
+Open decisions after tonight are listed once, in `CLAUDE.md` § Current state (pending line), design § 7 and the tracker (items 2, 19, 22); not repeated here.
+Docs brought up to date in this commit: `CLAUDE.md` state lines and command comments, the reference doc (live ladder, § What is normal now, § Open incl. the superheat-margin item), tracker (items 2, 17, 19, new 22), the design doc (every band 04 / band 03 line, the probe lines), the plan, `hp-report` skill and `figures-and-reports.md`.

@@ -89,8 +89,9 @@ ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < to
 
 # Every operating figure (runs, phases, defrosts, daily) comes from this tool; FROM/TO in CET. Run selftest first.
 python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "2026-12-07 12:00" "2026-12-07 18:00"
-# subcommands: runs | phases [--by day] | defrosts | daily | window | raw | starts | boost | rises | cycle | offperiods | room | aux | alerts | live-controls; --cache reuses a pull
+# subcommands: runs | phases [--by day|period] | defrosts | daily | window | raw | starts | boost | rises | cycle | offperiods | room | aux | alerts | live-controls; --cache reuses a pull
 # `alerts FROM TO` replays the HA notification rules (wet suction, discharge collapse and threshold variants) on the raw recorder rows with HA `for:` semantics: fires per rule and day.
+# `selftest` = predicate controls on synthetic data; `live-controls` = known real cases on the recorder (12-07 15:33 counts as a defrost, 17:35 does not).
 # `starts FROM TO` = every run start with the probe and the opening 60 s after it (which band served it), also return - curve target at the start
 #   and the boost peak (first 30 min); `boost FROM TO` = boost COP by valve bucket and minutes since the last defrost onset.
 # `rises FROM TO` lists every mid-run rise ≥ 55 Hz with what followed (defrost / stop / continues) and classes every defrost by what preceded it.
@@ -127,22 +128,23 @@ bash tools/hp_wait.sh test && SINCE="$(date +'%Y-%m-%d %H:%M')" TIMEOUT_MIN=240 
   only `hp_analyse.py room` reads: hourly means from the recorder's `statistics` table.
 - There are no tests or linters. A change is verified on the live system: config check, restart, log, then the entity state or a shadow read.
 
-## Current state, 2026-12-08 16:50
+## Current state, 2026-12-08 18:30
 
 One line per topic, replaced as it changes; measurements and history are in the findings log by timestamp, the plan and the tracker.
 
 - **Live table:** R12 35 Hz (DP 120[2]; 40 factory), frequency points 30 … 85 in 5 Hz steps (DP 119[10]–120[1]; points 9 / 10 at 70 / 75),
   A33 80 (band 03 lower limit, 122[16]), bands 02 / 04 limits 80 (122[15], [17]), minimum opening 0x0061 70 (123[3], labelled hot-water, floors
-  heating too), A01 25 s (121[4]), heating opening ladder 350, 300, 260, 200, 160, 190, 120, 100 (121[17]–122[4]; A18 140 → 160 at 12-08 17:33, owner go 17:30, never started at 140), band target superheat
+  heating too), A01 25 s (121[4]), heating opening ladder 350, 300, 260, 200, 160, 190, 120, 100 (121[17]–122[4]; A18 140 → 160 at 12-08 17:31, owner go 17:30, never started at 140), band target superheat
   7, 6, 6, 7, 7, 4, 4, 4 K (121[5–12]; A05 / A06 5 / 4 → 7 K standing since 12-08 16:46, owner go 16:44, judged by `phases --by period`), D06 70, in/out compensation −0.6 K, P22 on, P23 28, P24 8, P01 3, P14 6, circulation pump Manual 80 %
-  (1.82 m³/h), mode Smart. The ambient probe sits on the shaded intake side since 12-08 12:54.
+  (1.82 m³/h), mode Smart. The ambient probe sits on the shaded intake side since 12-08 12:54; the owner reseated it about 18:25 (owner statement 18:26, findings 18:30; odd values around then are handling, unchecked).
 - **Watcher:** `param_watch.sh` v4 (via `a18_watch.sh`) runs on the Odroid since 12-08 11:45, log `tools/logs/param_watch_A18_20261208_1145.log`
   there; it reverts A18 to 200 on fault, discharge ≥ 85, superheat ≥ 15 twice, 3 onsets in 4 h at probe ≤ 0. Its history proof passed over
   four days (0 revert episodes, 5 warn minutes, `logs/history_a18_v4_20261204_20261208.log`). HA automations notify on the open-valve
   signature (`heat_pump_open_valve_modulation`), a running superheat below 1 K for 2 min (`heat_pump_wet_suction`) and a discharge − outlet
   below 3 K for 3 min in a run ≥ 15 min old (`heat_pump_discharge_collapse`); both replayed 12-02..12-08 with 0 fires (`alerts`, findings 12-08 16:58).
 - **Pending owner decisions** (design `config/heatpump_band_design_2026-12-08.md` § 7, tracker `config/heatpump_potential_optimisations.md`):
-  a forced DP 1 off / on at probe ≤ −5 for the first band 04 start at 160; whether `DMO_REVERT=1`; band 03 A17 → 160 after a start at 160;
+  a forced DP 1 off / on at probe ≤ −5 for the first band 04 start at 160; whether `DMO_REVERT=1`; band 04 target superheat (A06) 6 K as a later
+  single-night step if the defrost rate or the descent figures ask for it; band 03 A17 → 160 after a start at 160;
   P14 7 after two nights; A01 20 s and the opening steps on alternating nights; the flatter curve (P24 8 → 6 with P23 28 → 38) after a day
   of new-probe data (findings 12-08 12:25).
 

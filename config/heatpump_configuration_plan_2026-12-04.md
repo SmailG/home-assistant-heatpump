@@ -239,5 +239,5 @@ metric is unaffected.
 - The restart rule (target − P01 − 1) is measured at P01 = 2, 3 and 5; what P01 = 8 would give is not.
 - Capacity 25–30 % below the datasheet table at 40 and 70 Hz: cause unknown, gauge check pending (tracker item 15).
 - Comfort at P01 = 3: the owner stepped P23 30 → 29 on 12-06 15:46; the room over the following days decides the next step (tracker item 4).
-- The ambient probe reads 8–13 K high after a sunny off period and drives band choice, curve target and the P14 defrost rule; the owner moves it to the shaded intake side (tracker item 17, findings 12-07 12:20, 17:00).
+- At its old position the ambient probe read 8–13 K high after a sunny off period and drove band choice, curve target and the P14 defrost rule; the owner moved it to the shaded intake side at 12-08 12:54 and reseated it about 18:25 (tracker item 17, findings 12-07 12:20, 17:00, 12-08 13:00, 18:30).
 - The meaning of the factory entries named in § C.
