@@ -1967,3 +1967,38 @@ pattern matched the ssh command itself killed the chain and the old watcher but 
 - `hp_analyse.py boost`: discharge − outlet median / p10 per valve bucket (11:10 entry).
 - Project skills `.claude/skills/hp-watch`, `hp-report`, `hp-write` (checklists distilled from this session's corrections) and the path-scoped rule
   `.claude/rules/watchers.md` for edits to the watcher and waiter scripts (docs: code.claude.com/docs/en/skills § frontmatter, /en/memory § rules).
+
+### 2026-12-08 12:00 — `runs` descent minutes were a span and could bridge the boost; fixed; the quoted descent series re-read; documentation pass
+
+**Defect.** `hp_analyse.py runs` reported the descent as the span from the first to the last sample labelled "descent". The start-up ramp (29 → 40 Hz
+with the valve at the band opening) passes through the floor band (|f − 35| ≤ 3) for one or two samples, which labels them "descent" and makes the
+span run from the ramp, across the boost, to the end of the real descent. Today's 10:26 run (11 min, one descent sample) read 10.5 descent minutes.
+Found by the advisor on the marker test; the documentation agent had flagged the same ramp samples as a phase gap.
+
+**Fix (git).** In `runs`, floor-band labels before a run's initial boost (a boost that begins within 15 min of the start) are dropped
+(`strip_ramp`), and descent minutes are the count of descent samples × 30 s (`descent_minutes`), the same way pinned minutes were counted. A boost
+later than 15 min (the hourly 60 Hz rise at the floor) strips nothing, so pinned hours are kept. Four selftest cases (ramp stripped, span would have
+read 4.5, hourly rise, no boost). `phases` is not run-aware and may hold a few ramp samples at 36–38 Hz; noted in the docstring.
+
+**Do the quoted figures move?** Median descent minutes per opening, old span against new count, same windows as the 12-07 entries:
+
+| opening | runs | old span | new count | quoted in the log |
+|---|---|---|---|---|
+| 250 (12-05 22:00–06:00) | 9 | 19.5 | 19.5 | 18 |
+| 220 (12-06 22:00–06:00) | 14 | 14.0 | 14.5 | 13.5 |
+| 200 (12-07 19:00–00:30) | 5 | 20.0 | 11.0 (11.5, 11.5, 8.5, 3.5, 11.0) | 12 |
+| today 10:26 (band 02 start) | 1 | 10.5 | 0.5 | — |
+
+The 250 and 220 figures stand. At 200 the span was inflated by a ramp sample in most runs, but the 12 minutes quoted on 12-07 came from the valve's
+walk (165 → 80 at about 7 steps a minute, `raw`), which the new count confirms. The descent COP figures are sample statistics and are unchanged apart
+from the one or two ramp samples per run. No conclusion in the log changes.
+
+**Documentation pass (extractor agent, 11:30–11:47, commit ea69c48):** the reference doc (live values, run logic, two valve states, hourly rise, DP 1,
+five "looks broken, isn't" rows, Open), the tracker (items 1–4, 10, 11, 16, 17 updated; 18–21 new: frequency-point cap, standing target superheat,
+room-thermostat/hysteresis, stop side of the band) and the email draft (open-valve starvation paragraph) now state the 11:45 state, and
+`~/.claude/learnings/home-assistant-heatpump.md` holds the cross-session lessons. The agent found three stale lines in CLAUDE.md (header 06:50,
+ladder with band 04 at 200, "constant 56 Hz"), corrected in the same commit; its check of the 05:59 test rows: 56–57 Hz held only 06:07–06:18 and the
+compressor was at 43 Hz when the valve reached 80 (06:30 table).
+
+**Watcher opt-in (git):** `DMO_REVERT=1` makes the five-read margin bound a revert again (owner's choice; measured cost 2 episodes in four days of
+normal operation, both band 02 descents at 35 Hz). Default stays log-only. The running Odroid copy (v4, 11:45) is untouched.

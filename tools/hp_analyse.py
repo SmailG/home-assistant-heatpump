@@ -28,7 +28,8 @@ Definitions (all figures in the findings log cite this tool and these):
   boost          on, frequency >= 60
   floor          on, |frequency - floor(t)| <= 3        floor(t) from the timeline (R12)
   pinned         floor and valve <= limit(t) + 2        limit(t) = max(band limit, global_min) from the timeline
-  descent        floor and valve > limit(t) + 2 and valve < 400
+  descent        floor and valve > limit(t) + 2 and valve < 400; in `runs` the start-up ramp's floor-band samples before the initial boost are dropped
+                 and descent minutes are a sample count, not a span (12-08 12:00); `phases` is not run-aware and may hold a few ramp samples at 36-38 Hz
   defrost onset  compressor on AND (coil jumps >= 15 K within 2 min, or valve >= 440); a new onset needs > 20 min
                  since the last. Valve >= 400 with the compressor off is the shutdown stroke and is NOT a defrost.
   post-defrost   20 min after an onset, excluded from phase statistics (the recovery is not a phase)
@@ -167,6 +168,22 @@ def phase(hz, valve, floor, limit):
     return None
 
 
+def strip_ramp(ph, start, within=900):
+    """ph = [(t, label)] of one run. The start-up ramp (29 -> 40 Hz, valve at the band opening) passes through the floor band and reads
+    as 'descent' or 'pinned' for a few samples; when the run's first boost begins within `within` s of the start, those pre-boost
+    floor-phase labels are dropped. A boost later than that (the hourly 60 Hz rise at the floor) strips nothing."""
+    fb = next((t for t, l in ph if l == "boost"), None)
+    if fb is None or fb - start > within:
+        return ph
+    return [(t, None if (t < fb and l in ("descent", "pinned")) else l) for t, l in ph]
+
+
+def descent_minutes(ph):
+    """Minutes of 'descent' samples (count x GRID), not the span from the first to the last descent sample: a span bridges the boost
+    when a ramp sample was labelled descent (12-08 10:26: 10.5 min of span for one descent sample)."""
+    return sum(1 for _, l in ph if l == "descent") * GRID / 60
+
+
 def defrost_onsets(rows):
     """Compressor on AND (coil jump >= 15 K within 2 min OR valve >= 440). Shutdown strokes (compressor off) excluded."""
     onsets, last = [], None
@@ -224,10 +241,12 @@ def cmd_runs(rows, T, onsets):
         R = [r for r in rows if s <= r[0] < e]
         ph = {"boost": [], "descent": [], "pinned": []}
         heat, pw, first_floor, pin_t = {"descent": [], "pinned": []}, [], None, 0
+        ph_run = strip_ramp([(t, phase(r.get("compressor_frequency"), r.get("main_eev"), param(T, "floor", t), eff_limit(T, t))) for t, r in R], s)
+        labels = dict(ph_run)
         for t, r in R:
             if in_post_defrost(t, onsets) and t - s > 60:
                 continue
-            p = phase(r.get("compressor_frequency"), r.get("main_eev"), param(T, "floor", t), eff_limit(T, t))
+            p = labels[t]
             if p and r.get("suction_superheat") is not None:
                 ph[p].append(r["suction_superheat"])
             if p in heat and r.get("heat_output") is not None:
@@ -238,8 +257,7 @@ def cmd_runs(rows, T, onsets):
                     pw.append(r["electrical_power"])
             if p in ("descent", "pinned") and first_floor is None:
                 first_floor = (t, r.get("main_eev"))
-        d = [t for t, r in R if phase(r.get("compressor_frequency"), r.get("main_eev"), param(T, "floor", t), eff_limit(T, t)) == "descent"]
-        dmin = (d[-1] - d[0]) / 60 if len(d) > 1 else 0
+        dmin = descent_minutes(ph_run)
         defr = [cet(o, "%H:%M") for o in onsets if s <= o < e]
         band = " (other band)" if first_floor and first_floor[1] and first_floor[1] > param(T, 'opening', s) + 30 else ""
         end_mark = "+" if e >= rows[-1][0] else " "  # "+": the run reaches the end of the data; its length and stop are not final
@@ -442,6 +460,14 @@ def selftest():
     two = real + [row(600, 35, 450, 30)] + [row(1900, 35, 450, 30)]
     chk("second onset within 20 min merges, after 20 min counts", defrost_onsets(two) == [60, 1900])
     chk("post-defrost window 20 min", in_post_defrost(1200, [0]) and not in_post_defrost(1201, [0]))
+    # ramp samples labelled descent must not bridge the boost (12-08 10:26: one descent sample read as 10.5 min)
+    ramp_run = [(0, None), (30, "descent"), (60, "descent"), (90, "boost"), (120, "boost"), (150, "boost"), (180, "boost"),
+                (210, "descent"), (240, "descent"), (270, "descent"), (300, "descent"), (330, "pinned"), (360, "pinned")]
+    chk("ramp stripped before an initial boost", descent_minutes(strip_ramp(ramp_run, 0)) == 2.0)
+    chk("span would have been 4.5 min", (300 - 30) / 60 == 4.5)
+    late = [(t, "pinned") for t in range(0, 3600, 30)] + [(3600, "boost"), (3630, "boost"), (3660, "pinned")]
+    chk("hourly rise strips nothing", strip_ramp(late, 0) == late)
+    chk("no boost strips nothing", strip_ramp([(0, "descent"), (30, "pinned")], 0) == [(0, "descent"), (30, "pinned")])
     # runs
     R = [row(t, hz, 100, 0) for t, hz in ((0, 0), (30, 20), (60, 40), (90, 35), (120, 35), (150, 0), (180, 0))]
     chk("run start/stop", runs(R) == [(30, 150)])
