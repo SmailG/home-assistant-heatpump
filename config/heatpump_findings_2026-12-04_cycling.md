@@ -2114,3 +2114,13 @@ The DP 1 power-off does stop the pump (07:58:14: flow 0.0, pump "actual" 0.0, po
 - **13:53, owner:** the ~85 W load is the base-plate (drain pan) anti-freeze heater under the unit, a small heater that switches on to prevent
   freezing. It is inside `electrical_power`, so off-period draw on cold days and every `window` figure include it; its switch-on threshold follows
   the ambient probe (about +2 on the old position), which moved at 12:54.
+
+### 2026-12-08 14:10 — What picks 70 or 75 Hz in the Smart boost (owner: are the maxima banded?)
+
+`starts` now prints the return − curve target gap at the start and the boost peak (max Hz before the run first reaches the floor), 12-03 .. 12-08
+14:00, 153 starts with points 9 / 10 at 70 / 75. Every 60 Hz peak is Silent mode (12-03 00:24–05:25 under the old Smart Life schedule, 12-07 21:20
+in the controlled Silent cycle). Smart boosts by probe at the start: −3 or colder 5 (70 Hz 2, 75 Hz 3: 12-07 22:29, 12-08 08:06 after the DP 1
+off, 08:59); −2 to 0, 120 (75 Hz 3: 12-04 12:56 and 12-05 19:53 both at a gap of −12 K, 12-04 14:07 at −4); above 0, 19 (all 70). So 75 Hz comes at
+a probe of about −3 and colder or after a large deficit; no parameter for it is known (the frequency table R00–R11 is one global table; Silent caps
+at 60, 120[16]; Powerful adds 15, 120[15]; modulation tops at R13 = 80). Six cases: the selection rule is a candidate, not identified. The capped
+02:50 start shows 71 because that run never came within 3 Hz of the 35 floor before the 04:45 revert (it modulated at 40–60).
