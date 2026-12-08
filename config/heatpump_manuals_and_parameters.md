@@ -288,7 +288,7 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 123[18], [19] | Assistant EEV opening during cooling; delay of opening | 150 (stored 75); 10 s | |
 | 124[0], [1], [2] | Cooling assistant circuit opening; exhaust gas difference of closing; assistant EEV control mode | Disable (1); **5 °C**; enthalpy superheat (0) | ✔ [1] = display B63. **Every cloud write to DP 124 sets [1] = 16**, whatever array is sent (first seen with the 11:45 write for [17], reproduced 12:50), and 5 cannot be written back from the API or the app: only the unit's display sets it. 5 is the real value (the display's own writes reach the cloud within a minute), so the 16 is a side effect, not a stale cloud copy. A shadow read at 12:58 shows 5, so it was set back on the display (the display itself was not re-read). Never write DP 124, or any factory group DP 119–126, from outside (CLAUDE.md rule) |
 | 124[3], [4] | Max fan speed under silent mode, heating/DHW; cooling | 60, 60 | |
-| 124[5–11] | Target overheat correction value 1–7 | −5, 5, 10, 15, 20, 30, 30 °C | |
+| 124[5–11] | Target overheat correction value 1–7 (display B77–B83; "overheat" = superheat) | −5, 5, 10, 15, 20, 30, 30 °C | ≈ assistant valve's (group B, after its control mode B76); the register map gives the name and range (−30 … 30) only, not what selects 1–7. Inert while the assistant valve stays shut (never open with the compressor on, findings 12-08 14:20); not the main valve's, which holds its band target 4–5 K |
 | 124[12], [13] | not in the app list | 0, 180 | unidentified |
 | 124[14–17] | A-phase current, voltage, **water flow**, in/out temp difference compensation | 0 mA, 0 V, 0.0 m³/h, **−0.6 °C** (stored −6, tenths) | ✔ [17] set 2026-12-04 11:45 (owner's decision) to cancel a 0.6 K outlet-high sensor offset measured from the pump's own off-period heat figure (1.2–1.7 kW at 1.83 m³/h = 0.56–0.80 K). Took effect at once: the implied ΔT behind the heat figure fell from 5.1 to 4.7 K within 30 s of the write while running; the display shows C10 = −0.6; and in the 13:56–14:07 off period with the pump circulating (1.83 m³/h) the heat figure read 0.6 → 0.4 → 0.0 kW against 1.2–1.7 kW in every off period before the change. It feeds the heat/COP figure only; the displayed integer temperatures still differ by 1 at times, and the control uses the inlet alone. **Heat and COP figures before and after 11:45 are not comparable** (about 1.3 kW lower at the same flow) |
 | 124[18] | With expansion board or not | 1 | (Er73 = expansion board comms) |
@@ -714,15 +714,14 @@ Not settled yet (most need someone at the pump):
   through the series.
 - **No parameter exists** for the Smart-mode maximum frequency (not in the protocol map, the app list or the display groups; group D is fan only, the
   D35 guess is withdrawn; the compressor runs on twelve frequency points R00–R11 and the Smart boost takes point 9 or 10), nor for the stop side of the
-  band (target + 2) or the boost → floor switch (checked 12-07 20:20). Both questions are in the drafted Power World follow-up. R21–R28 "FM point
+  band (target + 2) or the boost → floor switch (checked 12-07 20:20). R21–R28 "FM point
   lower / upper limit 01–04" (all 125 Hz) and A45–A48 (1, 1, 1, 5) are unidentified.
 - **The hourly rise at the floor**: whether it is an oil-return routine is unconfirmed; no document names it (findings 12-08 04:50).
-- **Why an open valve starves the coil** (capacity −30 % at the target superheat): charge, restriction or sensor placement; needs gauges or the
-  manufacturer (tracker item 15; drafted in the Power World follow-up).
-- **Power World's answers** to the four questions in `powerworld_email_2026-12-04.md` (sent 2026-12-04): which
-  why R12 = 40, which outdoor band each valve entry covers, a per-mode maximum, whether flow/COP
-  are calibrated. The owner doubts a full reply. The follow-up (capacity shortfall against the table, why R12 = 40 and whether 35 is acceptable,
-  whether 0x0061's label is narrower than its function) is drafted, not sent.
+- **Why an open valve starves the coil** (capacity −30 % at the target superheat): charge, restriction or sensor placement; needs gauges at the
+  unit (tracker item 15).
+- **The four questions sent to Power World on 2026-12-04** (`powerworld_email_2026-12-04.md`: why R12 = 40, which outdoor band each valve
+  entry covers, a per-mode maximum, whether flow/COP are calibrated) are unanswered, and the drafted follow-up was dropped on 12-08 (owner:
+  they do not answer). Each is settled from the recorder, a controlled test or the unit instead (tracker items 1, 2, 15).
 - **Link drops to the Odroid** (findings 12-07 15:40, 16:35): the ZeroTier path dropped three times on 12-07 (13:45–14:40, 15:20–15:27, about 16:02–16:30); Home Assistant and the recorder ran throughout (no gap), the Odroid had been up since its 05:00 scheduled reboot. Cause unknown (owner checking the home network). The watcher is blind and cannot revert during a drop; its ssh read has no connect timeout, so a blind cycle can take minutes (noted as harmless).
 - **Backup heater** (§ Settings, Live-value notes): whether its "target" is P05 or the curve target with P22
   on, and whether it ever drew power. Needs an external meter on its feed or a status bit.

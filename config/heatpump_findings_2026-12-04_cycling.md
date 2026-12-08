@@ -2139,3 +2139,13 @@ assistant-EEV group as read at the display (B group, 12-04): mode Auto, solenoid
 target, so under these settings the circuit acts as discharge-temperature control and stays shut in this house's operating range. Unchecked: whether
 this PW060 has an economizer heat exchanger and an injection port at all (the board has economizer sensor faults Er 62 / Er 63 and the older manual
 lists economizer inlet / outlet temperatures; no such sensor is in the Tuya data), and whether the datasheet capacity assumes the circuit (item 15).
+
+### 2026-12-08 14:30 — B77–B83 "target overheat correction 1–7" are inert here
+
+- Register map (`heatpump_modbus_protocol_CC1010B_v1.0.pdf`, 0x00B7–0x00BD): name and range −30 … 30 °C only; "overheat" is the map's word
+  for superheat (A02–A09 "main expansion valve heating target overheat 1–8" are the band targets). Live −5, 5, 10, 15, 20, 30, 30 (DP 124[5–11]).
+- ≈ They belong to the assistant valve: display group B (assistant-valve block), right after B76 (assistant EEV control mode, 0 = superheat).
+  They do not act on the main valve: in modulation it holds its band target (3–5 K read against 4–5 K, entry 12-08 05:45), which a +5 … +30 K
+  or −5 K correction would shift.
+- The assistant valve has never opened with the compressor on (entry 14:20), so B77–B83 change nothing now. They are in DP 124 (display-only
+  writes, B63). Tracker: no item; relevant only if the economizer circuit is shown to exist (compressor nameplate or a panel look).

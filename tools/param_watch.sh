@@ -22,7 +22,7 @@
 #        FROM="2026-12-04 11:00" TO="2026-12-08 11:00" param_watch.sh GROUP INDEX REVERT_STORED history
 #                                                   every minute's decision over a span (LOCAL=1 on the Odroid: ~15 min for 4 days); the count of
 #                                                   revert episodes on recorded normal operation must be 0 before the watcher is armed
-# Proof before arming (CLAUDE.md § Commands): selftest, replay at a recorded defrost and a recorded start (none), a forced must-fire instant
+# Proof before arming (.claude/rules/watchers-arming.md, /hp-watch): selftest, replay at a recorded defrost and a recorded start (none), a forced must-fire instant
 # (ONSET_WINDOW=18000 at a known defrost cluster), and history over the whole recorded span with 0 revert episodes.
 GROUP=$1; INDEX=$2; REVERT_STORED=$3; HOURS=${4:-12}; DRY=${DRY:-0}; LABEL=${LABEL:-$GROUP[$INDEX]}
 case "$GROUP" in parameter_group_[1-6]) ;; *) echo "GROUP must be parameter_group_1..6 (DP 118-123); never DP 124/125" >&2; exit 2;; esac

@@ -33,7 +33,7 @@ not in this folder:
 | The settings to run, the rollout state (steps 1–5 done 2026-12-04; later state in § Current state and the findings log) and the metric that judges each change | `config/heatpump_configuration_plan_2026-12-04.md` |
 | The per-band redesign (band map, boost COP by valve position, the per-band table, the one-write-a-night sequence; draft, owner's decision pending) | `config/heatpump_band_design_2026-12-08.md` |
 | What could still be optimised, with a verdict per item and what would change it; where the datasheet figures come from; the capacity shortfall against the table (item 15) | `config/heatpump_potential_optimisations.md` (tracker) |
-| What was asked of the manufacturer (four questions, sent 2026-12-04; one consolidated follow-up on the capacity shortfall and the floor, drafted, not sent) | `config/powerworld_email_2026-12-04.md` |
+| What was asked of the manufacturer (four questions, sent 2026-12-04; unanswered; the drafted follow-up was dropped 12-08: they do not answer) | `config/powerworld_email_2026-12-04.md` |
 | Write one user parameter (DP 118) from outside HA, with read-back | `tools/param_write.py` (command under § Commands) |
 | Watch a factory write and revert it on bounds (selftest, replay, history over the recorded span, Odroid-local mode) | `tools/param_watch.sh` (`a18_watch.sh` is its band 04 wrapper); checklist `.claude/skills/hp-watch/SKILL.md` |
 | Wait for a run end, a start, a threshold or a fault in the recorder (proven on recorded instants) | `tools/hp_wait.sh` (`test` first) |
