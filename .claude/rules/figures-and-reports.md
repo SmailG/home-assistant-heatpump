@@ -1,0 +1,32 @@
+# Figures, causes and reports to the owner
+
+Applies to every session: a report is written in the chat, not in a file, so this rule has no `paths`. The checklist is
+`.claude/skills/hp-report/SKILL.md`; use `/hp-report` before any figure, cause or judgement.
+
+## Figures
+
+- **Only `tools/hp_analyse.py` produces a figure.** Run `selftest` first. A new kind of check becomes a subcommand with selftest cases and
+  killed mutants, never an ad-hoc script. Its docstring fixes the definitions.
+- **Read `raw` before reporting a surprising number.** Integer sensors, a probe reading high and a late pull all produce them.
+- **Read the header's `last data` and the `+` marker.** A run that reaches the end of the data is not final.
+- **Compare settings with `window`** (kWh electricity per kWh heat over whole runs, aligned to run starts), never with phase medians: the
+  phases' shares differ by setting.
+- **One window is not a verdict.** The spread within one setting (0.47-0.51) equals the spread between settings; judge by alternating nights.
+- **Never attribute a change to the weather, a setting or the time of day without the per-day or per-setting table** (probe ambient, coil,
+  HA `weather.home`). Onset correlation is not cause: the 12-07 defrosts looked like weather (findings 12-07 15:40) and were the P14 rule on a
+  sun-warmed probe (12-07 17:00).
+- **The ambient probe moved to the shaded intake side at 12-08 12:54.** Every probe-binned figure (band at start, defrost entries, curve
+  target, boost pairing by probe) changes its input there: compare across the move only with that stated, and treat a sunny day with the new
+  position as uncharacterised.
+
+## Reports
+
+- **Name a parameter by its full name with the code in brackets** ("the ambient reference point of the heating curve (P23)"). Codes alone only
+  in tables and timeline rows (owner, asked twice).
+- **Never propose asking Power World (the manufacturer) to settle an unknown: they do not answer** (owner, 2026-12-08 14:13). Settle it from
+  the recorder, a controlled test, the display or app, the board's Modbus register map, a photo at the unit or a public datasheet.
+- **Every "so", "because", "means" names what was read** (command or file), or says "unchecked".
+- **When the owner pushes back, doubt the previous answer more:** re-read the rows, run the control, then answer.
+
+What triggered this: `config/heatpump_findings_2026-12-04_cycling.md` entries 2026-12-07 18:20 (figures only from the tool) and 2026-12-08 13:00
+(probe move); `config/powerworld_email_2026-12-04.md` (questions sent 12-04); git commit 1e372c7 (follow-up dropped, owner: they do not answer).

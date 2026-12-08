@@ -1,0 +1,47 @@
+# Writing to the pump
+
+Applies to every session: a write goes out through `ssh`, not through a file edit, so this rule has no `paths`. The step-by-step protocol is
+`.claude/skills/hp-write/SKILL.md`; use `/hp-write` before any write.
+
+## Who decides
+
+- **Every device change is the owner's decision.** A recommendation stays a recommendation until the owner says go; the decision is a quoted
+  owner sentence in `config/heatpump_param_timeline.csv`. A standing go covers exactly what it named. A revert is itself a write.
+- **One parameter write a night**, so each effect is attributable, and the observable that judges each write is named before the next one
+  (`config/heatpump_band_design_2026-12-08.md` § 7).
+- **Every parameter change, cloud or display, gets a row in `config/heatpump_param_timeline.csv` first.** `hp_analyse.py` reads the keys
+  case-insensitively (`P23` and `p23` are one parameter).
+
+## Never
+
+- **Never expose or write DP 125** (`reset`, factory defaults), never press "Reset" in the app's Factory Parameters nor "Factory data reset"
+  on the display (the "data reset" button on the R pages).
+- **Never start the stopped Mac copy of Home Assistant** (`~/docker-apps/homeassistant`) while the Odroid one runs: the Tuya session tokens are
+  shared, so there is one HA instance only. The Mac copy stays as a rollback until about 2026-12-09.
+
+## Checking a write
+
+- **Every write is followed by a whole-set diff** (owner rule, 2026-12-04 22:30). `tools/param_write.py` snapshots all parameter groups (DP 118-124, 126) before and after
+  and prints every index that moved outside the target as `SIDE EFFECTS`. A write made any other way (the display, the app) is followed by a
+  full shadow read (`tools/shadow_read.py`) diffed against the last snapshot. A side effect is reported before anything else is written.
+- **Test a write by change, read back, restore.** A write of the same value cannot fail, so it proves nothing. Changing one setting and seeing
+  which array index moves is also how a Tuya position is confirmed.
+
+## Factory groups
+
+- **Factory groups (DP 119-126) are never written from outside**, except a test the owner asked for on a DP 119-123 index, with the whole-set
+  diff. `tools/param_write.py` is for DP 118 (user parameters).
+- **DP 124 is never written by cloud:** every cloud write to it sets [1] (B63, assistant valve closing difference) from 5 to 16 whatever the
+  array carries, and neither the API nor the app can set it back; only the unit's display can. DP 124 changes go through the display.
+- **A factory change otherwise goes through the display's Factory parameters menu**, which works with the unit running (the app's needs it
+  off). The fan table D03-D08 is display-only. Factory parameters take effect without a restart.
+- **Factory password: 4180** (app Factory Parameters and the display's factory menu).
+- **Valve openings (EEV steps) are stored at half the displayed value.**
+
+## Power switch (DP 1)
+
+- **DP 1 off also stops the circulation pump** (flow and pump "actual" read 0, power 0 W at 12-08 07:58, findings 12-08 14:00). The restart after it begins at
+  29 Hz on a stagnant return sensor: read such a start as "after a power cut", not as a natural restart.
+
+What triggered this: `config/heatpump_findings_2026-12-04_cycling.md` entries 2026-12-04 12:15 and 13:00 (the DP 124 side effect on B63);
+`config/heatpump_potential_optimisations.md` item 14.
