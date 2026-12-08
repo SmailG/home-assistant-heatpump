@@ -1,10 +1,52 @@
 {
   "skills": {
+    "experimental-design": {
+      "commit": "06ce43d059369d7e1d7c3dad9f9df57c120f9368",
+      "computedHash": "6d55e9719ccbd50d642e1d49f6fe1683e9edaa31b88d1078a8ce36da1dfe71f9",
+      "skillPath": "skills/experimental-design/SKILL.md",
+      "source": "K-Dense-AI/scientific-agent-skills",
+      "sourceType": "github"
+    },
     "home-assistant-best-practices": {
       "commit": "44adb82118b6d802cbc7e64aae15338821654276",
       "computedHash": "0c1ef87fdda45038bb2335b76068812928d78dffa6be384f13816335f73d069e",
       "skillPath": "skills/home-assistant-best-practices/SKILL.md",
       "source": "homeassistant-ai/skills",
+      "sourceType": "github"
+    },
+    "hypothesis-generation": {
+      "commit": "06ce43d059369d7e1d7c3dad9f9df57c120f9368",
+      "computedHash": "f7175c0bcc5fbc820bc6e6e5b8e7260fcc688a99c848fed120e917784961af2c",
+      "skillPath": "skills/hypothesis-generation/SKILL.md",
+      "source": "K-Dense-AI/scientific-agent-skills",
+      "sourceType": "github"
+    },
+    "statistical-analysis": {
+      "commit": "06ce43d059369d7e1d7c3dad9f9df57c120f9368",
+      "computedHash": "7428d347cfe2f52324cba1aaf30031fc480d47a65dfb932879ec25ca5c7eac7f",
+      "skillPath": "skills/statistical-analysis/SKILL.md",
+      "source": "K-Dense-AI/scientific-agent-skills",
+      "sourceType": "github"
+    },
+    "statistical-power": {
+      "commit": "06ce43d059369d7e1d7c3dad9f9df57c120f9368",
+      "computedHash": "00ea894caf662fb80b00504f8e5a60e97e973812ef9e4fa36b95d531e245b5af",
+      "skillPath": "skills/statistical-power/SKILL.md",
+      "source": "K-Dense-AI/scientific-agent-skills",
+      "sourceType": "github"
+    },
+    "statsmodels": {
+      "commit": "06ce43d059369d7e1d7c3dad9f9df57c120f9368",
+      "computedHash": "be462bb27fd17f7f13a7db82011686a333f8aaedd308412bc2406b6f5a289e49",
+      "skillPath": "skills/statsmodels/SKILL.md",
+      "source": "K-Dense-AI/scientific-agent-skills",
+      "sourceType": "github"
+    },
+    "uncertainty-and-units": {
+      "commit": "06ce43d059369d7e1d7c3dad9f9df57c120f9368",
+      "computedHash": "bc34d1208291bd1dd6f107f95a1764886e321eb565e30148c10528b39ffb826f",
+      "skillPath": "skills/uncertainty-and-units/SKILL.md",
+      "source": "K-Dense-AI/scientific-agent-skills",
       "sourceType": "github"
     }
   },
