@@ -395,8 +395,9 @@ def cmd_boost(rows, T, onsets):
         if hz is None or hz < BOOST_SAMPLE_HZ or v is None or v >= DEFROST_VALVE or h is None or not p:
             continue
         since = min((t - o for o in onsets if o <= t), default=None)
-        B.setdefault(boost_bucket(v, since), []).append((h, p, r.get("suction_superheat"), r.get("discharge_gas"), r.get("evaporator_coil")))
-    print("valve    since defrost     n   COP   heat kW  SH med/max  discharge med/max  coil med")
+        B.setdefault(boost_bucket(v, since), []).append((h, p, r.get("suction_superheat"), r.get("discharge_gas"), r.get("evaporator_coil"),
+                                                          r.get("discharge_minus_outlet")))
+    print("valve    since defrost     n   COP   heat kW  SH med/max  discharge med/max  coil med  DmO med/p10")
     med = lambda xs: st.median(xs) if xs else float("nan")
     for k in sorted(B):
         s = B[k]
@@ -404,8 +405,9 @@ def cmd_boost(rows, T, onsets):
         sh = [x[2] for x in s if x[2] is not None and -50 < x[2] < 50]
         d = [x[3] for x in s if x[3] is not None]
         co = [x[4] for x in s if x[4] is not None]
+        dm = sorted(x[5] for x in s if x[5] is not None)
         print(f"{k[0]:8} {k[1]:14} {len(s):5d}  {cop:4.2f}  {sum(x[0] for x in s) / len(s):6.1f}   {med(sh):4.1f}/{max(sh) if sh else float('nan'):4.1f}"
-              f"    {med(d):5.1f}/{max(d) if d else float('nan'):5.1f}       {med(co):5.1f}")
+              f"    {med(d):5.1f}/{max(d) if d else float('nan'):5.1f}       {med(co):5.1f}   {med(dm):4.1f}/{dm[len(dm) // 10] if dm else float('nan'):4.1f}")
     print(f"# bad superheat samples dropped: {sum(1 for v in B.values() for x in v if x[2] is not None and not -50 < x[2] < 50)}")
 
 

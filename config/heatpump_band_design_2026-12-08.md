@@ -137,7 +137,7 @@ untested case, which is why 140 goes first).
    in the findings log. P23 29 → 28 would not have produced a stop (0.8 K against a stop rule at target + 1…2 with the floor under the load).
 1. **Night 2: band 04 only** (probe ≤ −5 at 22:00; if the night is milder, nothing is written): A18 → 140. Expected state first: the first
    opening must read 140 (`starts`); if it reads 200 the index is wrong, stop, attribute nothing. Safety on the first three boosts and the
-   first hour: discharge ≤ 85 °C, discharge − outlet ≥ 5 K, superheat under 15 K, fault 0, defrosts per compressor-hour not above 0.33
+   first hour: discharge ≤ 85 °C, superheat under 15 K, fault 0, defrosts per compressor-hour not above 0.33 (discharge − outlet is logged, not a bound: § 5 note)
    (`defrosts`; the P14 rule reads probe − coil and a tighter valve pulls the coil colder); valve ≤ 85 before the demand rises. Efficiency
    per boost, not per window: `window` cannot show 2–5 % in three nights (five same-setting windows: SD 0.015 on 0.49, so about 17 nights per
    arm for 3 %); pair each cold-start boost at 140 with open cold-start boosts at the same probe ± 1 K and return ± 2 K on the alternate
@@ -147,12 +147,14 @@ untested case, which is why 140 goes first).
 3. **Nights 4–5:** → 100 in a band whose 140 held with margin (discharge ≤ 75 °C in every boost).
 4. **Band 05 stays at 190** until one band 05 start at 190 is on record: below −9 °C the HA automation selects Powerful (85 Hz boosts), outside
    every pinned sample (64–75 Hz).
-5. **Revert rule:** any boost with discharge ≥ 85 °C, superheat ≥ 15 K or discharge − outlet under 5 K for two minutes, or a fault code: back
-   to the previous value at once.
+5. **Revert rule:** any boost with discharge ≥ 85 °C, superheat ≥ 15 K on two consecutive reads, or a fault code, or three defrost onsets in 4 h: back
+   to the previous value at once. *Discharge − outlet under 5 K is not a revert bound* (changed 12-08 11:10): a four-day replay showed it reads under
+   5 K for 4–15 min after every compressor start and for 10 min in normal band 02 descents at 35 Hz, and a closing step raises the margin, so it is no
+   failure path of this series; the watcher logs it (five consecutive reads, outside the 20 min after a start or a defrost) and the morning read judges it.
    Cloud writes to DP 122 (A17, 12-06 21:40 and 12-07 12:00) and DP 121 (A16, 12-07 12:18; A05 / A06, 12-08) showed no side effect; the
    whole-set diff still runs after every write.
 
-**Watch (read-only, recorder):** valve ≥ 83 after the first boost, superheat ≤ 0 or discharge − outlet under 5 K, discharge ≥ 85 °C, a
+**Watch (read-only, recorder):** valve ≥ 83 after the first boost, superheat ≤ 0 or discharge − outlet under 5 K (log), discharge ≥ 85 °C, a
 defrost onset, fault ≠ 0. The poor-branch signature lives in the HA automation (§ 7 item 6), which is permanent; a watch is not. The recorder stores rows only on change; the watch compares the latest rows, never
 waits for two equal ones.
 
@@ -173,7 +175,7 @@ Stored = Tuya array value (valve steps are stored at half the displayed value). 
 
 | # | parameter | code, DP[index] | live (stored) | step 1 (stored) | step 2 (stored) | when | judged by |
 |---|---|---|---|---|---|---|---|
-| 1 | heating band 04 initial opening | A18, DP 122[1] | 200 (100) | **140 (70) written 12-08 09:26**, watcher `tools/a18_watch.sh` running | 100 (50) | first; control = the natural band 04 start 08:59 at 200 (findings 09:30) | first opening reads 140 (`starts`), else stop; § 5 bounds on the first three boosts; valve ≤ 85 before the demand rises; paired `boost` COP; `defrosts`; `window`; starts/h reported |
+| 1 | heating band 04 initial opening | A18, DP 122[1] | 200 (100) | **140 (70) since 12-08 11:10** (writes 09:26 and 09:50 undone by watcher false reverts 09:47 and 10:29; no start at 140 yet), watcher v3 on the Odroid | 100 (50) | first; control = the natural band 04 start 08:59 at 200 (findings 09:30) | first opening reads 140 (`starts`), else stop; § 5 bounds on the first three boosts; valve ≤ 85 before the demand rises; paired `boost` COP; `defrosts`; `window`; starts/h reported |
 | 2 | heating band 03 initial opening | A17, DP 122[0] | 200 (100) | 140 (70) | 100 (50) | only after item 7 and item 1's result | same |
 | 3 | heating band 05 initial opening | A19, DP 122[2] | 190 (95) | keep | — | not until one band 05 start at 190 is on record (Powerful mode below −9 puts boosts at 85 Hz) | — |
 | 4 (**28 written 12-08 08:48**) | ambient reference point | P23, DP 118 (dashboard) | 29 | 28 | 27 if the room keeps rising after two nights | owner, any night; not inside a judged window | indoor temperature over two nights; kWh per degree-day |
@@ -192,8 +194,9 @@ compensation −0.6 K. Never: DP 124 by cloud, DP 125.
 with read-back and whole-set diff; a watch armed before the first boost with the § 5 bounds; the revert (previous stored value) ready as
 one command; one write per night, no other change on the device that night; findings entry with the first three boosts read with `raw`.
 
-**Revert rules (§ 5):** discharge ≥ 85 °C, superheat ≥ 15 K or discharge − outlet under 5 K for two minutes, a fault code, or defrosts
-above 0.33 per compressor-hour (`hp_analyse.py defrosts`): back to the previous value at once, then the whole-set diff.
+**Revert rules (§ 5):** discharge ≥ 85 °C, superheat ≥ 15 K on two consecutive reads, a fault code, three defrost onsets in 4 h (watcher), or defrosts
+above 0.33 per compressor-hour over the night (`hp_analyse.py defrosts`): back to the previous value at once, then the whole-set diff. Discharge − outlet
+under 5 K is logged only (§ 5 note).
 
 **What ends the plan early:** three cold-start boosts at 140 reading no better than their paired open boosts at 200 (same probe ± 1 K, return
 ± 2 K, `boost`), or a defrost rate above 0.33 per compressor-hour: the post-defrost samples did not transfer to a cold coil, the opening

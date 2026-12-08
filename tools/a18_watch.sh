@@ -17,6 +17,8 @@
 #                                                   sleep); needs param_write.py and shadow_read.py next to the script
 #        a18_watch.sh selftest                      predicates on fixed values
 #        AT="2026-12-08 03:30" DRY=1 a18_watch.sh replay   one decision at a recorded instant, no write
+#        FROM="2026-12-04 11:00" TO="2026-12-08 11:00" a18_watch.sh history   every minute's decision over a span (LOCAL=1 on the Odroid: ~15 min for 4 days);
+#                                                   the count of revert episodes on recorded normal operation must be 0 before the watcher is armed
 HOURS=${1:-12}; REVERT_STORED=${2:-100}; DRY=${DRY:-0}
 LOCAL=${LOCAL:-0}; HERE=$(cd "$(dirname "$0")" && pwd)
 if [ "$LOCAL" = 1 ]; then TOOLS=$HERE; LOGDIR=$HERE/logs; else REPO=~/Documents/Projects/home-assistant-heatpump; TOOLS=$REPO/tools; LOGDIR=$REPO/logs; fi
@@ -88,6 +90,13 @@ read_at() { # epoch -> fills globals
 }
 case "$HOURS" in
   selftest) selftest; exit;;
+  history) # FROM="YYYY-MM-DD HH:MM" TO="..." a18_watch.sh history : every minute's decision over a recorded span, no write; ends with the counts
+    a=$(date -j -f "%Y-%m-%d %H:%M" "$FROM" +%s 2>/dev/null || date -d "$FROM" +%s) || exit 2; b=$(date -j -f "%Y-%m-%d %H:%M" "$TO" +%s 2>/dev/null || date -d "$TO" +%s) || exit 2
+    DRY=1; nrev=0; nwarn=0; lastrev=0; t=$a
+    while [ $t -lt $b ]; do read_at $t; w=$(dmo_warn); [ -n "$w" ] && { nwarn=$((nwarn+1)); echo "$(date -d @$t +%m-%d\ %H:%M 2>/dev/null || date -r $t +%m-%d\ %H:%M) $w"; }
+      r=$(decide "$fc" "$dis" "$sh" "$shp" "$hz" "$rec" "$ons"); if [ -n "$r" ]; then [ $(( t - lastrev )) -gt 120 ] && nrev=$((nrev+1)); lastrev=$t; echo "$(date -d @$t +%m-%d\ %H:%M 2>/dev/null || date -r $t +%m-%d\ %H:%M) WOULD REVERT: $r"; fi
+      t=$((t+60)); done
+    echo "history $FROM .. $TO: $nrev revert episodes, $nwarn warn minutes"; exit;;
   replay) at=$(date -j -f "%Y-%m-%d %H:%M" "$AT" +%s 2>/dev/null || date -d "$AT" +%s) || exit 2; read_at $at
     echo "at $AT: hz=$hz eev=$eev sh=$shp/$sh dmo=$dmo dmo_streak=$ds dis=$dis fc=$fc recovery=$rec start_window=$sw onsets4h=$ons"
     dmo_warn; r=$(decide "$fc" "$dis" "$sh" "$shp" "$hz" "$rec" "$ons"); [ -n "$r" ] && revert "$r" || echo "decision: none"; exit;;
