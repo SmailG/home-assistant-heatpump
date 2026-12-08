@@ -1857,3 +1857,16 @@ unconditional; selftest cases added with the 09:46 readings (inside the window �
 inside it → none); replay at 09:47 on the recorder → "none" with recovery=1; the forced onset case still fires. **A18 → 140 re-written** and
 the watcher restarted on the Odroid for 24 h (timeline rows 09:47 and 09:50). Rule confirmed the hard way: every bound of a watcher is tested
 against a recorded defrost before it is armed.
+
+### 2026-12-08 09:55 — P14 5 → 6 K written (owner "fix it", 09:53)
+
+`param_write.py parameter_group_2 7 6`: DP 119[7] before 5, after 6, other groups unchanged. Reason: the pinned control run defrosted at
+46 min (09:45) at probe −4 and coil −9, the P14 threshold reached the moment P10 expired, as the review predicted for pinned coils at band 03
+temperatures. The plan (§ 7 item 7) had this step after item 1's result; the owner moved it forward on seeing the instance. Order of the day's
+device changes: P23 28 (08:48), A18 140 (09:26, false revert 09:47, re-written 09:50), P14 6 (09:54). Judgement, per the design: `defrosts`
+per compressor-hour over the next two nights against the 12-03..12-07 range 0.14–0.33, the coil reading at each onset (expect about 1 K
+colder than the 5 K cases), and the floor's heat output over long pinned runs for a decline that would mean frost building without a defrost.
+A18 and P14 are judged on different observables (paired boosts at a band 04 start; the defrost rate on every run), so both can run tonight;
+a change in the night's `window` figure is attributable to neither. The next step, 6 → 7, only after two nights' figures. Watcher on the device:
+the A18 watcher (its onset bound, 3 in 4 h, also covers a P14 that defrosts too rarely in the wrong direction: it does not; a too-rare
+defrost shows as falling heat, which no watcher bound reads, so the morning `phases` table is the check).

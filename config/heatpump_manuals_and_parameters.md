@@ -140,7 +140,7 @@ automations did, and the plan that replaced them: `heatpump_findings_2026-12-04_
 | P11 | Defrost starts when coil below | −15 to −1 °C | −3 | −3 | −3 | 119[4] ✔ |
 | P12 | Defrost duration | 5–20 min | 8 | 10 | 8 | 119[5] ✔ |
 | P13 | Defrost ends when coil reaches | 1–40 °C | 15 | 20 | 15 | 119[6] ✔ |
-| P14 | Ambient − coil difference to defrost (−7 to 17 °C ambient); the entry rule is in Live-value notes | 0–15 °C | 5 | 5 | 5 (5 → 6/7 is tracker item 16, waiting for the probe move) | 119[7] ✔ |
+| P14 | Ambient − coil difference to defrost (−7 to 17 °C ambient); the entry rule is in Live-value notes | 0–15 °C | 5 | 5 | **6 since 2026-12-08 09:54** (a pinned coil at probe above −4 met 5 K at every P10 expiry; 7 after two nights' `defrosts`) | 119[7] ✔ |
 | P15 | Same, below −7 °C ambient | 0–15 °C | 5 | 5 | 5 | 119[8] ✔ |
 | P16 | Upper ambient limit for P14 | 0–20 °C | 17 | 17 | 17 | 119[9] ✔ |
 | P17 | Disinfection every N days (0 = off) | 0–30 d | 0 | 7 | **0 (off)** | 118[6] ✔ |
