@@ -11,7 +11,7 @@ EXCLUDES=(
   --exclude=/.HA_VERSION --exclude=/blueprints/ --exclude=/custom_components/xtend_tuya/
   --exclude='*.bak-*' --exclude=__pycache__/ --exclude='._*' --exclude=.DS_Store
   # documents live in docs/ in the repo only (2026-12-09); nothing of them should sit in the Odroid config dir
-  --exclude='/heatpump_*' --exclude='/powerworld_*'
+  --exclude='/heatpump_*.md' --exclude='/heatpump_*.pdf' --exclude='/heatpump_*.jpg' --exclude='/heatpump_*.png' --exclude='/heatpump_*.heic' --exclude='/heatpump_*.json' --exclude='/heatpump_*.csv' --exclude='/heatpump_*.txt' --exclude='/powerworld_*'
 )
 rsync -a "$SRC/compose.yml" ./
 rsync -a --delete "${EXCLUDES[@]}" "$SRC/config/" ./config/
