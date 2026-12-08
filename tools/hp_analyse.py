@@ -14,6 +14,8 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
   tools/hp_analyse.py window   FROM TO        one line: electricity and heat kWh integrated over the window (all samples, and compressor-on
                                              only), kWh electricity per kWh heat, starts/h, boost share: the figure that compares two
                                              settings over whole runs, boost and off periods included. Align FROM and TO to run starts.
+  tools/hp_analyse.py starts   FROM TO        band map: each run start with the probe reading, the valve's first opening (60 s in) and A17 in force
+  tools/hp_analyse.py boost    FROM TO        boost samples (>= 64 Hz, valve < 440) by valve bucket x minutes since the last defrost onset: n, COP, SH, discharge
   tools/hp_analyse.py raw      FROM TO        the 30 s grid, for reading a run by eye before reporting a surprise
   tools/hp_analyse.py selftest                predicate controls on synthetic data (must print "selftest: all passed")
   tools/hp_analyse.py live-controls           known real cases (12-07 15:33 counts as a defrost, 17:35 does not)
@@ -41,7 +43,7 @@ DB = "/srv/nvme/docker-apps/homeassistant/config/home-assistant_v2.db"
 CET = dt.timezone(dt.timedelta(hours=1))
 GRID = 30
 ENTITIES = ["compressor_frequency", "main_eev", "suction_superheat", "evaporator_coil", "ambient",
-            "heat_output", "electrical_power", "discharge_minus_outlet", "water_inlet", "curve_target", "fault_code"]
+            "heat_output", "electrical_power", "discharge_minus_outlet", "discharge_gas", "water_inlet", "curve_target", "fault_code"]
 BOOST_HZ, FLOOR_TOL, PIN_TOL, DEFROST_VALVE, COIL_JUMP, POST_DEFROST, NEW_ONSET_GAP = 60, 3, 2, 440, 15, 1200, 1200
 OPTIONAL = {"curve_target"}  # display only; missing before P22 was switched on (12-04 09:06)
 
@@ -361,6 +363,51 @@ def cmd_raw(rows, T, onsets):
               f"{f('curve_target', 6)}  {p}{tag}")
 
 
+BOOST_SAMPLE_HZ = 64  # above the 60 Hz hourly floor rise, so only real boosts count
+
+
+def boost_bucket(valve, since_onset):
+    """(valve bucket, defrost bucket) for one boost sample; since_onset in s, None = no onset before it."""
+    vb = "<=100" if valve <= 100 else "101-160" if valve <= 160 else "161-220" if valve <= 220 else ">220"
+    if since_onset is None or since_onset > 3600:
+        sb = "none <60 min"
+    else:
+        sb = "0-10 min" if since_onset <= 600 else "10-20 min" if since_onset <= 1200 else "20-60 min"
+    return vb, sb
+
+
+def cmd_starts(rows, T, onsets):
+    print("start        probe  opening  A17   (opening 60 s after the start; the band is read off the ladder by hand)")
+    for s, e in runs(rows):
+        r0 = next((r for t, r in rows if t >= s + 60), None)
+        if r0 is None:
+            continue
+        probe = next((r.get("ambient") for t, r in rows if t >= s), None)
+        print(f"{cet(s)}  {q(probe, '{:5.0f}')}  {q(r0.get('main_eev'), '{:5.0f}')}  {q(param(T, 'opening', s), '{:4.0f}')}")
+
+
+def cmd_boost(rows, T, onsets):
+    B = {}
+    for i in range(len(rows) - 1):
+        t, r = rows[i]
+        hz, v, h, p = r.get("compressor_frequency"), r.get("main_eev"), r.get("heat_output"), r.get("electrical_power")
+        if hz is None or hz < BOOST_SAMPLE_HZ or v is None or v >= DEFROST_VALVE or h is None or not p:
+            continue
+        since = min((t - o for o in onsets if o <= t), default=None)
+        B.setdefault(boost_bucket(v, since), []).append((h, p, r.get("suction_superheat"), r.get("discharge_gas"), r.get("evaporator_coil")))
+    print("valve    since defrost     n   COP   heat kW  SH med/max  discharge med/max  coil med")
+    med = lambda xs: statistics.median(xs) if xs else float("nan")
+    for k in sorted(B):
+        s = B[k]
+        cop = sum(x[0] for x in s) / (sum(x[1] for x in s) / 1000)
+        sh = [x[2] for x in s if x[2] is not None and -50 < x[2] < 50]
+        d = [x[3] for x in s if x[3] is not None]
+        co = [x[4] for x in s if x[4] is not None]
+        print(f"{k[0]:8} {k[1]:14} {len(s):5d}  {cop:4.2f}  {sum(x[0] for x in s) / len(s):6.1f}   {med(sh):4.1f}/{max(sh) if sh else float('nan'):4.1f}"
+              f"    {med(d):5.1f}/{max(d) if d else float('nan'):5.1f}       {med(co):5.1f}")
+    print(f"# bad superheat samples dropped: {sum(1 for v in B.values() for x in v if x[2] is not None and not -50 < x[2] < 50)}")
+
+
 # ---------- controls ----------
 def selftest():
     fails = []
@@ -398,6 +445,8 @@ def selftest():
     chk("integrate all samples", abs(integrate_kwh(W, "electrical_power", unit_w=1.0) - 3 / 120) < 1e-9)
     chk("integrate compressor-on only", abs(integrate_kwh(W, "electrical_power", True, unit_w=1.0) - 1 / 120) < 1e-9)
     chk("kW series integrates with unit_w 1000", abs(integrate_kwh([(0, {"heat_output": 6.0}), (30, {"heat_output": 6.0})], "heat_output", unit_w=1000.0) - 0.05) < 1e-9)
+    chk("boost bucket edges", boost_bucket(100, None) == ("<=100", "none <60 min") and boost_bucket(101, 600) == ("101-160", "0-10 min")
+        and boost_bucket(221, 601) == (">220", "10-20 min") and boost_bucket(160, 3601)[1] == "none <60 min")
     print("selftest: all passed" if not fails else f"selftest FAILED: {fails}")
     return not fails
 
@@ -443,6 +492,10 @@ def main():
         cmd_raw(rows, T, onsets)
     elif cmd == "window":
         cmd_window(rows, T, onsets)
+    elif cmd == "starts":
+        cmd_starts(rows, T, onsets)
+    elif cmd == "boost":
+        cmd_boost(rows, T, onsets)
     else:
         sys.exit(f"unknown command {cmd}")
 

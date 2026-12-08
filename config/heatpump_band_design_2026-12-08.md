@@ -1,8 +1,9 @@
 # Heat pump band redesign — draft 2026-12-08 07:20 (owner's decision pending; nothing written yet)
 
 Owner's request (12-08 07:08): understand the open-valve regime of the night of 12-07/08, redesign the configuration safely, band by band,
-without waiting for Power World. The owner's premise "the 35 Hz floor caused it" is examined in § The floor premise. Figures come from
-`tools/hp_analyse.py` and one bounded read of the recorder (165 run starts, 12-02 .. 12-08 02:49; 30-s boost samples). Evidence marks as in
+without waiting for Power World. The owner's premise "the 35 Hz floor caused it" is examined in § The floor premise. **Provisional:** the tables in § 1 came from a one-off read of the recorder (165 run starts, 12-02 .. 12-08 02:49; 30-s boost
+samples), against the rule that figures come from `tools/hp_analyse.py`; the tool now has `starts` and `boost` for them, and the tables are
+replaced by its output when the Odroid is reachable again (down since about 07:22). Evidence marks as in
 the reference doc: ✔ confirmed, ≈ by matching, ? guess.
 
 ## 1. What the records show
@@ -28,8 +29,11 @@ The band 03 / 04 boundary lies between −4 and −5 (probe at start). The warm 
 | 161–220 | 286 | 1.91 | 10.2 kW | 6 / 9 | 53 / 64 | band openings 200 / 220 |
 | > 220 | 1539 | 1.79 | 10.0 kW | 6 / 9 | 53 / 64 | band opening 250 and the drift-open regime |
 
-Control for the defrost state: boosts after a defrost at > 220 read 1.82 (n = 267) against 1.78 cold (n = 1272), so the warm coil is worth
-about 2 %; the valve position is worth the rest (LP saturation −9 against −11 °C). The controlled test of 05:59 at a constant 56 Hz
+**Caveat (advisor, 07:25): every ≤ 100 sample follows a defrost, so 2.41 may be the warm coil's state rather than the valve's.** Boosts after
+a defrost at > 220 read 1.82 (n = 267) against 1.78 cold, but that control holds a valve still stroking down from 450. Pinned rows with no
+recent defrost read lower: 60 Hz at 23:40 COP 2.0–2.1, 51–54 Hz at 01:10 2.0, 46–47 Hz at 06:43 2.0 (all under 65 Hz, so not boost samples).
+`hp_analyse.py boost` splits the ≤ 100 samples by minutes since the defrost onset; if the COP decays toward 2.0 the boost gain is 10–15 %,
+not 35 %, and the day's gain 1–3 %, not 5 %. Until that split is read, the gain in § 3 is a range. The controlled test of 05:59 at a constant 56 Hz
 (+35 % heat at constant power as the valve closed 251 → 176) is the same fact at matched frequency. One sample at 13 K superheat is the
 high mark; discharge never passed 74 °C in 127 pinned boost samples (the controller opens the main valve at 90 °C, 123[1]; trip 120, P06).
 
@@ -61,8 +65,11 @@ the branch only by forcing a stop. **R12 35 stays** (findings 12-07 18:55: safe,
 Start every run with the valve where the efficient state is, instead of 120–170 steps above it with 12–20 minutes of closing to do.
 The factory already does this in its two coldest bands (openings 120 and 100). It removes the poor branch's entry (the valve is at the
 limit when the demand rises) and moves the boost from COP 1.8 to about 2.3–2.4: at 20 % of a run's heat in the boost, about 5 % of a day's
-electricity, plus the descent phase (COP 2.0–2.1 for 12 minutes a run) that no longer exists. These are the first changes in this project
-with a measured, controlled effect above the noise of single windows.
+electricity, plus the descent phase (COP 2.0–2.1 for 12 minutes a run) that no longer exists. Expected size, pending the split above: 1–5 % of a day's
+electricity. **Predicted side effect:** without the descent, band 03 runs shorten by about the 12 minutes it took, so starts/h rise (250 → 220 → 200
+already moved 1.47 → 1.67/h at 23–36 min runs; expect about 1.9–2.1/h at 20–24 min). The whole-window figure did not move with those
+steps because the boost's share rose while its COP did not; this time the boost's COP is what changes. The judgement is therefore split:
+one night settles safety, alternating nights (three at each value) settle efficiency with `window`, and starts/h is reported, not gated.
 
 ## 4. Per-band table (current → proposed)
 
@@ -94,20 +101,25 @@ untested case, which is why 140 goes first).
 
 ## 5. Sequence (one write a night, whole-set diff, timeline row, one watcher)
 
-0. **Baseline, tonight (owner's P23 29 → 28).** The target drop stops the pump (return 48 against a new target of about 47); the restart is
-   the first uncapped band 04 cold start on record. Question: does the valve reach 80 before the demand rises, or does the open branch
-   appear? Recovery if it does: A06 4 → 7 K until the valve is at 80, then restore (25 min, proven). The watch below reports it in 15 min.
-1. **Night 2:** the band active at about 22:00 (probe ≤ −5: band 04, else 03): opening → 140. Judge on the first three boosts and the
-   first hour: discharge ≤ 85 °C, superheat ≤ 12 K, fault 0; valve ≤ 85 before the demand rises; boost COP against 1.79–1.97; whole-window
-   figure (`hp_analyse.py window`) against 0.45–0.51; starts/h not higher.
+0. **Baseline (time-critical, owner's decision): one uncapped band 04 cold start while the probe reads ≤ −5, which is now.** P23 29 → 28
+   will not produce it: 0.8 K of target against a stop rule at target + 1…2, with the floor's 5 kW under the load, so the return falls back
+   and modulation resumes. The baseline needs an off / on from Home Assistant (DP 5, a user data point) at a moment of the owner's choosing:
+   off until the return is at target − 4, then on. Question: does the valve reach 80 before the demand rises, or does the open branch appear?
+   Recovery if it does: A06 4 → 7 K until the valve is at 80, then restore (25 min, proven). Without it, the band 04 change has no control;
+   with the cold spell ending it may not be available for weeks. P23 29 → 28 is independent of it and can follow.
+1. **Night 2:** the band active at about 22:00 (probe ≤ −5: band 04, else 03): opening → 140. Safety on the first three boosts and the
+   first hour: discharge ≤ 85 °C, superheat ≤ 12 K, fault 0, coil not below the previous night's boost minimum by more than 3 K, defrosts per
+   compressor-hour not above 0.33 (the P14 rule reads probe − coil, and a tighter valve pulls the coil colder); valve ≤ 85 before the demand
+   rises. Efficiency over alternating nights: boost COP (`boost`) against 1.79–1.97, whole-window figure against 0.45–0.51; starts/h reported.
 2. **Night 3:** the other observed band → 140, same judgement.
 3. **Nights 4–5:** → 100 in a band whose 140 held with margin (discharge ≤ 75 °C in every boost).
 4. **Band 05 → the proven value** before the probe is forecast below −8.
 5. **Revert rule:** any boost with discharge ≥ 85 °C, superheat ≥ 15 K for two minutes, or a fault code: back to the previous value at once.
-   A write to DP 122 by cloud has shown no side effect (12-07 12:18, A17; 12-06 21:40); the whole-set diff still runs after every write.
+   Cloud writes to DP 122 (A17, 12-06 21:40 and 12-07 12:00) and DP 121 (A16, 12-07 12:18; A05 / A06, 12-08) showed no side effect; the
+   whole-set diff still runs after every write.
 
 **Watch (read-only, recorder):** valve ≥ 83 after the first boost, frequency ≥ 55 for 15 min with the valve > 120 (the poor-branch
-signature), superheat ≤ 0, discharge ≥ 85, fault ≠ 0. The recorder stores rows only on change; the watch compares the latest rows, never
+signature), superheat ≤ 0, discharge ≥ 85 °C, coil 3 K under the previous night's boost minimum, a defrost onset, fault ≠ 0. The recorder stores rows only on change; the watch compares the latest rows, never
 waits for two equal ones.
 
 ## 6. Open

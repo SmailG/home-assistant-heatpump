@@ -144,8 +144,9 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
     modulates, the loop holds the target (4–5 K) and drifts open, heat per Hz falls about 30 % (COP 1.2–1.5) and nothing closes it but a sustained low-frequency phase or a higher target.
     Test 12-08 05:59: band 04 target 4 → 7 K closed the valve 316 → 80 in 25 min at a constant 56 Hz, heat 5.5 → 7.4 kW at constant power, superheat flat; target restored at 80, the valve
     stayed pinned through the next demand rise (47 Hz, COP 2.0). **Which branch the pump is in is decided by whether the valve sits at the limit when the demand rises.**
-  - **What enters the poor branch:** a load above the 35 Hz floor's output (first night 12-08, probe −6, target 48), a cold start whose drop after the boost is shorter than the valve's
-    closing time (7 steps a minute, 200 → 80 needs 18 min), a capped boost. The floor-to-60 Hz rise after 57–60 min at the floor is a timed routine (12-04 precedent), not a fault.
+  - **What enters the poor branch:** a demand rise that finds the valve open: a cold start whose drop after the boost is shorter than the valve's closing time (8–10 steps a
+    minute: 12 min from 200, 20 from 250), or a capped boost that cannot overshoot and gives no drop (12-08 02:50). A load above the floor's output only decides that the pump
+    modulates instead of cycling; pinned, that ran at COP 2.0 (06:43). R12 35 is not the cause (design doc § 2). The floor-to-60 Hz rise after 57–60 min at the floor is a timed routine (12-04 precedent), not a fault.
   - **Whole-window figure** (`hp_analyse.py window`, kWh electricity per kWh heat): 0.46–0.51 at every pinned setting tried, none separable on single windows (findings 12-07 20:10);
     0.75 in the open branch (12-08 02:50–05:58). Judge a setting by alternating nights, never one window; nothing on a sunny day until the probe is moved.
   - **Pending, owner's decisions:** the per-band redesign (`heatpump_band_design_2026-12-08.md`: band 03 / 04 initial openings 200 → 140 → 100, one a night; boosts at the limit run at COP 2.4 against 1.8 at the band opening; R12 35 is not the cause and stays), P23 29 → 28 (room 24.4 and rising at every ambient; its stop gives the baseline band 04 cold start), the probe move
