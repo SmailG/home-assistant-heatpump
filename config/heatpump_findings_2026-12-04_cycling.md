@@ -2266,3 +2266,12 @@ deployed discharge rule has no miss in the span; its one rejected span sat in a 
 7 misses show the design hole the 15-min condition has (a collapse that begins in the start ramp and persists is never notified); at 3 K it is
 not reached in the recorded span, and it is noted here rather than designed around. The replay window ended in the future at 16:58 ("17:00",
 "6.7 days"): read the window as 12-02 00:00 to the last-data stamp.
+
+### 2026-12-08 17:12 — Fire path of the two notifications exercised (must-fire control)
+
+In the HA Tools: the two trigger templates rendered False as deployed and True with the threshold forced to 99 (values at the render: 39 Hz,
+valve 194, superheat 4.0 K, discharge − outlet 5.0 K, compressor running since 17:07:50 CET, so the 15-min run-age condition reads a valid
+`last_changed`). Then `automation.trigger` with `skip_condition` on each automation produced its notification with every template in the
+message rendered ("superheat 4.0 K while running" at 40 Hz, valve 191; "discharge − outlet 4.0 K in a settled run" at 49 Hz, valve 188,
+discharge 46 °C, outlet 42 °C); both dismissed. The `for:` hold itself is only proven by the replay (`alerts`): no live reading below the
+thresholds exists to hold it on.
