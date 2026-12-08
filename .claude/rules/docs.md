@@ -1,11 +1,6 @@
----
-paths:
-  - "config/**/*.md"
-  - "CLAUDE.md"
-  - ".claude/**/*.md"
----
-
 # Writing the project's documents
+
+Loads every session (no `paths`): docs are written with shell heredocs and scripts, which do not trigger a path-scoped rule (code.claude.com/docs/en/memory § Path-specific rules: only Read, Write, Edit or a single-file `cat`/`head` loads one).
 
 - **Reference docs state what is true now; corrections replace the wrong text.** The reference docs are `config/heatpump_manuals_and_parameters.md`,
   the tracker `config/heatpump_potential_optimisations.md`, the plan `config/heatpump_configuration_plan_2026-12-04.md` and `CLAUDE.md`. Facts about how the pump behaves live in the reference doc, instructions live in

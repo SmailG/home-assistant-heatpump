@@ -1,10 +1,6 @@
----
-paths:
-  - "tools/*watch*.sh"
-  - "tools/hp_wait.sh"
----
-
 # Editing a watcher or waiter script
+
+Loads every session (no `paths`): the scripts are edited with shell commands, which do not trigger a path-scoped rule (code.claude.com/docs/en/memory § Path-specific rules).
 
 - `decide()` and `selftest()` change together; a bound added or changed gets its selftest cases (fire, no-fire, inside each blind window).
 - After any edit: `selftest`, the dry replays (a recorded defrost, a recorded start, the forced must-fire instant) and a `history` run over

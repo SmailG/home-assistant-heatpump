@@ -1,11 +1,6 @@
----
-paths:
-  - "config/**"
-  - "tools/**"
-  - "compose.yml"
----
-
 # Odroid sync and deploy
+
+Loads every session (no `paths`): files are edited and copied with shell commands, which do not trigger a path-scoped rule (code.claude.com/docs/en/memory § Path-specific rules), and a missed deploy is lost: the sync mirrors `config/` with `--delete`.
 
 - **The Odroid is what runs; the repo follows it.** Start with `tools/sync_from_odroid.sh` and commit whatever it shows. Edit in the repo, push
   the file to the Odroid, verify there, then commit.
