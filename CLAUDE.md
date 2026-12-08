@@ -30,7 +30,7 @@ not in this folder:
 | Tuya device identity, local mode, cloud project, host and network setup, the Mac rollback copy | `config/heatpump_tuya_device_and_hosting.md` |
 | Change the "Compare parameters" chart card | `config/www/hp-compare/README.md` |
 | How the pump cycles and modulates (48 h analysis, settings test, what to try) | `config/heatpump_findings_2026-12-04_cycling.md` |
-| The settings to run, the rollout state (steps 1–5 done 2026-12-04; step 7 factory steps: F2 judged 12-07 18:55: safe, no shown whole-day gain, course change recommended, findings 18:55; still pending: step 6, judging from 12-05; step 2's schedule check at 15:45 / 18:40 / 00:00 passed, findings 12-07 17:10) and the metric that judges each change | `config/heatpump_configuration_plan_2026-12-04.md` |
+| The settings to run, the rollout state (steps 1–5 done 2026-12-04; later state in § Current state and the findings log) and the metric that judges each change | `config/heatpump_configuration_plan_2026-12-04.md` |
 | What could still be optimised, with a verdict per item and what would change it; where the datasheet figures come from; the capacity shortfall against the table (item 15) | `config/heatpump_potential_optimisations.md` (tracker) |
 | What was asked of the manufacturer (four questions, sent 2026-12-04; one consolidated follow-up on the capacity shortfall and the floor, drafted, not sent) | `config/powerworld_email_2026-12-04.md` |
 | Write one user parameter (DP 118) from outside HA, with read-back | `tools/param_write.py` (command under § Commands) |
@@ -89,6 +89,11 @@ python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "
 # `window FROM TO` (FROM/TO at run starts) = kWh electricity per kWh heat over whole runs, boost and off periods included: the figure that
 # compares two settings (findings 12-07 19:45). Phase medians cannot, because the phases' shares differ by setting.
 
+# Switch the frequency mode (DP 2) with read-back and whole-set diff: smart | mute | strong
+ssh odroid 'docker exec -i homeassistant python3 - mute' < tools/mode_write.py
+
+# tools/f2_trial.sh, f2_hold.sh, f3_valve_floor_test.sh, f6_a01_test.sh, r12_floor_test.sh: past staged watchers; their logs are in logs/
+
 # Write ONE parameter value with read-back and a whole-set diff (prints before / sent / after, which index moved,
 # and "other groups: no change" or SIDE EFFECTS)
 ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <value>' < tools/param_write.py
@@ -128,45 +133,26 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   displayed value.
   **The app's / shadow's copy of DP 119–124 equals the controller** (every display value with an app counterpart matched,
   groups A, B, C, D, F, R, 2026-12-04; one photo-read ambiguity at A05/A06); only DP 126 reads zeros against the display's pressure limits. The live values are in the state bullet below.
-- **Current state, 2026-12-07 22:45** (one line per topic, replaced as it changes; measurements and history: findings log, plan, tracker § The plan, rethought).
-  - **Live set:** R12 35 Hz (DP 120[2], display R12; 40 factory; the 5 Hz steps are R00–R11 = 30 … 85), A33 80 (band 03 lower limit, DP 122[16]), bands 02/04 limits 80
-    (122[15], 122[17]), global minimum opening 0x0061 70 (DP 123[3], labelled hot-water), A01 25 s (DP 121[4]), A17 200 (band 03 opening, DP 122[0]),
-    band 02 opening 260 (121[19]), D06 70, in/out compensation −0.6 K, P23 29 (owner, 12-06), P01 3. Heating opening ladder 350, 300, 260, 200, 200, 190, 120, 100.
-    Trial since 12-05 18:55 (owner's go). **No watcher runs since about 18:00 on 12-07** (the `tools/f2_trial.sh` job died with its session, log ends 17:54);
-    the next write gets its own, one at a time. A33 70 gave the hottest defrost recovery, 76 no gain.
-  - **A valve's lower limit is the strictest of several floors** (band limit, 0x0061): a test identifies only the binding one (80 now); a register's label is not its function.
-  - **F2 judged 12-07 18:55** (findings 18:55, `hp_analyse.py`): **safe** (superheat ≤ 0 K never read in 2.3 days, pinned median 1–2 K, ≤ 1 K about half the time
-    against 27 % at 40 Hz; discharge − outlet 10–11 K; no fault). **Pinned power −15…−17 % at −7…−13 % heat, COP 2.38–2.58 against 2.06 (12-03) to 2.35 (12-04) at 40 Hz,
-    a day-to-day spread with no identified cause: no demonstrated COP gain**; descent COP 1.92–2.14 against 1.88; daily meter COP 2.02–2.13 against 2.03 / 1.95.
-    kWh per degree-day 2.46 / 2.32 / 2.22 against 2.59 / 2.53 is **not judgeable** (one whole day, 2–4 K milder, P23 29, the probe denominator 4–6 % in the trial's favour).
-    **Cycling rose:** after dark at P23 29, 1.47 starts/h and 29-min runs at opening 250, 1.67/h and 23–25 min at 220, against 1.00 and 50 min at 40 Hz on 12-04; R12 35 alone did not shorten the runs (12-05 at 250: median 45 min),
-    the lower target (P23 29, mild days) and the opening steps 250 → 220 → 200 did, each cutting the descent and the run by about as much. Defrosts 0.23 per compressor-hour
-    on 12-05/06 against 0.16 is three events; 12-07's 0.48 is the sunlit probe. The fallback stays R12 40.
-  - **Whole-window figure (findings 12-07 20:10, `hp_analyse.py window`, checked against the day meters to 0.01 kWh):** kWh electricity per kWh heat, boost and off
-    periods included, reads **0.47–0.51 at every setting tried** (40 Hz / 250: 0.484–0.510; 35 Hz / 250: 0.471–0.508 over five windows; 220: 0.467–0.491; 200: 0.468 on
-    three runs). **No setting is separable from another on single windows**; a 2–3 % question needs alternating nights at the two values. The per-start cost is unmeasured.
-  - **How the boost ends:** the boost runs until return = target (24 of 26 drops), so the **restart differential (P01) sets the boost's share of a run's heat**: P01 4 means
-    about 15 % fewer starts with the extra kelvin heated at 70 Hz, a kWh-neutral trade; the boost is diluted by a smaller surplus at the floor, not by P01.
-  - **Recommended course (owner's decision pending, findings 20:10):** no write tonight. Keep R12 35, A33 80, 0x0061 70, A01 25, A17 200 (after dark at 200: 32–36 min runs,
-    1.4 starts/h, pinned superheat 1–2 K); the dark-hour check was run at 20:55 (findings 21:00): 4 runs of 32–51 min, 1.58 starts/h, superheat ≤ 0 K never, 0 defrosts, 0.459: no write. **A01 25 → 20 s is undecided**: settle it, if at
-    all, by alternating nights (three at each value) judged with `window`; the same for the band 04 opening and a 60 Hz boost. **P01 3 → 4 only for fewer starts** (wear,
-    defrost triggers), kWh effect unmeasured; P01 2 is about +0.5 % for 11 % more starts, P01 1 does not exist (findings 21:00); opening + A01 set the same descent length, 220 at 20 s is longer than 200 at 25 s; DP 118 write with the whole-set diff,
-    judged by dark-hour starts/h and the room; the probe move before anything judged on a sunny day; band 02 at 260 observed at its first warm start; P14 5 → 6/7 (item 16)
-    after the probe move; P23 29 unjudged (room 23.8 and rising on mild days).
-  - **Silent cycle 21:20–22:19 judged (findings 22:45):** the 60 Hz boost ran at COP 1.76–1.82 against 1.97 at 70 Hz, the floor read 4–8 % worse at the
-    same 35 Hz (fan rpm equal, cause unidentified), whole-window 0.49 against 0.454–0.461 for the Smart cycles tonight (0.494 on the short one), although
-    the run was the evening's longest (59 min). One cycle; with 12-02/03 the second measurement against a lower boost maximum, none for it. Mode back to
-    Smart 22:27 (`tools/mode_write.py`, DP 2 with read-back and whole-set diff). A fair test would be alternating Smart / Silent cycles from HA, owner's call.
-  - **Second controlled cycle running (findings 22:55):** frequency points R08 / R09 (DP 119[18], [19]) written 70 → 60 and 75 → 65 at 22:52 by cloud with the
-    whole-set diff (no side effect), to cap the Smart boost. **12-08 06:30 controlled test done (findings 05:55, 06:30):** band 04's target superheat (DP 121[9] ✔, A06) 4 → 7 K closed the valve 316 → 80 in 25 min while the compressor held 56 Hz; heat rose 5.5 → 7.4 kW at constant 4.56 kW (COP 1.2 → 1.6), superheat did not climb, the demand then fell by itself; target restored to 4 at 06:25 with the valve at 80. **Valve position, not speed, set tonight's efficiency; the superheat loop is flat in this regime and drifts open; the limit is what holds the efficient state.** Why an open valve starves the coil is unidentified (item 15, manufacturer). Frequency points 9 / 10 back at 70 / 75 since 04:46. **Bistability confirmed 06:50:** with the target back at 4 K the valve stayed at 80 through a demand rise to 47 Hz (7 kW at 3.49 kW, COP 2.0, against 6 kW at 4.1 kW open at 51–53 Hz); the branch is decided only by whether the valve is at the limit when the demand rises. Prevention candidates (owner's decision): higher cold-band target superheat (7 K closed the valve in 25 min), R12 40 on cold nights, lower curve. P23 28 on hold; the first cold night the load exceeded the 35 Hz floor (probe −6, target 48) is what exposed this; the hourly floor-to-60 Hz rise is a timed routine with a 12-04 precedent. The Smart boost is not fixed at 70: 74–75 Hz
-    (point 10) appears in a minority of boosts on every day since 12-02; no 'Smart maximum' parameter exists, group D is fan only (D35 guess withdrawn).
-  - **The recorder stores a state row only on change**: a watcher that waits for two equal consecutive values never fires (the 21:14 waiter, findings 22:45).
-  - **The ambient probe is sun-heated when the fan is off** (8–13 K high) and drives band choice, curve target and the P14 defrost rule; the owner is moving it to the shaded intake side (findings 12-07 12:20).
-  - **Defrosts are a threshold rule:** P10 45 min, P11 −3 C, P14 5 K probe − coil; 20 of 22 onsets (12-03..07) sit exactly at 5, no frost signature, humidity ruled out; 0.14–0.33
-    per compressor-hour on 12-03..06, 0.48 on the warm 12-07 (findings 12-07 18:20). The sun left the probe about 13:00, not at sunset (17:25).
-  - **Never attribute a change in pump behaviour to the weather without the per-day table** (probe, coil, Met.no `weather.home`): the 15:40 "weather" reading of the defrosts was wrong.
-  - **A staged watcher reverts the last change first and excludes the 20 min after a defrost; one watcher at a time on the device** (two watchers each read the other's revert as a side effect, 12-05 18:23).
-  - **Watcher and test logs live in `logs/`**: `config/*.log` is gitignored.
+- **Current state, 2026-12-08 06:50** (one line per topic, replaced as it changes; measurements and history: the findings log by timestamp, plan, tracker).
+  - **Live table:** R12 35 Hz (DP 120[2]; 40 factory), frequency points 30 … 85 in 5 Hz steps (DP 119[10]–120[1]; points 9 / 10 back at 70 / 75 since 12-08 04:46),
+    A33 80 (band 03 lower limit, 122[16]), bands 02 / 04 limits 80 (122[15], [17]), minimum opening 0x0061 70 (123[3], labelled hot-water, floors heating too), A01 25 s (121[4]),
+    heating opening ladder 350, 300, 260, 200, 200, 190, 120, 100 (121[17]–122[4]; A17 band 03 = 200), band target superheat 7, 6, 6, 5, 4, 4, 4, 4 K (121[5–12]; band 04 = [9] ✔),
+    D06 70, in/out compensation −0.6 K, P23 29, P01 3, mode Smart. No watcher runs; the next write gets its own, one at a time.
+  - **The valve has two stable states under modulation, and they decide the COP** (findings 12-08 04:35–06:50). The main valve runs in "table and adjust" mode to the band's target
+    superheat. Pinned at its 80 limit with superheat 1–3 K, under the target, the pump runs at COP 2.0–2.5: the limit overrides the loop. With the valve open while the compressor
+    modulates, the loop holds the target (4–5 K) and drifts open, heat per Hz falls about 30 % (COP 1.2–1.5) and nothing closes it but a sustained low-frequency phase or a higher target.
+    Test 12-08 05:59: band 04 target 4 → 7 K closed the valve 316 → 80 in 25 min at a constant 56 Hz, heat 5.5 → 7.4 kW at constant power, superheat flat; target restored at 80, the valve
+    stayed pinned through the next demand rise (47 Hz, COP 2.0). **Which branch the pump is in is decided by whether the valve sits at the limit when the demand rises.**
+  - **What enters the poor branch:** a load above the 35 Hz floor's output (first night 12-08, probe −6, target 48), a cold start whose drop after the boost is shorter than the valve's
+    closing time (7 steps a minute, 200 → 80 needs 18 min), a capped boost. The floor-to-60 Hz rise after 57–60 min at the floor is a timed routine (12-04 precedent), not a fault.
+  - **Whole-window figure** (`hp_analyse.py window`, kWh electricity per kWh heat): 0.46–0.51 at every pinned setting tried, none separable on single windows (findings 12-07 20:10);
+    0.75 in the open branch (12-08 02:50–05:58). Judge a setting by alternating nights, never one window; nothing on a sunny day until the probe is moved.
+  - **Pending, owner's decisions:** a higher target superheat in the cold bands (prevention), R12 40 on cold nights, P23 29 → 28 (room 24.4 and rising at every ambient), the probe move
+    to the shaded intake side, the Power World follow-up (add: an open valve starves the coil; capacity shortfall, tracker item 15), A01 20 s and the opening steps (alternating nights only).
+  - **Standing notes:** the recorder stores a state row only on change (a watcher waiting for two equal rows never fires); a staged watcher reverts the last change first, excludes the
+    20 min after a defrost, one watcher at a time on the device; watcher and test logs live in `logs/`; the ambient probe is sun-heated when the fan is off (8–13 K high) and drives band
+    choice, curve target and the P14 rule; defrosts are the P14 threshold rule (probe − coil 5 K), not frost; never attribute a change to the weather without the per-day table;
+    a valve's lower limit is the strictest of several floors and a register's label is not its function.
 - **Figures come from `tools/hp_analyse.py` only** (owner, 2026-12-07 17:58, after several corrected numbers). Its docstring fixes the
   definitions (compressor-on sample, boost / descent / pinned against the timeline's floor and limit, defrost = compressor on + coil jump or
   valve ≥ 440, shutdown stroke excluded, 20 min post-defrost excluded, bad samples counted). Every parameter change, cloud or display, gets
