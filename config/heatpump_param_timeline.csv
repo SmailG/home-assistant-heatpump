@@ -31,6 +31,7 @@ cet,param,value,source
 2026-12-06 21:40,opening,220,owner go (A17)
 2026-12-06 23:12,limit,80,owner go (A33)
 2026-12-07 12:00,opening,200,owner go (A17)
+2026-12-07 12:18,A16,260,owner go (band 02 initial opening, DP 121[19], 300 -> 260; row added 12-08 07:20 from findings 12-07 12:20)
 2026-12-07 12:18,opening_b02,260,owner go (121[19])
 2026-12-07 17:50,p05,45,owner at display (118[4]; was 51)
 2026-12-07 21:14,mode,mute,owner go (DP 2 Silent, 60 Hz max; controlled cycle test, findings 21:15)

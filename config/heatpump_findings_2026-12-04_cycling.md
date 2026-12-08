@@ -1687,3 +1687,26 @@ whether the valve sits at the limit when the demand rises.
 Where the night stands at 06:50: frequency points 9 / 10 at 70 / 75 (reverted 04:46), band targets at factory values (7, 6, 6, 5, 4, 4, 4, 4), all other
 parameters unchanged from the live table; the pump in the efficient branch, modulating 46–47 Hz with the valve pinned, no fault at any point tonight. Cost of the
 open branch: `window 02:50..05:58` 0.747 against 0.463 for the run before, about 4 kWh of extra electricity in three hours.
+
+### 2026-12-08 07:20 — Band map, boost COP by valve position, closing times; the floor premise examined; per-band redesign drafted
+
+The owner asked (07:08) for a safe redesign per band without waiting for Power World, on the premise that R12 35 caused the open-valve
+regime. One bounded read of the recorder (165 run starts since 12-02, 30-s boost samples) gives, in full in
+`heatpump_band_design_2026-12-08.md`:
+
+- **Band map:** probe −4 … +2 at the start → band 03 (160 starts, every A17 era); −5 → band 04 (by the superheat test); +5 / +8 → 300,
+  which was band 01's **and** band 02's opening until 12-07 12:18 (A16 300 → 260). **Correction:** the 12-07 12:20 entry's "band 02 at
+  7–8 C" is band 01 or 02, undetermined until the next start above +3 (300 = 01, 260 = 02). Bands 02, 05–07 never observed.
+- **Boost COP is set by the valve position:** ≤ 100 steps 2.41 (n = 127, post-defrost), 101–160 2.30, 161–220 1.91, > 220 1.79
+  (n = 1539). Post-defrost at > 220 reads 1.82, so the defrost state is worth 2 %, the valve the rest. Superheat max 13 K and discharge
+  max 74 °C in the pinned boosts; no fault.
+- **Closing time after the drop:** 20 / 15 / 12 min from 250 / 220 / 200 (8–10 steps a minute). A drop shorter than that leaves the valve
+  open when the demand rises: the poor branch's entry.
+- **The floor premise does not hold:** 03:12 showed the demand at 40 Hz with the valve at 181–186 (4 kW), the row R12 40 would have
+  produced; 06:43 showed a load above the floor running pinned at 47 Hz, COP 2.0. R12 decides cycling against modulation, not the branch.
+- **Design:** start each run with the valve near the limit (band 03 and 04 openings 200 → 140 → 100, one band and one step a night, the
+  factory's own coldest bands sit at 120 / 100), everything else unchanged with the reason for each; the band target superheat stays the
+  recovery lever. Expected effect about 5 % of a day's electricity from the boost plus the descent that no longer exists; the first change
+  here with a controlled measurement above the noise. Baseline first: the owner's P23 29 → 28 tonight causes a stop and the first uncapped
+  band 04 cold start on record.
+- **Timeline gap fixed:** the A16 write of 12-07 12:18 (121[19] 300 → 260) had no row; added from the 12:20 entry.

@@ -31,6 +31,7 @@ not in this folder:
 | Change the "Compare parameters" chart card | `config/www/hp-compare/README.md` |
 | How the pump cycles and modulates (48 h analysis, settings test, what to try) | `config/heatpump_findings_2026-12-04_cycling.md` |
 | The settings to run, the rollout state (steps 1–5 done 2026-12-04; later state in § Current state and the findings log) and the metric that judges each change | `config/heatpump_configuration_plan_2026-12-04.md` |
+| The per-band redesign (band map, boost COP by valve position, the per-band table, the one-write-a-night sequence; draft, owner's decision pending) | `config/heatpump_band_design_2026-12-08.md` |
 | What could still be optimised, with a verdict per item and what would change it; where the datasheet figures come from; the capacity shortfall against the table (item 15) | `config/heatpump_potential_optimisations.md` (tracker) |
 | What was asked of the manufacturer (four questions, sent 2026-12-04; one consolidated follow-up on the capacity shortfall and the floor, drafted, not sent) | `config/powerworld_email_2026-12-04.md` |
 | Write one user parameter (DP 118) from outside HA, with read-back | `tools/param_write.py` (command under § Commands) |
@@ -147,7 +148,7 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
     closing time (7 steps a minute, 200 → 80 needs 18 min), a capped boost. The floor-to-60 Hz rise after 57–60 min at the floor is a timed routine (12-04 precedent), not a fault.
   - **Whole-window figure** (`hp_analyse.py window`, kWh electricity per kWh heat): 0.46–0.51 at every pinned setting tried, none separable on single windows (findings 12-07 20:10);
     0.75 in the open branch (12-08 02:50–05:58). Judge a setting by alternating nights, never one window; nothing on a sunny day until the probe is moved.
-  - **Pending, owner's decisions:** a higher target superheat in the cold bands (prevention), R12 40 on cold nights, P23 29 → 28 (room 24.4 and rising at every ambient), the probe move
+  - **Pending, owner's decisions:** the per-band redesign (`heatpump_band_design_2026-12-08.md`: band 03 / 04 initial openings 200 → 140 → 100, one a night; boosts at the limit run at COP 2.4 against 1.8 at the band opening; R12 35 is not the cause and stays), P23 29 → 28 (room 24.4 and rising at every ambient; its stop gives the baseline band 04 cold start), the probe move
     to the shaded intake side, the Power World follow-up (add: an open valve starves the coil; capacity shortfall, tracker item 15), A01 20 s and the opening steps (alternating nights only).
   - **Standing notes:** the recorder stores a state row only on change (a watcher waiting for two equal rows never fires); a staged watcher reverts the last change first, excludes the
     20 min after a defrost, one watcher at a time on the device; watcher and test logs live in `logs/`; the ambient probe is sun-heated when the fan is off (8–13 K high) and drives band

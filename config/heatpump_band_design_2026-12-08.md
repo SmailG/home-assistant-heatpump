@@ -1,0 +1,121 @@
+# Heat pump band redesign — draft 2026-12-08 07:20 (owner's decision pending; nothing written yet)
+
+Owner's request (12-08 07:08): understand the open-valve regime of the night of 12-07/08, redesign the configuration safely, band by band,
+without waiting for Power World. The owner's premise "the 35 Hz floor caused it" is examined in § The floor premise. Figures come from
+`tools/hp_analyse.py` and one bounded read of the recorder (165 run starts, 12-02 .. 12-08 02:49; 30-s boost samples). Evidence marks as in
+the reference doc: ✔ confirmed, ≈ by matching, ? guess.
+
+## 1. What the records show
+
+**Band map (first valve opening of each run against the probe at the start).**
+
+| probe at start | first opening | band | evidence |
+|---|---|---|---|
+| −4 … +2 | A17's value in every era (250, 220, 200) | **03** ✔ | 160 starts 12-02 .. 12-07; 250 / 220 are unique to A17 |
+| −5 (12-08 02:49) | 200 | **04** ✔ by the superheat test | A06 (121[9]) closed the valve, A05 (121[8]) did nothing; assumes the target and opening tables share one band index ≈ |
+| +5, +8 (12-07 10:25, 11:59) | 300 | **01 or 02** ? | bands 01 and 02 were both 300 until A16 → 260 at 12:18; no warm start since. The next start above +3 settles it: 300 = band 01, 260 = band 02 |
+| below −7, or +3 … +4 | — | 02, 05–07 never observed | |
+
+The band 03 / 04 boundary lies between −4 and −5 (probe at start). The warm boundary of band 03 is at least +2. The sun-heated probe
+(8–13 K high with the fan off) picks the warm bands on sunny days, so the band map above is by the probe's reading, not the air's.
+
+**Boost efficiency depends on the valve position, not the band** (compressor ≥ 64 Hz, valve < 440, 30-s samples since 12-02).
+
+| valve during the boost | samples | COP | heat | superheat med / max | discharge med / max | note |
+|---|---|---|---|---|---|---|
+| ≤ 100 (at or near the limit) | 127 | **2.41** | 12.3 kW | 4 K / 13 K | 63 °C / 74 °C | all after a defrost (the valve returns to 80–94, not to the band opening) |
+| 101–160 | 28 | 2.30 | 11.8 kW | 4 / 5 | 56 / 61 | after a defrost |
+| 161–220 | 286 | 1.91 | 10.2 kW | 6 / 9 | 53 / 64 | band openings 200 / 220 |
+| > 220 | 1539 | 1.79 | 10.0 kW | 6 / 9 | 53 / 64 | band opening 250 and the drift-open regime |
+
+Control for the defrost state: boosts after a defrost at > 220 read 1.82 (n = 267) against 1.78 cold (n = 1272), so the warm coil is worth
+about 2 %; the valve position is worth the rest (LP saturation −9 against −11 °C). The controlled test of 05:59 at a constant 56 Hz
+(+35 % heat at constant power as the valve closed 251 → 176) is the same fact at matched frequency. One sample at 13 K superheat is the
+high mark; discharge never passed 74 °C in 127 pinned boost samples (the controller opens the main valve at 90 °C, 123[1]; trip 120, P06).
+
+**Closing time after the drop** (from the first sample under 45 Hz to the valve at ≤ 85, runs that reached it):
+
+| initial opening | runs | reached the limit before the stop | median closing time |
+|---|---|---|---|
+| 250 | 128 | 49 | 20 min (12-02 .. 12-06; the binding floor was higher then, so the count is low) |
+| 220 | 19 | 13 | 15 min |
+| 200 | 16 | 11 | 12 min (11.5 min at best) |
+
+About 8–10 steps a minute. A run whose drop is shorter than this time meets the next demand rise with the valve open: the entry to the
+poor branch (findings 12-08 05:20, 05:45).
+
+## 2. The floor premise
+
+R12 35 did not put the valve in the open branch, and R12 40 would not have closed it:
+
+- 12-08 03:12–03:14, demand at 40 Hz with the valve at 181–186: 4 kW. That is the row R12 40 would have produced.
+- 12-08 06:43–06:45, demand at 47 Hz with the valve at 80: 7 kW at 3.49 kW, COP 2.0. A load above the floor's output ran efficiently.
+- 12-04 (R12 40): the floor's 7 kW covered the −2 °C load pinned; the pump cycled.
+
+What R12 decides is whether the pump cycles (floor output above the load) or modulates (below). Which branch the modulation runs in is
+decided by where the valve is when the demand rises, and that is set by the initial opening and the length of the drop. R12 40 shortens
+the branch only by forcing a stop. **R12 35 stays** (findings 12-07 18:55: safe, no shown gain either way; 12-08: not the cause).
+
+## 3. Design principle
+
+Start every run with the valve where the efficient state is, instead of 120–170 steps above it with 12–20 minutes of closing to do.
+The factory already does this in its two coldest bands (openings 120 and 100). It removes the poor branch's entry (the valve is at the
+limit when the demand rises) and moves the boost from COP 1.8 to about 2.3–2.4: at 20 % of a run's heat in the boost, about 5 % of a day's
+electricity, plus the descent phase (COP 2.0–2.1 for 12 minutes a run) that no longer exists. These are the first changes in this project
+with a measured, controlled effect above the noise of single windows.
+
+## 4. Per-band table (current → proposed)
+
+| band | opening (DP) | probe at start | share of starts | opening now → step 1 → step 2 | target superheat | lower limit | status |
+|---|---|---|---|---|---|---|---|
+| 00 | A14 121[17] | warmest, unseen | 0 | 350, keep | 7 (A02) | 100 | unobserved: no change until seen |
+| 01 | A15 121[18] | +5 … +8 (or band 02) | 2 | 300, keep until identified | 6 (A03) | 100 | identify at the next warm start, then follow band 03 |
+| 02 | A16 121[19] | unseen (+3 … +4 ?) | 0 | 260, keep | 6 (A04) | 80 | unobserved |
+| **03** | **A17 122[0]** | −4 … +2 | ~95 % | **200 → 140 → 100** | 5 (A05), keep | 80 (A33) | observed; most of the season's hours |
+| **04** | **A18 122[1]** | ≤ −5 | 1 | **200 → 140 → 100** | 4 (A06), keep; 7 K is the proven recovery lever | 80 | observed; the cold nights where the load exceeds the floor |
+| 05 | A19 122[2] | unseen (below −7) | 0 | 190 → mirror band 04 once proven, before a colder spell | 4 (A07) | 80 | unobserved; the HA automation selects Powerful below −9 °C |
+| 06 | A20 122[3] | unseen | 0 | 120, keep | 4 | 60 | factory already near the limit |
+| 07 | A21 122[4] | unseen | 0 | 100, keep | 4 | 60 | factory already near the limit |
+
+Stored values are half the displayed steps (140 → 70, 100 → 50). Step 1 (140) sits inside the 101–160 bucket (COP 2.30, superheat ≤ 5,
+discharge ≤ 61 °C, 28 samples); step 2 (100) inside the ≤ 100 bucket (127 samples, all post-defrost: a cold coil at a cold start is the
+untested case, which is why 140 goes first).
+
+**Not changed, and why** (each a mechanism that would need a failure it alone stops):
+- **A01 25 s:** the closing speed matters only for a valve that has distance to close; at 100–140 it has 20–60 steps.
+- **Lower limits 80:** the binding floor is the efficient state; nothing below 80 was ever read (0x0061 = 70 floors every band anyway).
+- **Band target superheats:** pinned, the loop already asks to close (superheat 1–3 K under every target). A higher target closes an open
+  valve in modulation (7 K: 316 → 80 in 25 min, 12-08 05:59). It stays the **recovery lever**, not a standing change, until a run shows the
+  valve open with the new opening.
+- **Frequency points 70 / 75:** the 60 Hz cap was how the poor branch was entered (a boost that cannot overshoot gives no drop); a lower
+  maximum does not cut the boost's cost (Silent cycle 12-07 21:20, capped run 12-08 02:50).
+- **R12 35:** § 2.
+- **P23:** the owner's comfort decision (29 → 28 planned); kept out of the judged windows except as the baseline start below.
+
+## 5. Sequence (one write a night, whole-set diff, timeline row, one watcher)
+
+0. **Baseline, tonight (owner's P23 29 → 28).** The target drop stops the pump (return 48 against a new target of about 47); the restart is
+   the first uncapped band 04 cold start on record. Question: does the valve reach 80 before the demand rises, or does the open branch
+   appear? Recovery if it does: A06 4 → 7 K until the valve is at 80, then restore (25 min, proven). The watch below reports it in 15 min.
+1. **Night 2:** the band active at about 22:00 (probe ≤ −5: band 04, else 03): opening → 140. Judge on the first three boosts and the
+   first hour: discharge ≤ 85 °C, superheat ≤ 12 K, fault 0; valve ≤ 85 before the demand rises; boost COP against 1.79–1.97; whole-window
+   figure (`hp_analyse.py window`) against 0.45–0.51; starts/h not higher.
+2. **Night 3:** the other observed band → 140, same judgement.
+3. **Nights 4–5:** → 100 in a band whose 140 held with margin (discharge ≤ 75 °C in every boost).
+4. **Band 05 → the proven value** before the probe is forecast below −8.
+5. **Revert rule:** any boost with discharge ≥ 85 °C, superheat ≥ 15 K for two minutes, or a fault code: back to the previous value at once.
+   A write to DP 122 by cloud has shown no side effect (12-07 12:18, A17; 12-06 21:40); the whole-set diff still runs after every write.
+
+**Watch (read-only, recorder):** valve ≥ 83 after the first boost, frequency ≥ 55 for 15 min with the valve > 120 (the poor-branch
+signature), superheat ≤ 0, discharge ≥ 85, fault ≠ 0. The recorder stores rows only on change; the watch compares the latest rows, never
+waits for two equal ones.
+
+## 6. Open
+
+- Do the opening, target and limit tables share one band index? Tonight's test is consistent with it (band 04 opened at 200 and A06
+  responded) but 200 is also A17's value, so it is not proof. A start in band 03 after the A17 change shows it: the opening changes, then
+  A05 (not A06) should move the valve.
+- The warm band's identity (300 = band 01, 260 = band 02 at the next start above +3) and the thresholds of bands 00–02 and 05–07.
+- Why an open valve starves this coil at 55–70 Hz (capacity −30 % at target superheat): circuit (charge, restriction) or sensor placement;
+  tracker item 15; a gauge check by an installer. The redesign works around it, it does not explain it.
+- Band 04 has one start on record. Its values are proposed from band 03's data and tonight's test.
