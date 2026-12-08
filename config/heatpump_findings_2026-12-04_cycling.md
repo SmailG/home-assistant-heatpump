@@ -2092,3 +2092,14 @@ floor: coil 4–5 K under the probe there). Stops after a rise are real since th
 ran only at probe −4 / −5, where uncapped rises had continued 16 of 17 times at floor 40; under the cap 3 of 5 continued. So the cap's effect on
 mid-run stops is untested where the stops happen (probe above −3), and at the cold probe it was no better than uncapped. Candidate mechanism for
 the stops (unchecked here): the rise lifts the return to target + 2, the stop rule.
+
+### 2026-12-08 13:55 — The circulation pump stops in off periods at a mild probe (power 23 W against about 100 W)
+
+Off periods classed by the electrical power reading (`raw`, 12-07 06:00 .. 12-08 13:40; about 100 W = pump running, owner; 0 W = DP 1 off; 23 W read
+as controller standby with the pump stopped, inferred, not checked at the unit): every off period at probe ≤ 2 read about 100 W throughout
+(12-07 06:16–10:03 and 12:38–22:19, 12-08 night); at probe 3–5 they read 23 W (12-07 11:29 probe 5: 59 of 60 samples; 12-08 11:19, 11:44,
+12:16, 12:49, 13:23 at probe 3–6: 27–33 of 28–34), with mixed periods at the edge (12-07 10:03 probe 1, 11:09 probe 3; 12-08 10:01). The
+reference doc's "running through the off periods" holds only on cold readings. Candidate: F02 "pump at target" (0 intermittent, factory; live
+value unread) with a frost-protection run below a probe threshold near +2 or +3; unchecked. Consequence on mild days: the return sensor reads a
+stagnant pipe in the off period (the 12-03 precedent with a stopped pump: off periods 17–18 min, restarts at target − 7), so mild-day restarts are
+decided on a pipe reading, not on the circuit. Off periods at 23 W today lasted 14–17 min against 8–12 min at about 100 W.
