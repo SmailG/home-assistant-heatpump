@@ -173,12 +173,12 @@ Stored = Tuya array value (valve steps are stored at half the displayed value). 
 
 | # | parameter | code, DP[index] | live (stored) | step 1 (stored) | step 2 (stored) | when | judged by |
 |---|---|---|---|---|---|---|---|
-| 1 | heating band 04 initial opening | A18, DP 122[1] | 200 (100) | 140 (70) | 100 (50) | night 2 if the probe reads ≤ −5 at 22:00; first | first opening reads 140 (`starts`), else stop; § 5 bounds on the first three boosts; valve ≤ 85 before the demand rises; paired `boost` COP; `defrosts`; `window`; starts/h reported |
+| 1 | heating band 04 initial opening | A18, DP 122[1] | 200 (100) | **140 (70) written 12-08 09:26**, watcher `tools/a18_watch.sh` running | 100 (50) | first; control = the natural band 04 start 08:59 at 200 (findings 09:30) | first opening reads 140 (`starts`), else stop; § 5 bounds on the first three boosts; valve ≤ 85 before the demand rises; paired `boost` COP; `defrosts`; `window`; starts/h reported |
 | 2 | heating band 03 initial opening | A17, DP 122[0] | 200 (100) | 140 (70) | 100 (50) | only after item 7 and item 1's result | same |
 | 3 | heating band 05 initial opening | A19, DP 122[2] | 190 (95) | keep | — | not until one band 05 start at 190 is on record (Powerful mode below −9 puts boosts at 85 Hz) | — |
-| 4 | ambient reference point | P23, DP 118 (dashboard) | 29 | 28 | 27 if the room keeps rising after two nights | owner, any night; not inside a judged window | indoor temperature over two nights; kWh per degree-day |
+| 4 (**28 written 12-08 08:48**) | ambient reference point | P23, DP 118 (dashboard) | 29 | 28 | 27 if the room keeps rising after two nights | owner, any night; not inside a judged window | indoor temperature over two nights; kWh per degree-day |
 | 5 | baseline start | power switch DP 1 (`tools/power_write.py`) | — | off 07:57, on 08:04 at return 44 | — | **done** (a power cycle, not a natural stop: § 5 step 0) | does the valve reach 80 before the demand rises (first uncapped band 04 start on record); findings log |
-| 6 | poor-branch notification | HA automation (`heatpump_automations.yaml`) | none | notify when frequency 44–68 Hz for 15 min with the valve > 120 | — | with the first write | checked against the recorder by hand: true on the 12-08 02:50–05:58 rows, false on 06:43 (pinned); no replay tool exists |
+| 6 | poor-branch notification | HA automation (`heatpump_automations.yaml`) | none | **live 12-08 09:25**: 44–68 Hz, valve > 120, superheat ≥ 4 K, 15 min | — | done | checked against the recorder by hand: true on the 12-08 02:50–05:58 rows, false on 06:43 (pinned); no replay tool exists |
 | 7 | ambient − coil difference to defrost | P14, DP 119[7] | 5 | 6 | 7 | before item 2 (was tracker item 16, queued behind the probe move; the review moves it ahead of band 03's step) | `defrosts` per compressor-hour over two nights against 0.14–0.33; coil at defrost onset |
 | 8 | band target superheats, standing (reviewer's alternative, option) | A05 / A06, DP 121[8] / [9] | 5 / 4 | 6 / 6 or 7 / 7 | — | owner's option instead of, or after, items 1–2 | acts on what sustains the branch; untested as a standing setting; same P14 check as item 7 |
 
