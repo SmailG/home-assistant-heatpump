@@ -5,9 +5,9 @@ cet,param,value,source
 2026-12-02 00:00,opening,250,factory (A17 122[0]; band 03)
 2026-12-02 00:00,opening_b02,300,factory (121[19])
 2026-12-02 00:00,period,30,factory (A01 121[4])
-2026-12-02 00:00,p01,2,user (118[0]) until 12-04
-2026-12-02 00:00,p23,30,user (118[12]) until 12-06
-2026-12-04 09:00,p01,5,plan load (approx time; findings 12-04)
+2026-12-02 00:00,p01,5,snapshot 2026-12-03 20:00 (118[0])
+2026-12-02 00:00,p23,23,snapshot 2026-12-03 20:00 (118[12]; factory default)
+2026-12-04 09:25,p01,5,plan load (findings 12-04 State change: P22 on and P01 = 5 at 09:25)
 2026-12-04 13:07,p01,3,owner go (118[0])
 2026-12-04 22:46,floor,35,F1 test
 2026-12-04 22:54,floor,40,F1 test restored
@@ -54,3 +54,14 @@ cet,param,value,source
 2026-12-08 10:29,A18,200,watcher false revert #2 (discharge - outlet 4/3 K read on the 10:26 start ramp; bound not gated on a start window; no start at 140 had happened)
 2026-12-08 11:10,A18,140,re-written after the second false revert (owner go 08:42 stands); watcher v3: discharge - outlet demoted to a log warning with 20-min start and defrost windows, replayed over 12-04..12-08
 2026-12-08 12:54,probe,moved,owner at the unit ("about 12:50 probably even a few minutes later"; the ambient rows step 3 -> 7 at 12:54:37 with the compressor off, handling; new position: the shaded intake side (owner 12:57); probe-binned figures before and after are not comparable)
+2026-12-03 20:00,p01,2,owner in the app "on the evening of 2026-12-03" after the 20:00 snapshot (findings 12-04 boost item 1); exact time unknown
+2026-12-02 00:00,p22,0,snapshot 2026-12-03 20:00 (118[11]; heating curve off)
+2026-12-04 09:25,p22,1,plan load (118[11]; heating curve on, findings 12-04 State change)
+2026-12-02 00:00,p24,6,snapshot 2026-12-03 20:00 (118[13]; factory default)
+2026-12-04 09:10,p24,8,plan load (118[13]; findings 12-04 State change: P24 = 8 and P23 = 30 loaded 09:10)
+2026-12-04 09:10,p23,30,plan load (118[12]; same entry)
+2026-12-02 00:00,inout_comp,0,snapshot 2026-12-03 20:00 (124[17])
+2026-12-04 11:45,inout_comp,-0.6,owner (124[17] stored -6; the cloud write set B63 124[1] 5 -> 16 as a side effect, restored on the display; heat and COP figures before and after are not comparable)
+2026-12-02 00:00,pump,auto,factory (F04 = 1 auto; not in DP 118/119)
+2026-12-04 00:52,pump,manual,owner at the display (F04 = 2 manual)
+2026-12-04 10:29,pump,manual 80,owner (F06 80 %, 1.82 m3/h; the controller steps in 10 %)

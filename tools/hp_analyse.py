@@ -127,7 +127,7 @@ def timeline():
                 v = float(v)
             except ValueError:
                 pass  # a text value (mode: smart | mute | strong) stays a string; numeric lookups never read it
-            T.setdefault(r["param"], []).append((ts(r["cet"]), v))
+            T.setdefault(r["param"].lower(), []).append((ts(r["cet"]), v))  # keys case-insensitive: "P23" and "p23" are one parameter
     for k in T:
         T[k].sort()
     for need in ("floor", "limit", "global_min", "opening", "period"):
