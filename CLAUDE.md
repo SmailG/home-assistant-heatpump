@@ -90,7 +90,8 @@ ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < to
 
 # Every operating figure (runs, phases, defrosts, daily) comes from this tool; FROM/TO in CET. Run selftest first.
 python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "2026-12-07 12:00" "2026-12-07 18:00"
-# subcommands: runs | phases [--by day|period] | defrosts | daily | window | raw | starts | boost | rises | cycle | offperiods | room | aux | alerts | live-controls; --cache reuses a pull
+# subcommands: runs | phases [--by day|period] | defrosts | daily | window | raw | starts | boost | rises | cycle | offperiods | room | aux | alerts | hydro [--by day] | live-controls; --cache reuses a pull
+# `hydro FROM TO` = medians per phase (boost / descent / pinned / off) of Hz, heat, W, water flow, pump target / actual, outlet - inlet split, fan rpm: compares a mode, a cap or a pump setting.
 # `alerts FROM TO` replays the HA notification rules (wet suction, discharge collapse and threshold variants) on the raw recorder rows with HA `for:` semantics: fires per rule and day.
 # `selftest` = predicate controls on synthetic data; `live-controls` = known real cases on the recorder (12-07 15:33 counts as a defrost, 17:35 does not).
 # `starts FROM TO` = every run start with the probe and the opening 60 s after it (which band served it), also return - curve target at the start

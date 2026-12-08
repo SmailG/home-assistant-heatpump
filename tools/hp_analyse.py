@@ -24,6 +24,9 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              per run and total: median evaporating temperature (Te), assumed condensing temperature (Tc), ideal-cycle COP,
                                              measured COP, `of ideal`, skipped samples; then the low-pressure sensor check and the discharge check.
                                              Needs CoolProp (setup: uv venv .venv && uv pip install -p .venv -r tools/requirements.txt); without it exits with that command.
+  tools/hp_analyse.py hydro FROM TO           hydraulics by phase (boost / descent / pinned / off, post-defrost 20 min excluded): medians of Hz, heat kW,
+                                             W, water flow m3/h, pump target / actual %, outlet - inlet K (the split), fan 1 / 2 rpm; grouped by settings period
+                                             (or --by day). 'off' = compressor 0 between two runs. Compares a Silent cycle, a capped start or a pump setting.
   tools/hp_analyse.py offperiods FROM TO      every off period between two runs: start, minutes, median probe, median W, share of samples >= 60 W, median
                                              water flow; then a summary by probe bucket (<= +2 C and above)
   tools/hp_analyse.py room     FROM TO        hourly means (recorder statistics table) of the room, the ambient probe, the curve target and the water inlet
@@ -86,8 +89,10 @@ ENTITIES = ["compressor_frequency", "main_eev", "suction_superheat", "evaporator
             "heat_output", "electrical_power", "discharge_minus_outlet", "discharge_gas", "water_inlet", "curve_target", "fault_code"]
 BOOST_HZ, FLOOR_TOL, PIN_TOL, DEFROST_VALVE, COIL_JUMP, POST_DEFROST, NEW_ONSET_GAP = 60, 3, 2, 440, 15, 1200, 1200
 CYCLE_ENTITIES = list(hp_cycle.INPUTS) + ["low_pressure"]  # read by `window` and `cycle`
+HYDRO_ENTITIES = ["water_flow", "pump_target", "pump_actual", "water_outlet", "fan_1", "fan_2"]
 EXTRA_ENTITIES = {"window": CYCLE_ENTITIES, "cycle": CYCLE_ENTITIES, "offperiods": ["water_flow"], "aux": ["aux_eev"],
-                  "alerts": ["suction_gas", "low_pressure_saturation", "water_outlet"]}
+                  "alerts": ["suction_gas", "low_pressure_saturation", "water_outlet"],
+                  "hydro": HYDRO_ENTITIES}
 TEMPERATURES = ("evaporator_coil", "ambient", "water_inlet", "water_outlet", "suction_gas", "cooling_coil_condenser_liquid",
                 "low_pressure_saturation")  # |value| > 150 is a corrupt sample
 AUX_MAX = 5000  # steps; real aux_eev readings are 5-549, the one corrupt row read 8410453 (findings 12-08 14:20)
@@ -546,6 +551,58 @@ def aux_events(S, a, b):
             for t, v in S["aux_eev"] if a <= t < b and v]
 
 
+HYDRO_KEYS = (("hz", "compressor_frequency"), ("heat", "heat_output"), ("w", "electrical_power"), ("flow", "water_flow"),
+              ("pt", "pump_target"), ("pa", "pump_actual"), ("split", None), ("fan1", "fan_1"), ("fan2", "fan_2"))
+
+
+def hydro_label(r, hz_next, t, T, onsets):
+    """'boost' | 'descent' | 'pinned' | 'off' | None. Off = compressor 0 now and next; running phases as `phase()`; the stop transient,
+    the start ramp band (phase None while running) and the 20 min after a defrost onset are None."""
+    hz = r.get("compressor_frequency")
+    if hz is not None and hz == 0 and hz_next is not None and hz_next == 0:
+        return "off"
+    if not is_on(hz, hz_next) or in_post_defrost(t, onsets):
+        return None
+    return phase(hz, r.get("main_eev"), param(T, "floor", t), eff_limit(T, t))
+
+
+def hydro_groups(rows, T, onsets, by):
+    """{group: {label: {key: [values]}}}; split = water_outlet - water_inlet when both present."""
+    groups = {}
+    for i in range(len(rows) - 1):
+        t, r = rows[i]
+        lab = hydro_label(r, rows[i + 1][1].get("compressor_frequency"), t, T, onsets)
+        if not lab:
+            continue
+        key = cet(t, "%m-%d") if by == "day" else (f"floor {param(T, 'floor', t):.0f} lim {eff_limit(T, t):.0f} "
+                                                      f"open {param(T, 'opening', t):.0f} pump {param(T, 'pump', t)}")
+        g = groups.setdefault(key, {}).setdefault(lab, {k: [] for k, _ in HYDRO_KEYS})
+        for k, e in HYDRO_KEYS:
+            if e is None:
+                if r.get("water_outlet") is not None and r.get("water_inlet") is not None:
+                    g["split"].append(r["water_outlet"] - r["water_inlet"])
+            elif r.get(e) is not None:
+                g[k].append(r[e])
+    return groups
+
+
+def cmd_hydro(rows, T, onsets, by):
+    groups = hydro_groups(rows, T, onsets, by)
+    print(f"{'group':46} {'phase':8} {'n':>5} {'Hz':>4} {'heat':>5} {'W':>5} {'flow':>5} {'pump t/a':>9} {'split K':>7} {'split p90':>9} "
+          f"{'fan1':>5} {'fan2':>5}")
+    for key, labs in groups.items():
+        for lab in ("boost", "descent", "pinned", "off"):
+            g = labs.get(lab)
+            if not g or not g["hz"]:
+                continue
+            sp = sorted(g["split"])
+            p90 = sp[min(len(sp) - 1, int(len(sp) * 0.9))] if sp else 0
+            print(f"{key:46} {lab:8} {len(g['hz']):5} {q(g['hz'], '{:.0f}'):>4} {q(g['heat']):>5} {q(g['w'], '{:.0f}'):>5} {q(g['flow'], '{:.2f}'):>5} "
+                  f"{q(g['pt'], '{:.0f}'):>4}/{q(g['pa'], '{:.0f}'):<4} {q(g['split']):>7} {p90:9.1f} {q(g['fan1'], '{:.0f}'):>5} {q(g['fan2'], '{:.0f}'):>5}")
+    print("# medians per phase; split = water outlet - inlet (integer sensors); pump t/a = pump target / actual %; "
+          "off = compressor 0 between runs; post-defrost 20 min excluded; the timeline's 'pump' value labels the group")
+
+
 def cmd_aux(S, a, b):
     ev = aux_events(S, a, b)
     print(f"sensor.heat_pump_aux_eev non-zero recorder rows in the window: {len(ev)}")
@@ -930,6 +987,24 @@ def selftest():
     late = [(t, "pinned") for t in range(0, 3600, 30)] + [(3600, "boost"), (3630, "boost"), (3660, "pinned")]
     chk("hourly rise strips nothing", strip_ramp(late, 0) == late)
     chk("no boost strips nothing", strip_ramp([(0, "descent"), (30, "pinned")], 0) == [(0, "descent"), (30, "pinned")])
+    # hydro labels: off needs 0 now and next; stop transient and post-defrost are None; split needs both temperatures
+    T0 = [{"floor": [(0, 35)], "limit": [(0, 80)], "global_min": [(0, 70)], "opening": [(0, 200)], "period": [(0, 25)], "pump": [(0, "manual 80")]}]
+    def hr(t, hz, eev, wo=None, wi=None, flow=None):
+        return (t, {"compressor_frequency": hz, "main_eev": eev, "water_outlet": wo, "water_inlet": wi, "water_flow": flow,
+                    "heat_output": 6.0, "electrical_power": 2400, "pump_target": 80, "pump_actual": 32, "fan_1": 500, "fan_2": 500})
+    H = [hr(0, 0, 350, 44, 42, 1.8), hr(30, 0, 350, 43, 41, 1.8), hr(60, 20, 200), hr(90, 70, 200, 48, 43, 1.8), hr(120, 35, 150, 46, 43, 1.8),
+         hr(150, 35, 80, 45, 42, 1.8), hr(180, 35, 80, 45, 42), hr(210, 0, 80, 44, 43, 1.8), hr(240, 0, 350, 43, 42, 1.8)]
+    class _T(dict):
+        pass
+    Tt = _T(T0[0])
+    hg = hydro_groups(H, Tt, [], "period")
+    g = next(iter(hg.values()))
+    chk("hydro off = 0 now and next (2 off rows, stop transient 180->210 excluded)", len(g["off"]["hz"]) == 2 and g["off"]["split"] == [2, 1])
+    chk("hydro boost / descent / pinned labelled", len(g["boost"]["hz"]) == 1 and len(g["descent"]["hz"]) == 1 and len(g["pinned"]["hz"]) == 1)
+    chk("hydro split needs both temperatures (pinned 150 has both, 180 is the stop transient)", g["pinned"]["split"] == [3])
+    chk("hydro ramp 60 (20 Hz) is no phase", sum(len(v["hz"]) for v in g.values()) == 5)
+    hg2 = hydro_groups(H, Tt, [100], "period")
+    chk("hydro post-defrost excludes running rows, keeps off", "pinned" not in next(iter(hg2.values())) and len(next(iter(hg2.values()))["off"]["hz"]) == 2)
     # runs
     R = [row(t, hz, 100, 0) for t, hz in ((0, 0), (30, 20), (60, 40), (90, 35), (120, 35), (150, 0), (180, 0))]
     chk("run start/stop", runs(R) == [(30, 150)])
@@ -1233,6 +1308,8 @@ def main():
         cmd_cycle(rows)
     elif cmd == "offperiods":
         cmd_offperiods(rows)
+    elif cmd == "hydro":
+        cmd_hydro(rows, T, onsets, args[args.index("--by") + 1] if "--by" in args else "period")
     elif cmd == "aux":
         cmd_aux(S, a, b)
     elif cmd == "alerts":

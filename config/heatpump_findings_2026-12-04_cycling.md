@@ -2465,3 +2465,47 @@ as the owner's to drop, and A33 80 → 70 as the first mitigation if it reverts.
 room table, 12 of 143 hours since 12-03 had room ≥ 24.0 at probe ≥ −2, most at ≥ 78 % duty. The ceiling: Silent above about −2 °C through the
 existing mode automation is the cheap form, untested in the cycling regime (both recorded cap tests were single cold cycles; the 0.701 window
 was the open-valve branch, not the cap). Order proposed: P01 5, then R12, then the Silent rule, then the pause.
+
+### 2026-12-09 01:20 — Hydraulics by phase (new `hydro` subcommand): Silent mode also lowers the fan; Auto pump ran 50 % at the floor and 100 % off; the circulation-pump lever is about 1 %
+
+Owner 00:50: the compressor's resonance point is 33.5 Hz per the compressor's documentation (not in the repo; replaces the "33.3, unverified"
+line of findings 12-08 04:13 and the plan); Silent did not behave like a plain 70 → 60 cap, so check Silent for side effects before using it as
+the ceiling; what the two Smart points (70 / 75) are; the circulation-pump factory settings (the 5 K target, min / max speed) as a lever.
+`hp_analyse.py hydro FROM TO [--by day]` added: medians per phase (boost / descent / pinned / off) of Hz, heat, W, water flow, pump target /
+actual, outlet − inlet split, fan 1 / 2 rpm; 5 selftest cases, 2 mutants killed (off without the next-row check: 3 cases red; no post-defrost
+exclusion: 1 red).
+
+| window | phase | Hz | heat kW | W | flow m³/h | pump t/a % | split K | fan rpm |
+|---|---|---|---|---|---|---|---|---|
+| Smart 12-07 20:48–21:20, probe −2 | boost | 69 | 10.1 | 5406 | 1.82 | 80/32 | 5 | 708 |
+| Silent 12-07 21:20–22:29, probe −3 | boost | 60 | 8.4 | 4607 | 1.82 | 80/32 | 5 | **594–604** |
+| cap R08/R09 60/65, 12-08 02:50–04:45, probe −5 (83 boost-labelled samples, most of them the 60–65 Hz modulation of the open-valve branch) | boost | 62 | 7.4 | 5114 | 1.83 | 80/32 | 4 | **716–721** |
+| Smart 12-08 08:59–10:26, probe −5 | boost | 74 | 10.1 | 5938 | 1.82 | 80/32 | 5 | 729 |
+| tonight 12-08 17:08–23:30 | boost | 69 | 11.0 | 5289 | 1.84 | 80/32 | 6 | 686 |
+| tonight | descent / pinned | 35 / 34 | 6.2 / 6.4 | 2531 / 2446 | 1.84 | 80/32 | 4 / 4 | 481–490 |
+| tonight | off | 0 | — | 109 | 1.83 | 80/32 | 1 | 0 |
+| Auto pump era 12-02 / 12-03 (R12 40, F04 auto) | boost | 70 / 69 | 10.6 / 10.3 | 5469 / 5485 | 1.82 / 1.81 | 80/32 | 5 | 707 / 704 |
+| same | descent / pinned | 39–40 | 5.4–6.1 | 2889–2962 | **1.11** | **50/20** | 4–5 | 515–522 |
+| same | off | 0 | — | 117 | **2.07** | **100/36** | 1 | 0 |
+
+- **Silent is not a plain cap.** At 60 Hz the fans ran 594–604 rpm against 716–721 at 62 Hz under the frequency-point cap and 686–729 in
+  Smart boosts: Silent lowers the fan as well (a mode fan table or cap, the parameter unknown). Lower fan at the same compressor speed means
+  a lower evaporating temperature, which is a reason its boost COP (1.82) read under the capped points' pair in 13:20 only by chance of weather;
+  the two are not the same test. The clean ceiling lever is the frequency-point table (R08 / R09, 119[18] / [19]); Silent-by-automation (plan § 5
+  as written 00:55) is withdrawn as its equivalent.
+- **The two Smart points.** Findings 12-08 14:10 / 14:05: the Smart boost takes point 9 (R08, 70) at probe above about −3 °C and point 10 (R09,
+  75) at −3 and colder or after a large deficit; under the 60 / 65 cap the controller took point 10 (65) at −5, so the cap moves the values, not
+  the choice. 70 → 55 and 75 → 70 (owner's example) would give mild starts a 55 Hz boost and cold starts 70; the selection rule is a candidate
+  from six cold cases, and the mid-run rises take the same points (60 and 65 under the cap, `rises`).
+- **Circulation pump.** In Auto (F04 = 1, until 12-04 00:52) the controller ran the pump at 50 % (1.11 m³/h) at the floor, 80 % in the boost and
+  100 % (2.07) in the off period, holding the 5 K target (121[3]) at the floor's 6 kW: split 4–5 K. Manual 80 % since 12-04 10:29 runs 1.82–1.84
+  everywhere: split 3–4 K at the floor (6.2–6.4 kW), 5–6 K in the boost (10–11 kW). The stop and restart act on the return, so the outlet sits at
+  return + split, and the condensing temperature follows the split: Auto's 5 K at the floor is 1–1.5 K more lift than Manual 80 %, about 2–3 % of
+  floor COP (the 2–2.5 % per kelvin rule). Manual 100 % (2.07 m³/h) would cut the floor split by about 0.6 K (6.4 kW / (2.07 × 1.16) = 2.7 K),
+  about 1.3 % of floor COP, for about 10 W more pump power (off-period draw 117 W at 100 % against 108–109 at 80 %, base-plate heater on in both):
+  net about 20 W at the floor, 0.8 %. The pump's own draw is under the 23 W off-period total above +2 °C, so there is no saving in slowing it.
+  Lowering the Auto target (121[3]) from 5 to 3 K would make Auto run near Manual 80–100 % at the floor; no reason to prefer it over Manual.
+- **On the owner's cycle-length idea (fast while running, slow when off), the data cannot test it:** the Auto era (fast when off, slow at the
+  floor, the reverse pattern) differs from now in R12, P01 and the opening, so off-period lengths are not comparable. The derivation (findings
+  00:29 reply, unchecked): the restart reads the return, slower flow in the off period returns colder water for the same loop mean, so the restart
+  comes earlier, not later.
