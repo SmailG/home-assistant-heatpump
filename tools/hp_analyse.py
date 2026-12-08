@@ -16,6 +16,8 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              settings over whole runs, boost and off periods included. Align FROM and TO to run starts.
   tools/hp_analyse.py starts   FROM TO        band map: each run start with the probe reading, the valve's first opening (60 s in) and A17 in force
   tools/hp_analyse.py boost    FROM TO        boost samples (>= 64 Hz, valve < 440) by valve bucket x minutes since the last defrost onset: n, COP, SH, discharge
+  tools/hp_analyse.py rises    FROM TO        mid-run rises (>= 55 Hz after the run first reached the floor) and what followed within 15 min
+                                             (defrost onset / stop / continues), then every defrost onset classed by what preceded it
   tools/hp_analyse.py raw      FROM TO        the 30 s grid, for reading a run by eye before reporting a surprise
   tools/hp_analyse.py selftest                predicate controls on synthetic data (must print "selftest: all passed")
   tools/hp_analyse.py live-controls           known real cases (12-07 15:33 counts as a defrost, 17:35 does not)
@@ -433,6 +435,79 @@ def cmd_boost(rows, T, onsets):
 
 
 # ---------- controls ----------
+RISE_HZ, RISE_AFTER, MAX_HZ = 55, 900, 120  # MAX_HZ: a reading above it is a corrupt sample (12-06 04:33 read 822083584)
+
+
+def mid_run_rises(rows, T, onsets):
+    """Episodes >= RISE_HZ inside a run after it first reached the floor (the start boost is not a rise).
+    Each: (start, end, peak Hz, probe at start, min coil, max probe-coil, outcome) with outcome the first of
+    defrost onset in [start, end + RISE_AFTER], run stop in that span, else continues."""
+    out, rr = [], runs(rows)
+    by_t = {t: r for t, r in rows}
+    for s0, s1 in rr:
+        seg = [(t, r) for t, r in rows if s0 <= t < s1]
+        floor_at = next((t for t, r in seg if r.get("compressor_frequency") and t > s0 + 60
+                         and abs(r["compressor_frequency"] - param(T, "floor", t)) <= FLOOR_TOL), None)
+        if floor_at is None:
+            continue
+        ep = None
+        for t, r in seg + [(s1, {"compressor_frequency": 0})]:
+            hi = t >= floor_at and RISE_HZ <= (r.get("compressor_frequency") or 0) <= MAX_HZ and (r.get("main_eev") or 0) < DEFROST_VALVE
+            if hi and ep is None:
+                ep = [t, t]
+            elif hi:
+                ep[1] = t
+            elif ep is not None:
+                a, b = ep
+                span = [by_t[x] for x in range(a, b + GRID, GRID) if x in by_t]
+                peak = max(x.get("compressor_frequency") or 0 for x in span)
+                probe = by_t[a].get("ambient")
+                coils = [x.get("evaporator_coil") for x in span if x.get("evaporator_coil") is not None]
+                diffs = [x["ambient"] - x["evaporator_coil"] for x in span if x.get("ambient") is not None and x.get("evaporator_coil") is not None]
+                d = next((o for o in onsets if a <= o <= b + RISE_AFTER), None)
+                outcome = "defrost" if d is not None else ("stop" if s1 <= b + RISE_AFTER else "continues")
+                out.append((a, b, peak, probe, min(coils) if coils else None, max(diffs) if diffs else None, outcome, d, s1))
+                ep = None
+    return out
+
+
+def classify_onset(rows, T, o):
+    """What preceded a defrost onset: 'start boost' (run had not reached the floor yet), 'mid-run rise' (>= RISE_HZ in the
+    10 min before, after the floor), else 'floor/modulation'. Returns (class, max Hz in the 10 min before)."""
+    s0 = next((a for a, b in runs(rows) if a <= o < b + GRID), None)
+    before = [(t, r) for t, r in rows if o - 600 <= t < o and (r.get("main_eev") or 0) < DEFROST_VALVE]
+    mx = max(((r.get("compressor_frequency") or 0) for t, r in before), default=0)
+    if s0 is None:
+        return "no run", mx
+    floor_at = next((t for t, r in rows if s0 + 60 < t <= o and r.get("compressor_frequency")
+                     and abs(r["compressor_frequency"] - param(T, "floor", t)) <= FLOOR_TOL), None)
+    if floor_at is None:
+        return "start boost", mx
+    if any((r.get("compressor_frequency") or 0) >= RISE_HZ for t, r in before if t >= floor_at):
+        return "mid-run rise", mx
+    if any((r.get("compressor_frequency") or 0) >= RISE_HZ for t, r in before if t < floor_at):
+        return "start boost", mx  # the start boost ended less than 10 min before the onset
+    return "floor/modulation", mx
+
+
+def cmd_rises(rows, T, onsets):
+    R = mid_run_rises(rows, T, onsets)
+    print(f"mid-run rises >= {RISE_HZ} Hz (after the floor was first reached); outcome within {RISE_AFTER // 60} min of the rise's end")
+    print("start        min  peak  pt9  probe  coil_min  probe-coil_max  outcome")
+    for a, b, peak, probe, cm, dm, outcome, d, s1 in R:
+        pt9 = param(T, "r08", a) if "r08" in T and T["r08"][0][0] <= a else 70
+        extra = f" {cet(d, '%H:%M')}" if outcome == "defrost" else (f" {cet(s1, '%H:%M')}" if outcome == "stop" else "")
+        print(f"{cet(a)}  {(b - a) / 60 + 0.5:4.1f}  {peak:4.0f}  {pt9:3.0f}  {probe if probe is not None else '-':>5}  {cm if cm is not None else '-':>8}  "
+              f"{dm if dm is not None else '-':>14}  {outcome}{extra}")
+    n = {k: sum(1 for x in R if x[6] == k) for k in ("defrost", "stop", "continues")}
+    print(f"rises {len(R)}: defrost {n['defrost']}, stop {n['stop']}, continues {n['continues']}")
+    print("defrost onsets by what preceded them (10 min before):")
+    C = [(o,) + classify_onset(rows, T, o) for o in onsets]
+    for o, c, mx in C:
+        print(f"{cet(o)}  {c:17s} max {mx:.0f} Hz")
+    print("onsets " + str(len(C)) + ": " + ", ".join(f"{k} {sum(1 for x in C if x[1] == k)}" for k in ("start boost", "mid-run rise", "floor/modulation", "no run")))
+
+
 def selftest():
     fails = []
     def chk(name, cond):
@@ -479,6 +554,23 @@ def selftest():
     chk("kW series integrates with unit_w 1000", abs(integrate_kwh([(0, {"heat_output": 6.0}), (30, {"heat_output": 6.0})], "heat_output", unit_w=1000.0) - 0.05) < 1e-9)
     chk("boost bucket edges", boost_bucket(100, None) == ("<=100", "none <60 min") and boost_bucket(101, 600) == ("101-160", "0-10 min")
         and boost_bucket(221, 601) == (">220", "10-20 min") and boost_bucket(160, 3601)[1] == "none <60 min")
+    # mid-run rises: the start boost is not a rise; a rise followed by an onset is "defrost", one that returns to the floor "continues"
+    Tf = {"floor": [(0, 35.0)]}
+    def r2(t, hz, eev=150, coil=-5, amb=-3):
+        return (t, {"compressor_frequency": hz, "main_eev": eev, "evaporator_coil": coil, "ambient": amb})
+    seq = [r2(0, 0)] + [r2(30 * i, 70) for i in range(1, 11)] + [r2(30 * i, 35) for i in range(11, 60)] \
+        + [r2(30 * i, 60, coil=-9) for i in range(60, 66)] + [r2(30 * i, 35) for i in range(66, 120)] \
+        + [r2(30 * i, 60, coil=-9) for i in range(120, 126)] + [r2(3780, 35, 450, 20)] + [r2(30 * i, 35) for i in range(127, 140)] + [r2(4200, 0), r2(4230, 0)]
+    ons = defrost_onsets(seq)
+    rz = mid_run_rises(seq, Tf, ons)
+    chk("start boost is not a rise; two rises found", len(rz) == 2 and rz[0][0] == 1800)
+    chk("rise then floor continues", rz[0][6] == "continues")
+    chk("rise then onset is defrost", rz[1][6] == "defrost" and ons == [3780])
+    chk("onset after a rise classed mid-run rise", classify_onset(seq, Tf, 3780)[0] == "mid-run rise")
+    chk("onset in the start boost classed start boost",
+        classify_onset([r2(0, 0), r2(30, 70), r2(60, 70), r2(90, 70, 450, 20), r2(120, 35), r2(150, 0), r2(180, 0)], Tf, 90)[0] == "start boost")
+    late_onset = [r2(0, 0)] + [r2(30 * i, 70) for i in range(1, 11)] + [r2(30 * i, 35) for i in range(11, 20)] + [r2(600, 35, 450, 20), r2(630, 35), r2(660, 0), r2(690, 0)]
+    chk("onset within 10 min after the start boost classed start boost", classify_onset(late_onset, Tf, 600)[0] == "start boost")
     print("selftest: all passed" if not fails else f"selftest FAILED: {fails}")
     return not fails
 
@@ -528,6 +620,8 @@ def main():
         cmd_starts(rows, T, onsets)
     elif cmd == "boost":
         cmd_boost(rows, T, onsets)
+    elif cmd == "rises":
+        cmd_rises(rows, T, onsets)
     else:
         sys.exit(f"unknown command {cmd}")
 

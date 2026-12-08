@@ -2068,3 +2068,27 @@ return 4 K under target; `raw`): capped boost 64 → 59 Hz, about 8 kW heat for 
 closed to 80 (pinned, about 6 kW for 2.7 kW); the capped start held 40 Hz for 4 min, then modulated 44–60 Hz with the valve opening 177 → 212.
 Verdict unchanged (tracker item 18): no desired effect shown, no better boost COP, no gentler end, and the one capped start entered the open-valve
 branch. One capped start; the branch condition is the candidate of the 12-08 state bullet, not the cap alone (the regime outlived the revert).
+
+### 2026-12-08 13:45 — Mid-run rises: what followed each one, and what preceded each defrost (owner: the cap let the run sustain itself)
+
+New subcommand `hp_analyse.py rises FROM TO` (selftest cases and three mutants killed): a rise is ≥ 55 Hz inside a run after it first reached the
+floor (the start boost is not a rise); outcome within 15 min of its end = defrost onset, run stop, or continues. 12-03 00:00 .. 12-08 13:20, 93 rises
+(one corrupt frequency sample, 12-06 04:33 = 822083584, excluded):
+
+| period | probe | rises | defrost | stop | continues |
+|---|---|---|---|---|---|
+| floor 40, uncapped (to 12-05 08:41) | ≤ −3 | 17 | 1 | 0 | 16 |
+| floor 40, uncapped | > −3 | 58 | 2 | 11 | 45 |
+| floor 35, uncapped (to 12-07 22:52) | > −3 | 11 | 0 | 7 | 4 |
+| floor 35, capped 60 / 65 (to 12-08 04:45) | ≤ −3 | 5 | 1 | 1 | 3 |
+| floor 35, after the revert | ≤ −3 | 2 | 0 | 2 | 0 |
+
+(After the revert: 07:52 is the forced DP 1 off at 07:57, not an outcome; 09:50 → stop 10:01 is real.) Defrost onsets by what preceded them
+(10 min before): 14 at the floor or in modulation (≤ 54 Hz), 6 in or within 10 min of the start boost, 4 after a mid-run rise (3 uncapped at 60–70 Hz,
+1 capped: 12-08 01:17 rise to 55 Hz, coil −10 at probe −5, onset 01:20).
+
+Reading: mid-run rises did not mostly end in defrosts (3 of 86 uncapped), and most defrosts did not follow a rise (the P14 difference is met at the
+floor: coil 4–5 K under the probe there). Stops after a rise are real since the floor went to 35 Hz, but only at probe above −3 (7 of 11). The cap
+ran only at probe −4 / −5, where uncapped rises had continued 16 of 17 times at floor 40; under the cap 3 of 5 continued. So the cap's effect on
+mid-run stops is untested where the stops happen (probe above −3), and at the cold probe it was no better than uncapped. Candidate mechanism for
+the stops (unchecked here): the rise lifts the return to target + 2, the stop rule.
