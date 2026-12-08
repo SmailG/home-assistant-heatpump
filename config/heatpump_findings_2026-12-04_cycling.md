@@ -1720,3 +1720,11 @@ at target + 1…2 with the floor under the load): the band 04 baseline needs an 
 critical. (4) Coil temperature and defrost count added to the bounds. (5) Three contradictions fixed: CLAUDE.md's poor-branch entry (a load
 above the floor is the condition for modulation, not for the branch), the § 5 citation (A16 on DP 121, A17 on DP 122), the agentmemory
 lesson. (6) The one-off tables were replaced by the tool's (`starts`, `boost`), same figures. Odroid unreachable 07:22–07:28, host down.
+
+**07:55 addendum: a pinned demand rise without a defrost, the data point the design lacked.** 07:44–07:51 the demand fell to the floor
+(return 48 at target 48, 2.6 kW); at 07:52 it jumped to 59 Hz with the valve at 80 and stayed pinned: 9 kW at 4.47–4.63 kW, **COP 1.95–2.03**,
+superheat 2–3 K, coil −10, no defrost in this run since the 05:59 test. Against the same run's open-valve modulation at 51–65 Hz (COP 1.3–1.45,
+return 47–48): **+40 %** at matched speed and return. Against the band-opening boosts (1.79–1.87 at return 43–45): +8 %, but the return here
+is 3–4 K higher (about 8 % of COP), so a pinned cold-start boost at return 43–45 is expected near 2.1–2.2, not the post-defrost 2.42. The
+design's gain range moves to 2–5 % of a day's electricity (boost +15–30 %), and the prevention claim is unchanged: pinned, the demand rise
+costs nothing.

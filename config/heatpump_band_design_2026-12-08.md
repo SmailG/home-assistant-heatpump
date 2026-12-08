@@ -34,10 +34,11 @@ The band 03 / 04 boundary lies between −4 and −5 (probe at start). The warm 
 Read within one column (the first 10 minutes after a defrost onset, the same coil state), the COP rises step by step as the valve closes:
 1.83 → 2.08 → 2.31 → 2.42. The defrost state itself is worth 0.05 (1.83 against 1.78 at > 220). So the valve position, not the warm coil,
 carries the difference (the coil sensor reads colder pinned, −7 against −4, the wet-coil reading noted at 05:45). **What is not on record:**
-a pinned boost at a cold start; every ≤ 160 boost sample follows a defrost. The only pinned high-speed rows without one are the hourly
-floor rises (60 Hz, valve 80, 23:40 and 00:40: 9–10 kW at 4.5 kW, COP 2.0–2.2) against the capped boost at valve 188 (02:57–03:03, 60–65 Hz,
-8–9 kW at 5.1 kW, COP 1.67): +20–30 % at matched speed without a defrost. Range for the boost gain: 20–30 %; cold-start pinned boosts are
-what night 2 measures first. The controlled test of 05:59 at a constant 56 Hz
+a pinned boost at a cold start; every ≤ 160 boost sample follows a defrost. Pinned high-speed rows without one: the hourly floor rises
+(60 Hz, valve 80, 23:40 and 00:40: 9–10 kW at 4.5 kW, COP 2.0–2.2) and a load-driven rise at 07:52–07:54 (59 Hz, valve 80, coil −10, return
+47–48: 9 kW at 4.5 kW, **COP 1.95–2.03**), against the open-valve modulation of the same run (51–65 Hz, COP 1.3–1.45: +40 %) and the capped
+boost at valve 188 (02:57, 60–65 Hz, COP 1.67: +20 %). The post-defrost 2.42 therefore carries some warm-coil and low-return credit; a
+pinned cold-start boost at return 43–45 is expected near 2.1–2.2. Range for the boost gain: 15–30 %; night 2 measures it. The controlled test of 05:59 at a constant 56 Hz
 (+35 % heat at constant power as the valve closed 251 → 176) is the same fact at matched frequency. One sample at 13 K superheat is the
 high mark; discharge never passed 74 °C in 127 pinned boost samples (the controller opens the main valve at 90 °C, 123[1]; trip 120, P06).
 
@@ -69,8 +70,8 @@ the branch only by forcing a stop. **R12 35 stays** (findings 12-07 18:55: safe,
 Start every run with the valve where the efficient state is, instead of 120–170 steps above it with 12–20 minutes of closing to do.
 The factory already does this in its two coldest bands (openings 120 and 100). It removes the poor branch's entry (the valve is at the
 limit when the demand rises) and moves the boost from COP 1.8 to about 2.3–2.4: at 20 % of a run's heat in the boost, about 5 % of a day's
-electricity, plus the descent phase (COP 2.0–2.1 for 12 minutes a run) that no longer exists. Expected size: boost COP +20–30 % at 20 % of a run's heat is 3–5 % of a
-day's electricity, plus the descent phase. **Predicted side effect:** without the descent, band 03 runs shorten by about the 12 minutes it took, so starts/h rise (250 → 220 → 200
+electricity, plus the descent phase (COP 2.0–2.1 for 12 minutes a run) that no longer exists. Expected size: boost COP +15–30 % at 20 % of a run's heat is 2–5 % of a
+day's electricity, plus the descent phase. The prevention of the poor branch is the larger effect on a cold night (4 kWh in 3 h on 12-08). **Predicted side effect:** without the descent, band 03 runs shorten by about the 12 minutes it took, so starts/h rise (250 → 220 → 200
 already moved 1.47 → 1.67/h at 23–36 min runs; expect about 1.9–2.1/h at 20–24 min). The whole-window figure did not move with those
 steps because the boost's share rose while its COP did not; this time the boost's COP is what changes. The judgement is therefore split:
 one night settles safety, alternating nights (three at each value) settle efficiency with `window`, and starts/h is reported, not gated.
