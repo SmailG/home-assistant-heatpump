@@ -1,0 +1,38 @@
+---
+name: hp-report
+description: Checklist before stating any heat-pump figure, judgement, cause or recommendation to the owner, and before writing one into a document. Use when about to report a number, judge a test cycle or a setting, attribute a change to a cause, or explain a mechanism.
+---
+
+# Before a figure, a judgement or a cause leaves the session
+
+Each line is a mistake made and corrected in this project (findings 12-07 17:58 to 12-08 11:10).
+
+## Figures
+
+- **Only `tools/hp_analyse.py` produces a figure** (`runs`, `phases`, `defrosts`, `daily`, `window`, `raw`, `starts`, `boost`). Run `selftest` first.
+  No ad-hoc analysis script; a throwaway check that becomes an argument gets a subcommand.
+- **Read the header's `last data` and the `+` marker.** A run that reaches the end of the data is not finished and its length is not final:
+  a "60-minute run" reported on 12-07 was 32 minutes when the pull caught up.
+- **A surprising number is read with `raw` before it is reported.** Integer sensors, a sun-heated probe and a late pull all produce them.
+- **The right figure for a setting is `window` (kWh electricity per kWh heat over whole runs)**, start-aligned. Phase medians cannot compare
+  settings because the phases' shares differ by setting. Boosts compare by `boost` at the same probe ± 1 K and return ± 2 K.
+- **One window is not a verdict.** Every pinned setting tried read 0.46–0.51 and the spread within one setting equals the spread between
+  settings. A judgement needs alternating nights, and nothing on a sunny day until the probe is moved (it reads 8–13 K high with the fan off).
+
+## Causes and mechanisms
+
+- **Every "so", "because", "means" names what was read**, with the command or file, or says "unchecked". A derivation inherits its premise:
+  "a lower opening raises the margin" was a derivation until `boost` printed the margin by valve bucket (6 K at 200, 16 K at the limit).
+- **Never attribute to the weather, the setting or the time of day without the per-day or per-setting table.** Onset correlation is not cause.
+- **Two cases are two cases.** Say so ("the superheat-at-target condition is the candidate, unverified beyond them").
+- **A rule withdrawn is withdrawn everywhere**: CLAUDE.md state bullet, design doc, findings, memory lesson, in the same commit.
+- **When the owner pushes back, doubt the previous answer more**: re-read the rows, run the control, then answer. The room was warmest on
+  the coldest night; the "0.1 K per kelvin" fit was noise.
+
+## Writing it down
+
+- Findings entry first (timestamped, predictions before the data where there is a test), then the CLAUDE.md state bullet, then the
+  reference doc or design doc, then deploy with the md5 check, then commit. The findings log is append-only; a reference doc replaces.
+- **Full parameter names in prose, the code in brackets** ("the ambient reference point of the heating curve (P23)"); codes alone only in
+  tables and timeline rows. The owner asked twice.
+- No em-dashes in new prose. Numbers in tables, not sentences. The report leads with what changed since the last report.

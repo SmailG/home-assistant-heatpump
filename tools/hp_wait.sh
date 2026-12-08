@@ -1,0 +1,49 @@
+#!/bin/bash
+# Wait for ONE recorded event of the heat pump and print the row that satisfies it, then exit 0. Read-only (recorder), never writes.
+# Events (the recorder stores a row only on CHANGE, so every event is defined on transitions or first crossings, never on two equal rows):
+#   run-end      first compressor_frequency row = 0 whose previous row was > 0, after SINCE
+#   run-start    first compressor_frequency row > 0 whose previous row was 0, after SINCE
+#   ge SENSOR V  first row of sensor.heat_pump_SENSOR with value >= V after SINCE          (e.g. ge compressor_frequency 66)
+#   le SENSOR V  first row with value <= V after SINCE                                     (e.g. le main_eev 85)
+#   fault        first fault_code row != 0 after SINCE
+# Usage: SINCE="YYYY-MM-DD HH:MM" [TIMEOUT_MIN=240] [LOCAL=1] hp_wait.sh EVENT [ARGS]      SINCE defaults to now.
+#        hp_wait.sh test            proves the detectors on recorded instants (must find the 12-08 10:59 stop and 11:11 start, must NOT find a stop
+#                                   in a span with none); run it before trusting a wait on a new kind of event.
+# Prints "EVENT at <CET> value=<v>" and exits 0; exits 3 on timeout, 2 on bad arguments. Poll every 60 s. One instance per event.
+DB='file:/srv/nvme/docker-apps/homeassistant/config/home-assistant_v2.db?mode=ro'
+if [ "${LOCAL:-0}" = 1 ]; then Q() { sqlite3 "$DB" "$1" 2>/dev/null; }; else Q() { ssh -o ConnectTimeout=20 odroid "sqlite3 '$DB' \"$1\"" 2>/dev/null; }; fi
+epoch() { date -j -f "%Y-%m-%d %H:%M" "$1" +%s 2>/dev/null || date -d "$1" +%s; }
+cet() { date -r "$1" +%m-%d\ %H:%M:%S 2>/dev/null || date -d @"$1" +%m-%d\ %H:%M:%S; }
+rows() { # SENSOR SINCE -> "t|v" rows with the previous value: t|v|pv
+  Q "select t, v, pv from (select s.last_updated_ts t, cast(s.state as real) v, lag(cast(s.state as real)) over (order by s.last_updated_ts) pv from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='sensor.heat_pump_$1' and s.state not in ('unknown','unavailable') and s.last_updated_ts >= $2 - 7200) where t > $2 order by t"; }
+# detect EVENT ARGS SINCE -> first matching "t|v" or nothing
+detect() {
+  case "$1" in
+    run-end)   rows compressor_frequency "$2" | awk -F'|' '$2==0 && $3>0 {print $1"|"$2; exit}';;
+    run-start) rows compressor_frequency "$2" | awk -F'|' '$2>0 && $3==0 {print $1"|"$2; exit}';;
+    ge)        rows "$3" "$2" | awk -F'|' -v x="$4" '$2>=x {print $1"|"$2; exit}';;
+    le)        rows "$3" "$2" | awk -F'|' -v x="$4" '$2<=x {print $1"|"$2; exit}';;
+    fault)     rows fault_code "$2" | awk -F'|' '$2!=0 {print $1"|"$2; exit}';;
+    *) echo "unknown event $1" >&2; exit 2;;
+  esac; }
+if [ "$1" = test ]; then
+  f=0; near() { # name got expected_cet min_s max_s : got is "t|v"; passes when t is within [min,max] s of expected
+    local t=${2%%|*}; t=${t%%.*}; [ -n "$2" ] || { echo "FAIL $1: nothing found"; f=1; return; }
+    local d=$(( t - $(epoch "$3") )); [ $d -ge $4 ] && [ $d -le $5 ] || { echo "FAIL $1: $(cet $t) is $d s from $3"; f=1; }; }
+  near "run-end finds the 12-08 10:59 stop"      "$(detect run-end $(epoch "2026-12-08 10:58"))"  "2026-12-08 10:59" -60 120
+  near "run-start finds the 12-08 11:11 start"   "$(detect run-start $(epoch "2026-12-08 11:00"))" "2026-12-08 11:11" -60 180
+  r=$(detect run-end $(epoch "2026-12-08 11:00")); t=${r%%|*}; t=${t%%.*}; [ -z "$r" ] || [ $t -gt $(epoch "2026-12-08 11:11") ] || { echo "FAIL run-end control: found a stop before the 11:11 start: $(cet $t)"; f=1; }
+  near "ge compressor_frequency 66 (12-08 04:59)" "$(detect ge $(epoch "2026-12-08 04:50") compressor_frequency 66)" "2026-12-08 04:59" -60 120
+  near "le main_eev 85 (12-08 about 06:24)"       "$(detect le $(epoch "2026-12-08 05:59") main_eev 85)" "2026-12-08 06:24" -300 600
+  r=$(detect fault $(epoch "2026-12-04 11:00")); [ -z "$r" ] || { echo "FAIL fault: expected none since 12-04, got $r"; f=1; }
+  r=$(detect ge $(epoch "2026-12-04 11:00") discharge_gas 85); [ -z "$r" ] || { echo "FAIL ge discharge 85: expected none since 12-04, got $r"; f=1; }
+  [ $f = 0 ] && echo "hp_wait test: all passed" || { echo "hp_wait test: FAILURES"; exit 1; }; exit $f
+fi
+EV=$1; shift; case "$EV" in run-end|run-start|fault) [ $# -eq 0 ] || { echo "usage: hp_wait.sh $EV" >&2; exit 2; };; ge|le) [ $# -eq 2 ] || { echo "usage: hp_wait.sh $EV SENSOR VALUE" >&2; exit 2; };; *) echo "unknown event $EV" >&2; exit 2;; esac
+S=${SINCE:+$(epoch "$SINCE")}; S=${S:-$(date +%s)}; end=$(( $(date +%s) + ${TIMEOUT_MIN:-240} * 60 ))
+echo "waiting for $EV $* since $(cet $S) (timeout ${TIMEOUT_MIN:-240} min)"
+while [ $(date +%s) -lt $end ]; do
+  r=$(detect "$EV" "$S" "$1" "$2"); if [ -n "$r" ]; then t=${r%%|*}; echo "$EV $* at $(cet ${t%%.*}) value=${r##*|}"; exit 0; fi
+  sleep 60
+done
+echo "timeout: no $EV $* since $(cet $S)"; exit 3

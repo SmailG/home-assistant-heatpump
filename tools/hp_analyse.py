@@ -218,6 +218,8 @@ def pct_le(v, x):
 
 def cmd_runs(rows, T, onsets):
     print("start      stop   min | opening->floor-start | desc min | pinned min | SH boost/desc/pin (med, %<=1) | heat desc/pin kW | W pin | defrost")
+    if runs(rows) and runs(rows)[-1][1] >= rows[-1][0]:
+        print("# the last run reaches the end of the data (marked +): it is still running or the recorder pull has not caught up; its figures are not final")
     for s, e in runs(rows):
         R = [r for r in rows if s <= r[0] < e]
         ph = {"boost": [], "descent": [], "pinned": []}
@@ -240,7 +242,8 @@ def cmd_runs(rows, T, onsets):
         dmin = (d[-1] - d[0]) / 60 if len(d) > 1 else 0
         defr = [cet(o, "%H:%M") for o in onsets if s <= o < e]
         band = " (other band)" if first_floor and first_floor[1] and first_floor[1] > param(T, 'opening', s) + 30 else ""
-        print(f"{cet(s)} {cet(e, '%H:%M')} {(e - s) / 60:4.0f} | {param(T, 'opening', s):.0f}->{first_floor[1] if first_floor else '-'}{band} | "
+        end_mark = "+" if e >= rows[-1][0] else " "  # "+": the run reaches the end of the data; its length and stop are not final
+        print(f"{cet(s)} {cet(e, '%H:%M')}{end_mark}{(e - s) / 60:4.0f} | {param(T, 'opening', s):.0f}->{first_floor[1] if first_floor else '-'}{band} | "
               f"{dmin:5.1f} | {pin_t / 60:5.1f} | {q(ph['boost'])}/{q(ph['descent'])}/{q(ph['pinned'])} ({pct_le(ph['pinned'], 1)}) | "
               f"{q(heat['descent'])}/{q(heat['pinned'])} | {q(pw, '{:.0f}')} | {','.join(defr) or '-'}")
 

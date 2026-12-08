@@ -1937,3 +1937,33 @@ come before dark; the open owner decision stands: a forced off / on from the das
 
 So the openings 200 → 140 → 100 move the boost's margin from about 6 K up toward 10–16 K; a margin under 5 K is the signature of the *open* side, which this
 series moves away from. The bound would have fired on the baseline, never on the change.
+
+### 2026-12-08 11:45 — History replay result: the onsets bound would have reverted twice on the sunny afternoon of 12-07; bound filtered on the probe; watcher v4; tools and skills built
+
+**`a18_watch.sh history` over 12-04 11:00 … 12-08 11:00 (v3 logic, run on the Odroid 11:19–11:38):** 2 revert episodes, 5 warn minutes.
+Both episodes are "3 defrost onsets in 4 h", on 12-07 14:26–14:30 and 15:34–16:56: the sunny afternoon when the sun-heated probe read 2–5 °C and
+the P14 rule fired every lockout (onsets 14:19, 15:25, 16:xx; `defrosts`). Those defrosts had nothing to do with any opening, and the watcher runs
+24 h, so a sunny afternoon tomorrow would have reverted A18 for nothing. The 5 warn minutes are the two band 02 descents of 12-07 10:52 and
+12:20 named in the 11:10 entry (margin 3–4 K for 10 min at 35 Hz, valve 190–200), logged and not acted on, as intended.
+
+**Fix (v4):** the onsets bound counts only onsets whose probe reading at the onset was ≤ 0 °C (`ONSET_PROBE_MAX`, default 0). Reason: the change
+under test acts only at band 04 starts (probe ≤ −5) and band 03's opening is unchanged, so daytime defrosts at a probe above 0 cannot be its
+effect; the sun's defrosts are the probe's problem (tracker item 17). Replays: 12-07 14:28 and 16:00 → none (were reverts); 12-08 09:47 (defrost)
+and 10:28 (start ramp) → none; the forced must-fire instant 12-05 00:05 (probe −1 to −2, three onsets in a 5 h window) → revert. Selftest 15 cases.
+The v4 history run over the same four days started 11:45 on the Odroid (`tools/logs/history_a18_v4_20261204_20261208.log`); expected 0 episodes,
+reported when it completes.
+
+**Watcher restart.** The v3 process was stopped at 11:44:20 and v4 started 11:45:07 (`param_watch.sh parameter_group_5 1 100 24`, label A18, log
+`tools/logs/param_watch_A18_20261208_1145.log`); the pump was unwatched for 47 s in a daytime band 02 cycle. A18 stays 140. (A `pkill -f` whose
+pattern matched the ssh command itself killed the chain and the old watcher but deployed nothing for one minute; the second attempt deployed.)
+
+**Tools built this hour (git):**
+- `tools/param_watch.sh`: the watcher generalised to any DP 118–123 index (`GROUP INDEX REVERT_STORED HOURS | selftest | replay | history`,
+  `LABEL=`); refuses DP 124/125 groups; `a18_watch.sh` is now a five-line wrapper for the band 04 instance.
+- `tools/hp_wait.sh`: a read-only waiter for one recorder event (run-end, run-start, ge/le SENSOR VALUE, fault), transition-based, with a `test` mode
+  that must find the recorded 10:59 stop, the 11:11 start, the 04:59 crossing of 66 Hz and the 06:24 valve ≤ 85, and must find no fault since 12-04.
+  Replaces the ad-hoc scratchpad waiters of 12-07/08, one of which could never fire.
+- `hp_analyse.py runs`: a run that reaches the end of the data is marked `+` with a note (the 12-07 "60-minute run" that was 32 minutes).
+- `hp_analyse.py boost`: discharge − outlet median / p10 per valve bucket (11:10 entry).
+- Project skills `.claude/skills/hp-watch`, `hp-report`, `hp-write` (checklists distilled from this session's corrections) and the path-scoped rule
+  `.claude/rules/watchers.md` for edits to the watcher and waiter scripts (docs: code.claude.com/docs/en/skills § frontmatter, /en/memory § rules).

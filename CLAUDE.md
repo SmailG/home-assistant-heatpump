@@ -35,7 +35,9 @@ not in this folder:
 | What could still be optimised, with a verdict per item and what would change it; where the datasheet figures come from; the capacity shortfall against the table (item 15) | `config/heatpump_potential_optimisations.md` (tracker) |
 | What was asked of the manufacturer (four questions, sent 2026-12-04; one consolidated follow-up on the capacity shortfall and the floor, drafted, not sent) | `config/powerworld_email_2026-12-04.md` |
 | Write one user parameter (DP 118) from outside HA, with read-back | `tools/param_write.py` (command under § Commands) |
-| Watch a factory write and revert it on bounds (template: selftest, replay on recorded instants, Odroid-local mode) | `tools/a18_watch.sh` (command under § Commands) |
+| Watch a factory write and revert it on bounds (selftest, replay, history over the recorded span, Odroid-local mode) | `tools/param_watch.sh` (`a18_watch.sh` is its band 04 wrapper); checklist `.claude/skills/hp-watch/SKILL.md` |
+| Wait for a run end, a start, a threshold or a fault in the recorder (proven on recorded instants) | `tools/hp_wait.sh` (`test` first) |
+| Before reporting a figure, a cause or a judgement; before any write to the pump | `.claude/skills/hp-report/SKILL.md`, `.claude/skills/hp-write/SKILL.md` |
 | See the parameter values as first read | `config/heatpump_params_snapshot_2026-12-03.json` |
 
 `config/heatpump_manual_params.md` is the older German-manual transcription, superseded (banner at its top).
@@ -100,12 +102,16 @@ ssh odroid 'docker exec -i homeassistant python3 - off' < tools/power_write.py
 # DP 1 off also stops the circulation pump (0 W instead of the off period's ~100 W): the return sensor reads a stagnant pipe and the restart
 # begins at 29 Hz. Read such a start as "after a power cut", not as a natural restart.
 
-# Staged watcher for a factory write: run it ON THE ODROID, never on the Mac (the ZeroTier link dropped three times on 12-08 while the Odroid
-# ran on; the Mac sleeps). Copy the script with param_write.py and shadow_read.py to /srv/nvme/docker-apps/homeassistant/tools/ (not synced), then:
-ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 bash a18_watch.sh selftest && (LOCAL=1 nohup bash a18_watch.sh 24 100 >/dev/null 2>&1 &)'
-# Logs in tools/logs/ there. macOS has no setsid: detach with `( nohup cmd >/dev/null 2>&1 & )`. Before arming, run `selftest` and
-# `AT="<CET>" DRY=1 … replay` on a recorded defrost and on a recorded instant that must fire; a Monitor expires after 30 min and cannot write,
-# so it never guards a write.
+# Staged watcher for a parameter test (generic: GROUP INDEX REVERT_STORED HOURS; a18_watch.sh = parameter_group_5 1 with LABEL=A18): run it ON THE
+# ODROID, never on the Mac (the ZeroTier link dropped three times on 12-08 while the Odroid ran on; the Mac sleeps). Copy param_watch.sh (and the
+# wrapper) with param_write.py and shadow_read.py to /srv/nvme/docker-apps/homeassistant/tools/ (not synced), then:
+ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 bash param_watch.sh parameter_group_5 1 100 selftest && (LOCAL=1 LABEL=A18 nohup bash param_watch.sh parameter_group_5 1 100 24 >/dev/null 2>&1 &)'
+# Logs in tools/logs/ there. macOS has no setsid: detach with `( nohup cmd >/dev/null 2>&1 & )`. Before arming (checklist: /hp-watch): `selftest`,
+# `AT="<CET>" DRY=1 … replay` at a recorded defrost, a recorded start and the forced must-fire instant, and `FROM= TO= … history` over the whole
+# recorded span on the Odroid with 0 revert episodes (the 12-08 margin bound and the unfiltered onsets bound both failed that and had fired falsely).
+# A Monitor expires after 30 min and cannot write, so it never guards a write. Never overwrite a running watcher's file on the Odroid.
+# Wait for one recorder event (run-end | run-start | ge SENSOR V | le SENSOR V | fault), transition-based, read-only; `test` proves it on recorded instants:
+bash tools/hp_wait.sh test && SINCE="$(date +'%Y-%m-%d %H:%M')" TIMEOUT_MIN=240 bash tools/hp_wait.sh run-end
 
 # tools/f2_trial.sh, f2_hold.sh, f3_valve_floor_test.sh, f6_a01_test.sh, r12_floor_test.sh: past staged watchers; their logs are in logs/
 
@@ -153,7 +159,7 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
     A33 80 (band 03 lower limit, 122[16]), bands 02 / 04 limits 80 (122[15], [17]), minimum opening 0x0061 70 (123[3], labelled hot-water, floors heating too), A01 25 s (121[4]),
     heating opening ladder 350, 300, 260, 200, 200, 190, 120, 100 (121[17]–122[4]; A17 band 03 = 200), band target superheat 7, 6, 6, 5, 4, 4, 4, 4 K (121[5–12]; band 04 = [9] ✔),
     D06 70, in/out compensation −0.6 K, **P23 28 (since 12-08 08:48)**, P01 3, mode Smart. **A18 band 04 opening 140 since 12-08 11:10 (122[1] stored 70; writes 09:26 and 09:50 were undone by watcher false reverts at 09:47 (defrost) and 10:29 (start ramp); no start at 140 yet)**, **P14 6 K since 12-08 09:54 (119[7])**, watched by
-    `tools/a18_watch.sh` v3 running ON THE ODROID since 11:10 (`LOCAL=1`, `/srv/nvme/docker-apps/homeassistant/tools/`, log in `tools/logs/` there; reverts to 200 on fault, discharge ≥ 85, superheat ≥ 15 twice, 3 onsets in 4 h; the discharge − outlet margin only logs a WARN), the one watcher on the device. HA automation `heat_pump_open_valve_modulation` notifies on the poor-branch signature.
+    `tools/param_watch.sh` v4 (via `a18_watch.sh`) running ON THE ODROID since 11:45 (`LOCAL=1`, `/srv/nvme/docker-apps/homeassistant/tools/`, log `tools/logs/param_watch_A18_20261208_1145.log` there; reverts to 200 on fault, discharge ≥ 85, superheat ≥ 15 twice, 3 onsets in 4 h at probe ≤ 0; the discharge − outlet margin only logs a WARN), the one watcher on the device. HA automation `heat_pump_open_valve_modulation` notifies on the poor-branch signature.
   - **The valve has two stable states under modulation, and they decide the COP** (findings 12-08 04:35–06:50). The main valve runs in "table and adjust" mode to the band's target
     superheat. Pinned at its 80 limit with superheat 1–3 K, under the target, the pump runs at COP 2.0–2.5: the limit overrides the loop. With the valve open while the compressor
     modulates, the loop holds the target (4–5 K) and drifts open, heat per Hz falls about 30 % (COP 1.2–1.5) and nothing closes it but a sustained low-frequency phase or a higher target.
