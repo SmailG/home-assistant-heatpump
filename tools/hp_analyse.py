@@ -68,7 +68,7 @@ Ideal cycle (`cycle`, and `ideal` / `of ideal` in `window`; maths and assumption
   aux row        a non-zero sensor.heat_pump_aux_eev recorder row, classified by the last compressor_frequency row at or before it (not by the 30 s grid)
   room           hourly mean of the recorder's long-term statistics (statistics joined to statistics_meta on statistic_id), the hour in progress has no row
 """
-import bisect, csv, datetime as dt, hashlib, os, pathlib, statistics as st, subprocess, sys
+import bisect, contextlib, csv, datetime as dt, io, hashlib, os, pathlib, statistics as st, subprocess, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # python3 -I leaves the script's own directory off sys.path
 import hp_cycle
@@ -836,6 +836,14 @@ def off_rows(spec):
             for i, (hz, v, pr, w, fl) in enumerate(spec)]
 
 
+def captured(fn, *args):
+    """Everything fn prints, for the report-layout checks."""
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        fn(*args)
+    return buf.getvalue()
+
+
 def selftest_offperiods(chk):
     # off periods: off, run 1 (with a defrost: valve 450, compressor on), gap A (heater, probe -5, opens with a shutdown stroke), run 2,
     # gap B (no heater, probe 5), run 3, gap C (circulation stopped), run 4, trailing off
@@ -859,20 +867,31 @@ def selftest_offperiods(chk):
     B2, st2 = off_buckets(edge)
     chk("probe exactly +2 is in the low bucket, no probe in neither, no flow reading is not 'stopped'",
         [len(g) for _, g in B2] == [2, 1] and not st2)
+    out = captured(cmd_offperiods, rows)
+    chk("offperiods report: one line per gap, both buckets, the stopped period named",
+        sum(1 for ln in out.splitlines() if ln.startswith("01-01")) == 3 and "probe <= +2 C: 1 periods" in out and "probe >  +2 C: 1 periods" in out
+        and "1 period(s) with flow median < 0.1" in out)
 
 
 def selftest_aux_hourly(chk):
     # aux_eev: each non-zero recorder row is classified by the last compressor_frequency row at or before it
-    SA = {"aux_eev": [(90, 99), (100, 35), (150, 0), (200, 40), (250, 20), (400, 11)], "discharge_gas": [(10, 50), (180, 60)],
+    SA = {"aux_eev": [(90, 99), (95, 3), (100, 35), (150, 0), (200, 40), (250, 20), (300, 5), (400, 11)], "discharge_gas": [(10, 50), (180, 60)],
           "compressor_frequency": [(0, 0), (190, 33), (220, 0), (300, 0)]}
     ev = aux_events(SA, 95, 300)
-    chk("aux rows: zero and out-of-window rows dropped (window is [a, b))", [e[0] for e in ev] == [100, 200, 250])
-    chk("aux rows: on = frequency > 0 at the row, by the last row at or before it", [e[2] for e in ev] == [False, True, False])
-    chk("aux rows: discharge at the row, none before its first row", [e[3] for e in ev] == [50, 60, 60] and aux_events({**SA, "discharge_gas": [(120, 5)]}, 95, 300)[0][3] is None)
+    chk("aux rows: zero and out-of-window rows dropped (window is [a, b))", [e[0] for e in ev] == [95, 100, 200, 250])
+    chk("aux rows: on = frequency > 0 at the row, by the last row at or before it", [e[2] for e in ev] == [False, False, True, False])
+    chk("aux rows: discharge at the row, none before its first row", [e[3] for e in ev] == [50, 50, 60, 60] and aux_events({**SA, "discharge_gas": [(120, 5)]}, 95, 300)[0][3] is None)
     chk("aux row at the frequency row's own timestamp takes that row", aux_events({**SA, "aux_eev": [(190, 7)]}, 0, 300)[0][2] is True)
     chk("aux row before any frequency row is off", aux_events({**SA, "compressor_frequency": [(150, 33)]}, 0, 300)[0][2] is False)
+    out = captured(cmd_aux, SA, 95, 300)
+    chk("aux report: rows split on / off", "rows in the window: 4" in out and "compressor on : 1 rows" in out and "compressor off: 3 rows" in out
+        and "discharge_gas at the rows 60..60 C" in out and "aux_eev 3..35" in out)
+    chk("aux report: no discharge reading says '-'", "discharge_gas at the rows -" in captured(cmd_aux, {**SA, "discharge_gas": []}, 95, 300))
+    chk("aux report: an empty side says 0 rows", "compressor on : 0 rows" in captured(cmd_aux, {**SA, "compressor_frequency": [(0, 0)]}, 95, 300))
     SP, bad = parse_states("sensor.heat_pump_aux_eev|1.0|35.0\nsensor.heat_pump_aux_eev|2.0|8410453\nsensor.heat_pump_aux_eev|3.0|-9000\n"
                            "sensor.heat_pump_ambient|1.0|-4\nsensor.heat_pump_ambient|2.0|900\nsensor.heat_pump_ambient|3.0|oops\nshort|1", ["aux_eev", "ambient"])
+    SC, bad_c = parse_states("".join(f"sensor.heat_pump_{e}|1.0|900\n" for e in hp_cycle.INPUTS), list(hp_cycle.INPUTS))
+    chk("parse: a corrupt reading of every cycle input temperature is dropped", bad_c == len(hp_cycle.INPUTS) and not any(SC.values()))
     chk("parse: corrupt aux and temperature rows dropped and counted, non-numeric skipped", SP == {"aux_eev": [(1.0, 35.0)], "ambient": [(1.0, -4.0)]} and bad == 3)
     # hourly statistics rows (statistics joined to statistics_meta on statistic_id)
     H = hourly_rows("a|3600.0|20.5\na|7200.0|\nb|3600.0|1.25\nc|3600.0|9\nbroken", ["a", "b"])
@@ -884,6 +903,11 @@ def selftest_aux_hourly(chk):
         chk("hourly pull returns the rows and queries statistics joined on statistic_id",
             pull_hourly(0, 7200, ["a", "b"]) == {3600.0: {"a": 20.5, "b": 1.0}}
             and "from statistics s join statistics_meta m on m.id=s.metadata_id" in queries[0] and 'm.statistic_id in (\\"a\\",\\"b\\")' in queries[0])
+        hrs = "".join(f"{i}|{t}|{v}\n" for t, ids_ in ((3600.0, ROOM_STATS), (7200.0, ROOM_STATS[1:])) for (_, i), v in zip(ids_, (20.5, -4.0, 40.0, 38.0)[-len(ids_):]))
+        recorder = lambda q_: hrs
+        out = captured(cmd_room, 0, 9000).splitlines()
+        chk("room report: one row per hour, a missing statistic in an hour reads '-'", len(out) == 3 and out[1].split()[2:] == ["20.5", "-4.0", "40.0", "38.0"]
+            and out[2].split()[2:] == ["-", "-4.0", "40.0", "38.0"])
         recorder = lambda q_: "a|3600.0|20.5\n"
         try:
             pull_hourly(0, 7200, ["a", "b"])
@@ -909,6 +933,14 @@ def selftest_no_coolprop(chk):
         except SystemExit as e:
             chk("cycle without CoolProp exits naming the venv command",
                 str(e).endswith('run .venv/bin/python -I tools/hp_analyse.py cycle "2026-12-08 00:00" "2026-12-08 14:00"') and "\n" not in str(e))
+    finally:
+        hp_cycle.load = real_load
+    hp_cycle.load = no_coolprop
+    try:
+        rows_w = [(30 * i, dict(cyc_row(-8, 50, -3, 48), compressor_frequency=35 if i < 6 else 0)) for i in range(8)]
+        wrow = [ln for ln in captured(cmd_window, rows_w, {"floor": [(0, 35.0)], "limit": [(0, 80.0)], "global_min": [(0, 70.0)], "opening": [(0, 200.0)],
+                                                             "period": [(0, 25.0)]}, []).splitlines() if ln.count("|") == 4 and not ln.startswith("window")]
+        chk("window row without CoolProp prints needs .venv in both columns", len(wrow) == 1 and wrow[0].split("|")[-2].split() == ["needs", ".venv", "needs", ".venv"])
     finally:
         hp_cycle.load = real_load
     chk("in_repo_venv compares the interpreter prefix with the repo's .venv", in_repo_venv(str(REPO / ".venv")) and not in_repo_venv(str(REPO)))
@@ -962,6 +994,24 @@ def selftest_cycle(chk, cchk):
     cchk("low-pressure check on nothing evaluable", lambda: pc([cyc_row(None, 50, -3, 48, lp=2)]) == (0, None, None, 1))
     cyc = hp_cycle.evaluate([(0, cyc_row(-8, 50, -3, 48, dis=50)), (30, cyc_row(-8, 50, -3, 48, dis=70)), (60, cyc_row(-8, 50, -3, 48))])[0] if have else []
     t2 = base()["t2s"] if have else 0
+    ok = lambda: [(30 * i, dict(cyc_row(-8, 50, -3, 48, lp=2, dis=50), compressor_frequency=35 if i < 6 else 0)) for i in range(8)]
+    rows_ok = ok()
+    rows_ok[1] = (30, dict(rows_ok[1][1], low_pressure_saturation=None))
+    out = captured(cmd_cycle, rows_ok) if have else ""
+    cchk("cycle report: run row and total carry the skipped count, of ideal, and both checks", lambda: out.count("|       1") == 2 and f"{2.5 / base()['ideal_cop']:.3f}" in out
+         and "samples with discharge below it 4 of 4" in out and "(n 4, not evaluable 1)" in out and "against gauge" in out)
+    to_end = [(30 * i, dict(cyc_row(-8, 50, -3, 48, lp=2, dis=50), compressor_frequency=35)) for i in range(8)]
+    cchk("cycle report: a run reaching the end of the data is marked +", lambda: "01:03+" in captured(cmd_cycle, to_end) and "01:03+" not in captured(cmd_cycle, rows_ok))
+    Tw = {"floor": [(0, 35.0)], "limit": [(0, 80.0)], "global_min": [(0, 70.0)], "opening": [(0, 200.0)], "period": [(0, 25.0)]}
+    h_all = integrate_kwh(rows_ok, "heat_output", unit_w=1000.0)
+    ik = hp_cycle.ideal_kwh(hp_cycle.evaluate(on_samples(rows_ok))[0], GRID) if have else 1
+    cchk("window row carries ideal and of ideal (heat over all samples, electricity of compressor-on samples)",
+         lambda: any(ln.split("|")[-2].split() == [f"{hp_cycle.summarise(hp_cycle.evaluate(on_samples(rows_ok))[0], GRID)['ideal_w']:.2f}", f"{h_all / ik:.3f}"]
+                     for ln in captured(cmd_window, rows_ok, Tw, []).splitlines() if ln.count("|") == 4 and not ln.startswith("window")))
+    none_ok = [(30 * i, dict(cyc_row(None, 50, -3, 48, lp=2), compressor_frequency=35 if i < 6 else 0)) for i in range(8)]
+    out = captured(cmd_cycle, none_ok) if have else ""
+    cchk("cycle report: nothing evaluable says so on every line", lambda: out.count("no evaluated samples") == 2 and "low-pressure check: no evaluable samples" in out
+         and "discharge check: no samples" in out)
     cchk("discharge check: median difference and the count below the isentropic temperature",
          lambda: discharge_check(cyc) == (((50 - t2) + (70 - t2)) / 2, 1, 2) and discharge_check([]) == (None, 0, 0))
 
