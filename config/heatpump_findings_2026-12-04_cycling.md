@@ -2129,3 +2129,13 @@ at 60, 120[16]; Powerful adds 15, 120[15]; modulation tops at R13 = 80). Six cas
   from after the revert; `starts` now reads the peak within the run's first 30 min). So at probe −5 the controller took point 10 under the cap as
   well (65, as 75 at 08:06 and 08:59 uncapped): the cap moved the points, not the choice between them. The mid-run rises under the cap peaked at
   60 (23:40, 00:40, 02:39), 55 (01:17) and 65 (01:23) (`rises`).
+
+### 2026-12-08 14:20 — The assistant (economizer) valve has never opened while the compressor ran (owner's question)
+
+Recorder since 12-02, state rows: `aux_eev` 275 rows, 127 non-zero (5–549 steps) and one corrupt (8410453); every non-zero row falls with the
+compressor off (the last frequency row at or before it = 0): shutdown strokes, as the reference doc says. `discharge_gas` 6604 rows, 22–74 °C. The
+assistant-EEV group as read at the display (B group, 12-04): mode Auto, solenoid start ambient 23 °C, target exhaust 95 °C (B09), closing exhaust
+60 °C (B10), exhaust difference of closing 5 K (B63, DP 124[1]), control mode "enthalpy superheat" (DP 124[2]). Discharge never came near the 95 °C
+target, so under these settings the circuit acts as discharge-temperature control and stays shut in this house's operating range. Unchecked: whether
+this PW060 has an economizer heat exchanger and an injection port at all (the board has economizer sensor faults Er 62 / Er 63 and the older manual
+lists economizer inlet / outlet temperatures; no such sensor is in the Tuya data), and whether the datasheet capacity assumes the circuit (item 15).
