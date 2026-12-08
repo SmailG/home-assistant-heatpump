@@ -2245,3 +2245,24 @@ Predictions: on normal operation both stay silent (0 fires in 6.7 days replayed)
 a revert of the last parameter change. What they cannot do: a displayed 1 K is inside the sensors' error (two whole-degree readings), so the
 wet-suction rule is a late alarm, not a margin (16:30 answer). The stop transient (−1 to −3 K at 0 Hz for 1–2 min, every stop) is excluded by
 the compressor gate and recorded in the reference doc's "looks broken, isn't" table.
+
+### 2026-12-08 17:08 — Alerts replay, second pass: rejected spans, misses and the sub-second rows (advisor review of the 16:58 entry)
+
+The 16:58 table hid what the run-age gate rejected and capped "longest span" by the hold. `alerts` now prints the spans rejected by the run age, the
+ones still true past 15 min of run age (a deployed-rule miss: HA checks the condition once, at the fire instant), the longest true span overall,
+and how many short spans start on one input's recorder row and end on the other's within 1 s (the template re-rendered between its two inputs'
+sequential updates: an artefact, not a reading). Replay 12-02 00:00 to last data 12-08 17:07:20:
+
+| rule | fires | rejected by run age | misses | longest true span | short spans | of which between-updates artefacts |
+|---|---|---|---|---|---|---|
+| superheat below 1 K, 2 min | 0 | 0 | 0 | 0.5 min | 303 | 303 of 303 (median 0.0 s, max 30 s) |
+| discharge − outlet below 3 K, 3 min, run ≥ 15 min | 0 | 1 (in a start ramp) | 0 | 3.0 min | 122 | 69 of 122 (median 14 s, max 120 s) |
+| below 4 K variant | 0 | 5 | 0 | 5.3 min | 551 | 461 of 551 |
+| below 5 K variant | 23 | 149 | 7 | 15.5 min | 635 | 522 of 635 |
+
+So the superheat has never read below 1 K with the compressor on as a reading: every one of the 303 recorder rows below 1 K while running is the
+template's intermediate value between the suction-gas row and the saturation row (both whole degrees), which the 2-min hold cannot act on. The
+deployed discharge rule has no miss in the span; its one rejected span sat in a start ramp and ended before 15 min of run age. The 5 K variant's
+7 misses show the design hole the 15-min condition has (a collapse that begins in the start ramp and persists is never notified); at 3 K it is
+not reached in the recorded span, and it is noted here rather than designed around. The replay window ended in the future at 16:58 ("17:00",
+"6.7 days"): read the window as 12-02 00:00 to the last-data stamp.

@@ -105,8 +105,8 @@
     The superheat template (suction gas minus the low-pressure saturation temperature, both whole degrees) has read 1–2 K pinned under
     every setting tried since 12-02 and never below 1 K with the compressor on, except one defrost-start row (12-05 18:15). Below 1 K held
     2 min with the compressor running outside a defrost stroke (valve < 440) is new behaviour: liquid reaching the compressor, or a sensor
-    fault. Replayed on the raw recorder rows 12-02..12-08 with `hp_analyse.py alerts`: 0 fires, 303 spans too short, the longest 0.5 min
-    (the stop transient reads −1 to −3 K for 1–2 min at 0 Hz, 13–23 times a day; reference doc, "looks broken, isn't"). Asked by the owner
+    fault. Replayed on the raw recorder rows 12-02..12-08 with `hp_analyse.py alerts`: 0 fires, 303 spans too short, the longest 0.5 min, all 303
+    the template re-rendering between its two inputs' updates (sub-second rows, no reading); (the stop transient reads −1 to −3 K for 1–2 min at 0 Hz, 13–23 times a day; reference doc, "looks broken, isn't"). Asked by the owner
     12-08 16:51 (findings 16:58). A 1 K reading is inside the sensors' error, so this is a late alarm, not a margin.
   mode: single
   triggers:

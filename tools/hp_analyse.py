@@ -86,7 +86,8 @@ ENTITIES = ["compressor_frequency", "main_eev", "suction_superheat", "evaporator
             "heat_output", "electrical_power", "discharge_minus_outlet", "discharge_gas", "water_inlet", "curve_target", "fault_code"]
 BOOST_HZ, FLOOR_TOL, PIN_TOL, DEFROST_VALVE, COIL_JUMP, POST_DEFROST, NEW_ONSET_GAP = 60, 3, 2, 440, 15, 1200, 1200
 CYCLE_ENTITIES = list(hp_cycle.INPUTS) + ["low_pressure"]  # read by `window` and `cycle`
-EXTRA_ENTITIES = {"window": CYCLE_ENTITIES, "cycle": CYCLE_ENTITIES, "offperiods": ["water_flow"], "aux": ["aux_eev"]}
+EXTRA_ENTITIES = {"window": CYCLE_ENTITIES, "cycle": CYCLE_ENTITIES, "offperiods": ["water_flow"], "aux": ["aux_eev"],
+                  "alerts": ["suction_gas", "low_pressure_saturation", "water_outlet"]}
 TEMPERATURES = ("evaporator_coil", "ambient", "water_inlet", "water_outlet", "suction_gas", "cooling_coil_condenser_liquid",
                 "low_pressure_saturation")  # |value| > 150 is a corrupt sample
 AUX_MAX = 5000  # steps; real aux_eev readings are 5-549, the one corrupt row read 8410453 (findings 12-08 14:20)
@@ -779,37 +780,71 @@ def run_start_before(S, t):
 
 
 def alert_fires(S, a, b, key, below, hold, on_for):
-    """(fires, near): fires = (fire instant, span length s, hz, valve, value) once per true span of at least `hold` s whose run is at least `on_for`
-    s old at the fire instant; near = spans shorter than `hold` (HA would not fire). A span rejected by the run age does not fire later: HA
-    evaluates the condition once, when the trigger fires."""
+    """(fires, near, rejected): fires = (fire instant, span length s, hz, valve, value) once per true span of at least `hold` s whose run is at
+    least `on_for` s old at the fire instant; near = (start, end, ended by a stop) for spans shorter than `hold` (HA would not fire; "ended by a
+    stop" = the compressor reads 0 at the span's end); rejected = (start, end, run age at the fire instant, run age at the span's end) for spans
+    long enough whose run was too young at the fire instant. A rejected span does not fire later: HA evaluates the condition once, when the
+    trigger fires, so a rejected span still true past `on_for` of run age is a miss of the deployed rule."""
     keys = ("compressor_frequency", "main_eev", key)
     pred = lambda v: v["compressor_frequency"] > 0 and v["main_eev"] < DEFROST_VALVE and v[key] < below
-    fires, near = [], []
+    fires, near, rejected = [], [], []
     for s, e in true_spans(S, a, b, pred, keys):
         if e - s < hold:
-            near.append((s, e))
+            near.append((s, e, (value_at(S["compressor_frequency"], e) or 0) <= 0))
             continue
         f = s + hold
         rs = run_start_before(S, f)
         if on_for and (rs is None or f - rs < on_for):
+            rejected.append((s, e, f - rs if rs is not None else None, e - rs if rs is not None else None))
             continue
         fires.append((f, e - s, value_at(S["compressor_frequency"], f), value_at(S["main_eev"], f), value_at(S[key], f)))
-    return fires, near
+    return fires, near, rejected
+
+
+ALERT_INPUTS = {"suction_superheat": ("suction_gas", "low_pressure_saturation"), "discharge_minus_outlet": ("discharge_gas", "water_outlet")}
+
+
+def between_updates(S, key, spans, within=1.0):
+    """How many of the short spans of a template value start within `within` s after a recorder row of one of its two inputs and end within
+    `within` s after a row of the other: the template re-renders between the two inputs' sequential updates, so the span is a computation
+    artefact, not a reading. The pair must be different inputs."""
+    ins = ALERT_INPUTS.get(key)
+    if not ins or any(not S.get(k) for k in ins):
+        return None
+    def row_just_before(k, t):
+        i = bisect.bisect_right(S[k], (t, float("inf"))) - 1
+        return i >= 0 and t - S[k][i][0] <= within
+    n = 0
+    for s_, e_, *_ in spans:
+        starts = {k for k in ins if row_just_before(k, s_)}
+        ends = {k for k in ins if row_just_before(k, e_)}
+        if any(x in starts and y in ends for x in ins for y in ins if x != y):
+            n += 1
+    return n
 
 
 def cmd_alerts(S, a, b):
     print("HA notification replay on raw recorder rows (a template trigger with `for:` is true continuously or it does not fire; valve < %d keeps the"
           " defrost out, the run-age condition keeps the start ramp out)" % DEFROST_VALVE)
     for name, key, below, hold, on_for in ALERT_RULES:
-        fires, near = alert_fires(S, a, b, key, below, hold, on_for)
+        fires, near, rejected = alert_fires(S, a, b, key, below, hold, on_for)
         days = {}
         for f in fires:
             days[cet(f[0], "%m-%d")] = days.get(cet(f[0], "%m-%d"), 0) + 1
-        longest = max((e - s for s, e in near), default=0)
+        longest = max([e - s for s, e, _ in near] + [L for _, L, *_ in fires] + [e - s for s, e, *_ in rejected], default=0)
+        stops = sum(1 for _, _, st in near if st)
+        missed = [r for r in rejected if r[3] is not None and r[3] >= on_for]
         print(f"{name}: fires {len(fires)}" + (" (" + ", ".join(f"{d} {n}" for d, n in sorted(days.items())) + ")" if days else "")
-              + f"; spans too short to fire {len(near)}, longest {longest / 60:.1f} min")
+              + f"; spans too short to fire {len(near)} ({stops} end at a stop); rejected by the run age {len(rejected)}"
+              + (f", of which still true past {on_for // 60} min of run age {len(missed)} (misses)" if on_for else "") + f"; longest true span {longest / 60:.1f} min")
+        bu = between_updates(S, key, near)
+        if near and bu is not None:
+            print(f"    short spans: {bu} of {len(near)} start with one input's row and end with the other's within 1 s (template re-rendered between"
+                  f" the two inputs' updates); lengths median {st.median([e - s for s, e, _ in near]):.1f} s, max {max(e - s for s, e, _ in near):.1f} s")
         for f, L, hz, valve, v in fires:
             print(f"    {cet(f)}  held {L / 60:.1f} min  hz {hz:.0f}  valve {valve:.0f}  {key} {v:.1f}")
+        for s_, e_, age_f, age_e in missed:
+            print(f"    MISS {cet(s_)}  true {(e_ - s_) / 60:.1f} min, run age {age_f / 60:.1f} min at the fire instant, {age_e / 60:.1f} min at the end")
 
 
 def selftest_alerts(chk):
@@ -823,7 +858,9 @@ def selftest_alerts(chk):
     fires = lambda S, rule: alert_fires(S, 0, 3000, *rule[1:])[0]
     sh = ALERT_RULES[0]
     chk("alerts: 90 s below is a near miss, no fire", fires(S_with(suction_superheat=[(0, 5), (100, 0), (190, 2)]), sh) == [] and
-        alert_fires(S_with(suction_superheat=[(0, 5), (100, 0), (190, 2)]), 0, 3000, *sh[1:])[1] == [(100, 190)])
+        alert_fires(S_with(suction_superheat=[(0, 5), (100, 0), (190, 2)]), 0, 3000, *sh[1:])[1] == [(100, 190, False)])
+    chk("alerts: a short span ended by the stop is flagged", alert_fires(S_with(compressor_frequency=[(0, 0), (60, 35), (150, 0)],
+        suction_superheat=[(0, 5), (100, 0), (400, 2)]), 0, 3000, *sh[1:])[1] == [(100, 150, True)])
     chk("alerts: 200 s below fires at start + hold", [f[0] for f in fires(S_with(suction_superheat=[(0, 5), (100, 0), (300, 2)]), sh)] == [220])
     chk("alerts: exactly hold s fires", [f[0] for f in fires(S_with(suction_superheat=[(0, 5), (100, 0), (220, 2)]), sh)] == [220])
     chk("alerts: compressor off never fires", fires(S_with(compressor_frequency=[(0, 0)], suction_superheat=[(0, 5), (100, 0)]), sh) == [])
@@ -835,6 +872,8 @@ def selftest_alerts(chk):
     dmo = ALERT_RULES[1]
     chk("alerts: margin low in the start ramp does not fire (run 220 s old at the fire instant)",
         fires(S_with(discharge_minus_outlet=[(0, 10), (100, 2)]), dmo) == [])
+    chk("alerts: the rejected span is reported with its run age at the fire instant and at its end",
+        alert_fires(S_with(discharge_minus_outlet=[(0, 10), (100, 2), (500, 8)]), 0, 3000, *dmo[1:])[2] == [(100, 500, 220, 440)])
     chk("alerts: margin low in an old run fires", [f[0] for f in fires(S_with(compressor_frequency=[(-1000, 35), (3000, 0)],
         discharge_minus_outlet=[(0, 10), (100, 2)]), dmo)] == [280])
     chk("alerts: below is strict", fires(S_with(compressor_frequency=[(-1000, 35), (3000, 0)], discharge_minus_outlet=[(0, 10), (100, 3)]), dmo) == []
@@ -844,6 +883,16 @@ def selftest_alerts(chk):
     out = captured(cmd_alerts, S_with(compressor_frequency=[(-1000, 35), (3000, 0)], discharge_minus_outlet=[(0, 10), (100, 2)]), 0, 3000)
     chk("alerts: report names each rule with its fire count", "wet suction: superheat below 1 K, 2 min: fires 0" in out and
         "below 3 K, 3 min, run >= 15 min: fires 1 (" in out and "held 48.3 min" in out)
+    # between-updates classification: a span opened 0.2 s after a suction_gas row and closed 0.3 s after a saturation row is an artefact; one input only is not
+    S2 = S_with(suction_superheat=[(0, 5), (100.2, 0), (110.3, 5), (200.2, 0), (210.2, 5)], suction_gas=[(0, 3), (100, 2), (200, 1), (210, 3)],
+                low_pressure_saturation=[(0, -2), (110, -3)])
+    chk("alerts: short spans between the two inputs' updates are counted, a same-input span is not",
+        between_updates(S2, "suction_superheat", alert_fires(S2, 0, 3000, *sh[1:])[1]) == 1 and between_updates(S2, "evaporator_coil", [(1, 2)]) is None)
+    chk("alerts: the short-span line names the artefact count and the lengths", "short spans: 1 of 2 start with one input's row" in captured(cmd_alerts, S2, 0, 3000)
+        and "lengths median 10.0 s, max 10.1 s" in captured(cmd_alerts, S2, 0, 3000))
+    out = captured(cmd_alerts, S_with(discharge_minus_outlet=[(0, 10), (100, 2)]), 0, 3000)
+    chk("alerts: a rejected span still true past the run age prints as a MISS", "rejected by the run age 1, of which still true past 15 min of run age 1 (misses)" in out
+        and "MISS " in out and "longest true span 48.3 min" in out)
 
 
 def selftest():
