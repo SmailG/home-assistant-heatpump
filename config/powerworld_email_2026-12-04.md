@@ -55,7 +55,7 @@ Kind regards,
 
 ---
 
-## Follow-up (one message, drafted 2026-12-04 19:30, revised 2026-12-05 with the 35 Hz running state, the approach figures and the 0x0061 finding, not yet sent)
+## Follow-up (one message, drafted 2026-12-04 19:30, revised 2026-12-05 with the 35 Hz running state, the approach figures and the 0x0061 finding, and 2026-12-08 with the open-valve starvation, not yet sent)
 
 Subject: Re: PW060-DKZLRS-E (R290, 3-phase, board CC1010B): capacity against the PD60-CRL-DC-E table, and the heating minimum frequency
 
@@ -83,8 +83,8 @@ limit of 90 steps within about three minutes (2 min 47 s) and the suction superh
 Why is R12 set to 40 Hz for this compressor rather than 30 or 35? Since 2026-12-05 08:41 I run it at 35 Hz: with band 03's
 lower limit lowered from 90 to 80 and then 70 steps the valve holds a suction superheat of 1–2 K at 35 Hz (discharge minus
 outlet 10–11 K, no fault, runs of 36–69 min at about −1 °C outdoor on 12-05; 22–34 min on 12-07 with the 200 opening), and the unit delivers 5.7–6.3 kW for 2.46–2.55 kW input.
-(As of 12-07: band 03's lower limit is back at 80 while 0x0061 stays at 70, so the valve's floor is 80; pinned at 80 the superheat
-is 3–5 K, findings 12-07 10:05.)
+(As of 12-07: band 03's lower limit is back at 80 while 0x0061 stays at 70, so the valve's floor is 80; pinned at 80 the median superheat
+is 1–2 K, findings 12-07 18:00.)
 Is 35 Hz acceptable in your application at −5 to +10 °C outdoor, and which band of "heating main valve automatic adjustment
 lower limit 00–07" applies at about −2 °C? One finding I would like confirmed: lowering band 03's limit to 70 did not let the
 valve below 80; it stopped there until I also lowered register 0x0061, "Minimum opening of main expansion valve in hot water
@@ -93,6 +93,18 @@ function, i.e. is 0x0061 a global minimum that floors the heating valve too, and
 Related: at 40 Hz the evaporating temperature (low-pressure saturation) sits 4.0 K below ambient and 8.6 K at 70 Hz (averages
 12-03 to 12-05 at about −1.7 °C), with the fan at about 520 / 670 rpm (heating fan speed 4 = 70); raising that entry to 80 for a
 night (fan +12 %) changed neither figure (4.2 and 8.4 K), and I have set it back to 70. Is that coil approach expected, and what fan speed should the heating table give at 0 °C?
+
+**An open valve starves the evaporator.** On 12-08 at about −6 °C outdoor the compressor ran between 47 and 67 Hz, holding the return water at the target, with
+the main valve open at 250–316 steps and the suction superheat at 3–4 K, the controller's own target for that band. To make the controller close the valve I raised
+that band's target superheat from 4 to 7 K, and over 25 min the valve went from 316 to its 80-step limit. During the part at a constant 56–57 Hz and 4.55–4.59 kW input
+(valve 251 → 176 steps) the heat rose from 5.5 to 7.4 kW, about 35 % more for the same power, with the superheat unchanged at 3–4 K. At the limit (valve 80, 43 Hz
+by then) the discharge minus water outlet temperature had risen from 5 to 11 K, and the coil sensor, 4–5 K above the low-pressure saturation temperature with the valve
+open, read 1–2 K above it. So the superheat loop cannot find this point by itself: opening the valve from 177 to 316 over the previous two hours had not lowered the
+superheat either. At 51–54 Hz the valve at its limit gave 8 kW for 3.7–4.2 kW, against 6 kW for 4.1 kW with the valve at 184–193. A valve at 280 of 480 steps that
+cannot feed a compressor at 55 Hz fits an undercharged or restricted circuit, the same signature as the 25–30 % capacity shortfall above. Could you have the
+subcooling and charge checked (gauges on the suction and liquid lines at about 55 Hz, with the valve open and at its limit)?
+
+[Drafting note, delete before sending: tracker item 15; findings 12-08 05:45 and 06:30; the 35 % is the 06:07 to 06:17 rows, valve 251 → 176 at constant 56–57 Hz.]
 
 One more on the heating cycle. I measure the compressor stopping at return water = target + 2 K and restarting at target − P01 − 1 K,
 with the boost at 70 Hz lasting until the return reaches the target. I find no parameter for the + 2 K stop side in the factory list or the

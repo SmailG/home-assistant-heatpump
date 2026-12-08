@@ -154,17 +154,17 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   displayed value.
   **The app's / shadow's copy of DP 119–124 equals the controller** (every display value with an app counterpart matched,
   groups A, B, C, D, F, R, 2026-12-04; one photo-read ambiguity at A05/A06); only DP 126 reads zeros against the display's pressure limits. The live values are in the state bullet below.
-- **Current state, 2026-12-08 06:50** (one line per topic, replaced as it changes; measurements and history: the findings log by timestamp, plan, tracker).
+- **Current state, 2026-12-08 11:45** (one line per topic, replaced as it changes; measurements and history: the findings log by timestamp, plan, tracker).
   - **Live table:** R12 35 Hz (DP 120[2]; 40 factory), frequency points 30 … 85 in 5 Hz steps (DP 119[10]–120[1]; points 9 / 10 back at 70 / 75 since 12-08 04:46),
     A33 80 (band 03 lower limit, 122[16]), bands 02 / 04 limits 80 (122[15], [17]), minimum opening 0x0061 70 (123[3], labelled hot-water, floors heating too), A01 25 s (121[4]),
-    heating opening ladder 350, 300, 260, 200, 200, 190, 120, 100 (121[17]–122[4]; A17 band 03 = 200), band target superheat 7, 6, 6, 5, 4, 4, 4, 4 K (121[5–12]; band 04 = [9] ✔),
+    heating opening ladder 350, 300, 260, 200, **140**, 190, 120, 100 (121[17]–122[4]; A17 band 03 = 200, A18 band 04 = 140 since 11:10), band target superheat 7, 6, 6, 5, 4, 4, 4, 4 K (121[5–12]; band 04 = [9] ✔),
     D06 70, in/out compensation −0.6 K, **P23 28 (since 12-08 08:48)**, P01 3, mode Smart. **A18 band 04 opening 140 since 12-08 11:10 (122[1] stored 70; writes 09:26 and 09:50 were undone by watcher false reverts at 09:47 (defrost) and 10:29 (start ramp); no start at 140 yet)**, **P14 6 K since 12-08 09:54 (119[7])**, watched by
     `tools/param_watch.sh` v4 (via `a18_watch.sh`) running ON THE ODROID since 11:45 (`LOCAL=1`, `/srv/nvme/docker-apps/homeassistant/tools/`, log `tools/logs/param_watch_A18_20261208_1145.log` there; reverts to 200 on fault, discharge ≥ 85, superheat ≥ 15 twice, 3 onsets in 4 h at probe ≤ 0; the discharge − outlet margin only logs a WARN), the one watcher on the device. HA automation `heat_pump_open_valve_modulation` notifies on the poor-branch signature.
   - **The valve has two stable states under modulation, and they decide the COP** (findings 12-08 04:35–06:50). The main valve runs in "table and adjust" mode to the band's target
     superheat. Pinned at its 80 limit with superheat 1–3 K, under the target, the pump runs at COP 2.0–2.5: the limit overrides the loop. With the valve open while the compressor
     modulates, the loop holds the target (4–5 K) and drifts open, heat per Hz falls about 30 % (COP 1.2–1.5) and nothing closes it but a sustained low-frequency phase or a higher target.
-    Test 12-08 05:59: band 04 target 4 → 7 K closed the valve 316 → 80 in 25 min at a constant 56 Hz, heat 5.5 → 7.4 kW at constant power, superheat flat; target restored at 80, the valve
-    stayed pinned through the next demand rise (47 Hz, COP 2.0). **The branch is decided at the demand rise by the superheat loop, not by the valve's position alone** (baseline
+    Test 12-08 05:59: band 04 target 4 → 7 K closed the valve 316 → 80 in 25 min; while the compressor held 56–57 Hz (06:07–06:18, valve 251 → 176) the heat rose 5.5 → 7.4 kW at constant power, superheat flat;
+    from 06:18 the demand fell on its own (57 → 43 Hz, the output now exceeding the load); target restored at 80, the valve stayed pinned through the next demand rise (47 Hz, COP 2.0). **The branch is decided at the demand rise by the superheat loop, not by the valve's position alone** (baseline
     12-08 08:04–08:43: an uncapped band 04 start at opening 200 after a power cycle met the demand rise at valve 150 and 50 Hz, superheat stayed 2–3 K under the 4 K target, and
     the valve went on closing to 80 in 25 min, COP 1.75 → 2.0; in the capped run 05:00–05:58 superheat sat at the 4–5 K target and the valve drifted open). Two cases; the
     superheat-at-target condition is the candidate, unverified beyond them.
