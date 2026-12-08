@@ -68,3 +68,4 @@ cet,param,value,source
 2026-12-08 16:46,A05,7,owner go 16:44 "Do item 2." (band 03 target superheat, DP 121[8], 5 -> 7 K, standing; tracker item 19; judged by phases --by period: descent/open-state superheat and COP, pinned share <= 1 K, defrost rate)
 2026-12-08 16:46,A06,7,owner go 16:44 "Do item 2." (band 04 target superheat, DP 121[9], 4 -> 7 K, standing; same)
 2026-12-08 17:31,A18,160,owner go 17:30 "The steps down from 160 is argubly even more efficient, lets change 140 to 160, safety is priority" (band 04 initial opening, DP 122[1], 140 -> 160, stored 70 -> 80; no start at 140 happened; watcher v4 keeps reverting to 200 on its bounds)
+2026-12-08 16:29,P23,29,unconfirmed (ambient reference point of the heating curve, DP 118[12], 28 -> 29; read from the pump shadow at 16:29:38 with no HA user context, so set at the app or the display; found 12-08 23:45 from the curve-target column, findings 23:50)

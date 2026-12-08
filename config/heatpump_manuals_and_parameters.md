@@ -152,7 +152,7 @@ automations did, and the plan that replaced them: `heatpump_findings_2026-12-04_
 | P21 | Heat pump's own target during disinfection | 40–65 °C | 65 | 53 | 65 | 118[10] ✔ |
 | — | °C/°F | 0/1 | 0 | 0 | ? | |
 | P22 | Heating curve (weather compensation) on: target = 20 + P24/10 × (P23 − ambient), clamped 20–70. Takes effect at once and does not rewrite P05 (test 2026-12-04: compressor stopped within a minute of P22 = 1 with the return 2 K below P05; DP 118[4] unchanged) | 0/1 | 0 | 0 | **1 (on, since 2026-12-04 09:25)** | 118[11] ✔ (HA: `switch.heat_pump_heating_curve_p22`) |
-| P23 | Heating curve: ambient reference point | 0–40 | 23 | 20 | **28 since 2026-12-08 08:48** (owner; 29 from 12-06 15:46, 30 from 12-04 09:10; the write stopped the compressor 27 s later: the curve target fell under a return that stood at target + 2) | 118[12] ✔ (change test 2026-12-04; HA: `number.heat_pump_curve_ambient_point_p23`) |
+| P23 | Heating curve: ambient reference point | 0–40 | 23 | 20 | **29 since 2026-12-08 about 16:29** (read from the pump shadow; set outside HA, app or display, by whom unconfirmed; 28 from 08:48, 29 from 12-06 15:46, 30 from 12-04 09:10; the write stopped the compressor 27 s later: the curve target fell under a return that stood at target + 2) | 118[12] ✔ (change test 2026-12-04; HA: `number.heat_pump_curve_ambient_point_p23`) |
 | P24 | Heating curve slope (×0.1) | 1–30 | 6 | 1 | **8 since 2026-12-04 09:10** (plan load; 6 in the 12-03 snapshot) | 118[13] ✔ (HA: `number.heat_pump_curve_slope_p24`) |
 | P25 | Frequency after reaching target (app: "Frequency operating mode after constant temperature"): 0 = reduce frequency and keep running, 1 = no reduction, run at the target frequency until the water reaches target, then stop (technical manual p. 141) | 0/1 | 0 | 0 | 0 ("Decreased frequency", app screenshot `heatpump_app_P25_frequency_after_constant_temp.jpg`) | 118[14] ✔ |
 | P26 | Space-heating backup heater allowed below ambient (manual § 11.10: see Live-value notes) | −20–20 °C | 0 | 0 | ? (default 0 °C assumed, ≈; not read) | not found |
@@ -205,7 +205,7 @@ Live-value notes:
 - **Curve level against slope** (findings 12-07 23:05, corrected 23:20): the room kept rising at fixed settings (indoor daily mean 23.4 → 23.9 over
   12-03..07; 24.2–24.3 on the evening of 12-07 at probe −3 / −4, the coldest night of the week and the warmest room), so the whole curve is too high for this house: a matter
   for the ambient reference point of the heating curve (P23). The slope of the heating curve (P24) is not judgeable until two settled rooms at two ambients several kelvin apart exist at constant P23 (the 0.1 K room per K
-  ambient fit was spurious: 3.5 K of ambient range). P23 is 28 since 12-08 08:48; 27 if the room keeps rising after two nights (design doc § 7 item 4).
+  ambient fit was spurious: 3.5 K of ambient range). P23 is 29 since 12-08 about 16:29 (28 from 08:48). The room target is 23.8–24.0 °C (owner 12-08 23:33); the proposed step is P24 7 / P23 33, pivot at +1 °C (findings 12-08 23:50).
 - **Controller rule** (measured 2026-12-04; the run logic is in § What is normal now): the stop at return = target + 2, the boost → floor switch
   (return = target) and the 39–40 Hz start-up step have no parameter: not in the app's factory list, the display groups A–F/R, or the CC1010B register
   map (checked 2026-12-07 20:20, findings). The restart differential (P01) moves only the restart point (return = target − P01 − 1, measured at P01 = 2, 3 and 5). The only knob
@@ -716,7 +716,7 @@ Not settled yet (most need someone at the pump):
   behaviour at other ambient bands.
 - **The per-band redesign** (`heatpump_band_design_2026-12-08.md` § 7, owner's decisions): the band 04 initial opening (A18) at 160 awaits its first start at
   probe ≤ −5 (a forced DP 1 off / on is the sure way and the owner's decision; the index's function is ≈ until a start reads 160); the ambient − coil difference to defrost (P14) at 6 K is judged by `defrosts` per compressor hour over two
-  nights (7 after); band 03 (A17 → 160 first) waits for it; the band target superheats (A05 / A06) stand at 7 K since 12-08 16:46 (tracker item 19) and A06 6 K is a later single-night step if the defrost rate or the descent figures ask for it; the ambient reference point (P23) stays at 28
+  nights (7 after); band 03 (A17 → 160 first) waits for it; the band target superheats (A05 / A06) stand at 7 K since 12-08 16:46 (tracker item 19) and A06 6 K is a later single-night step if the defrost rate or the descent figures ask for it; the ambient reference point (P23) reads 29 since 12-08 about 16:29
   through the series.
 - **No parameter exists** for the Smart-mode maximum frequency (not in the protocol map, the app list or the display groups; group D is fan only, the
   D35 guess is withdrawn; the compressor runs on twelve frequency points R00–R11 and the Smart boost takes point 9 or 10), nor for the stop side of the
@@ -741,4 +741,4 @@ Not settled yet (most need someone at the pump):
   done; the gauge check (subcooling, superheat at both speeds) by a technician is pending (tracker item 15).
 - Whether the curve saves electricity: kWh per degree-day with P22 alternating on/off on mild days (plan § Rollout 6). The
   metric's first valid day is 2026-12-05.
-- **Comfort at P01 = 3:** the ambient reference point of the heating curve (P23) is 28 since 12-08 08:48 (29 from 12-06 15:46); the room, 24.2–24.4 and rising at P23 29, decides the next step: 27 if it keeps rising after two nights (tracker item 4).
+- **Comfort at P01 = 3:** the ambient reference point of the heating curve (P23) is 29 since 12-08 about 16:29 (28 from 08:48, 29 from 12-06 15:46); the room, 24.2–24.4 and rising at P23 29, decides the next step: 27 if it keeps rising after two nights (tracker item 4).

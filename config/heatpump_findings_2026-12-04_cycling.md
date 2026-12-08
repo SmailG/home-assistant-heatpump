@@ -2393,3 +2393,35 @@ What was read: `selftest` (all passed), `runs`, `starts`, `phases`, `window` (`.
 - **Unverified at the unit** (needs someone at the pump): whether the display's cable is the same RS485 bus as the board's CN485 or a
   separate port; the display cable's pinout and that it is low-voltage SELV (verify before connecting a grounded adapter); which exact
   registers the display polls (a sniff answers this). **Not done:** any hardware tap (owner, on-site).
+
+### 2026-12-08 23:50 — P23 has been 29 since about 16:29 (not 28); the curve step for a room of 23.8–24.0 °C (owner 23:33 "let's aim for 23.8 C 24.0 C")
+
+**Correction to the 23:30 entry:** its window row says P23 28; the pump holds 29. Found from the `room` table (advisor review): 09:00–15:00 fit
+20 + 0.8 × (28 − ambient) within 0.1 K, every hour from 17:00 fits 29 (19:00: ambient 0.0, target 43.2). Confirmed by `shadow_read.py
+parameter_group_1` at 23:42 (index 12 = 29) and the recorder: `number.heat_pump_curve_ambient_point_p23` 28 → 29 at 16:29:38 with no HA user
+context (an integration update, so the change came from the app or the display, between the 16:14 and 16:29 shadow polls). No timeline row
+existed; one is added as "unconfirmed". **Open: who set it** (owner asked). Tonight's figures are at P23 29: target 42 at probe 2.
+
+**Room against water, what the recorder has** (hourly `room`, three transients, none settled):
+
+| ambient (probe) | water target | P23 | room | trend | probe position |
+|---|---|---|---|---|---|
+| −6 (12-08 03–07 h) | 47–48 | 29 | 24.4–24.6 | rising | old |
+| +4 (12-08 11–14 h) | 39 | 28 | 23.4 | falling | old to 12:54, then new |
+| 0 to 2 (12-08 17–22 h) | 42–43 | 29 | 23.7–23.8 | steady, slightly up | new |
+
+Warm when cold and cool when mild: the slope is too steep; at 0 to 2 °C the live curve lands at the low edge of the band. The mild-day cycling
+is the load below the floor output (12:25) and no curve step removes it; a flatter curve raises the mild-side water, which costs efficiency there.
+
+**Candidates** (target = 20 + P24/10 × (P23 − ambient)):
+
+| P24 / P23 | −6 | +1 | +4 | room by the unverified 0.8 K water ≈ 0.5 K room rule |
+|---|---|---|---|---|
+| 8 / 29 (live) | 48.0 | 42.4 | 40.0 | −6: 24.5 and rising; +4: about 23.4 |
+| **7 / 33** | 47.3 | 42.4 | 40.3 | −6: about 24.0; +1 unchanged; +4: +0.2 |
+| 6 / 38 (12:25 pair) | 46.4 | 42.2 | 40.4 | −6: about 23.5, under the band |
+
+**Recommendation:** P24 8 → 7 and P23 29 → 33, pivot at +1 °C, slope first then P23, both in one off period (reference first puts the target
+near 50 under a return of 42 and starts a boost). Judged at the new probe position by hourly `room` against 23.8–24.0: the next night at or
+below −5 and the next day at +3 or warmer. Tracker item 3's earlier direction rule (a mild-day drift down → steeper) was inverted and is replaced.
+Not written: the owner's sentence names a target, not a parameter; and the two DP 118 writes would be the fourth device change of 12-08.
