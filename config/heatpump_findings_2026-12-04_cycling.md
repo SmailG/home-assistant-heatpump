@@ -2317,3 +2317,23 @@ modulation after a start, the opening by the first opening and the first boost o
 
 Open decisions after tonight are listed once, in `CLAUDE.md` § Current state (pending line), design § 7 and the tracker (items 2, 19, 22); not repeated here.
 Docs brought up to date in this commit: `CLAUDE.md` state lines and command comments, the reference doc (live ladder, § What is normal now, § Open incl. the superheat-margin item), tracker (items 2, 17, 19, new 22), the design doc (every band 04 / band 03 line, the probe lines), the plan, `hp-report` skill and `figures-and-reports.md`.
+
+### 2026-12-08 18:42 — Probe reseat signature read (closes the "unchecked" line of the 18:30 entry)
+
+`raw 18:15..18:40` (link back at 18:39, last data 18:38:30): the run pinned at 34 Hz stopped at 18:20:30 (return 44 against a curve target of 42,
+a normal thermostat stop, before the probe moved). The ambient probe then read, with the compressor off:
+
+| time | probe °C | curve target |
+|---|---|---|
+| 18:20:30 | 1 | 42 |
+| 18:21:30 | 7 | 38 |
+| 18:23:30 | 14 | 32 |
+| 18:25:30 | 8 | 37 |
+| 18:29:30 | 3 | 41 |
+| 18:33:30 | 2 | 42 |
+| 18:36:30 | 1 | 42 (restart, opening 200 = band 03, 40 Hz) |
+
+So the handling window is 18:21 to 18:35 (owner: "around 18:25"), the peak is 13 K above the surrounding readings, and the values are hand
+warmth, not weather. The computed curve target followed it down to 32 while the pump was off and was back at 42 before the restart; whether the
+lower target during 18:22 to 18:32 delayed the restart (return fell 43 → 38 against a target of 32 to 41 in that span) is unchecked. No band
+04 start was affected (the 18:36 start opened at 200 with the probe at 1). Any probe-binned figure over 18:21 to 18:35 is to be dropped.
