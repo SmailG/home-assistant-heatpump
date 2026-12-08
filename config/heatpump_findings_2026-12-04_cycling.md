@@ -2372,3 +2372,24 @@ What was read: `selftest` (all passed), `runs`, `starts`, `phases`, `window` (`.
 - Off periods: 109 W median with the circulation pump at 1.83 m³/h through all of them; the 18:20 period (23 W) and the 18:36 run (pinned 1297 W)
   lie in the probe-reseat handling span 18:21–18:35 (entry 18:42) and are left out of any comparison.
 - No write tonight (three went out on 12-08: A05/A06 16:46, A18 17:31).
+
+### 2026-12-08 23:34 — Display firmware read; the wired controller is the on-wall Modbus master (an RS485 entry point)
+
+- **Machine Information screen** (photo, SETTING on the LCD): software version of main board **V 2.1.8** (the CC1010B controller),
+  software version of wired controller **V 1.2** (the LCD). Neither is the Wi-Fi module's firmware: the display talks to the main
+  board, not to the module, so this screen cannot show the module chip or its Tuya SDK version (the cloudcutter eligibility gate).
+- **Tuya console carries no module firmware either.** Checked the device's Basic Information and Device Debugging views (read-only):
+  identity, status, public WAN IP 89.111.221.147, and the DP control panel, nothing about the Wi-Fi module. The debugging panel maps
+  only `switch` and `temp_unit_convert`, confirming the product reverted to Standard Instruction (the DP-Instruction experiment is undone).
+- **Architecture (why the display bus beats the Tuya module for the real margin).** The wired controller is a Modbus RTU master on the
+  board's RS485 bus (protocol doc § 1, 4: RS485, 9600 8N1 no parity; wired controller OR an upper computer is the master, the PCB is the
+  slave; access interval > 200 ms; 06H/10H writes "brush the memory chip", so the bus is read-mostly). The display's status screen shows
+  return (suction) gas and low pressure, so it polls those registers, which carry finer resolution than the whole-degree Tuya DP:
+  0x0015 suction gas ×0.5 °C, 0x002B low pressure ×0.1 bar, 0x0028 low-pressure conversion (R290 saturation) ×0.1 °C. A **passive,
+  listen-only** tap on the display's A/B pair would read the real suction superheat margin non-disruptively, with no bus contention
+  (the display stays the sole master); from 0x002B low pressure + CoolProp the saturation is recovered even if the display does not poll
+  0x0028 itself. Active polling of arbitrary registers, or any write, needs sole mastership (disconnect the display, or a separate board
+  port for the upper computer).
+- **Unverified at the unit** (needs someone at the pump): whether the display's cable is the same RS485 bus as the board's CN485 or a
+  separate port; the display cable's pinout and that it is low-voltage SELV (verify before connecting a grounded adapter); which exact
+  registers the display polls (a sniff answers this). **Not done:** any hardware tap (owner, on-site).

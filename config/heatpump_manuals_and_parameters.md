@@ -58,6 +58,8 @@ figure on it matches the manuals' PW060-DKZLRS-E:
 volume the pump works against is only the radiator circuit's own, so there is little stored heat between
 starts; radiators also need higher flow temperatures than underfloor heating.
 
+**Firmware** (Machine Information screen on the LCD, photo 2026-12-08): main board (CC1010B controller) **V 2.1.8**, wired controller (LCD) **V 1.2**. ✔ display. Neither is the Wi-Fi module's firmware (the display talks to the main board, not the module), so this screen does not give the module chip or its Tuya SDK version.
+
 Photo: `heatpump_nameplate_2026-12-03.jpg`. The serial label above it is partly hidden (visible: `…AS00602401230258`, `CP-R…0600069-02`).
 
 **Where the PD60 code comes from** (web search, 2026-12-03):
