@@ -70,8 +70,11 @@ the branch only by forcing a stop. **R12 35 stays** (findings 12-07 18:55: safe,
 Start every run with the valve where the efficient state is, instead of 120–170 steps above it with 12–20 minutes of closing to do.
 The factory already does this in its two coldest bands (openings 120 and 100). It removes the poor branch's entry (the valve is at the
 limit when the demand rises) and moves the boost from COP 1.8 to about 2.3–2.4: at 20 % of a run's heat in the boost, about 5 % of a day's
-electricity, plus the descent phase (COP 2.0–2.1 for 12 minutes a run) that no longer exists. Expected size: boost COP +15–30 % at 20 % of a run's heat is 2–5 % of a
-day's electricity, plus the descent phase. The prevention of the poor branch is the larger effect on a cold night (4 kWh in 3 h on 12-08). **Predicted side effect:** without the descent, band 03 runs shorten by about the 12 minutes it took, so starts/h rise (250 → 220 → 200
+electricity, plus the descent phase (COP 2.0–2.1 for 12 minutes a run) that no longer exists. Expected size, two numbers that must not be added (owner, 08:00): **an everyday gain of 2–5 %** of a day's electricity (boost COP +15–30 %
+at 20 % of a run's heat, plus the descent phase), and **an avoided loss of 30–60 % on every night the poor branch would otherwise appear**
+(0.75 against 0.46 kWh electricity per kWh heat on 12-08; left alone it runs until the next stop, at −6 °C possibly the whole night, 10–15 kWh).
+Its frequency is unknown: once in six days, under a cap we had imposed, and it needs a start into a load above the floor's output, which the
+plan's later steps (room-thermostat cut-outs, target changes) and outages create. The notification (§ 7 item 6) is the backstop. **Predicted side effect:** without the descent, band 03 runs shorten by about the 12 minutes it took, so starts/h rise (250 → 220 → 200
 already moved 1.47 → 1.67/h at 23–36 min runs; expect about 1.9–2.1/h at 20–24 min). The whole-window figure did not move with those
 steps because the boost's share rose while its COP did not; this time the boost's COP is what changes. The judgement is therefore split:
 one night settles safety, alternating nights (three at each value) settle efficiency with `window`, and starts/h is reported, not gated.
