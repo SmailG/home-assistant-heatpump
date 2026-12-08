@@ -1674,3 +1674,16 @@ with a short off period. Candidate measures, each a parameter already in the tab
 in 25 min and the pump recovered; the factory's own band 00 value), so that modulation closes the valve instead of opening it; the floodback margin is unchanged
 because the limit, not the target, sets the pinned state; (2) R12 40 on cold nights, so the floor covers the load and modulation is not entered; (3) a lower
 curve, same effect through the load. Next observation: whether the valve stays at 80 with the target back at 4 K while the compressor modulates (bistability).
+
+### 2026-12-08 06:50 — Bistability confirmed: with the target back at 4 K the valve stayed at its limit through a demand rise to 47 Hz, COP 2.0 against 1.45 open
+
+After the restore (06:25, valve 80, target 4 K) the compressor reached the floor at 06:28 and held it to 06:36 (34–35 Hz, 5 kW at 2.56 kW, return 47 against target
+48–49 at probe −6…−7). The demand then rose, 37 Hz at 06:37 to 46–47 Hz from 06:43, and **the valve stayed at 80–81 throughout** (superheat 2 K, under the 4 K
+target, so the loop keeps asking to close and the limit holds it). At 47 Hz pinned: **7 kW at 3.49 kW, COP 2.0, discharge − outlet 12 K**; the open-valve
+modulation at 51–53 Hz earlier tonight (03:22–03:27, valve 184–193): 6 kW at 4.1 kW, COP 1.45. The demand levelled at 47 Hz because 7 kW covers the load; in the
+open branch the same load had needed 60–70 Hz. The pump has two stable states under modulation at the same frequency, and which one it is in is decided only by
+whether the valve sits at the limit when the demand rises.
+
+Where the night stands at 06:50: frequency points 9 / 10 at 70 / 75 (reverted 04:46), band targets at factory values (7, 6, 6, 5, 4, 4, 4, 4), all other
+parameters unchanged from the live table; the pump in the efficient branch, modulating 46–47 Hz with the valve pinned, no fault at any point tonight. Cost of the
+open branch: `window 02:50..05:58` 0.747 against 0.463 for the run before, about 4 kWh of extra electricity in three hours.
