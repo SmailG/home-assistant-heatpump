@@ -362,7 +362,7 @@ about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:4
 - **Power switch off (DP 1)** ≈ stops the circulation pump too (0 W instead of about 100 W; inferred from the 0 W reading, not checked on the device). The
   return sensor then reads a stagnant pipe (48 → 44 in 5 min, back to 47 when flow resumed) and the compressor restarts at 29 Hz for 4 min, then 49 Hz
   (12-08 07:57–08:10). Read such a start as "after a power cut", not as a natural restart. DP 5 is `work_mode` and has no off.
-- **Circulation pump:** 80 % setting, 1.82 m³/h, pump "actual" about 32. It runs through the off periods only at a cold probe (about +2 and below, about 100 W); at probe 3–6 the off periods read 23 W, the pump stopped (inferred from power; F02 "pump at target" live value unread; findings 12-08 13:55).
+- **Circulation pump:** 80 % setting, 1.82 m³/h, pump "actual" about 32, running through every off period (flow 1.83 at 23 W and at 109 W alike, findings 12-08 14:00). The off-period power is about 100 W at a probe of about +2 and below and 23 W above: an extra ~85 W load switched by the ambient reading, not the pump (candidate a crankcase or chassis heater; unchecked).
   The pump draws about 100 W at any speed (owner). Flow does not follow the heat output (that is Auto).
 - **Outlet − inlet:** 0–1 K while the compressor is off; about 3 K at the floor and 5 K in the boost expected
   at this flow (scaled from the 75 % measurements: 3.5 and 5.6 K; ? not yet measured at 80 %).

@@ -2103,3 +2103,11 @@ reference doc's "running through the off periods" holds only on cold readings. C
 value unread) with a frost-protection run below a probe threshold near +2 or +3; unchecked. Consequence on mild days: the return sensor reads a
 stagnant pipe in the off period (the 12-03 precedent with a stopped pump: off periods 17–18 min, restarts at target − 7), so mild-day restarts are
 decided on a pipe reading, not on the circuit. Off periods at 23 W today lasted 14–17 min against 8–12 min at about 100 W.
+
+### 2026-12-08 14:00 — Correction to 13:55: the circulation pump runs through every off period; the 23 W / about 100 W split is something else
+
+The owner: the pump runs always. Checked on the pump's own rows (`water_flow`, `pump_actual`, state rows): through the 11:19–11:35 off period
+(power 23 W) the flow read 1.83–1.84 m³/h and the pump "actual" 32.1–32.6, the same as through the 10:37–10:49 off period (power 108–109 W) and
+while running. The 13:55 inference (23 W = pump stopped; stagnant return on mild days) is withdrawn with its consequence. What the extra 85 W at a
+probe of about +2 and below is stays open: a load switched by the ambient reading (a crankcase or chassis heater is the candidate; unchecked).
+The DP 1 power-off does stop the pump (07:58:14: flow 0.0, pump "actual" 0.0, power 0 W; 08:04:44 flow back), so that note stands.
