@@ -1587,3 +1587,44 @@ the demand drops to the floor and stays there while the valve closes (about 25�
 resumes with the valve pinned at 80 (the efficient branch seen 01:02–01:19); two DP 118 writes with the whole-set diff, room effect negligible at 24 °C. (b) A power cycle
 from HA (off until the return falls to 44, then on): a normal cold start, with the risk in (1). (c) R12 back to 40 (DP 120[2], the trial's fallback): removes the
 condition for cold nights but does not close the valve in the current run; it needs (a) or (b) first.
+
+### 2026-12-08 05:45 — What sets the valve in modulation, and what the regime says (owner: no intervention, root cause first)
+
+**Controller logic, from the register map and the live set.** The main valve runs in mode 2 "check the table and adjust" (DP 123[4]; protocol 0x0041 bit 0:
+0 automatic, 1 manual, 2 table). The table is per heating band (eight ambient bands, chosen from the probe at the start of a run): initial opening 00–07
+(350, 300, 260, 200, 200, 190, 120, 100; DP 121[17]–122[4]), automatic lower limit 00–07 (100, 100, 80, 80, 80, 80, 60, 60; DP 122[13]–123[0]), and **target
+superheat A02–A09 = 7, 6, 6, 5, 4, 4, 4, 4 K** (DP 121[5–12]; protocol 0x00EC–0x00F3). The adjustment: every action cycle A01 (25 s) the valve moves by the
+overheat proportional coefficient (5, DP 123[6]) and differential coefficient (1, DP 123[7]) applied to superheat − target, bounded below by the band's limit and
+the hot-water minimum 70 (0x0061). Tonight's band is 03 or 04 (both have opening 200 and limit 80; targets 5 and 4 K). B77–B83 "target overheat corrections" are
+the assistant valve's. **Consequence:** in modulation the valve sits where superheat = 4–5 K, the band's target, and it does: 3–5 K read, creeping open at
+0.9 steps/min (a small residual error). At the floor the superheat is 1–3 K, under the target, the controller wants to close, and the 80 limit stops it. **The
+pinned, efficient point of the F2 trial is a limit override, not the controller's choice; modulation hands control back to the target.**
+
+**No precedent.** Recorder since 12-02: the only stretch of 20 min or more at 44–68 Hz is tonight, 03:17 to now (130 min). The pump had never modulated between
+the floor and the boost before, because the load had never exceeded the floor's output.
+
+**The measured difference between the two valve states, same frequency, same return within 1–2 K:**
+
+| | Hz | valve | superheat | LP saturation | coil − LP sat | heat | power | kW per Hz |
+|---|---|---|---|---|---|---|---|---|
+| 01:10–01:19 ramp, valve pinned | 51–54 | 80 | 2–3 | −9…−12 | 1–2 K (wet at the sensor) | 8 kW | 3.7–4.2 | 0.15 |
+| 03:22–03:27 modulation | 51–53 | 184–193 | 4 | −10…−11 | 3–4 K | 6 kW | 4.0–4.2 | 0.115 |
+| 04:49–04:52 modulation | 52 | 250 | 4 | −10 | 4 K | 5 kW | 4.2 | 0.10 |
+| 05:00–05:07 modulation | 66–67 | 271 | 4 | −12 | 5 K (dry at the sensor) | 7 kW | 5.5 | 0.105 |
+
+The valve count rose 177 → 283 over two hours with no fall in superheat and no gain in heat; at 55 Hz the valve at 80 fed the coil wet, at 280 it reads dry. Heat
+minus power (what comes from the air) is 1.5–2 kW in modulation against 4 kW on the pinned ramp at the same saturation temperature. **The sensors available do not
+explain this**: same speed, same suction pressure, half the air-side heat. Candidates, none separable from here: (i) at a 4–5 K target the superheated zone of this
+evaporator is large and the capacity loss is this unit's design response (then a lower band target would recover it, a testable change); (ii) the circuit cannot
+deliver more liquid at this condensing pressure (undercharge or a restriction, flash gas at the valve; fits tracker item 15; needs gauges or the manufacturer);
+(iii) the stepper has lost its position (a full close re-homes it: the next stop is the test). The 4-way valve and the fan are not indicated (discharge − outlet fell,
+fan 600–720 rpm tracking the frequency).
+
+**Owner's questions.** *A quicker step (A01 20 s)?* No: the valve is at its equilibrium, not on its way to it; a faster cycle reaches the same point sooner and
+would have opened it faster. *Would opening more help?* The controller has been doing exactly that for two hours with no effect on superheat or heat, so a larger
+opening by itself is not the lever. What would move the equilibrium is the **target**: lowering A05 / A06 (bands 03 / 04) from 5 / 4 K toward the 2–3 K the pump
+holds when pinned would make the controller open until superheat reaches that, the state in which every efficient hour of this trial was run. Floodback margin:
+superheat ≤ 0 K was never read in 2.3 days pinned at 1–3 K. It is a factory-group write (DP 121[8], [9]), allowed by cloud as an owner-requested test with the
+whole-set diff, reversible, and its effect is visible within one action cycle series (minutes), without a cold start. **Prevention alternatives:** R12 40 for cold
+nights, so the floor's 7 kW covers the −6 °C load and the pump stays pinned (as on 12-04); a lower curve (P23), so the load at −6 °C matches the 35 Hz floor
+(the room at 24.4 says the curve is high anyway); or both. The A01 and opening-table changes do not address the regime.
