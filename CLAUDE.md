@@ -35,6 +35,7 @@ not in this folder:
 | What could still be optimised, with a verdict per item and what would change it; where the datasheet figures come from; the capacity shortfall against the table (item 15) | `config/heatpump_potential_optimisations.md` (tracker) |
 | What was asked of the manufacturer (four questions, sent 2026-12-04; one consolidated follow-up on the capacity shortfall and the floor, drafted, not sent) | `config/powerworld_email_2026-12-04.md` |
 | Write one user parameter (DP 118) from outside HA, with read-back | `tools/param_write.py` (command under § Commands) |
+| Watch a factory write and revert it on bounds (template: selftest, replay on recorded instants, Odroid-local mode) | `tools/a18_watch.sh` (command under § Commands) |
 | See the parameter values as first read | `config/heatpump_params_snapshot_2026-12-03.json` |
 
 `config/heatpump_manual_params.md` is the older German-manual transcription, superseded (banner at its top).
@@ -86,14 +87,25 @@ ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < to
 
 # Every operating figure (runs, phases, defrosts, daily) comes from this tool; FROM/TO in CET. Run selftest first.
 python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "2026-12-07 12:00" "2026-12-07 18:00"
-# subcommands: runs | phases [--by day] | defrosts | daily | window | raw | live-controls; --cache reuses a pull
+# subcommands: runs | phases [--by day] | defrosts | daily | window | raw | starts | boost | live-controls; --cache reuses a pull
+# `starts FROM TO` = every run start with the probe and the opening 60 s after it (which band served it); `boost FROM TO` = boost COP by valve
+# bucket and minutes since the last defrost onset (the figure that compares openings; pair boosts at the same probe ± 1 K and return ± 2 K).
 # `window FROM TO` (FROM/TO at run starts) = kWh electricity per kWh heat over whole runs, boost and off periods included: the figure that
 # compares two settings (findings 12-07 19:45). Phase medians cannot, because the phases' shares differ by setting.
 
 # Switch the frequency mode (DP 2) with read-back and whole-set diff: smart | mute | strong
 ssh odroid 'docker exec -i homeassistant python3 - mute' < tools/mode_write.py
-# Power switch (DP 1) with read-back and whole-set diff: on | off (a normal stop and start; used for controlled baseline starts)
+# Power switch (DP 1) with read-back and whole-set diff: on | off (used for controlled baseline starts)
 ssh odroid 'docker exec -i homeassistant python3 - off' < tools/power_write.py
+# DP 1 off also stops the circulation pump (0 W instead of the off period's ~100 W): the return sensor reads a stagnant pipe and the restart
+# begins at 29 Hz. Read such a start as "after a power cut", not as a natural restart.
+
+# Staged watcher for a factory write: run it ON THE ODROID, never on the Mac (the ZeroTier link dropped three times on 12-08 while the Odroid
+# ran on; the Mac sleeps). Copy the script with param_write.py and shadow_read.py to /srv/nvme/docker-apps/homeassistant/tools/ (not synced), then:
+ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 bash a18_watch.sh selftest && (LOCAL=1 nohup bash a18_watch.sh 24 100 >/dev/null 2>&1 &)'
+# Logs in tools/logs/ there. macOS has no setsid: detach with `( nohup cmd >/dev/null 2>&1 & )`. Before arming, run `selftest` and
+# `AT="<CET>" DRY=1 … replay` on a recorded defrost and on a recorded instant that must fire; a Monitor expires after 30 min and cannot write,
+# so it never guards a write.
 
 # tools/f2_trial.sh, f2_hold.sh, f3_valve_floor_test.sh, f6_a01_test.sh, r12_floor_test.sh: past staged watchers; their logs are in logs/
 
@@ -159,7 +171,11 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   - **Pending, owner's decisions:** the per-band redesign (`heatpump_band_design_2026-12-08.md`, reviewed 08:05: band 04 opening 200 → 140 → 100 first, then P14 5 → 6 / 7, then band 03; a pinned boost at probe above −4 meets the P14 defrost rule in 75 % of samples, so band 03 waits for P14; boosts at the limit COP 2.4 against 1.9 at the band opening in the same defrost state; R12 35 is not the cause and stays; a standing 6–7 K target superheat is the reviewer's alternative), P23 28 written 08:48 (held fixed through the series; the 08:49 stop was the write's own step, the floor then held the return at the target, so natural stops at −5 are not shown), A18 140 written 09:26 (item 1 running; the first start at probe ≤ −5 must read 140, and a forced off / on is the sure way to get one: owner's decision), P14 6 written 09:54 (judged by `defrosts` over two nights; 7 after that), then band 03 (A17 → 140) once item 1 has a start at 140, the probe move
     to the shaded intake side, the Power World follow-up (add: an open valve starves the coil; capacity shortfall, tracker item 15), A01 20 s and the opening steps (alternating nights only).
   - **Standing notes:** the recorder stores a state row only on change (a watcher waiting for two equal rows never fires); a staged watcher reverts the last change first, excludes the
-    20 min after a defrost, one watcher at a time on the device; watcher and test logs live in `logs/`; the ambient probe is sun-heated when the fan is off (8–13 K high) and drives band
+    20 min after a defrost on EVERY bound except the fault code (a defrost reads superheat 23–36 K, margin 2 K, valve 450–550 also at 0 Hz: the 12-08 09:47 false revert),
+    gates on the compressor running, logs a failed poll instead of deciding on empty values, one watcher at a time on the device; an HA template trigger's `for:` resets on
+    any momentary false, so replay a notification rule on the raw state rows, not the 30 s grid; "Host is down" for 10.121.16.152 from the Mac has been the ZeroTier link
+    every time (the Odroid's uptime unbroken, the recorder complete): wait, restart nothing; a band's opening acts only at a start in that band, and the probe at the start
+    instant decides the band (−5 or colder = 04), so testing a cold band's opening needs a stop at that probe reading, which a forced DP 1 off / on is the sure way to get; watcher and test logs live in `logs/`; the ambient probe is sun-heated when the fan is off (8–13 K high) and drives band
     choice, curve target and the P14 rule; defrosts are the P14 threshold rule (probe − coil 5 K), not frost; never attribute a change to the weather without the per-day table;
     a valve's lower limit is the strictest of several floors and a register's label is not its function.
 - **Figures come from `tools/hp_analyse.py` only** (owner, 2026-12-07 17:58, after several corrected numbers). Its docstring fixes the
@@ -197,6 +213,9 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   doc § Settings, Live-value notes.
 
 ## Documentation conventions
+
+In messages to the owner, name a parameter by its full name with the code in brackets ("the ambient reference point of the heating curve
+(P23)"), never by the code alone; timeline rows and tables may carry the code (owner, 12-07 and 12-08 10:05).
 
 `heatpump_manuals_and_parameters.md` is a reference document: it states what is true now. A correction replaces
 the wrong text and is not stacked under it. Mark each claim's evidence: ✔ confirmed (a change test or the app
