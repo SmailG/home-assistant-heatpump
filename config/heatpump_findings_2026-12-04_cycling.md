@@ -2337,3 +2337,38 @@ So the handling window is 18:21 to 18:35 (owner: "around 18:25"), the peak is 13
 warmth, not weather. The computed curve target followed it down to 32 while the pump was off and was back at 42 before the restart; whether the
 lower target during 18:22 to 18:32 delayed the restart (return fell 43 → 38 against a target of 32 to 41 in that span) is unchecked. No band
 04 start was affected (the 18:36 start opened at 200 with the probe at 1). Any probe-binned figure over 18:21 to 18:35 is to be dropped.
+
+### 2026-12-08 23:30 — Evening read (owner: analyse tonight's runs): band 03 all night, the targets test not discriminated, A18 160 unexercised
+
+What was read: `selftest` (all passed), `runs`, `starts`, `phases`, `window` (`.venv`), `offperiods`, `defrosts`, `rises`, `alerts`, `room`,
+`raw` on the 17:08 and 21:56 starts, the watcher log on the Odroid, `weather.home` in the recorder (22:48: 1.7 °C, cloudy, dew point −3.4).
+
+- **Every start since 16:33 opened at 200 with the probe at 0 to 2 °C: band 03 (A17) all evening, 14 starts to 23:17.** The band 04 initial
+  opening (A18) at 160 has not acted; no start at probe ≤ −5 is plausible tonight (cloudy, 1.7 °C at 22:48). The watcher armed 11:45 for 24 h
+  ends about 12-09 11:45.
+- **Cycle shape:** runs 10 to 20 min, 2.1 starts an hour, four of the last five runs (20:35 on) stopped without reaching the pinned phase,
+  boost share 21 % against 13 % in the 12-07 baseline. The load sits below the floor output at a curve target of 42 (room 23.3–23.8 °C hourly).
+- **Whole-run figures**, start-aligned, the 12-07 baseline cut before the Silent test at 21:14 (P05 51 → 45 at 17:50 lies inside it); `of ideal`
+  assumes condensing at water outlet + 2 K:
+
+  | window | starts | starts/h | boost % | kWh el / kWh heat (all) | ideal COP | of ideal |
+  |---|---|---|---|---|---|---|
+  | 12-07 16:10..20:47 (probe 0 to −2, target 43–45) | 7 | 1.51 | 13 % | 0.457 | 4.71 | 0.473 |
+  | 12-08 17:08..22:50 (probe 0 to 2, target 42, A05/A06 7 K, P23 28) | 12 | 2.10 | 21 % | 0.446 | 4.99 | 0.467 |
+
+  The el/heat difference is lift (lower curve target, milder probe reading; the probe also moved at 12:54, so the ambient columns are not
+  comparable across the nights). `of ideal` 0.467 against 0.473 is inside the known same-setting spread: no change attributable to the
+  targets or to P23 28. One window, not a verdict.
+- **The 16:50 predictions (A / B) are not discriminated tonight.** Prediction A concerned the open-valve state during modulation above the floor;
+  tonight had no such episode (`rises` 16:46..23:16: 0 rises ≥ 55 Hz, 0 onsets) and the runs end 4–6 min after reaching the floor. Descent
+  superheat median stayed 2 K (both nights), not toward 7 K. Pinned share ≤ 1 K read 0 % of 43 samples against 35 % of 333 the night before;
+  the sample is too small and the weather differs, so it is not attributed to the target. The targets' first real test is a cold night with
+  long floor runs.
+- Boost superheat read 8 K at 69 Hz on both the 17:08 and the 21:56 start (`raw`): the 6 → 7–8 K drift in the `runs` medians after 21:00 is
+  within integer rounding, no finding.
+- **Defrosts:** 0 onsets in 5.3 compressor hours since the probe move, 0 in 6.2 on the 12-07 evening: no evidence either way on P14 6 K.
+- **Notifications replay 16:46..23:16:** wet suction 0 fires, discharge collapse 0 fires, open-valve 0 (`alerts`). A "MISS" printed with TO at
+  00:00 was the forward-fill to a future window end (lesson 12-08 17:08), gone with TO at the last-data stamp.
+- Off periods: 109 W median with the circulation pump at 1.83 m³/h through all of them; the 18:20 period (23 W) and the 18:36 run (pinned 1297 W)
+  lie in the probe-reseat handling span 18:21–18:35 (entry 18:42) and are left out of any comparison.
+- No write tonight (three went out on 12-08: A05/A06 16:46, A18 17:31).
