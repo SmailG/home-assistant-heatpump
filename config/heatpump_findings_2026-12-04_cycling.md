@@ -2436,3 +2436,5 @@ Predictions (findings 23:50): room about 24.0 at −6 (was 24.4–24.6 rising at
 ≤ 0.7 K at −6, +0.3 K at +4); comfort only, bounded by the next step (P23 32 or P24 6 / P23 38). Undo: `parameter_group_1 13 8`, then `12 29`.
 Fourth device change of 12-08 (A05 / A06 16:46, A18 17:31, this); the targets are judged by `phases`, the opening by `starts`, the curve by
 `room`, so they stay separable. Open: who set P23 29 at 16:29.
+
+### 2026-12-09 00:05 — P23 29 at 16:29 was the owner's ("yes it was me"); closes the open line of the 23:50 and 23:55 entries
