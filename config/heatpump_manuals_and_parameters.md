@@ -58,7 +58,7 @@ figure on it matches the manuals' PW060-DKZLRS-E:
 volume the pump works against is only the radiator circuit's own, so there is little stored heat between
 starts; radiators also need higher flow temperatures than underfloor heating.
 
-**Firmware** (Machine Information screen on the LCD, photo 2026-12-08): main board (CC1010B controller) **V 2.1.8**, wired controller (LCD) **V 1.2**. ✔ display. Neither is the Wi-Fi module's firmware (the display talks to the main board, not the module), so this screen does not give the module chip or its Tuya SDK version.
+**Firmware** (Machine Information screen on the LCD, photo 2026-12-08): main board (CC1010B controller) **V 2.1.8**, wired controller (LCD) **V 1.2**. ✔ display. Neither is the Wi-Fi module's firmware (the display talks to the main board, not the module), so this screen does not give the module chip or its Tuya SDK version. The Tuya Wi-Fi module is **inside the wired controller** (confirmed by RSSI 2026-12-09: -63 dBm, both mesh nodes in the apartment), not a dongle in the outdoor unit; the board reaches the display over the RS485 controller cable (12 V + A/B), so the Modbus bus is reachable at the display indoors.
 
 Photo: `heatpump_nameplate_2026-12-03.jpg`. The serial label above it is partly hidden (visible: `…AS00602401230258`, `CP-R…0600069-02`).
 
@@ -509,6 +509,8 @@ and 2.03 kΩ at 50 °C (appendix D).
 ## Wiring facts
 
 Technical manual § 6.2 (p. 44–53).
+
+- **Wired controller (display) link**: RS485 Modbus RTU, 9600 8N1, over the controller cable (12 V + A/B); the display is the Modbus master, the CC1010B board is the slave (protocol doc). The display also hosts the Tuya Wi-Fi module (see § The unit), so the board→cloud path is board → RS485/Modbus → display → Wi-Fi.
 
 - **Smart Grid** (S1 = Yes; terminals SG, EVU, GND on the main board; module bought locally):
 

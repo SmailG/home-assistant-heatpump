@@ -2438,3 +2438,19 @@ Fourth device change of 12-08 (A05 / A06 16:46, A18 17:31, this); the targets ar
 `room`, so they stay separable. Open: who set P23 29 at 16:29.
 
 ### 2026-12-09 00:05 — P23 29 at 16:29 was the owner's ("yes it was me"); closes the open line of the 23:50 and 23:55 entries
+
+### 2026-12-09 00:09 — Wi-Fi module confirmed in the wired controller (display); the RS485 bus is reachable indoors
+
+- App reports **-63 dBm** for the pump; this Mac reads **-23 dBm** (5 GHz) in the same room as the router. Both Wi-Fi mesh nodes are inside the
+  apartment (living room and study, owner), none near the outdoor unit, so the module associates to an apartment access point. -63 dBm is a
+  through-a-wall-or-two indoor value; a module in the outdoor unit three floors down and outside the building would read about -85 dBm or not
+  connect. **Conclusion (high confidence): the Tuya Wi-Fi module is inside the wired controller (the wall display)**, not a dongle in the unit.
+  TCP connect to :6668 ran 133-178 ms over five tries, no loss (the Tuya SoC is slow to accept; the link is stable).
+- **Architecture.** The display is the hub: LCD UI + Modbus RTU master + Tuya Wi-Fi bridge in one box. The CC1010B board in the outdoor unit
+  connects to it over the RS485 controller cable (12 V + A/B) running up about three floors. The display reads the finer Modbus registers
+  (suction 0x0015 ×0.5 °C, low pressure 0x002B ×0.1 bar, low-pressure saturation 0x0028 ×0.1 °C) and rounds them into the whole-degree Tuya
+  data points, which is why the data points read in whole degrees.
+- **Implication.** The RS485 Modbus bus terminates at the display, indoors. A passive, listen-only tap at the display terminals reads the real
+  suction superheat margin with no outdoor access and no reflash. Reflashing the Wi-Fi module (cloudcutter) would still yield only the rounded
+  data points locally, so the tap is strictly better. Network recon (own LAN): pump 192.168.68.51 (fc:67:1f:32:7d:3f), router 192.168.68.1
+  (b0:19:21:7b:36:6c) with admin at https://192.168.68.1 (login not attempted); RSSI is not exposed by the Tuya cloud (no signal data point).
