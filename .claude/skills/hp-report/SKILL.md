@@ -9,13 +9,15 @@ Each line is a mistake made and corrected in this project (findings 12-07 17:58 
 
 ## Figures
 
-- **Only `tools/hp_analyse.py` produces a figure** (`runs`, `phases`, `defrosts`, `daily`, `window`, `raw`, `starts`, `boost`). Run `selftest` first.
+- **Only `tools/hp_analyse.py` produces a figure** (`runs`, `phases`, `defrosts`, `daily`, `window`, `raw`, `starts`, `boost`, `rises`, `cycle`, `offperiods`, `room`, `aux`). Run `selftest` first.
   No ad-hoc analysis script; a throwaway check that becomes an argument gets a subcommand.
 - **Read the header's `last data` and the `+` marker.** A run that reaches the end of the data is not finished and its length is not final:
   a "60-minute run" reported on 12-07 was 32 minutes when the pull caught up.
 - **A surprising number is read with `raw` before it is reported.** Integer sensors, the old sun-heated probe position and a late pull all produce them.
 - **The right figure for a setting is `window` (kWh electricity per kWh heat over whole runs)**, start-aligned. Phase medians cannot compare
   settings because the phases' shares differ by setting. Boosts compare by `boost` at the same probe ± 1 K and return ± 2 K.
+- **Settings across different weather: `of ideal`** (`window` column, `cycle` per run; run `cycle` under `.venv/bin/python -I`). It divides out the lift; the
+  condensing temperature is assumed, and no compressor efficiency is ever quoted from the discharge sensor.
 - **One window is not a verdict.** Every pinned setting tried read 0.46–0.51 and the spread within one setting equals the spread between
   settings. A judgement needs alternating nights, and read a sunny day with the probe in mind (at its old position, until 12-08 12:54, it read 8–13 K high with the fan off; the shaded position is not yet characterised).
 
