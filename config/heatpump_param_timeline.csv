@@ -39,3 +39,7 @@ cet,param,value,source
 2026-12-07 22:52,R09,65,owner go (frequency point 10, DP 119[19], 75 -> 65, same test)
 2026-12-08 04:45,R08,70,owner go (revert: frequency point 9, DP 119[18], 60 -> 70; the capped run ran at COP 1.4-1.6, findings 04:35)
 2026-12-08 04:45,R09,75,owner go (revert: frequency point 10, DP 119[19], 65 -> 75, same)
+2026-12-08 05:53,A05,7,owner go (band 03 target superheat, DP 121[8], 5 -> 7 K: controlled test, close the valve in modulation; findings 05:55)
+2026-12-08 05:59,A05,5,restore (band 03 target superheat, DP 121[8], 7 -> 5: no valve response in 5 min, band 03 not active or target latched at start)
+2026-12-08 05:59,A06,7,owner go (band 04 target superheat, DP 121[9], 4 -> 7 K: same controlled test, second index)
+2026-12-08 06:25,A06,4,restore (band 04 target superheat, DP 121[9], 7 -> 4: valve reached the 80 limit at 06:24:44; does it stay pinned under modulation)

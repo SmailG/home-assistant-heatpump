@@ -1628,3 +1628,49 @@ superheat ≤ 0 K was never read in 2.3 days pinned at 1–3 K. It is a factory-
 whole-set diff, reversible, and its effect is visible within one action cycle series (minutes), without a cold start. **Prevention alternatives:** R12 40 for cold
 nights, so the floor's 7 kW covers the −6 °C load and the pump stays pinned (as on 12-04); a lower curve (P23), so the load at −6 °C matches the 35 Hz floor
 (the room at 24.4 says the curve is high anyway); or both. The A01 and opening-table changes do not address the regime.
+
+### 2026-12-08 05:55 — Controlled test: band target superheat raised 5 → 7 K (A05, DP 121[8]) to close the valve in modulation (owner's go)
+
+Correction first: the 05:45 entry proposed a *lower* target. Tonight's rows say the opposite direction is the test: at equal frequency, 0.15 kW per Hz at 80 steps,
+0.115 at about 190, 0.10 at 250–295, with power rising, so more opening has been worse all night and a lower target only opens the valve further. Raising the
+active band's target above the 4 K reading makes the controller close the valve toward 80 (about 7 steps a minute) while the compressor keeps modulating at
+55–67 Hz: valve position changes, frequency does not. **Predictions written before the write:** (A) heat per Hz climbs back toward 0.15 and superheat falls or
+holds as the valve closes → valve position sets the efficiency in this regime, the controller's superheat response is inverted here, prevention = never enter
+the open branch; (B) superheat climbs steeply and heat falls as the valve closes → the valve has normal authority, the 01:10 comparison was a transient, revert.
+Protocol: one index at a time (band 03 first; if the valve does not reverse within three action cycles, restore it and try band 04, DP 121[9]); whole-set diff
+after each write; abort on fault code ≠ 0 or discharge − outlet > 20 K; judged at matched frequency from `window`'s `on` figures, first comparable point when
+the valve passes about 190 (about 15 min); once the valve reaches 80 the target is restored to see whether it stays pinned at 55 Hz (the bistability test).
+
+### 2026-12-08 06:30 — Result of the controlled test: prediction A. Valve position, not speed, set the efficiency; the band's superheat loop does not see the valve
+
+**Writes** (all cloud, whole-set diff, no side effect, timeline rows): 05:54 A05 band 03 target 5 → 7 K: **no valve response in 5 min** (the one-step-a-minute
+creep stopped, nothing else). 05:59 restored to 5, then **A06 band 04 target 4 → 7 K (DP 121[9])**: the valve reversed within 25 s and closed at about 20 steps a
+minute for the first 90 s (proportional action on a 3 K error), then at the familiar 7 steps a minute, 316 → 80 in 25 min, limit reached 06:24:44. 06:25 A06
+restored to 4 with the valve at 80. So **band 04 is tonight's band and DP 121[9] is its target superheat ✔ (change test)**; band 03's index stays by order.
+
+**At constant frequency and constant power the heat rose as the valve closed** (56–57 Hz from 06:07 to 06:18, return 48 at target 48, `raw` and the
+recorder's decimal heat):
+
+| time | valve | power | heat | kW per Hz | COP | superheat | coil − LP sat |
+|---|---|---|---|---|---|---|---|
+| 06:07 | 251 | 4.59 kW | 5.5 kW | 0.098 | 1.20 | 3 | 4–5 K |
+| 06:11 | 224 | 4.57 kW | 6.1 kW | 0.109 | 1.33 | 3 | |
+| 06:15 | 194 | 4.55 kW | 6.8 kW | 0.121 | 1.49 | 4 | |
+| 06:17 | 176 | 4.56 kW | 7.4 kW | 0.132 | 1.62 | 3 | |
+| 06:21 | 138 | 3.97 kW (50 Hz) | 6.8 kW | 0.136 | 1.71 | 2 | |
+| 06:25 | 80 | 3.22 kW (43 Hz) | 6.0 kW | 0.140 | 1.86 | 2 | 1–2 K |
+
++35 % heat for the same electricity at 56 Hz with nothing changed but the valve; the discharge margin rose from 5 to 11 K, the coil sensor moved from 4–5 K above
+the saturation temperature to 1–2 K (wet again), and from 06:18 the demand fell on its own, 57 → 43 Hz, because the output now exceeds the load: the pump is
+walking back to the floor by itself. **Superheat did not climb as the valve closed** (3–4 K at 316 down to 176, 2 K from 138 down): prediction B did not occur.
+The controller's superheat loop is flat or inverted in this regime: opening from 177 to 316 over two hours did not lower superheat, closing from 316 to 80 did not
+raise it. The loop therefore cannot find the efficient point by itself; it drifts open whenever the reading sits a little above the target, and the only thing
+that ever held the valve at 80 was the limit. Not identified: why a more open valve starves the coil (a charge or distribution effect of the circuit; tracker
+item 15 and the manufacturer's follow-up). `window 02:50..05:58` (the whole capped run before the test): **0.747**; the test window is mixed and not a judgement figure.
+
+**What it means for prevention.** The efficient state is the valve at its lower limit with superheat 1–3 K, below every band target. Anything that puts the pump
+into modulation with the valve open lands in the poor branch and stays there: a load above the floor's output (tonight), a short drop after a boost, a restart
+with a short off period. Candidate measures, each a parameter already in the table: (1) a higher target superheat in the cold bands (A06 7 K closed the valve
+in 25 min and the pump recovered; the factory's own band 00 value), so that modulation closes the valve instead of opening it; the floodback margin is unchanged
+because the limit, not the target, sets the pinned state; (2) R12 40 on cold nights, so the floor covers the load and modulation is not entered; (3) a lower
+curve, same effect through the load. Next observation: whether the valve stays at 80 with the target back at 4 K while the compressor modulates (bistability).
