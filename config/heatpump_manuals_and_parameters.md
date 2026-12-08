@@ -491,11 +491,13 @@ Technical manual § 6.2.12 (p. 53); resistance tables appendix D (p. 148).
 | T1 | Evaporator ("heating") coil | Evaporator pipe | 5 kΩ |
 | T2 | Water tank | Shipped loose, 10 m cable, fitted in the tank | 5 kΩ |
 | T3 | Water inlet (return) | Inlet pipe | 5 kΩ |
-| T4 | Discharge gas | Compressor outlet | **50 kΩ** |
+| T4 | Discharge gas | Compressor outlet | **50 kΩ**; ≈ reads 10–20 K below a real discharge (at or under the isentropic temperature, findings 12-08 14:45) |
 | T5 | Return (suction) gas | Compressor inlet | 5 kΩ |
 | T6 | "Cooling coil" = condenser pipe | Condenser pipe | 5 kΩ |
 | T7 | Ambient | Side of the fin coil | 5 kΩ |
 | T8 | Water outlet (flow) | Outlet pipe | 5 kΩ |
+
+Low pressure (DP 101[16]) is gauge bar in whole bars; DP 101[17] is its R290 saturation temperature (integer °C), the evaporating temperature (✔ against CoolProp, findings 12-08 14:45). No high-pressure reading exists.
 
 Resistance at 25 °C: 5 kΩ types read 5.000 kΩ, 50 kΩ types 50 kΩ. A 5 kΩ type reads 14.23 kΩ at 0 °C
 and 2.03 kΩ at 50 °C (appendix D).

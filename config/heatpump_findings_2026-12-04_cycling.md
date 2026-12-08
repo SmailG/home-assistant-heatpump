@@ -2149,3 +2149,22 @@ lists economizer inlet / outlet temperatures; no such sensor is in the Tuya data
   or −5 K correction would shift.
 - The assistant valve has never opened with the compressor on (entry 14:20), so B77–B83 change nothing now. They are in DP 124 (display-only
   writes, B63). Tracker: no item; relevant only if the economizer circuit is shown to exist (compressor nameplate or a panel look).
+
+### 2026-12-08 14:45 — CoolProp (R290 properties) tried on the recorder: what it can and cannot tell
+
+One-off feasibility check (CoolProp 8.1.0 in a scratch venv, 1183 compressor-on samples on a 30 s grid, 12-08 00:00–14:00 CET); not an
+`hp_analyse.py` figure, so none of these numbers is to be quoted as a result until it is a subcommand with selftest cases.
+
+- **The low-pressure sensor (DP 101[16]) reads gauge bar in whole bars; DP 101[17] is its R290 saturation temperature.** Against CoolProp's
+  R290 saturation pressure at DP 101[17]: gauge reading − saturation gauge pressure, median −0.44 bar (what a 1-bar floor gives); against
+  absolute, −1.45. So the refrigerant is R290 as stated, and the evaporating temperature (DP 101[17], integer °C) is usable for cycle maths.
+- **The discharge reading (T4) cannot give compressor efficiency.** With condensing = outlet + 1 K, the measured discharge (median 57 °C) is
+  below the isentropic discharge temperature (median 61 °C), i.e. an "efficiency" above 1, which is impossible; even with condensing at the
+  return temperature (the lowest plausible) it is at or below isentropic in 536 of 1183 samples. A real compressor discharges 10–20 K above
+  isentropic, so T4 (or the suction reading T5) reads low by roughly that much; which one is unchecked. There is no high-pressure reading,
+  so the condensing temperature is always assumed.
+- **What it does give: an ideal-cycle COP for the measured evaporating and assumed condensing temperatures** (median about 4.1 with
+  condensing = outlet + 1 to 3 K; Carnot about 5.2–5.3), and so the ratio measured COP / ideal-cycle COP (quartiles 0.34 / 0.41 / 0.48 on
+  single samples). That ratio removes the lift (outdoor and water temperature) from a comparison, which the raw window figure does not.
+- Verdict: worth one `hp_analyse.py` subcommand only if a lift-normalised window figure is wanted for comparing settings across different
+  weather; no use for compressor efficiency, superheat (the template already uses DP 101[17]) or the refrigerant charge question.
