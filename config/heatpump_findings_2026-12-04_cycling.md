@@ -2124,3 +2124,8 @@ off, 08:59); −2 to 0, 120 (75 Hz 3: 12-04 12:56 and 12-05 19:53 both at a gap 
 a probe of about −3 and colder or after a large deficit; no parameter for it is known (the frequency table R00–R11 is one global table; Silent caps
 at 60, 120[16]; Powerful adds 15, 120[15]; modulation tops at R13 = 80). Six cases: the selection rule is a candidate, not identified. The capped
 02:50 start shows 71 because that run never came within 3 Hz of the 35 floor before the 04:45 revert (it modulated at 40–60).
+- **14:05, correction (owner: the night was capped at 60 / 65):** the 14:10 table counted only starts with points 9 / 10 at 70 / 75. Under the cap
+  (12-07 22:52 .. 12-08 04:45) there was one start, 02:50 at probe −5: its boost peaked at **65 Hz** on the 30 s grid (the 71 printed above came
+  from after the revert; `starts` now reads the peak within the run's first 30 min). So at probe −5 the controller took point 10 under the cap as
+  well (65, as 75 at 08:06 and 08:59 uncapped): the cap moved the points, not the choice between them. The mid-run rises under the cap peaked at
+  60 (23:40, 00:40, 02:39), 55 (01:17) and 65 (01:23) (`rises`).

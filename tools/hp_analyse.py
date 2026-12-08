@@ -401,7 +401,7 @@ def boost_bucket(valve, since_onset):
 
 def cmd_starts(rows, T, onsets):
     print("start        probe  opening  A17  ret-tgt  boost_peak  pt9/pt10   (opening 60 s after the start; the band is read off the ladder by hand;")
-    print("                                               ret-tgt = return - curve target at the start; boost_peak = max Hz before the run first reaches the floor)")
+    print("                                               ret-tgt = return - curve target at the start; boost_peak = max Hz before the run first reaches the floor, within its first 30 min)")
     for s, e in runs(rows):
         r0 = next((r for t, r in rows if t >= s + 60), None)
         if r0 is None:
@@ -411,7 +411,7 @@ def cmd_starts(rows, T, onsets):
         gap = (rs["water_inlet"] - rs["curve_target"]) if rs.get("water_inlet") is not None and rs.get("curve_target") is not None else None
         fl = next((t for t, r in rows if s + 60 < t < e and r.get("compressor_frequency")
                    and abs(r["compressor_frequency"] - param(T, "floor", t)) <= FLOOR_TOL and t > s + 300), e)
-        peak = max(((r.get("compressor_frequency") or 0) for t, r in rows if s <= t < fl and (r.get("compressor_frequency") or 0) <= MAX_HZ), default=None)
+        peak = max(((r.get("compressor_frequency") or 0) for t, r in rows if s <= t < min(fl, s + BOOST_WINDOW) and (r.get("compressor_frequency") or 0) <= MAX_HZ), default=None)
         p9 = param(T, "r08", s) if "r08" in T and T["r08"][0][0] <= s else 70
         p10 = param(T, "r09", s) if "r09" in T and T["r09"][0][0] <= s else 75
         f = lambda v, w=5: f"{v:{w}.0f}" if v is not None else " " * (w - 1) + "-"
@@ -443,6 +443,7 @@ def cmd_boost(rows, T, onsets):
 
 
 # ---------- controls ----------
+BOOST_WINDOW = 1800  # starts: the boost peak is read in the run's first 30 min (the 12-08 02:50 capped run never reached the floor before the 04:45 revert)
 RISE_HZ, RISE_AFTER, MAX_HZ = 55, 900, 120  # MAX_HZ: a reading above it is a corrupt sample (12-06 04:33 read 822083584)
 
 
