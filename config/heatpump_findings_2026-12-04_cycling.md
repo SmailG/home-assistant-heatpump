@@ -1710,3 +1710,13 @@ regime. One bounded read of the recorder (165 run starts since 12-02, 30-s boost
   here with a controlled measurement above the noise. Baseline first: the owner's P23 29 → 28 tonight causes a stop and the first uncapped
   band 04 cold start on record.
 - **Timeline gap fixed:** the A16 write of 12-07 12:18 (121[19] 300 → 260) had no row; added from the 12:20 entry.
+
+**07:40 addendum.** The advisor's objections to the 07:20 draft, and what the record says: (1) the pinned boosts' 2.41 could be the warm coil
+after a defrost. Split by minutes since the defrost onset (`hp_analyse.py boost`, new), within the first 10 minutes the COP rises with the
+closing valve 1.83 → 2.08 → 2.31 → 2.42 (n = 90, 25, 27, 118); the defrost state is worth 0.05. The valve carries it. No pinned boost at a
+cold start exists, so night 2 measures that first. (2) Dropping the descent shortens runs, so starts/h rise (predicted 1.9–2.1/h); judge
+safety in one night, efficiency over alternating nights, report starts/h. (3) P23 29 → 28 gives no stop at this load (0.8 K against a stop
+at target + 1…2 with the floor under the load): the band 04 baseline needs an HA off / on while the probe is ≤ −5. Owner's decision, time-
+critical. (4) Coil temperature and defrost count added to the bounds. (5) Three contradictions fixed: CLAUDE.md's poor-branch entry (a load
+above the floor is the condition for modulation, not for the branch), the § 5 citation (A16 on DP 121, A17 on DP 122), the agentmemory
+lesson. (6) The one-off tables were replaced by the tool's (`starts`, `boost`), same figures. Odroid unreachable 07:22–07:28, host down.

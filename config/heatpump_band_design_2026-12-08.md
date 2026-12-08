@@ -1,9 +1,9 @@
 # Heat pump band redesign — draft 2026-12-08 07:20 (owner's decision pending; nothing written yet)
 
 Owner's request (12-08 07:08): understand the open-valve regime of the night of 12-07/08, redesign the configuration safely, band by band,
-without waiting for Power World. The owner's premise "the 35 Hz floor caused it" is examined in § The floor premise. **Provisional:** the tables in § 1 came from a one-off read of the recorder (165 run starts, 12-02 .. 12-08 02:49; 30-s boost
-samples), against the rule that figures come from `tools/hp_analyse.py`; the tool now has `starts` and `boost` for them, and the tables are
-replaced by its output when the Odroid is reachable again (down since about 07:22). Evidence marks as in
+without waiting for Power World. The owner's premise "the 35 Hz floor caused it" is examined in § The floor premise. Figures: `tools/hp_analyse.py starts` (band map) and `boost` (boost samples by valve bucket and minutes since the last defrost onset),
+both added 12-08 07:30 and run over 12-02 00:00 .. 12-08 07:00; the first draft's one-off tables were replaced by their output at 07:40
+(the same figures to the sample). The Odroid was unreachable 07:22–07:28 (ZeroTier up on the Mac, host down); no data lost. Evidence marks as in
 the reference doc: ✔ confirmed, ≈ by matching, ? guess.
 
 ## 1. What the records show
@@ -22,18 +22,22 @@ The band 03 / 04 boundary lies between −4 and −5 (probe at start). The warm 
 
 **Boost efficiency depends on the valve position, not the band** (compressor ≥ 64 Hz, valve < 440, 30-s samples since 12-02).
 
-| valve during the boost | samples | COP | heat | superheat med / max | discharge med / max | note |
-|---|---|---|---|---|---|---|
-| ≤ 100 (at or near the limit) | 127 | **2.41** | 12.3 kW | 4 K / 13 K | 63 °C / 74 °C | all after a defrost (the valve returns to 80–94, not to the band opening) |
-| 101–160 | 28 | 2.30 | 11.8 kW | 4 / 5 | 56 / 61 | after a defrost |
-| 161–220 | 286 | 1.91 | 10.2 kW | 6 / 9 | 53 / 64 | band openings 200 / 220 |
-| > 220 | 1539 | 1.79 | 10.0 kW | 6 / 9 | 53 / 64 | band opening 250 and the drift-open regime |
+`hp_analyse.py boost`, split by minutes since the last defrost onset so the warm coil after a defrost is controlled for:
 
-**Caveat (advisor, 07:25): every ≤ 100 sample follows a defrost, so 2.41 may be the warm coil's state rather than the valve's.** Boosts after
-a defrost at > 220 read 1.82 (n = 267) against 1.78 cold, but that control holds a valve still stroking down from 450. Pinned rows with no
-recent defrost read lower: 60 Hz at 23:40 COP 2.0–2.1, 51–54 Hz at 01:10 2.0, 46–47 Hz at 06:43 2.0 (all under 65 Hz, so not boost samples).
-`hp_analyse.py boost` splits the ≤ 100 samples by minutes since the defrost onset; if the COP decays toward 2.0 the boost gain is 10–15 %,
-not 35 %, and the day's gain 1–3 %, not 5 %. Until that split is read, the gain in § 3 is a range. The controlled test of 05:59 at a constant 56 Hz
+| valve during the boost | 0–10 min after a defrost onset: n, COP, heat | 10–60 min: n, COP | no defrost within 60 min: n, COP | superheat med / max | discharge med / max |
+|---|---|---|---|---|---|
+| ≤ 100 (at or near the limit) | 118, **2.42**, 12.3 kW | 9, 2.30 | — (none on record) | 4 K / 13 K | 63 °C / 74 °C |
+| 101–160 | 27, **2.31**, 11.7 kW | 1, 2.13 | — | 4 / 5 | 56 / 61 |
+| 161–220 | 25, 2.08, 10.9 kW | 54, 1.96 | 207, 1.87 | 6 / 9 | 53 / 64 |
+| > 220 (band opening 250, drift-open) | 90, 1.83, 9.8 kW | 175, 1.77 | 1275, 1.78 | 6 / 9 | 53 / 64 |
+
+Read within one column (the first 10 minutes after a defrost onset, the same coil state), the COP rises step by step as the valve closes:
+1.83 → 2.08 → 2.31 → 2.42. The defrost state itself is worth 0.05 (1.83 against 1.78 at > 220). So the valve position, not the warm coil,
+carries the difference (the coil sensor reads colder pinned, −7 against −4, the wet-coil reading noted at 05:45). **What is not on record:**
+a pinned boost at a cold start; every ≤ 160 boost sample follows a defrost. The only pinned high-speed rows without one are the hourly
+floor rises (60 Hz, valve 80, 23:40 and 00:40: 9–10 kW at 4.5 kW, COP 2.0–2.2) against the capped boost at valve 188 (02:57–03:03, 60–65 Hz,
+8–9 kW at 5.1 kW, COP 1.67): +20–30 % at matched speed without a defrost. Range for the boost gain: 20–30 %; cold-start pinned boosts are
+what night 2 measures first. The controlled test of 05:59 at a constant 56 Hz
 (+35 % heat at constant power as the valve closed 251 → 176) is the same fact at matched frequency. One sample at 13 K superheat is the
 high mark; discharge never passed 74 °C in 127 pinned boost samples (the controller opens the main valve at 90 °C, 123[1]; trip 120, P06).
 
@@ -65,8 +69,8 @@ the branch only by forcing a stop. **R12 35 stays** (findings 12-07 18:55: safe,
 Start every run with the valve where the efficient state is, instead of 120–170 steps above it with 12–20 minutes of closing to do.
 The factory already does this in its two coldest bands (openings 120 and 100). It removes the poor branch's entry (the valve is at the
 limit when the demand rises) and moves the boost from COP 1.8 to about 2.3–2.4: at 20 % of a run's heat in the boost, about 5 % of a day's
-electricity, plus the descent phase (COP 2.0–2.1 for 12 minutes a run) that no longer exists. Expected size, pending the split above: 1–5 % of a day's
-electricity. **Predicted side effect:** without the descent, band 03 runs shorten by about the 12 minutes it took, so starts/h rise (250 → 220 → 200
+electricity, plus the descent phase (COP 2.0–2.1 for 12 minutes a run) that no longer exists. Expected size: boost COP +20–30 % at 20 % of a run's heat is 3–5 % of a
+day's electricity, plus the descent phase. **Predicted side effect:** without the descent, band 03 runs shorten by about the 12 minutes it took, so starts/h rise (250 → 220 → 200
 already moved 1.47 → 1.67/h at 23–36 min runs; expect about 1.9–2.1/h at 20–24 min). The whole-window figure did not move with those
 steps because the boost's share rose while its COP did not; this time the boost's COP is what changes. The judgement is therefore split:
 one night settles safety, alternating nights (three at each value) settle efficiency with `window`, and starts/h is reported, not gated.

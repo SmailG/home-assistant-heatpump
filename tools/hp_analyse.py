@@ -383,7 +383,8 @@ def cmd_starts(rows, T, onsets):
         if r0 is None:
             continue
         probe = next((r.get("ambient") for t, r in rows if t >= s), None)
-        print(f"{cet(s)}  {q(probe, '{:5.0f}')}  {q(r0.get('main_eev'), '{:5.0f}')}  {q(param(T, 'opening', s), '{:4.0f}')}")
+        f = lambda v, w=5: f"{v:{w}.0f}" if v is not None else " " * (w - 1) + "-"
+        print(f"{cet(s)}  {f(probe)}  {f(r0.get('main_eev'))}  {f(param(T, 'opening', s), 4)}")
 
 
 def cmd_boost(rows, T, onsets):
@@ -396,7 +397,7 @@ def cmd_boost(rows, T, onsets):
         since = min((t - o for o in onsets if o <= t), default=None)
         B.setdefault(boost_bucket(v, since), []).append((h, p, r.get("suction_superheat"), r.get("discharge_gas"), r.get("evaporator_coil")))
     print("valve    since defrost     n   COP   heat kW  SH med/max  discharge med/max  coil med")
-    med = lambda xs: statistics.median(xs) if xs else float("nan")
+    med = lambda xs: st.median(xs) if xs else float("nan")
     for k in sorted(B):
         s = B[k]
         cop = sum(x[0] for x in s) / (sum(x[1] for x in s) / 1000)
