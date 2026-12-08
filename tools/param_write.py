@@ -5,7 +5,7 @@ that moved outside the target (the 2026-12-04 lesson: a write to DP 124[17] sile
 
 Runs inside the HA container, which holds the credentials; prints only the arrays, never a secret.
     ssh odroid 'docker exec -i homeassistant python3 - <group_code> <index> <value>' < tools/param_write.py
-Example: parameter_group_1 11 1   (P22, heating curve on). Positions: config/heatpump_manuals_and_parameters.md
+Example: parameter_group_1 11 1   (P22, heating curve on). Positions: docs/heatpump_manuals_and_parameters.md
 § Where settings sit in Tuya. Never use this on DP 125 (reset) and never on an index whose meaning is a guess.
 """
 import asyncio

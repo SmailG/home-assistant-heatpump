@@ -11,5 +11,5 @@ Applies to every session (no `paths`): the credentials and the link are met thro
 - **"Host is down" for 10.121.16.152 from the Mac has been the ZeroTier link every time** (the Odroid's uptime unbroken, the recorder
   complete): wait and restart nothing.
 
-What triggered this: `config/heatpump_tuya_device_and_hosting.md`; `config/heatpump_findings_2026-12-04_cycling.md` entry 2026-12-07 15:40
+What triggered this: `docs/heatpump_tuya_device_and_hosting.md`; `docs/heatpump_findings_2026-12-04_cycling.md` entry 2026-12-07 15:40
 (link drops).

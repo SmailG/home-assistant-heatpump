@@ -12,7 +12,9 @@ not in this folder:
 - UI: `http://10.121.16.152:8123` (dashboard `/heat-pump/0`), over ZeroTier only.
 - This repo (private, `SmailG/home-assistant-heatpump`) tracks a copy of that install: `compose.yml` and
   `config/` minus secrets, runtime state (`.storage/`, database, logs), stock blueprints and the third-party
-  `xtend_tuya` (v4.5.4, github.com/azerty9971/xtend_tuya). Paths below are the same in the repo and on the Odroid.
+  `xtend_tuya` (v4.5.4, github.com/azerty9971/xtend_tuya). `config/` paths are the same in the repo and on the Odroid. **`docs/` holds
+  every document (reference doc, findings log, plans, design docs, tracker, timeline, manuals, photos) and lives only in the repo**, since
+  2026-12-09 (owner); the Odroid's config directory carries no documents. `TODO.md` at the root lists the open items with links.
 - **The Odroid is what runs; the repo follows it.** Start with `tools/sync_from_odroid.sh` (pulls the live files,
   excluding secrets at the source) and commit whatever it shows. Edit in the repo, push the file to the Odroid,
   verify there, then commit. `private/` (git-ignored, Mac only) holds the Tuya diagnostics exports, which
@@ -23,26 +25,26 @@ not in this folder:
 
 | To … | Read |
 |---|---|
-| Know the pump: manuals, settings with live values and Tuya positions, factory parameters, faults | `config/heatpump_manuals_and_parameters.md` (the reference doc; has its own routing table) |
+| Know the pump: manuals, settings with live values and Tuya positions, factory parameters, faults | `docs/heatpump_manuals_and_parameters.md` (the reference doc; has its own routing table) |
 | Judge whether a reading is normal now (cycle pattern, pump flow, "looks broken, isn't"); see what is open | same doc, § What is normal now and § Open |
-| Decode the raw Tuya data points (DP 101 / 140, thing model, what is writable) | `config/heatpump_dp_map.md` |
-| The board's Modbus RTU register map (names every factory parameter with its display code; the local-bus option) | `config/heatpump_modbus_protocol_CC1010B_v1.0.pdf` and the reference doc § Modbus protocol |
-| Tuya device identity, local mode, cloud project, host and network setup, the Mac rollback copy | `config/heatpump_tuya_device_and_hosting.md` |
+| Decode the raw Tuya data points (DP 101 / 140, thing model, what is writable) | `docs/heatpump_dp_map.md` |
+| The board's Modbus RTU register map (names every factory parameter with its display code; the local-bus option) | `docs/heatpump_modbus_protocol_CC1010B_v1.0.pdf` and the reference doc § Modbus protocol |
+| Tuya device identity, local mode, cloud project, host and network setup, the Mac rollback copy | `docs/heatpump_tuya_device_and_hosting.md` |
 | Change the "Compare parameters" chart card | `config/www/hp-compare/README.md` |
-| How the pump cycles and modulates (48 h analysis, settings test, what to try) | `config/heatpump_findings_2026-12-04_cycling.md` |
-| The settings to run, the rollout state (steps 1–5 done 2026-12-04; later state in § Current state and the findings log) and the metric that judges each change | `config/heatpump_configuration_plan_2026-12-04.md` |
-| The per-band redesign (band map, boost COP by valve position, the per-band table, the one-write-a-night sequence; draft, owner's decision pending) | `config/heatpump_band_design_2026-12-08.md` |
-| The cycling plan (demand against floor output; R12 35 → 32 → 30 with the low-side watcher and what can be moved against wet suction; the demand-gated pause; P01 5; a Silent ceiling by automation; plan only) | `config/heatpump_cycling_plan_2026-12-09.md` |
-| What could still be optimised, with a verdict per item and what would change it; where the datasheet figures come from; the capacity shortfall against the table (item 15) | `config/heatpump_potential_optimisations.md` (tracker) |
-| What was asked of the manufacturer (four questions, sent 2026-12-04; unanswered; the drafted follow-up was dropped 12-08: they do not answer) | `config/powerworld_email_2026-12-04.md` |
+| How the pump cycles and modulates (48 h analysis, settings test, what to try) | `docs/heatpump_findings_2026-12-04_cycling.md` |
+| The settings to run, the rollout state (steps 1–5 done 2026-12-04; later state in § Current state and the findings log) and the metric that judges each change | `docs/heatpump_configuration_plan_2026-12-04.md` |
+| The per-band redesign (band map, boost COP by valve position, the per-band table, the one-write-a-night sequence; draft, owner's decision pending) | `docs/heatpump_band_design_2026-12-08.md` |
+| The cycling plan (demand against floor output; R12 35 → 32 → 30 with the low-side watcher and what can be moved against wet suction; the demand-gated pause; P01 5; a Silent ceiling by automation; plan only) | `docs/heatpump_cycling_plan_2026-12-09.md` |
+| What could still be optimised, with a verdict per item and what would change it; where the datasheet figures come from; the capacity shortfall against the table (item 15) | `docs/heatpump_potential_optimisations.md` (tracker) |
+| What was asked of the manufacturer (four questions, sent 2026-12-04; unanswered; the drafted follow-up was dropped 12-08: they do not answer) | `docs/powerworld_email_2026-12-04.md` |
 | Write one user parameter (DP 118) from outside HA, with read-back | `tools/param_write.py` (command under § Commands) |
 | Watch a factory write and revert it on bounds (selftest, replay, history over the recorded span, Odroid-local mode) | `tools/param_watch.sh` (`a18_watch.sh` is its band 04 wrapper); checklist `.claude/skills/hp-watch/SKILL.md` |
 | Wait for a run end, a start, a threshold or a fault in the recorder (proven on recorded instants) | `tools/hp_wait.sh` (`test` first) |
 | Before reporting a figure, a cause or a judgement; before any write to the pump | `.claude/skills/hp-report/SKILL.md`, `.claude/skills/hp-write/SKILL.md` |
 | The rules (what never to do, checklists), all loaded every session | `.claude/rules/`: `pump-writes.md`, `figures-and-reports.md`, `watchers-arming.md`, `tuya-network-secrets.md`, `docs.md`, `odroid-sync-deploy.md`, `watchers.md` (editing a watcher script); the checklists `.claude/skills/hp-write`, `hp-report`, `hp-watch` |
-| See the parameter values as first read | `config/heatpump_params_snapshot_2026-12-03.json` |
+| See the parameter values as first read | `docs/heatpump_params_snapshot_2026-12-03.json` |
 
-`config/heatpump_manual_params.md` is the older German-manual transcription, superseded (banner at its top).
+`docs/heatpump_manual_params.md` is the older German-manual transcription, superseded (banner at its top).
 
 ## Architecture
 
@@ -144,12 +146,12 @@ One line per topic, replaced as it changes; measurements and history are in the 
   four days (0 revert episodes, 5 warn minutes, `logs/history_a18_v4_20261204_20261208.log`). HA automations notify on the open-valve
   signature (`heat_pump_open_valve_modulation`), a running superheat below 1 K for 2 min (`heat_pump_wet_suction`) and a discharge − outlet
   below 3 K for 3 min in a run ≥ 15 min old (`heat_pump_discharge_collapse`); both replayed 12-02..12-08 with 0 fires (`alerts`, findings 12-08 16:58).
-- **Pending owner decisions** (design `config/heatpump_band_design_2026-12-08.md` § 7, tracker `config/heatpump_potential_optimisations.md`):
+- **Pending owner decisions** (design `docs/heatpump_band_design_2026-12-08.md` § 7, tracker `docs/heatpump_potential_optimisations.md`):
   a forced DP 1 off / on at probe ≤ −5 for the first band 04 start at 160; whether `DMO_REVERT=1`; band 04 target superheat (A06) 6 K as a later
   single-night step if the defrost rate or the descent figures ask for it; band 03 A17 → 160 after a start at 160;
   P14 7 after two nights; A01 20 s and the opening steps on alternating nights; the curve step P24 7 / P23 33 is live since 12-08 23:42 and is judged by hourly `room` against 23.8–24.0 at the next night ≤ −5 (above 24.0 → P23 32)
-  and the next day ≥ +3 (below 23.8 → P24 6 with P23 38); the cycling plan `config/heatpump_cycling_plan_2026-12-09.md` § 6 order (P01 5 first, then R12 32 / 30 with
+  and the next day ≥ +3 (below 23.8 → P24 6 with P23 38); the cycling plan `docs/heatpump_cycling_plan_2026-12-09.md` § 6 order (P01 5 first, then R12 32 / 30 with
   the gauge and resonance gates the owner would have to drop, Silent above −2 by automation, the pause after its room count).
 
 How the pump behaves (the two valve states, the poor branch, run logic, the "looks broken, isn't" table):
-`config/heatpump_manuals_and_parameters.md` § What is normal now. What never to do and the checklists: `.claude/rules/`.
+`docs/heatpump_manuals_and_parameters.md` § What is normal now. What never to do and the checklists: `.claude/rules/`.

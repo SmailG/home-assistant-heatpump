@@ -10,6 +10,8 @@ EXCLUDES=(
   --exclude='/*.db' --exclude='/*.db-*' --exclude='/*.log' --exclude='/*.log.*' --exclude=/.ha_run.lock
   --exclude=/.HA_VERSION --exclude=/blueprints/ --exclude=/custom_components/xtend_tuya/
   --exclude='*.bak-*' --exclude=__pycache__/ --exclude='._*' --exclude=.DS_Store
+  # documents live in docs/ in the repo only (2026-12-09); nothing of them should sit in the Odroid config dir
+  --exclude='/heatpump_*' --exclude='/powerworld_*'
 )
 rsync -a "$SRC/compose.yml" ./
 rsync -a --delete "${EXCLUDES[@]}" "$SRC/config/" ./config/

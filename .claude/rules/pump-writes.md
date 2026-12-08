@@ -6,10 +6,10 @@ Applies to every session: a write goes out through `ssh`, not through a file edi
 ## Who decides
 
 - **Every device change is the owner's decision.** A recommendation stays a recommendation until the owner says go; the decision is a quoted
-  owner sentence in `config/heatpump_param_timeline.csv`. A standing go covers exactly what it named. A revert is itself a write.
+  owner sentence in `docs/heatpump_param_timeline.csv`. A standing go covers exactly what it named. A revert is itself a write.
 - **One parameter write a night**, so each effect is attributable, and the observable that judges each write is named before the next one
-  (`config/heatpump_band_design_2026-12-08.md` § 7).
-- **Every parameter change, cloud or display, gets a row in `config/heatpump_param_timeline.csv` first.** `hp_analyse.py` reads the keys
+  (`docs/heatpump_band_design_2026-12-08.md` § 7).
+- **Every parameter change, cloud or display, gets a row in `docs/heatpump_param_timeline.csv` first.** `hp_analyse.py` reads the keys
   case-insensitively (`P23` and `p23` are one parameter).
 
 ## Never
@@ -43,5 +43,5 @@ Applies to every session: a write goes out through `ssh`, not through a file edi
 - **DP 1 off also stops the circulation pump** (flow and pump "actual" read 0, power 0 W at 12-08 07:58, findings 12-08 14:00). The restart after it begins at
   29 Hz on a stagnant return sensor: read such a start as "after a power cut", not as a natural restart.
 
-What triggered this: `config/heatpump_findings_2026-12-04_cycling.md` entries 2026-12-04 12:15 and 13:00 (the DP 124 side effect on B63);
-`config/heatpump_potential_optimisations.md` item 14.
+What triggered this: `docs/heatpump_findings_2026-12-04_cycling.md` entries 2026-12-04 12:15 and 13:00 (the DP 124 side effect on B63);
+`docs/heatpump_potential_optimisations.md` item 14.

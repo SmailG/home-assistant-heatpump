@@ -31,6 +31,6 @@ checklist is `.claude/skills/hp-watch/SKILL.md`; use `/hp-watch` before arming a
   crossings.
 - **An HA template trigger's `for:` resets on any momentary false:** replay a notification rule on the raw state rows, not on the 30 s grid.
 
-What triggered this: `config/heatpump_findings_2026-12-04_cycling.md` entries 2026-12-08 09:50 and 11:10 (two false reverts; 121 fire
-episodes over 107 starts), 2026-12-07 22:45 (the waiter that never fired, "Instrument lesson"); `config/heatpump_potential_optimisations.md` § What a valve or
+What triggered this: `docs/heatpump_findings_2026-12-04_cycling.md` entries 2026-12-08 09:50 and 11:10 (two false reverts; 121 fire
+episodes over 107 starts), 2026-12-07 22:45 (the waiter that never fired, "Instrument lesson"); `docs/heatpump_potential_optimisations.md` § What a valve or
 frequency test identifies.

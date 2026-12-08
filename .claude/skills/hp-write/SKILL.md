@@ -20,7 +20,7 @@ description: Protocol for any write to the heat pump (user parameter, factory pa
 ## Write
 
 ```bash
-printf "%s,<code>,<value>,<why; owner go HH:MM>\n" "$(date +"%Y-%m-%d %H:%M")" >> config/heatpump_param_timeline.csv   # row FIRST
+printf "%s,<code>,<value>,<why; owner go HH:MM>\n" "$(date +"%Y-%m-%d %H:%M")" >> docs/heatpump_param_timeline.csv   # row FIRST
 ssh odroid 'docker exec -i homeassistant python3 - parameter_group_N <index> <value>' < tools/param_write.py            # before / sent / after, SIDE EFFECTS
 ssh odroid 'docker exec -i homeassistant python3 - smart|mute|strong' < tools/mode_write.py                              # DP 2
 ssh odroid 'docker exec -i homeassistant python3 - on|off' < tools/power_write.py                                        # DP 1 (stops the circulation pump too)

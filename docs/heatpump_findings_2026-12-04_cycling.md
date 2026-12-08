@@ -1021,7 +1021,7 @@ stroke after every stop; "pinned" with hand-typed limits per period; stop-transi
 some scripts and not others; an entity with no rows passed silently). Fix: `tools/hp_analyse.py` (definitions in its
 docstring; `selftest` on synthetic cases incl. the 15:33-shaped defrost and the 17:35-shaped stroke; `live-controls` on the
 recorder: 15:33 counted, 17:35 not), reading floor / limit / global minimum / opening / period / P01 / P23 by time from
-`config/heatpump_param_timeline.csv` (every parameter change, cloud or display, gets a row). Rule in CLAUDE.md: a figure
+`docs/heatpump_param_timeline.csv` (every parameter change, cloud or display, gets a row). Rule in CLAUDE.md: a figure
 reported about the pump comes from this tool, and a surprising one is read with `raw` first.
 
 **Recomputed (12-03 06:00 to 12-07 18:05), compressor-on samples, 20 min after each real defrost excluded:**
@@ -2457,7 +2457,7 @@ Fourth device change of 12-08 (A05 / A06 16:46, A18 17:31, this); the targets ar
 
 ### 2026-12-09 00:55 — Cycling plan written (owner 00:01 "we should really do something about this cycling", 00:20 demand-based pause and R12 30 defined, 00:22 ceiling by curve)
 
-`config/heatpump_cycling_plan_2026-12-09.md`, plan only, nothing written. What it rests on: demand 4.0 kW at +1 against a floor output of
+`docs/heatpump_cycling_plan_2026-12-09.md`, plan only, nothing written. What it rests on: demand 4.0 kW at +1 against a floor output of
 6.4–6.7 kW (window 12-08 17:08–22:50), 5.1 at −1.5, 6.1 at −5 (windows); the band is 6 K of return and fixed; the cycling cost at +1 is an
 estimate of about 4 % plus the starts. R12 35 → 32 → 30 is defined with the low-side bounds on the signals that have never fired at 35 Hz
 (running superheat ≤ 0 K for 2 min; discharge − outlet < 3 K for 3 min in a run ≥ 15 min; fault), the tracker's gauge and resonance gates kept

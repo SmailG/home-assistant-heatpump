@@ -1,0 +1,147 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Configurazione dell'integrazione",
+        "data": {
+          "host": "Host",
+          "username": "Nome utente",
+          "password": "Password",
+          "scan_interval": "Intervallo di scansione per aggiornamenti in secondi",
+          "verify_ssl": "Verifica SSL per la connessione https",
+          "scan_retries": "Numero di tentativi per ogni aggiornamento dati",
+          "scan_backoff": "Secondi tra i tentativi",
+          "scan_pause": "Minuti prima della riattivazione automatica del recupero dati (0 = mai)",
+          "offline_timeout": "Secondi in cui un dispositivo assente resta 'home' prima di andare offline (0 = immediato)"
+        }
+      },
+      "custom": {
+        "description": "Personalizzazione funzionale",
+        "data": {
+          "support_vpn": "Includi supporto per server e client VPN",
+          "support_tracker": "Includi tracker di dispositivi (disabilita su router che non sono access point per evitare duplicati)",
+          "tracker_as_device": "Annida ogni client tracciato sotto il dispositivo del router (disattivato di default; i client ottengono sempre un dispositivo collegato per MAC)",
+          "support_mesh_clients": "Raccogli ap_name/signal dei client EasyMesh (richiesta HTTP extra per ogni AP a ogni poll)",
+          "support_dhcp_reservations": "Includi sensore prenotazioni DHCP e servizi aggiungi/elimina",
+          "support_serving_cells": "Includi sensori LTE serving cells"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "description": "Modifica parametri del router",
+        "data": {
+          "host": "Host",
+          "username": "Nome utente",
+          "password": "Password",
+          "scan_interval": "Intervallo di scansione per aggiornamenti in secondi",
+          "verify_ssl": "Verifica SSL per la connessione https",
+          "support_vpn": "Includi supporto per server e client VPN",
+          "support_tracker": "Includi tracker di dispositivi (disabilita su router che non sono access point per evitare duplicati)",
+          "scan_retries": "Numero di tentativi per ogni aggiornamento dati",
+          "scan_backoff": "Secondi tra i tentativi",
+          "scan_pause": "Minuti prima della riattivazione automatica del recupero dati (0 = mai)",
+          "offline_timeout": "Secondi in cui un dispositivo assente resta 'home' prima di andare offline (0 = immediato)",
+          "tracker_as_device": "Annida ogni client tracciato sotto il dispositivo del router (disattivato di default; i client ottengono sempre un dispositivo collegato per MAC)",
+          "support_mesh_clients": "Raccogli ap_name/signal dei client EasyMesh (richiesta HTTP extra per ogni AP a ogni poll)",
+          "support_dhcp_reservations": "Includi sensore prenotazioni DHCP e servizi aggiungi/elimina",
+          "support_serving_cells": "Includi sensori LTE serving cells"
+        }
+      }
+    }
+  },
+  "services": {
+    "send_sms": {
+      "name": "Invia SMS",
+      "description": "Invia SMS",
+      "fields": {
+        "number": {
+          "name": "Telefono",
+          "description": "Numero di telefono"
+        },
+        "text": {
+          "name": "Messaggio",
+          "description": "Testo"
+        },
+        "device": {
+          "name": "Router",
+          "description": "Seleziona il router TP-Link per inviare SMS"
+        }
+      }
+    },
+    "add_reservation": {
+      "name": "Aggiungi prenotazione DHCP",
+      "description": "Prenota un indirizzo IPv4 statico per un dispositivo sul router.",
+      "fields": {
+        "device": {
+          "name": "Router",
+          "description": "Seleziona il router TP-Link"
+        },
+        "mac": {
+          "name": "Indirizzo MAC",
+          "description": "Indirizzo MAC del dispositivo"
+        },
+        "ip": {
+          "name": "Indirizzo IP",
+          "description": "Indirizzo IPv4 statico da assegnare"
+        },
+        "comment": {
+          "name": "Descrizione",
+          "description": "Nome o commento opzionale"
+        },
+        "enable": {
+          "name": "Abilitata",
+          "description": "Abilita o disabilita questa prenotazione"
+        }
+      }
+    },
+    "delete_reservation": {
+      "name": "Elimina prenotazione DHCP",
+      "description": "Rimuovi una prenotazione IPv4 statica dal router.",
+      "fields": {
+        "device": {
+          "name": "Router",
+          "description": "Seleziona il router TP-Link"
+        },
+        "mac": {
+          "name": "Indirizzo MAC",
+          "description": "MAC della prenotazione da eliminare"
+        }
+      }
+    },
+    "block_device": {
+      "name": "Blocca dispositivo",
+      "description": "Aggiunge un dispositivo alla blacklist di Access Control. Non attiva Access Control e non ne cambia la modalità.",
+      "fields": {
+        "device": {
+          "name": "Router",
+          "description": "Seleziona il router TP-Link"
+        },
+        "mac": {
+          "name": "Indirizzo MAC",
+          "description": "MAC del dispositivo (due punti, trattino o hex)"
+        },
+        "name": {
+          "name": "Nome",
+          "description": "Nome opzionale salvato con la voce in blacklist"
+        }
+      }
+    },
+    "unblock_device": {
+      "name": "Sblocca dispositivo",
+      "description": "Rimuove un dispositivo dalla blacklist di Access Control.",
+      "fields": {
+        "device": {
+          "name": "Router",
+          "description": "Seleziona il router TP-Link"
+        },
+        "mac": {
+          "name": "Indirizzo MAC",
+          "description": "MAC del dispositivo da sbloccare"
+        }
+      }
+    }
+  }
+}

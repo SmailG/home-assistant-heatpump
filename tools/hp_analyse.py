@@ -4,7 +4,7 @@
 Why: between 2026-12-04 and 12-07 several figures (pinned superheat, defrost onsets, defrost rate) were
 computed by ad-hoc scripts with differing definitions and had to be corrected. This tool fixes the
 definitions in one place, prints what it dropped, errors on an empty entity, and reads the live
-parameter values from config/heatpump_param_timeline.csv instead of hand-typed constants.
+parameter values from docs/heatpump_param_timeline.csv instead of hand-typed constants.
 
 Usage (from the repo root; the recorder is read over ssh, read-only):
   tools/hp_analyse.py runs     FROM TO        one line per compressor run (phases, valve, superheat, heat)
@@ -80,7 +80,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # python3 -I l
 import hp_cycle
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
-TIMELINE = REPO / "config" / "heatpump_param_timeline.csv"
+TIMELINE = REPO / "docs" / "heatpump_param_timeline.csv"
 CACHE = pathlib.Path(os.environ.get("HP_CACHE", "/private/tmp/claude-501/s/219739864186/scratchpad/hp_cache"))
 DB = "/srv/nvme/docker-apps/homeassistant/config/home-assistant_v2.db"
 CET = dt.timezone(dt.timedelta(hours=1))

@@ -31,5 +31,5 @@ Applies to every session: a report is written in the chat, not in a file, so thi
 - **Every "so", "because", "means" names what was read** (command or file), or says "unchecked".
 - **When the owner pushes back, doubt the previous answer more:** re-read the rows, run the control, then answer.
 
-What triggered this: `config/heatpump_findings_2026-12-04_cycling.md` entries 2026-12-07 18:20 (figures only from the tool) and 2026-12-08 13:00
-(probe move); `config/powerworld_email_2026-12-04.md` (questions sent 12-04); git commit 1e372c7 (follow-up dropped, owner: they do not answer).
+What triggered this: `docs/heatpump_findings_2026-12-04_cycling.md` entries 2026-12-07 18:20 (figures only from the tool) and 2026-12-08 13:00
+(probe move); `docs/powerworld_email_2026-12-04.md` (questions sent 12-04); git commit 1e372c7 (follow-up dropped, owner: they do not answer).

@@ -1,0 +1,147 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "統合の設定",
+        "data": {
+          "host": "ホスト",
+          "username": "ログイン",
+          "password": "パスワード",
+          "scan_interval": "更新のスキャン間隔(秒）",
+          "verify_ssl": "https接続でSSLを検証する",
+          "scan_retries": "データ更新ごとの試行回数",
+          "scan_backoff": "再試行までの秒数",
+          "scan_pause": "データ取得が自動で再有効化されるまでの分数（0 = しない）",
+          "offline_timeout": "リストから消えたデバイスが offline になるまでの秒数（0 = 即時）"
+        }
+      },
+      "custom": {
+        "description": "機能のカスタマイズ",
+        "data": {
+          "support_vpn": "VPNサーバーとクライアントのサポートを含める",
+          "support_tracker": "デバイストラッカーを含める（アクセスポイント以外のルーターでは重複を避けるため無効にしてください）",
+          "tracker_as_device": "追跡する各クライアントをルーターデバイス配下にネストする（デフォルトはオフ。クライアントは常にMACでリンクされたデバイスを持ちます）",
+          "support_mesh_clients": "EasyMeshクライアントのap_name/signalを収集（ポール毎にAPあたり追加HTTPリクエスト）",
+          "support_dhcp_reservations": "DHCP予約センサーと追加/削除サービスを含める",
+          "support_serving_cells": "LTE serving cellsセンサーを含める"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "description": "ルーターのパラメーターを編集します。",
+        "data": {
+          "host": "ホスト",
+          "username": "ログイン",
+          "password": "パスワード",
+          "scan_interval": "更新のスキャン間隔(秒）",
+          "verify_ssl": "https接続でSSLを検証する",
+          "support_vpn": "VPNサーバーとクライアントのサポートを含める",
+          "support_tracker": "デバイストラッカーを含める（アクセスポイント以外のルーターでは重複を避けるため無効にしてください）",
+          "scan_retries": "データ更新ごとの試行回数",
+          "scan_backoff": "再試行までの秒数",
+          "scan_pause": "データ取得が自動で再有効化されるまでの分数（0 = しない）",
+          "offline_timeout": "リストから消えたデバイスが offline になるまでの秒数（0 = 即時）",
+          "tracker_as_device": "追跡する各クライアントをルーターデバイス配下にネストする（デフォルトはオフ。クライアントは常にMACでリンクされたデバイスを持ちます）",
+          "support_mesh_clients": "EasyMeshクライアントのap_name/signalを収集（ポール毎にAPあたり追加HTTPリクエスト）",
+          "support_dhcp_reservations": "DHCP予約センサーと追加/削除サービスを含める",
+          "support_serving_cells": "LTE serving cellsセンサーを含める"
+        }
+      }
+    }
+  },
+  "services": {
+    "send_sms": {
+      "name": "SMSを送信",
+      "description": "SMSを送信",
+      "fields": {
+        "number": {
+          "name": "電話",
+          "description": "電話番号"
+        },
+        "text": {
+          "name": "メッセージ",
+          "description": "本文"
+        },
+        "device": {
+          "name": "ルーター",
+          "description": "SMSを送信するTP-Linkルーターを選択"
+        }
+      }
+    },
+    "add_reservation": {
+      "name": "DHCP予約を追加",
+      "description": "ルーター上のデバイスに静的IPv4アドレスを予約します。",
+      "fields": {
+        "device": {
+          "name": "ルーター",
+          "description": "TP-Linkルーターを選択"
+        },
+        "mac": {
+          "name": "MACアドレス",
+          "description": "デバイスのMACアドレス"
+        },
+        "ip": {
+          "name": "IPアドレス",
+          "description": "割り当てる静的IPv4アドレス"
+        },
+        "comment": {
+          "name": "説明",
+          "description": "任意の名前またはコメント"
+        },
+        "enable": {
+          "name": "有効",
+          "description": "この予約を有効または無効にする"
+        }
+      }
+    },
+    "delete_reservation": {
+      "name": "DHCP予約を削除",
+      "description": "ルーターから静的IPv4予約を削除します。",
+      "fields": {
+        "device": {
+          "name": "ルーター",
+          "description": "TP-Linkルーターを選択"
+        },
+        "mac": {
+          "name": "MACアドレス",
+          "description": "削除する予約のMACアドレス"
+        }
+      }
+    },
+    "block_device": {
+      "name": "デバイスをブロック",
+      "description": "Access Control のブラックリストにデバイスを追加します。Access Control のオン／オフやモードは変更しません。",
+      "fields": {
+        "device": {
+          "name": "ルーター",
+          "description": "TP-Link ルーターを選択"
+        },
+        "mac": {
+          "name": "MAC アドレス",
+          "description": "デバイスの MAC アドレス（コロン、ハイフン、または hex）"
+        },
+        "name": {
+          "name": "名前",
+          "description": "ブラックリスト項目に保存する任意の名前"
+        }
+      }
+    },
+    "unblock_device": {
+      "name": "デバイスのブロック解除",
+      "description": "Access Control のブラックリストからデバイスを削除します。",
+      "fields": {
+        "device": {
+          "name": "ルーター",
+          "description": "TP-Link ルーターを選択"
+        },
+        "mac": {
+          "name": "MAC アドレス",
+          "description": "ブロック解除するデバイスの MAC アドレス"
+        }
+      }
+    }
+  }
+}
