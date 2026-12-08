@@ -51,3 +51,5 @@ cet,param,value,source
 2026-12-08 09:47,A18,200,watcher false revert 09:47 (superheat 31/23 K read during the 09:45 defrost; bound not gated on the defrost window; stored 100 read back)
 2026-12-08 09:50,A18,140,owner go 08:42 (re-written after the watcher fix: superheat and discharge bounds now excluded in the 20 min after a defrost onset; stored 70)
 2026-12-08 09:54,P14,6,owner "fix it" 09:53 (ambient - coil difference to defrost, DP 119[7], 5 -> 6: the pinned control run defrosted at 46 min at probe -4, coil -9; design 12-08 § 7 item 7; judged by defrosts per compressor-hour over two nights and the coil at onset)
+2026-12-08 10:29,A18,200,watcher false revert #2 (discharge - outlet 4/3 K read on the 10:26 start ramp; bound not gated on a start window; no start at 140 had happened)
+2026-12-08 11:10,A18,140,re-written after the second false revert (owner go 08:42 stands); watcher v3: discharge - outlet demoted to a log warning with 20-min start and defrost windows, replayed over 12-04..12-08

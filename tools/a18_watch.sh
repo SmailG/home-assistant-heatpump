@@ -5,7 +5,10 @@
 #   discharge gas >= 85 C, compressor on, outside the 20 min after a defrost onset            -> revert
 #   superheat >= 15 K on two consecutive minute reads, compressor on, outside that window    -> revert
 #   (a defrost reverses the cycle: superheat read 23-36 K and the margin 2 K at 09:45 on 12-08; the first watcher reverted on it)
-#   discharge - outlet < 5 K on two consecutive reads, compressor on, outside the 20 min after a defrost -> revert
+#   discharge - outlet < 5 K for 5 consecutive reads, compressor on, outside the 20 min after a defrost AND after a start -> LOG ONLY
+#   (no revert: every start ramp reads it for 4-15 min (121 episodes in 107 starts, 12-04..12-08), and a normal band 02 descent
+#   at opening 290-300 read it for 10 min on 12-07; a closing step raises the margin, so it is no failure path of this test;
+#   the second watcher reverted on a start ramp at 10:28 on 12-08. The open branch it would flag is the HA notification's job.)
 #   3 defrost onsets (valve >= 440 while the compressor runs) within 4 h                                 -> revert
 # It does not act on the poor-branch signature (that is the HA notification). Every revert is read back; an unverified
 # revert prints OWNER MUST SET A18 ON THE DISPLAY. One watcher at a time on the device.
@@ -26,6 +29,10 @@ num() { case "$1" in ''|nan|*[!0-9.eE+-]*) return 1;; *) return 0;; esac; }
 last() { Q "select cast(s.state as real) from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='sensor.heat_pump_$1' and s.state not in ('unknown','unavailable') and s.last_updated_ts <= $2 order by s.last_updated_ts desc limit 1;"; }
 # epoch of the last defrost onset (valve >= 440) at or before $1, 0 if none in 6 h
 last_defrost() { local v; v=$(Q "select max(s.last_updated_ts) from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='sensor.heat_pump_main_eev' and s.state not in ('unknown','unavailable') and cast(s.state as int) >= 440 and s.last_updated_ts > $1 - 21600 and s.last_updated_ts <= $1;"); echo "${v:-0}" | cut -d. -f1; }
+# epoch of the last compressor start (0 -> >0) at or before $1, 0 if none in 6 h
+last_start() { local v; v=$(Q "select max(t) from (select s.last_updated_ts t, cast(s.state as real) hz, lag(cast(s.state as real)) over (order by s.last_updated_ts) phz from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='sensor.heat_pump_compressor_frequency' and s.state not in ('unknown','unavailable') and s.last_updated_ts between $1-21600 and $1) where hz>0 and phz=0"); num "$v" && echo "${v%.*}" || echo 0; }
+# consecutive minute reads of discharge - outlet < 5 K ending at $1 (0-5)
+dmo_streak() { local c=0 k v; for k in 0 60 120 180 240; do v=$(last discharge_minus_outlet $(( $1 - k ))); num "$v" && awk -v a="$v" 'BEGIN{exit !(a<5)}' || break; c=$((c+1)); done; echo $c; }
 # defrost onsets in the last 4 h at or before $1 (distinct valve >= 440 rows at least 10 min apart)
 # only valve rows with the compressor running at that instant count (a shutdown stroke reads 550 at 0 Hz)
 onsets_4h() { Q "select group_concat(t) from (select s.last_updated_ts t from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='sensor.heat_pump_main_eev' and s.state not in ('unknown','unavailable') and cast(s.state as int) >= 440 and s.last_updated_ts > $1 - ${ONSET_WINDOW:-14400} and s.last_updated_ts <= $1 and (select cast(s2.state as real) from states s2 join states_meta m2 on m2.metadata_id=s2.metadata_id where m2.entity_id='sensor.heat_pump_compressor_frequency' and s2.state not in ('unknown','unavailable') and s2.last_updated_ts <= s.last_updated_ts order by s2.last_updated_ts desc limit 1) > 0 order by t);" | tr ',' '\n' | awk '{t=int($1); if (t - p > 600) n++; p=t} END{print n+0}'; }
@@ -37,55 +44,53 @@ else
   READ_IDX() { ssh odroid "docker exec -i homeassistant python3 - $1" < $TOOLS/shadow_read.py | sed -n 's/.*\[\(.*\)\].*/\1/p' | tr -d ' ' | cut -d, -f$(( $2 + 1 )); }
 fi
 
-# decide fc dis sh sh_prev dmo dmo_prev hz in_recovery onsets -> prints the reason or nothing
+# decide fc dis sh sh_prev hz in_recovery onsets -> prints the reason or nothing
 decide() {
-  local fc=$1 dis=$2 sh=$3 shp=$4 dmo=$5 dmop=$6 hz=$7 rec=$8 ons=$9
+  local fc=$1 dis=$2 sh=$3 shp=$4 hz=$5 rec=$6 ons=$7
   num "$fc" && awk -v f="$fc" 'BEGIN{exit !(f!=0)}' && { echo "fault code $fc"; return; }
   if [ "$rec" = 0 ] && num "$hz" && awk -v h="$hz" 'BEGIN{exit !(h>0)}'; then
     num "$dis" && awk -v d="$dis" 'BEGIN{exit !(d>=85)}' && { echo "discharge $dis C >= 85"; return; }
     num "$sh" && num "$shp" && awk -v a="$sh" -v b="$shp" 'BEGIN{exit !(a>=15 && b>=15)}' && { echo "superheat $shp, $sh K >= 15 twice"; return; }
-  fi
-  if [ "$rec" = 0 ] && num "$hz" && awk -v h="$hz" 'BEGIN{exit !(h>0)}'; then
-    num "$dmo" && num "$dmop" && awk -v a="$dmo" -v b="$dmop" 'BEGIN{exit !(a<5 && b<5)}' && { echo "discharge - outlet $dmop, $dmo K < 5 twice"; return; }
   fi
   num "$ons" && [ "$ons" -ge 3 ] && { echo "$ons defrost onsets in 4 h"; return; }
   return 0
 }
 selftest() {
   f=0; t() { local want=$1; shift; got=$(decide "$@"); if [ "$want" = none ]; then [ -z "$got" ] || { echo "FAIL: expected none, got '$got' for $*"; f=1; }; else echo "$got" | grep -q "$want" || { echo "FAIL: expected '$want', got '$got' for $*"; f=1; }; fi; }
-  t none        0 62 3 3 8 8 70 0 0           # healthy boost
-  t none        0 62 2 2 10 10 36 0 1         # pinned floor, one defrost
-  t "fault"     7 62 3 3 8 8 70 0 0
-  t "discharge" 0 85 3 3 8 8 70 0 0
-  t none        0 84 3 3 8 8 70 0 0
-  t "superheat" 0 62 15 16 8 8 70 0 0
-  t none        0 62 15 3 8 8 70 0 0          # one high read only
-  t none        0 62 16 16 8 8 0 0 0          # off period: superheat reads high with the compressor stopped, no action
-  t none        0 62 31 23 2 14 49 1 1        # the 12-08 09:46 defrost: superheat 31/23, margin 2, inside the recovery window: no action
-  t "superheat" 0 62 31 23 8 8 49 0 1        # the same readings outside a defrost window still revert
-  t none        0 86 3 3 8 8 70 1 0           # discharge 86 inside a defrost window: no action
-  t "outlet"    0 62 3 3 4 4 56 0 0           # the 12-08 03:22 shape
-  t none        0 62 3 3 4 4 56 1 0           # same inside a recovery window
-  t none        0 62 3 3 4 4 0 0 0            # same, compressor off
-  t "onsets"    0 62 3 3 8 8 36 0 3
-  t none        0 62 3 3 8 8 36 0 2
-  t none        nan nan nan nan nan nan nan 0 0  # no data: no action
+  t none        0 62 3 3 70 0 0           # healthy boost
+  t none        0 62 2 2 36 0 1         # pinned floor, one defrost
+  t "fault"     7 62 3 3 70 0 0
+  t "discharge" 0 85 3 3 70 0 0
+  t none        0 84 3 3 70 0 0
+  t "superheat" 0 62 15 16 70 0 0
+  t none        0 62 15 3 70 0 0          # one high read only
+  t none        0 62 16 16 0 0 0          # off period: superheat reads high with the compressor stopped, no action
+  t none        0 62 31 23 49 1 1        # the 12-08 09:46 defrost: superheat 31/23, margin 2, inside the recovery window: no action
+  t "superheat" 0 62 31 23 49 0 1        # the same readings outside a defrost window still revert
+  t none        0 86 3 3 70 1 0           # discharge 86 inside a defrost window: no action
+  t none        0 62 3 3 56 0 0           # the 12-08 03:22 / 05:17 shape (margin 4 K): log only, no revert
+  t "onsets"    0 62 3 3 36 0 3
+  t none        0 62 3 3 36 0 2
+  t none        nan nan nan nan nan 0 0  # no data: no action
   [ $f = 0 ] && echo "selftest: all passed" || { echo "selftest: FAILURES"; exit 1; }
 }
 revert() { echo "$(stamp) == REVERT A18 -> stored $REVERT_STORED: $1"; [ "$DRY" = 1 ] && { echo "$(stamp) (dry run, no write)"; return 0; }
   local a=0; while :; do a=$((a+1)); W parameter_group_5 1 $REVERT_STORED 2>&1 | grep -E "changed|other groups|SIDE|rror"; v=$(READ_IDX parameter_group_5 1); echo "$(stamp) read-back 122[1]=$v (attempt $a)"; [ "$v" = "$REVERT_STORED" ] && return 0
     [ $a -ge 5 ] && echo "$(stamp) REVERT A18 NOT VERIFIED after $a attempts: OWNER MUST SET A18 = 200 ON THE DISPLAY; retrying every minute"; sleep 60; done; }
+# log line (no action) when discharge - outlet has been < 5 K for 5 reads with the compressor on, outside the defrost and start windows
+dmo_warn() { [ "$rec" = 0 ] && [ "$sw" = 0 ] && num "$hz" && awk -v h="$hz" 'BEGIN{exit !(h>0)}' && [ "${ds:-0}" -ge 5 ] && echo "$(stamp) WARN discharge - outlet < 5 K for $ds reads (hz=$hz eev=$eev sh=$sh), no action"; return 0; }
 read_at() { # epoch -> fills globals
   fc=$(last fault_code $1); dis=$(last discharge_gas $1); sh=$(last suction_superheat $1); dmo=$(last discharge_minus_outlet $1)
   hz=$(last compressor_frequency $1); eev=$(last main_eev $1); ld=$(last_defrost $1); ons=$(onsets_4h $1)
   rec=0; [ "$ld" != 0 ] && [ $(( $1 - ld )) -lt 1200 ] && rec=1
-  shp=$(last suction_superheat $(( $1 - 60 ))); dmop=$(last discharge_minus_outlet $(( $1 - 60 )))
+  ls=$(last_start $1); sw=0; [ "$ls" != 0 ] && [ $(( $1 - ls )) -lt 1200 ] && sw=1
+  ds=$(dmo_streak $1); shp=$(last suction_superheat $(( $1 - 60 )))
 }
 case "$HOURS" in
   selftest) selftest; exit;;
-  replay) at=$(date -j -f "%Y-%m-%d %H:%M" "$AT" +%s) || exit 2; read_at $at
-    echo "at $AT: hz=$hz eev=$eev sh=$shp/$sh dmo=$dmop/$dmo dis=$dis fc=$fc recovery=$rec onsets4h=$ons"
-    r=$(decide "$fc" "$dis" "$sh" "$shp" "$dmo" "$dmop" "$hz" "$rec" "$ons"); [ -n "$r" ] && revert "$r" || echo "decision: none"; exit;;
+  replay) at=$(date -j -f "%Y-%m-%d %H:%M" "$AT" +%s 2>/dev/null || date -d "$AT" +%s) || exit 2; read_at $at
+    echo "at $AT: hz=$hz eev=$eev sh=$shp/$sh dmo=$dmo dmo_streak=$ds dis=$dis fc=$fc recovery=$rec start_window=$sw onsets4h=$ons"
+    dmo_warn; r=$(decide "$fc" "$dis" "$sh" "$shp" "$hz" "$rec" "$ons"); [ -n "$r" ] && revert "$r" || echo "decision: none"; exit;;
 esac
 mkdir -p $REPO/logs; exec > >(tee -a "$LOG") 2>&1
 echo "$(stamp) a18_watch start: $HOURS h, revert stored $REVERT_STORED, dry=$DRY, log $LOG"
@@ -98,7 +103,8 @@ while [ $(date +%s) -lt $end ]; do
     awk -v p="$prev_hz" -v h="$hz" 'BEGIN{exit !(p>0 && h==0)}' && echo "$(stamp) stop (valve $eev)"
   fi
   prev_hz=$hz
-  r=$(decide "$fc" "$dis" "$sh" "$shp" "$dmo" "$dmop" "$hz" "$rec" "$ons")
+  dmo_warn
+  r=$(decide "$fc" "$dis" "$sh" "$shp" "$hz" "$rec" "$ons")
   if [ -n "$r" ]; then revert "$r"; echo "$(stamp) watcher done after revert"; exit 0; fi
   [ $(( now % 1800 )) -lt 60 ] && echo "$(stamp) alive: hz=$hz eev=$eev sh=$sh dmo=$dmo dis=$dis onsets4h=$ons"
   sleep 60

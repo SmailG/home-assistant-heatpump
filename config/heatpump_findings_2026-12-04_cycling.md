@@ -1870,3 +1870,55 @@ A18 and P14 are judged on different observables (paired boosts at a band 04 star
 a change in the night's `window` figure is attributable to neither. The next step, 6 → 7, only after two nights' figures. Watcher on the device:
 the A18 watcher (its onset bound, 3 in 4 h, also covers a P14 that defrosts too rarely in the wrong direction: it does not; a too-rare
 defrost shows as falling heat, which no watcher bound reads, so the morning `phases` table is the check).
+
+### 2026-12-08 11:10 — Second watcher false revert (10:29, on a start ramp); the discharge − outlet bound replayed over four days and demoted; A18 140 re-written
+
+**What happened.** The Odroid watcher (started 09:50) logged a stop at 10:01 (valve 80) and a start at 10:26:51 (valve 260, probe 3: a band 02 start,
+sun on the probe), then at 10:28:52 reverted A18 to 200 on "discharge − outlet 4.0, 3.0 K < 5 twice" and exited. Read-back 122[1] = 100, no other
+index moved. No start at 140 had happened: the only loss is coverage again. Live rows 10:28–10:34: 40 → 49 → 69 Hz, discharge − outlet 4, 4, 5, 5.
+
+**Why it fired.** The margin bound was gated on the compressor running and on the defrost window, not on a start. At every compressor start the
+discharge gas is cold and the margin reads 0–4 K until the compressor has warmed: over all 107 starts since 12-04 11:00 the margin stayed under
+5 K for 270–870 s after the start (median about 330 s; 780–870 s on 12 starts). The 09:50 watcher had seen no start until 10:26 (the pump ran
+pinned from 09:50 to 10:01, then sat in an off period), so the ramp was its first.
+
+**Replay of every bound over 12-04 11:03 … 12-08 10:58** (minute grid, watcher semantics: last value at or before the minute, previous read 60 s
+earlier, defrost window 20 min after a valve ≥ 440 row with the compressor on; `scratchpad replay.py` / `streak.py` on the raw recorder rows of the
+six sensors, 26 952 rows; 107 starts, 21 defrost onsets):
+
+| bound | start window 0 | 5 min | 10 min | 15 min | 20 min |
+|---|---|---|---|---|---|
+| superheat ≥ 15 K on two consecutive reads | 0 episodes | 0 | 0 | 0 | 0 |
+| discharge gas ≥ 85 °C | 0 | 0 | 0 | 0 | 0 |
+| discharge − outlet < 5 K on two consecutive reads | 121 episodes | 15 | 11 | 10 | 9 |
+| discharge − outlet < 5 K on five consecutive reads | — | — | — | 2 | 2 |
+
+The 9 residual two-read episodes at a 20-min start window: 7 are the open-branch run of 12-08 04:49–05:56 (margin oscillating 4 / 5 at 56–67 Hz
+with the valve at 250–300), 2 are 12-07 10:52 and 12:20: **normal band 02 descents** at 35 Hz with the valve at 200–260 (opening 300 then), margin
+3–4 K for 10 min, superheat 2–4 K, nothing wrong with them. Those two survive even the five-read form.
+
+**Decision: the margin bound is demoted to a log line, not a revert.** Reasons, in the order of the rule that every mechanism names the failure it
+alone stops: (1) a *closing* step (200 → 140 → 100) raises the discharge superheat, so a low margin is no failure path of this test; (2) the bound
+fired on every start ramp and on normal descents, i.e. its false rate is one episode every two days even in its tightest form, and one false revert
+ends a test night; (3) the state it would flag, the open branch, is the HA notification's job (`heat_pump_open_valve_modulation`), and a revert of
+A18 would not close the valve anyway. The watcher now logs `WARN discharge − outlet < 5 K for 5 reads` when the margin has been under 5 K for five
+consecutive reads with the compressor on, outside the 20 min after a defrost onset and the 20 min after a start, so the morning read still sees it.
+The superheat and discharge bounds stay as they were (zero historical fires in four days, so they need no start window); fault code and the
+three-onsets bound unchanged.
+
+**Proof before arming (v3).** `selftest` (15 cases) passes on the Mac and on the Odroid; dry replays: 10:28 today (the false revert) → start_window=1,
+decision none; 12-08 05:17 (open branch) → none; 12-07 10:52 (band 02 descent) → the WARN line, decision none; 12-08 09:47 (defrost) → none;
+forced must-fire (ONSET_WINDOW=18000 at 12-05 00:05) → revert. The replay's date parsing is now portable (`date -d` on the Odroid). Note for
+replays on the Mac: `date -j -f "%Y-%m-%d %H:%M"` fills the seconds from the current clock, so two replays of the same minute can read different
+rows; the Odroid form reads :00.
+
+**Writes.** 11:10:19 A18 (DP 122[1]) 100 → 70 stored (displayed 200 → 140), read back, no other index moved (timeline rows 10:29 and 11:10).
+Watcher v3 started 11:10:42 on the Odroid for 24 h, log `tools/logs/a18_watch_20261208_1110.log`, one process. The pump was in a boost at
+69 Hz on a band 03 start (10:49, valve 200, probe 1–3) when the write landed; the opening acts at the next band 04 start only.
+
+**Lesson, added to CLAUDE.md:** before arming, replay a bound over the whole recorded history and count its fire episodes, not only at a few
+chosen instants; a bound that fires on normal operation in that replay is not a bound. The 09:50 proof replayed one defrost and one forced
+instant and missed the start ramp because no start fell inside the chosen instants.
+
+**Daytime today.** Runs since 10:00 are short (10:26–10:38, 12 min; 10:49–…), probe 1–10 with sun, bands 02 and 03 served. No band 04 start will
+come before dark; the open owner decision stands: a forced off / on from the dashboard when the probe reads −5 or colder.
