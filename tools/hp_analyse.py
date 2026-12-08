@@ -894,7 +894,7 @@ def selftest_aux_hourly(chk):
     chk("parse: a corrupt reading of every cycle input temperature is dropped", bad_c == len(hp_cycle.INPUTS) and not any(SC.values()))
     chk("parse: corrupt aux and temperature rows dropped and counted, non-numeric skipped", SP == {"aux_eev": [(1.0, 35.0)], "ambient": [(1.0, -4.0)]} and bad == 3)
     # hourly statistics rows (statistics joined to statistics_meta on statistic_id)
-    H = hourly_rows("a|3600.0|20.5\na|7200.0|\nb|3600.0|1.25\nc|3600.0|9\nbroken", ["a", "b"])
+    H = hourly_rows("a|3600.0|20.5\na|7200.0|\nb|3600.0|1.25\nc|3600.0|9\na|3600.0\nbroken", ["a", "b"])
     chk("hourly rows grouped by hour, filtered by id, empty mean skipped", H == {3600.0: {"a": 20.5, "b": 1.25}})
     global recorder
     real, queries = recorder, []
