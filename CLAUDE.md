@@ -126,14 +126,14 @@ bash tools/hp_wait.sh test && SINCE="$(date +'%Y-%m-%d %H:%M')" TIMEOUT_MIN=240 
   only `hp_analyse.py room` reads: hourly means from the recorder's `statistics` table.
 - There are no tests or linters. A change is verified on the live system: config check, restart, log, then the entity state or a shadow read.
 
-## Current state, 2026-12-08 14:20
+## Current state, 2026-12-08 16:50
 
 One line per topic, replaced as it changes; measurements and history are in the findings log by timestamp, the plan and the tracker.
 
 - **Live table:** R12 35 Hz (DP 120[2]; 40 factory), frequency points 30 … 85 in 5 Hz steps (DP 119[10]–120[1]; points 9 / 10 at 70 / 75),
   A33 80 (band 03 lower limit, 122[16]), bands 02 / 04 limits 80 (122[15], [17]), minimum opening 0x0061 70 (123[3], labelled hot-water, floors
   heating too), A01 25 s (121[4]), heating opening ladder 350, 300, 260, 200, 140, 190, 120, 100 (121[17]–122[4]), band target superheat
-  7, 6, 6, 5, 4, 4, 4, 4 K (121[5–12]), D06 70, in/out compensation −0.6 K, P22 on, P23 28, P24 8, P01 3, P14 6, circulation pump Manual 80 %
+  7, 6, 6, 7, 7, 4, 4, 4 K (121[5–12]; A05 / A06 5 / 4 → 7 K standing since 12-08 16:46, owner go 16:44, judged by `phases --by period`), D06 70, in/out compensation −0.6 K, P22 on, P23 28, P24 8, P01 3, P14 6, circulation pump Manual 80 %
   (1.82 m³/h), mode Smart. The ambient probe sits on the shaded intake side since 12-08 12:54.
 - **Watcher:** `param_watch.sh` v4 (via `a18_watch.sh`) runs on the Odroid since 12-08 11:45, log `tools/logs/param_watch_A18_20261208_1145.log`
   there; it reverts A18 to 200 on fault, discharge ≥ 85, superheat ≥ 15 twice, 3 onsets in 4 h at probe ≤ 0. Its history proof passed over

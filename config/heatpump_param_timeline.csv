@@ -65,3 +65,5 @@ cet,param,value,source
 2026-12-02 00:00,pump,auto,factory (F04 = 1 auto; not in DP 118/119)
 2026-12-04 00:52,pump,manual,owner at the display (F04 = 2 manual)
 2026-12-04 10:29,pump,manual 80,owner (F06 80 %, 1.82 m3/h; the controller steps in 10 %)
+2026-12-08 16:46,A05,7,owner go 16:44 "Do item 2." (band 03 target superheat, DP 121[8], 5 -> 7 K, standing; tracker item 19; judged by phases --by period: descent/open-state superheat and COP, pinned share <= 1 K, defrost rate)
+2026-12-08 16:46,A06,7,owner go 16:44 "Do item 2." (band 04 target superheat, DP 121[9], 4 -> 7 K, standing; same)

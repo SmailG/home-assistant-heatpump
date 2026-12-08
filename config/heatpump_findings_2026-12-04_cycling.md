@@ -2168,3 +2168,51 @@ One-off feasibility check (CoolProp 8.1.0 in a scratch venv, 1183 compressor-on 
   single samples). That ratio removes the lift (outdoor and water temperature) from a comparison, which the raw window figure does not.
 - Verdict: worth one `hp_analyse.py` subcommand only if a lift-normalised window figure is wanted for comparing settings across different
   weather; no use for compressor efficiency, superheat (the template already uses DP 101[17]) or the refrigerant charge question.
+
+### 2026-12-08 16:50 — Band 03 / 04 target superheats (A05 / A06) to 7 K, standing (owner go 16:44 "Do item 2.")
+
+The question (owner 15:39, 15:52): the suction superheat read −1 K at 15:39; the NTC sensors are inaccurate, could the lower valve openings or
+moved targets be the cause, and is there a safe margin. What was read (`raw`, `phases --by period`, `cycle`, live shadow 16:22):
+
+- The −1 K was the stop transient: the compressor stopped at 15:38:30 (return 42, target 41) and the reading went −2 / −1 / 0 at 0 Hz, 2 K
+  at 15:40:30, 7 K from 15:43. Every day since 12-02 has 13–23 such episodes, 23 a day on 12-02 and 12-03 at pure factory values; all at 0 Hz
+  with the valve still at its running opening (75–246), 1–5 rows each. One running row below 0 K in 8,800 running samples: 12-05 18:15:30, a
+  defrost start (29 Hz, coil 43 °C). An earlier reading of mine, "goes negative only in today's stops at wider openings", was wrong: 12-07 had
+  22 episodes, several at the pinned 80.
+- Running superheat by settings period (compressor on, 20 min after a defrost onset excluded):
+
+  | period | pinned n | SH median | ≤ 1 K | ≤ 0 K | discharge − outlet |
+  |---|---|---|---|---|---|
+  | factory (R12 40, A33 90, A17 250) | 872 | 2 K | 30 % | 0 % | 11 K |
+  | R12 35, limit 80, A17 250 | 172 | 2 K | 12 % | 0 % | 10 K |
+  | R12 35, limit 76 | 390 | 1 K | 53 % | 0 % | 10 K |
+  | R12 35, limit 80, A17 220 | 107 | 2 K | 49 % | 0 % | 10 K |
+  | R12 35, limit 80, A17 200 (to 16:46) | 715 | 2 K | 33 % | 0 % | 10 K |
+
+  The initial openings did not move the pinned reading; the one period with a lower limit (76) read worse, not better. The band targets were
+  at factory (7, 6, 6, 5, 4, 4, 4, 4 K) at 16:22 by live shadow read; the 05:54 / 05:59 tests were restored within 6 and 26 min.
+- The instrument cannot show a margin: the template is an integer suction temperature (T5) minus an integer saturation temperature from a
+  pressure in whole bars (`configuration.yaml` line 29), so a displayed 1 K is compatible with 0 K real, and the minimum read exactly 1 K
+  under every setting tried. The discharge reading is no second instrument: `cycle` on 12-03 (factory) has discharge 5.6 K below the
+  isentropic discharge temperature in 1084 of 1210 samples, the same signature as 12-08 (14:45 entry); a sensor offset or wet compression,
+  indistinguishable, and present before any write.
+
+Options given 16:30 (restore factory values: same reading, tested; standing higher targets: 25-min test only; a lower limit: not supported;
+a ≤ 0 K notification: late, not a margin; a finer measurement over Modbus or at the unit). Owner: "Do item 2." (16:44).
+
+**Written 16:46**, both by cloud with the whole-set diff, `changed indexes [8] OK` then `[9] OK`, other groups DP 118–124, 126 no change:
+band 03 target superheat (A05, DP 121[8]) 5 → 7 K and band 04 target superheat (A06, DP 121[9]) 4 → 7 K. 7 K is the value tested on 12-08
+05:59 and the factory band 00 value. Pump at the write: run since about 16:30, 35 Hz, valve 140 descending, superheat 2 K, probe 1 °C, return
+43 against target 42 (descent at the floor); the targets act at the next action period in bands 03 / 04, so tonight's runs (probe near 0 and
+below) are the first affected. Second factory change this night after A18 140 (owner's decision after the options); the two are separable:
+A18 by the opening at a band 04 start instant (`starts`), the targets by the modulation after it (`phases --by period`).
+
+Predictions, before the data. **A (the target is the lever in the open state):** under modulation the valve closes to its limit within about
+25 min of a demand drop instead of staying at 180–300; descent superheat median rises from 2–3 K toward 7 K while the valve is above the
+limit; the open-valve automation (44–68 Hz, valve > 120, superheat ≥ 4 K for 15 min) does not fire; descent COP rises from 1.2–1.5 toward
+2.0–2.5. **B:** the open-valve state persists or the pinned share ≤ 1 K rises above the 30–53 % band, so the target is not the lever.
+Failure path: a higher target closes the valve further, raising superheat and discharge; bounded by the running watcher (fault, discharge
+≥ 85 °C, superheat ≥ 15 K twice), which reverts A18, not the targets, and logs; the undo is two writes, `parameter_group_4 8 5` and `9 4`.
+The pinned margin is unchanged by this write (the limit, not the target, sets it; reasoning 06:30, untested). Judged by `phases --by period`
+for the new period against the 200-period row above, the automation's notifications, and `defrosts` per compressor hour (0.14–0.33/h so
+far) over the coming nights.

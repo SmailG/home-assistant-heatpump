@@ -182,10 +182,10 @@ Stored = Tuya array value (valve steps are stored at half the displayed value). 
 | 5 | baseline start | power switch DP 1 (`tools/power_write.py`) | — | off 07:57, on 08:04 at return 44 | — | **done** (a power cycle, not a natural stop: § 5 step 0) | does the valve reach 80 before the demand rises (first uncapped band 04 start on record); findings log |
 | 6 | poor-branch notification | HA automation (`heatpump_automations.yaml`) | none | **live 12-08 09:25**: 44–68 Hz, valve > 120, superheat ≥ 4 K, 15 min | — | done | checked against the recorder by hand: true on the 12-08 02:50–05:58 rows, false on 06:43 (pinned); no replay tool exists |
 | 7 | ambient − coil difference to defrost | P14, DP 119[7] | 5 | **6 written 12-08 09:54** | 7 after two nights | before item 2 (was tracker item 16, queued behind the probe move; the review moves it ahead of band 03's step) | `defrosts` per compressor-hour over two nights against 0.14–0.33; coil at defrost onset |
-| 8 | band target superheats, standing (reviewer's alternative, option) | A05 / A06, DP 121[8] / [9] | 5 / 4 | 6 / 6 or 7 / 7 | — | owner's option instead of, or after, items 1–2 | acts on what sustains the branch; untested as a standing setting; same P14 check as item 7 |
+| 8 | band target superheats, standing (reviewer's alternative, option) | A05 / A06, DP 121[8] / [9] | 5 / 4 | 6 / 6 or 7 / 7 | **live 12-08 16:46** (7 / 7, owner go 16:44) | owner's option instead of, or after, items 1–2 | acts on what sustains the branch; standing since 16:46, predictions in findings 16:50; same P14 check as item 7 |
 
 **Unchanged, by decision (each with its failure path checked in § 4):** R12 35 (DP 120[2]); frequency points 30 … 85 in 5 Hz steps
-(DP 119[10]–120[1], points 9 / 10 at 70 / 75); A01 25 s (121[4]); band target superheats 7, 6, 6, 5, 4, 4, 4, 4 K (121[5–12]); band lower
+(DP 119[10]–120[1], points 9 / 10 at 70 / 75); A01 25 s (121[4]); band target superheats 7, 6, 6, 7, 7, 4, 4, 4 K (121[5–12]; A05 / A06 at 7 since 12-08 16:46); band lower
 limits 100, 100, 80, 80, 80, 80, 60, 60 (122[13]–123[0]) and the minimum opening 0x0061 70 (123[3]); bands 00–02 and 06–07 initial openings
 350, 300, 260, 120, 100 (121[17–19], 122[3–4]); P01 3; P22 on; P25 0 (reduce frequency and keep running); mode Smart (DP 2); D06 70; in/out
 compensation −0.6 K. Never: DP 124 by cloud, DP 125.
