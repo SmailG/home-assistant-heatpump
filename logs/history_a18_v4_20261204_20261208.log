@@ -1,0 +1,6 @@
+12-07 10:52 12:00:10 WARN discharge - outlet < 5 K for 5 reads (hz=35.0 eev=202.0 sh=3.0), no action
+12-07 10:53 12:00:11 WARN discharge - outlet < 5 K for 5 reads (hz=34.0 eev=196.0 sh=3.0), no action
+12-07 12:20 12:00:32 WARN discharge - outlet < 5 K for 5 reads (hz=35.0 eev=203.0 sh=3.0), no action
+12-07 12:21 12:00:32 WARN discharge - outlet < 5 K for 5 reads (hz=35.0 eev=198.0 sh=3.0), no action
+12-07 12:22 12:00:32 WARN discharge - outlet < 5 K for 5 reads (hz=34.0 eev=192.0 sh=3.0), no action
+history 2026-12-04 11:00 .. 2026-12-08 11:00: 0 revert episodes, 5 warn minutes

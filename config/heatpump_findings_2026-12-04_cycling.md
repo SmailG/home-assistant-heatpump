@@ -2002,3 +2002,27 @@ compressor was at 43 Hz when the valve reached 80 (06:30 table).
 
 **Watcher opt-in (git):** `DMO_REVERT=1` makes the five-read margin bound a revert again (owner's choice; measured cost 2 episodes in four days of
 normal operation, both band 02 descents at 35 Hz). Default stays log-only. The running Odroid copy (v4, 11:45) is untouched.
+
+### 2026-12-08 12:06 — Watcher v4 history proof: 0 revert episodes; room dip at midday read
+
+**v4 proof (`param_watch.sh parameter_group_5 1 100 history`, LOCAL=1 on the Odroid, 12-04 11:00 .. 12-08 11:00, started 11:45, log
+`logs/history_a18_v4_20261204_20261208.log`):** `0 revert episodes, 5 warn minutes`. The five warn minutes are the discharge − outlet margin bound
+(log-only in v4) in two clusters, 12-07 10:52–10:53 and 12:20–12:22, both at 34–35 Hz with the valve at 192–203 and superheat 3 K: the same two
+episodes the 11:10 replay counted as the cost of `DMO_REVERT=1`. The running watcher (PID 673218, since 11:45) needs no change.
+
+**Room at midday (owner asked whether the slope of the heating curve (P24) needs adjusting; recorder hourly means, `statistics` table, read-only;
+`hp_analyse.py` does not read `sensor.wifi_t_h_temperature` although its `daily` help line names the room):**
+
+| hour (CET) | room | probe | curve target | return |
+|---|---|---|---|---|
+| 12-08 05–07 | 24.4–24.6 | −6.0 .. −6.4 | 48.0–48.3 | 47.5–47.8 |
+| 12-08 09 | 24.1 | −4.0 | 45.6 | 44.4 |
+| 12-08 10 | 23.9 | +3.3 | 39.8 | 39.0 |
+| 12-08 11 | 23.7 | +4.8 | 38.5 | 37.2 |
+| 12-08 12:01 (state) | 23.4 | | | |
+
+Daily room min / mean / max 12-03 .. 12-07: 23.1/23.4/23.6, 23.1/23.5/24.0, 23.4/23.7/24.0, 23.6/23.8/24.1, 23.6/23.9/24.3. The curve target fell
+9.8 K from 07:00 to 11:00; by the curve formula (target = 20 + P24/10 × (P23 − ambient)) P23 29 → 28 at 08:48 accounts for 0.8 K of it and the
+probe rising −6.4 → +4.8 for the rest (sun on the probe with the fan off; compressor off until 11:59). Same pattern on 12-07 at probe +7.2: room
+24.0 → 23.8, back to 24.0 by 17:00 (one day). Recommendation given: no slope change (the room was warmest of the week at −6 overnight; a steeper
+slope raises the nights and does not correct a wrong input); the fix is the probe move; P23 back to 29 is the comfort knob if wanted (owner's call).
