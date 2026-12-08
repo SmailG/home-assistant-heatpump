@@ -184,7 +184,7 @@ Live-value notes:
   target (`sensor.heat_pump_curve_target`), clamped 20–70 °C. Comfort knob: P23, one step ≈ 0.8 K of water ≈
   0.5 K of room (dashboard tile "Comfort (P23, 1 step ≈ 0.5 K room)"). The curve's saving is measured by
   alternating P22 on and off on mild days (plan § Rollout 6).
-- **The ambient probe is sun-heated when the fan is off** (findings 12-07 12:20): after a sunny off period it reads 8–13 K high
+- **At its old position the ambient probe was sun-heated when the fan was off** (findings 12-07 12:20; moved to the shaded intake side 12-08 12:54, owner; the new position is not yet characterised, findings 12-08 13:00): after a sunny off period it reads 8–13 K high
   (11–16 C at 11:40–11:58 against 3 C; with the fan on from 11:59 it fell 8, 7, 6, 5, 4, 3 C by 12:05, the real air temperature). The controller
   takes the heating band (valve opening table), the curve target and the P14 defrost rule from this probe: at 11:59 it chose band 02
   on a reading of about 8 C in air band 03 served the day before, and the curve target read 37.6 at the start and 40.8 at 12:05, so the

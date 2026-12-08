@@ -2042,3 +2042,16 @@ target is structural, not a sensor fault.
 water 38–40, falling 0.3 K/h). Warm when cold and cooling when mild is what a curve that is too steep produces, so if anything the slope of the
 heating curve (P24) wants to be lower with the ambient reference point (P23) raised, the opposite of a steeper slope. Unchecked: where the room
 settles at +3 (still falling at 12:01), the lag of the night's 48 °C water in the midday fall, and P23 29 → 28 at 08:48 inside the window.
+
+### 2026-12-08 13:00 — Ambient probe moved to the shaded intake side (owner, about 12:54)
+
+The owner moved the probe "about 12:50, probably a few minutes later" to the shaded intake side. The ambient rows step 3 → 7 at 12:54:37 with the
+compressor off since 12:50 (the run 12:30–12:49: 19 min, 11 min at the floor), then 6 at 12:55:37 and 5 at 12:57:07: handling warmth decaying.
+Before the move the probe read 2–3 at 12:31–12:54 (owner's outside reading about +3 at 12:22). The curve target followed: 40 → 37 at 12:55.
+Timeline row `2026-12-08 12:54,probe,moved`. Every probe-binned figure (band at start, P14 defrost entries, curve target, per-probe pairing of
+boosts) changes its input at 12:54; compare across the move only with that stated.
+
+Not yet known: where the new position settles against the outside air with the fan off and on, and whether it still warms in sun. The first
+check is the off-period reading against the run reading (fan on) over the afternoon, and the first sunny off period. The old-position notes
+(8–13 K high after a sunny off period; findings 12-07 12:20) stay as history; the curve proposal of 12:25 (P24 8 → 6, P23 28 → 38) waits for a
+day of new-position data.
