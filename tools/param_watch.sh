@@ -5,7 +5,8 @@
 #   discharge gas >= 85 C, compressor on, outside the 20 min after a defrost onset            -> revert
 #   superheat >= 15 K on two consecutive minute reads, compressor on, outside that window    -> revert
 #   (a defrost reverses the cycle: superheat read 23-36 K and the margin 2 K at 09:45 on 12-08; the first watcher reverted on it)
-#   discharge - outlet < 5 K for 5 consecutive reads, compressor on, outside the 20 min after a defrost AND after a start -> LOG ONLY
+#   discharge - outlet < 5 K for 5 consecutive reads, compressor on, outside the 20 min after a defrost AND after a start -> LOG ONLY,
+#   or -> revert when the owner opts in with DMO_REVERT=1 (the review's bound in its tightest form; 2 episodes in 4 days of normal operation)
 #   (no revert: every start ramp reads it for 4-15 min (121 episodes in 107 starts, 12-04..12-08), and a normal band 02 descent
 #   at opening 290-300 read it for 10 min on 12-07; a closing step raises the margin, so it is no failure path of this test;
 #   the second watcher reverted on a start ramp at 10:28 on 12-08. The open branch it would flag is the HA notification's job.)
@@ -102,12 +103,13 @@ case "$HOURS" in
     a=$(date -j -f "%Y-%m-%d %H:%M" "$FROM" +%s 2>/dev/null || date -d "$FROM" +%s) || exit 2; b=$(date -j -f "%Y-%m-%d %H:%M" "$TO" +%s 2>/dev/null || date -d "$TO" +%s) || exit 2
     DRY=1; nrev=0; nwarn=0; lastrev=0; t=$a
     while [ $t -lt $b ]; do read_at $t; w=$(dmo_warn); [ -n "$w" ] && { nwarn=$((nwarn+1)); echo "$(date -d @$t +%m-%d\ %H:%M 2>/dev/null || date -r $t +%m-%d\ %H:%M) $w"; }
-      r=$(decide "$fc" "$dis" "$sh" "$shp" "$hz" "$rec" "$ons"); if [ -n "$r" ]; then [ $(( t - lastrev )) -gt 120 ] && nrev=$((nrev+1)); lastrev=$t; echo "$(date -d @$t +%m-%d\ %H:%M 2>/dev/null || date -r $t +%m-%d\ %H:%M) WOULD REVERT: $r"; fi
+      r=$(decide "$fc" "$dis" "$sh" "$shp" "$hz" "$rec" "$ons"); [ -z "$r" ] && [ -n "$w" ] && [ "${DMO_REVERT:-0}" = 1 ] && r="discharge - outlet < 5 K for $ds reads (DMO_REVERT=1)"; if [ -n "$r" ]; then [ $(( t - lastrev )) -gt 120 ] && nrev=$((nrev+1)); lastrev=$t; echo "$(date -d @$t +%m-%d\ %H:%M 2>/dev/null || date -r $t +%m-%d\ %H:%M) WOULD REVERT: $r"; fi
       t=$((t+60)); done
     echo "history $FROM .. $TO: $nrev revert episodes, $nwarn warn minutes"; exit;;
   replay) at=$(date -j -f "%Y-%m-%d %H:%M" "$AT" +%s 2>/dev/null || date -d "$AT" +%s) || exit 2; read_at $at
     echo "at $AT: hz=$hz eev=$eev sh=$shp/$sh dmo=$dmo dmo_streak=$ds dis=$dis fc=$fc recovery=$rec start_window=$sw onsets4h=$ons"
-    dmo_warn; r=$(decide "$fc" "$dis" "$sh" "$shp" "$hz" "$rec" "$ons"); [ -n "$r" ] && revert "$r" || echo "decision: none"; exit;;
+    w=$(dmo_warn); [ -n "$w" ] && echo "$w"; r=$(decide "$fc" "$dis" "$sh" "$shp" "$hz" "$rec" "$ons"); [ -z "$r" ] && [ -n "$w" ] && [ "${DMO_REVERT:-0}" = 1 ] && r="discharge - outlet < 5 K for $ds reads (DMO_REVERT=1)"
+    [ -n "$r" ] && revert "$r" || echo "decision: none"; exit;;
 esac
 mkdir -p $REPO/logs; exec > >(tee -a "$LOG") 2>&1
 echo "$(stamp) param_watch start: $LABEL ($GROUP[$INDEX]), $HOURS h, revert stored $REVERT_STORED, dry=$DRY, log $LOG"
@@ -120,8 +122,9 @@ while [ $(date +%s) -lt $end ]; do
     awk -v p="$prev_hz" -v h="$hz" 'BEGIN{exit !(p>0 && h==0)}' && echo "$(stamp) stop (valve $eev)"
   fi
   prev_hz=$hz
-  dmo_warn
+  w=$(dmo_warn); [ -n "$w" ] && echo "$w"
   r=$(decide "$fc" "$dis" "$sh" "$shp" "$hz" "$rec" "$ons")
+  [ -z "$r" ] && [ -n "$w" ] && [ "${DMO_REVERT:-0}" = 1 ] && r="discharge - outlet < 5 K for $ds reads (DMO_REVERT=1)"
   if [ -n "$r" ]; then revert "$r"; echo "$(stamp) watcher done after revert"; exit 0; fi
   [ $(( now % 1800 )) -lt 60 ] && echo "$(stamp) alive: hz=$hz eev=$eev sh=$sh dmo=$dmo dis=$dis onsets4h=$ons"
   sleep 60
