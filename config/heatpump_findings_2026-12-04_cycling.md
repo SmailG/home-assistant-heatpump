@@ -1486,3 +1486,46 @@ coil −6 → −8 → −6, superheat 2–3 K, discharge − outlet 10–12 K, 
 - **The run itself:** 87 min at 00:04 and still on, the return held at 47 (target 46, stop at 48) by the floor alone at −4 °C: **the first time
   the 35 Hz floor carries the load** instead of overshooting into a stop. Window figure of this run is read when it ends.
 - **Safety: nothing.** Superheat 2–3 K, discharge margin 10–12 K, no fault. The test continues; a revert needs two DP 119 writes and is ready.
+
+### 2026-12-08 04:35 — The capped run since 02:50 runs at COP 1.4–1.6: a boost that never ends (cause unidentified, revert recommended)
+
+**The 22:37 run was normal.** It ended at 02:43 after 6 h 06 min, the first run in which the 35 Hz floor carried the load alone (return
+held at 46–47 against target 46–47 at probe −4…−5). `window 22:37..02:49`: 0.463 with one defrost (01:20) included, mean 6.2 kW out. Correction
+to the 00:05 entry: the floor-to-60 Hz spike was not single. Short spikes to exactly 60 Hz (point 9's new value) at 23:39, 00:40 and 02:39, about an
+hour apart, and two load-driven ramps (01:02–01:19 to 55 Hz, ending in the defrost; 02:09–02:18 to 43 Hz). The hourly spikes at the floor have no
+precedent because no earlier run stayed at the floor for an hour; an oil-return routine is one candidate, unchecked. The stop at 02:43 came at return 48,
+target 47.
+
+**The low COP is the capped run that started 02:50** (first run with frequency points 9 / 10 at 60 / 65). `window 02:50..04:29`, partial and not
+start-aligned at the end: **0.695** against 0.463 for the run before and 0.454–0.461 for the Smart cycles of the evening. Raw grid: COP 1.4–1.6 for
+100 min, 5–8 kW of heat at 3.7–5.1 kW.
+
+What the pump does: the boost at 60–65 Hz delivers 8–9 kW at the start (return 43) and 7–8 kW once the return is at 47–48; the house at probe −5…−6 with
+target 47–48 takes about 6–6.5 kW. The return reached the target at 03:12 (22 min after the start, against 7–8 min at 70–75 Hz), the demand dropped to
+40 Hz, the return fell at once (4 kW at 40 Hz < load), and the demand climbed back to 60 Hz over 20 min. Since then the compressor hunts 47–61 Hz with a
+25-min period, the return at or 1 K under the target. **It never reaches the floor and the valve never closes**: 177 → 239 steps, climbing, superheat 3–5 K.
+Pre-cap, every boost drove the return past the target within minutes (10–11 kW at 70–75 Hz) and the valve walked 190 → 80 in 12 min while the compressor
+sat at the floor.
+
+Equal-frequency controls from tonight's grid (same return 46–48):
+
+| stretch | Hz | valve | power | heat | discharge − outlet | LP saturation |
+|---|---|---|---|---|---|---|
+| 00:40–00:42 spike | 59–60 | 80 | 4.4–4.6 kW | 9–10 kW | 10–11 K | −10…−11 |
+| 03:33–03:40, 03:58–04:06 | 60–61 | 207–231 | 5.0–5.1 kW | 7–8 kW | 5–6 K | −11…−13 |
+| 01:10–01:19 | 51–54 | 80 | 3.7–4.2 kW | 8 kW | 10–11 K | −9…−12 |
+| 03:22–03:27 | 51–53 | 184–193 | 4.0–4.2 kW | 6 kW | 6 K | −10…−11 |
+
+Fan 1 ran 600–720 rpm tracking the frequency in both regimes (recorder); LP saturation overlaps: fan and frost are not indicated. The regime with the valve at
+the boost opening is the same operating point every boost has (pre-cap 74 Hz boost at valve 191–196: superheat 4–5, discharge − outlet 7–8 K), held for
+100 min instead of 8. Discharge − outlet 5–6 K is lower than any boost before but above no documented limit (`tools/f2_trial.sh` guarded only > 20 K); fault
+code 0 throughout. An efficiency problem, about 2 kW/h extra, not a safety one.
+
+**Cause: unidentified between two candidates the records cannot separate.** (a) The cap: a 60 Hz maximum has little surplus over the load at −6 °C, so the
+return never passes the target and the descent to the floor never happens. (b) The cold start into a load above the floor's output, which no earlier night
+had. Everything since 22:52 is post-cap. Also untested: the table is non-monotonic as written (shadow read 04:33: 30, 35, 40, 45, 50, 55, 60, 65, **60, 65**, 80,
+85). The only test that separates the candidates is the revert of points 9 / 10 to 70 / 75: if the next boost drives the return past the target and the
+pump descends to the floor, the cap was the cause.
+
+**Recommendation:** revert now (owner's "keep the cap" at 00:14 predates this data); hold P23 29 → 28 until the pump is back at the floor. Alternative that
+keeps the cap for a milder night: Powerful mode from HA (DP 2, Smart + 15 Hz) for one boost, then Smart again; the next cold start would repeat the problem.
