@@ -1,0 +1,89 @@
+#!/bin/bash
+# Staged watcher for the band 04 initial-opening step (design doc 12-08 § 5 / § 7 item 1; owner go 08:42).
+# Watches the recorder once a minute and REVERTS A18 (DP 122[1]) to its previous stored value when a bound is crossed:
+#   fault code != 0 (any row)                                   -> revert
+#   discharge gas >= 85 C (any row)                             -> revert
+#   superheat >= 15 K on two consecutive minute reads           -> revert
+#   discharge - outlet < 5 K on two consecutive reads, compressor on, outside the 20 min after a defrost -> revert
+#   3 defrost onsets (valve >= 440 while the compressor runs) within 4 h                                 -> revert
+# It does not act on the poor-branch signature (that is the HA notification). Every revert is read back; an unverified
+# revert prints OWNER MUST SET A18 ON THE DISPLAY. One watcher at a time on the device.
+# Usage: a18_watch.sh HOURS [REVERT_STORED]        (REVERT_STORED default 100 = displayed 200)
+#        a18_watch.sh selftest                      predicates on fixed values
+#        AT="2026-12-08 03:30" DRY=1 a18_watch.sh replay   one decision at a recorded instant, no write
+HOURS=${1:-12}; REVERT_STORED=${2:-100}; DRY=${DRY:-0}
+REPO=~/Documents/Projects/home-assistant-heatpump
+LOG=$REPO/logs/a18_watch_$(date +%Y%m%d_%H%M).log
+DB='file:/srv/nvme/docker-apps/homeassistant/config/home-assistant_v2.db?mode=ro'
+Q() { ssh -o ConnectTimeout=20 odroid "sqlite3 '$DB' \"$1\"" 2>/dev/null; }
+stamp() { date +%H:%M:%S; }
+num() { case "$1" in ''|nan|*[!0-9.eE+-]*) return 1;; *) return 0;; esac; }
+# last value of sensor $1 at or before epoch $2
+last() { Q "select cast(s.state as real) from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='sensor.heat_pump_$1' and s.state not in ('unknown','unavailable') and s.last_updated_ts <= $2 order by s.last_updated_ts desc limit 1;"; }
+# epoch of the last defrost onset (valve >= 440) at or before $1, 0 if none in 6 h
+last_defrost() { local v; v=$(Q "select max(s.last_updated_ts) from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='sensor.heat_pump_main_eev' and s.state not in ('unknown','unavailable') and cast(s.state as int) >= 440 and s.last_updated_ts > $1 - 21600 and s.last_updated_ts <= $1;"); echo "${v:-0}" | cut -d. -f1; }
+# defrost onsets in the last 4 h at or before $1 (distinct valve >= 440 rows at least 10 min apart)
+onsets_4h() { Q "select group_concat(t) from (select s.last_updated_ts t from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='sensor.heat_pump_main_eev' and s.state not in ('unknown','unavailable') and cast(s.state as int) >= 440 and s.last_updated_ts > $1 - ${ONSET_WINDOW:-14400} and s.last_updated_ts <= $1 order by t);" | tr ',' '\n' | awk '{t=int($1); if (t - p > 600) n++; p=t} END{print n+0}'; }
+W() { ssh odroid "docker exec -i homeassistant python3 - $1 $2 $3" < $REPO/tools/param_write.py; }
+READ_IDX() { ssh odroid "docker exec -i homeassistant python3 - $1" < $REPO/tools/shadow_read.py | sed -n 's/.*\[\(.*\)\].*/\1/p' | tr -d ' ' | cut -d, -f$(( $2 + 1 )); }
+
+# decide fc dis sh sh_prev dmo dmo_prev hz in_recovery onsets -> prints the reason or nothing
+decide() {
+  local fc=$1 dis=$2 sh=$3 shp=$4 dmo=$5 dmop=$6 hz=$7 rec=$8 ons=$9
+  num "$fc" && awk -v f="$fc" 'BEGIN{exit !(f!=0)}' && { echo "fault code $fc"; return; }
+  num "$dis" && awk -v d="$dis" 'BEGIN{exit !(d>=85)}' && { echo "discharge $dis C >= 85"; return; }
+  num "$sh" && num "$shp" && awk -v a="$sh" -v b="$shp" 'BEGIN{exit !(a>=15 && b>=15)}' && { echo "superheat $shp, $sh K >= 15 twice"; return; }
+  if [ "$rec" = 0 ] && num "$hz" && awk -v h="$hz" 'BEGIN{exit !(h>0)}'; then
+    num "$dmo" && num "$dmop" && awk -v a="$dmo" -v b="$dmop" 'BEGIN{exit !(a<5 && b<5)}' && { echo "discharge - outlet $dmop, $dmo K < 5 twice"; return; }
+  fi
+  num "$ons" && [ "$ons" -ge 3 ] && { echo "$ons defrost onsets in 4 h"; return; }
+  return 0
+}
+selftest() {
+  f=0; t() { local want=$1; shift; got=$(decide "$@"); if [ "$want" = none ]; then [ -z "$got" ] || { echo "FAIL: expected none, got '$got' for $*"; f=1; }; else echo "$got" | grep -q "$want" || { echo "FAIL: expected '$want', got '$got' for $*"; f=1; }; fi; }
+  t none        0 62 3 3 8 8 70 0 0           # healthy boost
+  t none        0 62 2 2 10 10 36 0 1         # pinned floor, one defrost
+  t "fault"     7 62 3 3 8 8 70 0 0
+  t "discharge" 0 85 3 3 8 8 70 0 0
+  t none        0 84 3 3 8 8 70 0 0
+  t "superheat" 0 62 15 16 8 8 70 0 0
+  t none        0 62 15 3 8 8 70 0 0          # one high read only
+  t "outlet"    0 62 3 3 4 4 56 0 0           # the 12-08 03:22 shape
+  t none        0 62 3 3 4 4 56 1 0           # same inside a recovery window
+  t none        0 62 3 3 4 4 0 0 0            # same, compressor off
+  t "onsets"    0 62 3 3 8 8 36 0 3
+  t none        0 62 3 3 8 8 36 0 2
+  t none        nan nan nan nan nan nan nan 0 0  # no data: no action
+  [ $f = 0 ] && echo "selftest: all passed" || { echo "selftest: FAILURES"; exit 1; }
+}
+revert() { echo "$(stamp) == REVERT A18 -> stored $REVERT_STORED: $1"; [ "$DRY" = 1 ] && { echo "$(stamp) (dry run, no write)"; return 0; }
+  for a in 1 2 3 4 5; do W parameter_group_5 1 $REVERT_STORED | grep -E "changed|other groups|SIDE"; v=$(READ_IDX parameter_group_5 1); echo "$(stamp) read-back 122[1]=$v"; [ "$v" = "$REVERT_STORED" ] && return 0; sleep 20; done
+  echo "$(stamp) REVERT A18 NOT VERIFIED: OWNER MUST SET A18 ON THE DISPLAY"; return 1; }
+read_at() { # epoch -> fills globals
+  fc=$(last fault_code $1); dis=$(last discharge_gas $1); sh=$(last suction_superheat $1); dmo=$(last discharge_minus_outlet $1)
+  hz=$(last compressor_frequency $1); eev=$(last main_eev $1); ld=$(last_defrost $1); ons=$(onsets_4h $1)
+  rec=0; [ "$ld" != 0 ] && [ $(( $1 - ld )) -lt 1200 ] && rec=1
+  shp=$(last suction_superheat $(( $1 - 60 ))); dmop=$(last discharge_minus_outlet $(( $1 - 60 )))
+}
+case "$HOURS" in
+  selftest) selftest; exit;;
+  replay) at=$(date -j -f "%Y-%m-%d %H:%M" "$AT" +%s) || exit 2; read_at $at
+    echo "at $AT: hz=$hz eev=$eev sh=$shp/$sh dmo=$dmop/$dmo dis=$dis fc=$fc recovery=$rec onsets4h=$ons"
+    r=$(decide "$fc" "$dis" "$sh" "$shp" "$dmo" "$dmop" "$hz" "$rec" "$ons"); [ -n "$r" ] && revert "$r" || echo "decision: none"; exit;;
+esac
+mkdir -p $REPO/logs; exec > >(tee -a "$LOG") 2>&1
+echo "$(stamp) a18_watch start: $HOURS h, revert stored $REVERT_STORED, dry=$DRY, log $LOG"
+end=$(( $(date +%s) + HOURS*3600 )); prev_hz=""
+while [ $(date +%s) -lt $end ]; do
+  now=$(date +%s); read_at $now
+  if num "$hz" && num "$prev_hz"; then
+    awk -v p="$prev_hz" -v h="$hz" 'BEGIN{exit !(p==0 && h>0)}' && echo "$(stamp) start (valve $eev, probe $(last ambient $now))"
+    awk -v p="$prev_hz" -v h="$hz" 'BEGIN{exit !(p>0 && h==0)}' && echo "$(stamp) stop (valve $eev)"
+  fi
+  prev_hz=$hz
+  r=$(decide "$fc" "$dis" "$sh" "$shp" "$dmo" "$dmop" "$hz" "$rec" "$ons")
+  if [ -n "$r" ]; then revert "$r"; echo "$(stamp) watcher done after revert"; exit 0; fi
+  [ $(( now % 1800 )) -lt 60 ] && echo "$(stamp) alive: hz=$hz eev=$eev sh=$sh dmo=$dmo dis=$dis onsets4h=$ons"
+  sleep 60
+done
+echo "$(stamp) a18_watch: $HOURS h elapsed without a revert"
