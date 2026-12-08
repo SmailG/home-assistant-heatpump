@@ -1529,3 +1529,28 @@ pump descends to the floor, the cap was the cause.
 
 **Recommendation:** revert now (owner's "keep the cap" at 00:14 predates this data); hold P23 29 → 28 until the pump is back at the floor. Alternative that
 keeps the cap for a milder night: Powerful mode from HA (DP 2, Smart + 15 Hz) for one boost, then Smart again; the next cold start would repeat the problem.
+
+### 2026-12-08 04:50 — Revert of frequency points 9 / 10 to 70 / 75 (owner's go); the hourly rise at the floor has a precedent and a timer
+
+**Revert written 04:46–04:47** by cloud with the whole-set diff: DP 119[18] 60 → 70, DP 119[19] 65 → 75, read back, no other group changed (timeline rows).
+The table is monotonic again (30 … 85 in 5 Hz steps). At the write the compressor was on the descending leg of its hunt (64 → 52 Hz); the first sign that
+the revert works is a demand that climbs to 70, a return above the target and a descent to the floor with the valve closing from 249.
+
+**Oil-return check (owner's request).** The protocol register list and the manuals name no oil-return parameter (no "oil" in either; the only hits are "coil").
+Recorder, 12-02 to now: every island of consecutive rows at ≤ 40 Hz lasting 40 min or more, and what ended it:
+
+| island (floor) | length | ended by |
+|---|---|---|
+| 12-04 01:12–02:10 (R12 40, before any factory write) | 58 min | rise 50 → 59 Hz for 2.5 min, then a defrost at 02:13 (coil −8, probe −3: the P14 rule) |
+| 12-04 22:30, 12-05 10:57, 12-07 19:59, 12-07 21:30 | 40–49 min | stop (return above target) |
+| 12-05 21:59–22:41 | 43 min | defrost at 22:42, no rise before it |
+| 12-07 22:39–23:39 | 60 min | rise to 60 Hz for 2.5 min, back to the floor |
+| 12-07 23:42–00:39 | 57 min | rise to 59–60 Hz for 2.5 min, back to the floor |
+
+Three islands of 57 min or more exist, and all three ended in a 2.5-min rise to 59–60 Hz; no island under 50 min had one. One of the three is from 12-04,
+before the R12 change and any factory write, so the rise is **not caused by tonight's table change**. It behaves like a timed routine after about an hour of
+continuous low-frequency running; an oil-return routine is the usual reason inverter compressors do this, and the manufacturer's documents do not name it, so
+the label stays a hypothesis. Two consequences hold regardless of the label: the rise pulls the coil about 2 K colder and can trip the P14 defrost rule (it did
+on 12-04 02:13), and the 23:39 / 00:40 rises reached 59–60 Hz with the cap at 60 while the 12-04 rise reached 59 with the cap at 70 (cut short by the defrost), so
+"the spike reached exactly point 9's new value" (findings 00:05) is no longer evidence that the table is indexed; the cap's effect on the boost (64–65 Hz, point 10)
+is. The 02:36–02:41 rise and the 02:09–02:18 one were load-driven ramps (return under target), not this routine.

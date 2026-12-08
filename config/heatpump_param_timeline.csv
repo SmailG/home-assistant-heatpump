@@ -37,3 +37,5 @@ cet,param,value,source
 2026-12-07 22:27,mode,smart,owner go (back to Smart after the judged Silent cycle 21:20-22:19, findings 21:15 protocol)
 2026-12-07 22:52,R08,60,owner go (frequency point 9, DP 119[18], 70 -> 60: cap the Smart boost for one controlled cycle, findings 22:45 follow-up)
 2026-12-07 22:52,R09,65,owner go (frequency point 10, DP 119[19], 75 -> 65, same test)
+2026-12-08 04:45,R08,70,owner go (revert: frequency point 9, DP 119[18], 60 -> 70; the capped run ran at COP 1.4-1.6, findings 04:35)
+2026-12-08 04:45,R09,75,owner go (revert: frequency point 10, DP 119[19], 65 -> 75, same)
