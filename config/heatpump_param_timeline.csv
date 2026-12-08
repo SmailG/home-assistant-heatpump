@@ -44,3 +44,4 @@ cet,param,value,source
 2026-12-08 05:59,A05,5,restore (band 03 target superheat, DP 121[8], 7 -> 5: no valve response in 5 min, band 03 not active or target latched at start)
 2026-12-08 05:59,A06,7,owner go (band 04 target superheat, DP 121[9], 4 -> 7 K: same controlled test, second index)
 2026-12-08 06:25,A06,4,restore (band 04 target superheat, DP 121[9], 7 -> 4: valve reached the 80 limit at 06:24:44; does it stay pinned under modulation)
+2026-12-08 07:57,power,off,owner go (baseline band 04 start, design doc § 7 item 5: off until the return is at 44, then on; probe -6)

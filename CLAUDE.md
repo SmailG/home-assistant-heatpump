@@ -92,6 +92,8 @@ python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "
 
 # Switch the frequency mode (DP 2) with read-back and whole-set diff: smart | mute | strong
 ssh odroid 'docker exec -i homeassistant python3 - mute' < tools/mode_write.py
+# Power switch (DP 1) with read-back and whole-set diff: on | off (a normal stop and start; used for controlled baseline starts)
+ssh odroid 'docker exec -i homeassistant python3 - off' < tools/power_write.py
 
 # tools/f2_trial.sh, f2_hold.sh, f3_valve_floor_test.sh, f6_a01_test.sh, r12_floor_test.sh: past staged watchers; their logs are in logs/
 
