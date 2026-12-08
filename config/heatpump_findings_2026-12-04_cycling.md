@@ -1565,3 +1565,25 @@ after a long floor phase with the valve pinned at 80, the load-driven ramp 01:02
 COP 2.0–2.2). So the valve regime is bistable, pinned at 80 or superheat-controlled at 180–250, and which one modulation lands in depends on whether a floor phase
 long enough to close the valve came first. The 70–75 Hz boost's overshoot provides that phase; the capped boost did not. This also explains the lower COP of
 every 60 Hz boost measured (Silent 12-02/03 and 21:20; tonight) against 70 Hz: not the speed, the valve.
+
+### 2026-12-08 05:20 — The revert alone does not end the regime: modulation never saturates, the valve stays open; the real condition is load > floor output
+
+After the revert the demand climbed 52 → 66–67 Hz (04:52–05:07) with the valve at 271 and 7 kW at 5.5 kW (COP 1.27), the return touched 48 = target at 05:03,
+the demand fell back to 56–57 and the valve kept opening (280 at 05:18). **The controller never asked for 70–75**: in constant-temperature modulation the demand is
+proportional to the error, and a return 1 K under the target gives 57–67 Hz; 70–75 appear only at a cold start, when the error is 4 K. So the cap was not what kept
+the compressor at 60–65 after 03:12, and lifting it does not end the regime. What keeps the regime is the pair: **the load at probe −6 / target 48 exceeds the 35 Hz
+floor's output, so the demand must stay above the floor; and the valve closes to 80 only in a sustained low-frequency phase, which modulation never provides.** With the
+valve at 270–280 the evaporator is starved at 55–67 Hz (LP saturation −11…−13, superheat 3–5, discharge − outlet 4–5 K) and the pump delivers 5–7 kW for 4.5–5.5 kW.
+That a valve at 280 of 480 steps cannot feed a 55 Hz compressor fits the capacity shortfall of tracker item 15 and belongs in the Power World follow-up (an undercharged
+or restricted circuit shows exactly this at high mass flow). Unchecked which it is.
+
+Consequences: (1) a cold start at −6 °C would most likely land here again with or without the cap: a 70–75 boost overshoots, but the drop after it stays short because
+the load exceeds the floor and the return falls again within minutes, before the valve has closed (about 7 steps a minute, 200 → 80 needs 18 min); (2) R12 35 is part of
+the condition: at R12 40 the floor's 7 kW (12-04 02:06: 40 Hz, valve 90, 7 kW at 3.0 kW) covers the −6 °C load and the pump pins at the floor with the valve closed, as
+it did on 12-04; (3) nothing natural ends tonight's regime soon: no stop (return needs 49–50), no P14 defrost (probe − coil 1 K), no hourly rise (needs ≤ 40 Hz).
+
+Ways out, all the owner's decision: **(a) a sustained low-frequency phase forced through the target**: P23 29 → 26 (target 45.6) so the return sits above the target,
+the demand drops to the floor and stays there while the valve closes (about 25–30 min at this margin, rough), then P23 → 28, the owner's planned value, so modulation
+resumes with the valve pinned at 80 (the efficient branch seen 01:02–01:19); two DP 118 writes with the whole-set diff, room effect negligible at 24 °C. (b) A power cycle
+from HA (off until the return falls to 44, then on): a normal cold start, with the risk in (1). (c) R12 back to 40 (DP 120[2], the trial's fallback): removes the
+condition for cold nights but does not close the valve in the current run; it needs (a) or (b) first.
