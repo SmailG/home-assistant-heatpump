@@ -1728,3 +1728,36 @@ return 47–48): **+40 %** at matched speed and return. Against the band-opening
 is 3–4 K higher (about 8 % of COP), so a pinned cold-start boost at return 43–45 is expected near 2.1–2.2, not the post-defrost 2.42. The
 design's gain range moves to 2–5 % of a day's electricity (boost +15–30 %), and the prevention claim is unchanged: pinned, the demand rise
 costs nothing.
+
+### 2026-12-08 08:15 — Adversarial review of the band redesign: verdict "apply with changes"; what was checked and changed
+
+An auditor agent (read-only: repo files, `hp_analyse.py`) reviewed `heatpump_band_design_2026-12-08.md`. Its findings, each re-checked here
+before the doc was changed (commit b63527d):
+
+1. **A pinned boost meets the P14 defrost condition at band 03 temperatures.** Reproduced from the same `raw` dump: probe − coil ≥ 5 K in
+   75 % of ≤ 100-step boost samples at probe above −4 (n = 102), 43 % at 101–160, 19 % at 161–220, 10 % at > 220; 0 % at probe ≤ −4
+   (n = 196). The pinned boosts on record never defrosted only because each sat inside the P10 45-min lockout of the defrost before it.
+   **Order changed:** band 04 first; band 03 only after P14 5 → 6 / 7 (DP 119[7], was tracker item 16 behind the probe move); every night
+   judged with `defrosts`. Whether P10 counts clock or compressor time is unchecked.
+2. **DP 5 is `work_mode` and has no off**; the baseline used DP 1 (`tools/power_write.py`). Doc corrected.
+3. **The DP 1 baseline is a power cycle, not a natural stop**: 0 W during the off period (normal about 100 W: the circulation pump stopped too),
+   the return sensor read a stagnant pipe (48 → 44 in 5 min, back to 47 when flow resumed), the compressor restarted at 29 Hz for 4 min then
+   49 Hz. Recorded as such; its result is read as "after a power cut", not as a natural restart.
+4. **`window` cannot resolve 2–5 % in three nights** (five same-setting windows: SD 0.015 on 0.49 → about 17 nights per arm for 3 %); the
+   defrost-state credit is 0.21, not 0.05, on post-compensation data (`boost "2026-12-04 12:00" …`: 1.94 against 1.73 at > 220); the valve
+   gradient within the column survives (1.94 → 2.08 → 2.31 → 2.42). Judgement moved to paired cold-start boosts (`boost`), `window` kept as
+   the net figure, P23 fixed through the series, early-end rule relative to the paired open boosts.
+5. **A standing 6–7 K band target superheat** acts on what sustains the branch; untested as a standing setting, same P14 check. Added as § 7
+   item 8, the owner's option.
+6. Band 04's opening index is ≈, not ✔ (200 is also A17's): the A18 write confirms it only if the first opening reads 140 (`starts`).
+7. Band 05 stays at 190 until a start at 190 is on record (Powerful below −9 °C puts boosts at 85 Hz, outside every pinned sample).
+8. Bounds aligned: discharge − outlet under 5 K added as a revert (liquid toward the compressor); superheat revert 15 K (the "≤ 12" bound
+   dropped, the pinned maximum on record is 13); the coil bound dropped (it fires on the intended effect and blocks nothing the defrost bound
+   does not); the poor-branch signature lives in the HA automation, not a watch.
+9. The reference doc's "starts above 1.4/h → P01 4" line was stale against findings 12-07 20:28 / 21:00; replaced.
+10. Unsourced items marked: the closing-time table is a one-off aggregation; "8–10 steps a minute" → 7–10 (164 → 80 in 12 min after a 35-step
+    jump); no replay tool exists for the notification's rule; room-thermostat cut-outs are not in § 7.
+
+Not accepted: none. Not checked (device or manufacturer needed): P10 semantics; whether DP 1 stops the circulation pump (the 0 W reading says
+yes). Claim A (the valve's position decides the branch; R12 not the cause) stood: closing the valve at 05:59 recovered the heat without a
+defrost, and 40 Hz with the valve open gave 3–4 kW (03:12).
