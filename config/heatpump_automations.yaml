@@ -98,3 +98,67 @@
           {{ states('sensor.heat_pump_main_eev') }} steps and superheat {{ states('sensor.heat_pump_suction_superheat') }} K
           for 15 min (outdoor {{ states('sensor.heat_pump_ambient') }} °C, return {{ states('sensor.heat_pump_water_inlet') }} °C,
           COP {{ states('sensor.heat_pump_cop') }}). Poor branch: see the findings log 12-08 05:20–05:59.
+
+- id: heat_pump_wet_suction
+  alias: "Heat pump: notify on a suction superheat below 1 K while running (wet suction)"
+  description: >
+    The superheat template (suction gas minus the low-pressure saturation temperature, both whole degrees) has read 1–2 K pinned under
+    every setting tried since 12-02 and never below 1 K with the compressor on, except one defrost-start row (12-05 18:15). Below 1 K held
+    2 min with the compressor running outside a defrost stroke (valve < 440) is new behaviour: liquid reaching the compressor, or a sensor
+    fault. Replayed on the raw recorder rows 12-02..12-08 with `hp_analyse.py alerts`: 0 fires, 303 spans too short, the longest 0.5 min
+    (the stop transient reads −1 to −3 K for 1–2 min at 0 Hz, 13–23 times a day; reference doc, "looks broken, isn't"). Asked by the owner
+    12-08 16:51 (findings 16:58). A 1 K reading is inside the sensors' error, so this is a late alarm, not a margin.
+  mode: single
+  triggers:
+    - trigger: template
+      value_template: >
+        {{ states('sensor.heat_pump_compressor_frequency') | float(0) > 0
+           and states('sensor.heat_pump_main_eev') | float(999) < 440
+           and is_number(states('sensor.heat_pump_suction_superheat'))
+           and states('sensor.heat_pump_suction_superheat') | float < 1 }}
+      for: {minutes: 2}
+  actions:
+    - action: persistent_notification.create
+      data:
+        notification_id: "heat_pump_wet_suction"
+        title: "Heat pump: superheat {{ states('sensor.heat_pump_suction_superheat') }} K while running"
+        message: >
+          Suction superheat below 1 K for 2 min at {{ states('sensor.heat_pump_compressor_frequency') }} Hz, main valve
+          {{ states('sensor.heat_pump_main_eev') }} steps, discharge − outlet {{ states('sensor.heat_pump_discharge_minus_outlet') }} K,
+          outdoor {{ states('sensor.heat_pump_ambient') }} °C. Never read with the compressor on since 12-02: check for liquid return
+          (discharge margin, frost on the suction line at the unit) or a sensor fault; consider reverting the last parameter change.
+
+- id: heat_pump_discharge_collapse
+  alias: "Heat pump: notify when the discharge margin collapses in a settled run"
+  description: >
+    Discharge gas minus water outlet reads 10–11 K pinned and 5–7 K in boosts and descents; it reads below 5 K on every start ramp for
+    4–15 min (121 episodes in 107 starts, watcher note) and about 2 K in a defrost (valve 450–550). Below 3 K for 3 min with the compressor
+    on for at least 15 min and the valve below 440 never happened 12-02..12-08 (`hp_analyse.py alerts`: 0 fires, longest span 2.0 min;
+    below 4 K: 0 fires, longest 3.0 min; below 5 K: 23 fires, 12-02/03 descents at 39–41 Hz). A discharge within 3 K of the outlet water is
+    at or below the assumed condensing temperature (outlet + 2 K): wet compression, or a sensor fault. The discharge sensor already reads
+    below the isentropic temperature (findings 12-08 14:45), so the bound is relative to this unit's own history, not absolute.
+  mode: single
+  triggers:
+    - trigger: template
+      value_template: >
+        {{ states('sensor.heat_pump_compressor_frequency') | float(0) > 0
+           and states('sensor.heat_pump_main_eev') | float(999) < 440
+           and is_number(states('sensor.heat_pump_discharge_minus_outlet'))
+           and states('sensor.heat_pump_discharge_minus_outlet') | float < 3 }}
+      for: {minutes: 3}
+  conditions:
+    - condition: state
+      entity_id: binary_sensor.heat_pump_compressor_running
+      state: "on"
+      for: {minutes: 15}
+  actions:
+    - action: persistent_notification.create
+      data:
+        notification_id: "heat_pump_discharge_collapse"
+        title: "Heat pump: discharge − outlet {{ states('sensor.heat_pump_discharge_minus_outlet') }} K in a settled run"
+        message: >
+          Discharge gas within 3 K of the water outlet for 3 min, compressor on for over 15 min at
+          {{ states('sensor.heat_pump_compressor_frequency') }} Hz, main valve {{ states('sensor.heat_pump_main_eev') }} steps, superheat
+          {{ states('sensor.heat_pump_suction_superheat') }} K, discharge {{ states('sensor.heat_pump_discharge_gas') }} °C, outlet
+          {{ states('sensor.heat_pump_water_outlet') }} °C. Never read since 12-02 outside start ramps and defrosts: wet compression or a
+          sensor fault; consider reverting the last parameter change.

@@ -89,7 +89,8 @@ ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < to
 
 # Every operating figure (runs, phases, defrosts, daily) comes from this tool; FROM/TO in CET. Run selftest first.
 python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "2026-12-07 12:00" "2026-12-07 18:00"
-# subcommands: runs | phases [--by day] | defrosts | daily | window | raw | starts | boost | rises | cycle | offperiods | room | aux | live-controls; --cache reuses a pull
+# subcommands: runs | phases [--by day] | defrosts | daily | window | raw | starts | boost | rises | cycle | offperiods | room | aux | alerts | live-controls; --cache reuses a pull
+# `alerts FROM TO` replays the HA notification rules (wet suction, discharge collapse and threshold variants) on the raw recorder rows with HA `for:` semantics: fires per rule and day.
 # `starts FROM TO` = every run start with the probe and the opening 60 s after it (which band served it), also return - curve target at the start
 #   and the boost peak (first 30 min); `boost FROM TO` = boost COP by valve bucket and minutes since the last defrost onset.
 # `rises FROM TO` lists every mid-run rise ≥ 55 Hz with what followed (defrost / stop / continues) and classes every defrost by what preceded it.
@@ -137,8 +138,9 @@ One line per topic, replaced as it changes; measurements and history are in the 
   (1.82 m³/h), mode Smart. The ambient probe sits on the shaded intake side since 12-08 12:54.
 - **Watcher:** `param_watch.sh` v4 (via `a18_watch.sh`) runs on the Odroid since 12-08 11:45, log `tools/logs/param_watch_A18_20261208_1145.log`
   there; it reverts A18 to 200 on fault, discharge ≥ 85, superheat ≥ 15 twice, 3 onsets in 4 h at probe ≤ 0. Its history proof passed over
-  four days (0 revert episodes, 5 warn minutes, `logs/history_a18_v4_20261204_20261208.log`). The HA automation
-  `heat_pump_open_valve_modulation` notifies on the open-valve signature.
+  four days (0 revert episodes, 5 warn minutes, `logs/history_a18_v4_20261204_20261208.log`). HA automations notify on the open-valve
+  signature (`heat_pump_open_valve_modulation`), a running superheat below 1 K for 2 min (`heat_pump_wet_suction`) and a discharge − outlet
+  below 3 K for 3 min in a run ≥ 15 min old (`heat_pump_discharge_collapse`); both replayed 12-02..12-08 with 0 fires (`alerts`, findings 12-08 16:58).
 - **Pending owner decisions** (design `config/heatpump_band_design_2026-12-08.md` § 7, tracker `config/heatpump_potential_optimisations.md`):
   a forced DP 1 off / on at probe ≤ −5 for the first band 04 start at 140; whether `DMO_REVERT=1`; band 03 A17 → 140 after a start at 140;
   P14 7 after two nights; A01 20 s and the opening steps on alternating nights; the flatter curve (P24 8 → 6 with P23 28 → 38) after a day

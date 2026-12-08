@@ -2216,3 +2216,32 @@ Failure path: a higher target closes the valve further, raising superheat and di
 The pinned margin is unchanged by this write (the limit, not the target, sets it; reasoning 06:30, untested). Judged by `phases --by period`
 for the new period against the 200-period row above, the automation's notifications, and `defrosts` per compressor hour (0.14–0.33/h so
 far) over the coming nights.
+
+### 2026-12-08 16:58 — Two notifications added: wet suction and discharge collapse (owner 16:51 "an notification/alert for number 4 + the discharge collapsing")
+
+Nothing alerted on a low running superheat or a collapsing discharge margin: the watcher reverts on high superheat and high discharge, the HA
+automations cover faults, short cycling, the open valve and the mode switch. Both rules were replayed before deployment on the raw recorder
+rows with HA's `for:` semantics (continuous truth, evaluated at every state change, reset by any momentary false; the run-age condition
+checked at the fire instant), new subcommand `hp_analyse.py alerts` (selftest 13 cases, 6 mutants killed: strict below, compressor gate,
+hold boundary, run-age condition, valve gate, span closing).
+
+| rule, 12-02 00:00 .. 12-08 17:00 | fires | spans too short | longest short span |
+|---|---|---|---|
+| superheat below 1 K, compressor on, valve < 440, held 2 min | 0 | 303 | 0.5 min |
+| discharge − outlet below 3 K, same gates, held 3 min, run ≥ 15 min | 0 | 122 | 2.0 min |
+| same, below 2 K | 0 | 72 | 2.0 min |
+| same, below 4 K | 0 | 551 | 3.0 min |
+| same, below 5 K | 23 (12-02 7, 12-03 14, 12-07 2) | 635 | 3.0 min |
+
+The 23 fires at 5 K are factory-day descents at 39–41 Hz, valve 180–230, margin 4 K, and two 12-07 descents at 36–37 Hz, valve 243–245: normal
+operation, so 5 K is a descent reading, not a collapse. Chosen: below 1 K for 2 min (`heat_pump_wet_suction`) and below 3 K for 3 min in a run
+at least 15 min old (`heat_pump_discharge_collapse`), both as persistent notifications in `heatpump_automations.yaml`. The 15-min run age is
+a native state condition on `binary_sensor.heat_pump_compressor_running`; the template triggers read `unavailable` as false (`float(0)`
+on the frequency, `float(999)` on the valve, `is_number` on the measured value), so a Tuya blip cannot fire them. A `for:` resets on an HA
+restart: these are notifications, not a safety backstop.
+
+Predictions: on normal operation both stay silent (0 fires in 6.7 days replayed); a fire on either is a new state, and the first response is a
+`raw` read of the run and a check of the discharge margin (wet suction) or of the superheat (discharge collapse), then the owner decides on
+a revert of the last parameter change. What they cannot do: a displayed 1 K is inside the sensors' error (two whole-degree readings), so the
+wet-suction rule is a late alarm, not a margin (16:30 answer). The stop transient (−1 to −3 K at 0 Hz for 1–2 min, every stop) is excluded by
+the compressor gate and recorded in the reference doc's "looks broken, isn't" table.

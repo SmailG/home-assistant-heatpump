@@ -28,6 +28,9 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              water flow; then a summary by probe bucket (<= +2 C and above)
   tools/hp_analyse.py room     FROM TO        hourly means (recorder statistics table) of the room, the ambient probe, the curve target and the water inlet
   tools/hp_analyse.py aux      FROM TO        non-zero aux_eev recorder rows split by compressor on / off: first and last time, range, discharge at the rows
+  tools/hp_analyse.py alerts   FROM TO        replay of the proposed HA notification rules (wet suction: superheat below 1 K; discharge collapse: discharge
+                                             - outlet below 3 K and variants) on the raw recorder rows with HA's `for:` semantics (continuous truth,
+                                             evaluated at every state change); fires per rule and per day, the near misses, no 30 s grid
   tools/hp_analyse.py selftest                predicate controls on synthetic data (must print "selftest: all passed")
   tools/hp_analyse.py live-controls           known real cases (12-07 15:33 counts as a defrost, 17:35 does not)
 FROM/TO are CET, "YYYY-MM-DD HH:MM". Add --cache to reuse a pull made in this session.
@@ -735,6 +738,114 @@ def cmd_rises(rows, T, onsets):
     print("onsets " + str(len(C)) + ": " + ", ".join(f"{k} {sum(1 for x in C if x[1] == k)}" for k in ("start boost", "mid-run rise", "floor/modulation", "no run")))
 
 
+# ---------- HA notification replay ----------
+# (name, entity, below, hold s, compressor-on-for s): the rule fires when entity < below AND compressor on AND valve < DEFROST_VALVE held `hold`
+# seconds without a break (HA `for:`, reset by any momentary false), and, checked at the fire instant like an HA condition, the compressor has been on
+# for `on_for` seconds (binary_sensor compressor_running `for:`), which keeps the start ramp (4-15 min of low margin on every start) out.
+ALERT_RULES = (("wet suction: superheat below 1 K, 2 min", "suction_superheat", 1, 120, 0),
+               ("discharge collapse: discharge - outlet below 3 K, 3 min, run >= 15 min", "discharge_minus_outlet", 3, 180, 900),
+               ("  variant: below 2 K", "discharge_minus_outlet", 2, 180, 900),
+               ("  variant: below 4 K", "discharge_minus_outlet", 4, 180, 900),
+               ("  variant: below 5 K", "discharge_minus_outlet", 5, 180, 900))
+
+
+def true_spans(S, a, b, pred, keys):
+    """Maximal [start, end) spans in [a, b) where pred holds, evaluated at every recorder row of `keys` (HA evaluates a template trigger on every
+    state change of a referenced entity) on the last recorder value of each key at that instant. A span still true at b ends at b."""
+    times = sorted({t for k in keys for t, _ in S[k] if a <= t < b} | {a})
+    spans, cur = [], None
+    for t in times:
+        v = {k: value_at(S[k], t) for k in keys}
+        ok = all(v[k] is not None for k in keys) and pred(v)
+        if ok and cur is None:
+            cur = t
+        if not ok and cur is not None:
+            spans.append((cur, t))
+            cur = None
+    if cur is not None:
+        spans.append((cur, b))
+    return spans
+
+
+def run_start_before(S, t):
+    """Start of the compressor run that contains t: the first of the consecutive non-zero compressor_frequency rows at or before t. None when off."""
+    hz = S["compressor_frequency"]
+    i = bisect.bisect_right(hz, (t, float("inf"))) - 1
+    if i < 0 or hz[i][1] <= 0:
+        return None
+    while i > 0 and hz[i - 1][1] > 0:
+        i -= 1
+    return hz[i][0]
+
+
+def alert_fires(S, a, b, key, below, hold, on_for):
+    """(fires, near): fires = (fire instant, span length s, hz, valve, value) once per true span of at least `hold` s whose run is at least `on_for`
+    s old at the fire instant; near = spans shorter than `hold` (HA would not fire). A span rejected by the run age does not fire later: HA
+    evaluates the condition once, when the trigger fires."""
+    keys = ("compressor_frequency", "main_eev", key)
+    pred = lambda v: v["compressor_frequency"] > 0 and v["main_eev"] < DEFROST_VALVE and v[key] < below
+    fires, near = [], []
+    for s, e in true_spans(S, a, b, pred, keys):
+        if e - s < hold:
+            near.append((s, e))
+            continue
+        f = s + hold
+        rs = run_start_before(S, f)
+        if on_for and (rs is None or f - rs < on_for):
+            continue
+        fires.append((f, e - s, value_at(S["compressor_frequency"], f), value_at(S["main_eev"], f), value_at(S[key], f)))
+    return fires, near
+
+
+def cmd_alerts(S, a, b):
+    print("HA notification replay on raw recorder rows (a template trigger with `for:` is true continuously or it does not fire; valve < %d keeps the"
+          " defrost out, the run-age condition keeps the start ramp out)" % DEFROST_VALVE)
+    for name, key, below, hold, on_for in ALERT_RULES:
+        fires, near = alert_fires(S, a, b, key, below, hold, on_for)
+        days = {}
+        for f in fires:
+            days[cet(f[0], "%m-%d")] = days.get(cet(f[0], "%m-%d"), 0) + 1
+        longest = max((e - s for s, e in near), default=0)
+        print(f"{name}: fires {len(fires)}" + (" (" + ", ".join(f"{d} {n}" for d, n in sorted(days.items())) + ")" if days else "")
+              + f"; spans too short to fire {len(near)}, longest {longest / 60:.1f} min")
+        for f, L, hz, valve, v in fires:
+            print(f"    {cet(f)}  held {L / 60:.1f} min  hz {hz:.0f}  valve {valve:.0f}  {key} {v:.1f}")
+
+
+def selftest_alerts(chk):
+    # raw rows: run on at 60 (off before), valve 200 from 60; a defrost stroke 450 at 400-500 in case 5
+    base = {"compressor_frequency": [(0, 0), (60, 35), (3000, 0)], "main_eev": [(0, 350), (60, 200)],
+            "discharge_minus_outlet": [(0, 10)], "suction_superheat": [(0, 5)]}
+    def S_with(**kw):
+        d = {k: list(v) for k, v in base.items()}
+        d.update(kw)
+        return d
+    fires = lambda S, rule: alert_fires(S, 0, 3000, *rule[1:])[0]
+    sh = ALERT_RULES[0]
+    chk("alerts: 90 s below is a near miss, no fire", fires(S_with(suction_superheat=[(0, 5), (100, 0), (190, 2)]), sh) == [] and
+        alert_fires(S_with(suction_superheat=[(0, 5), (100, 0), (190, 2)]), 0, 3000, *sh[1:])[1] == [(100, 190)])
+    chk("alerts: 200 s below fires at start + hold", [f[0] for f in fires(S_with(suction_superheat=[(0, 5), (100, 0), (300, 2)]), sh)] == [220])
+    chk("alerts: exactly hold s fires", [f[0] for f in fires(S_with(suction_superheat=[(0, 5), (100, 0), (220, 2)]), sh)] == [220])
+    chk("alerts: compressor off never fires", fires(S_with(compressor_frequency=[(0, 0)], suction_superheat=[(0, 5), (100, 0)]), sh) == [])
+    chk("alerts: a flicker resets the hold", fires(S_with(suction_superheat=[(0, 5), (100, 0), (160, 1), (220, 0), (280, 1), (340, 0), (400, 1)]), sh) == [])
+    chk("alerts: not during a defrost stroke, fires after it", [f[0] for f in fires(S_with(main_eev=[(0, 350), (60, 200), (100, 450), (400, 200)],
+        suction_superheat=[(0, 5), (90, 0), (600, 3)]), sh)] == [520])
+    chk("alerts: one fire per true span", len(fires(S_with(suction_superheat=[(0, 5), (100, 0), (1000, 2)]), sh)) == 1)
+    chk("alerts: still true at the window end fires", [f[0] for f in alert_fires(S_with(suction_superheat=[(0, 5), (100, 0)]), 0, 400, *sh[1:])[0]] == [220])
+    dmo = ALERT_RULES[1]
+    chk("alerts: margin low in the start ramp does not fire (run 220 s old at the fire instant)",
+        fires(S_with(discharge_minus_outlet=[(0, 10), (100, 2)]), dmo) == [])
+    chk("alerts: margin low in an old run fires", [f[0] for f in fires(S_with(compressor_frequency=[(-1000, 35), (3000, 0)],
+        discharge_minus_outlet=[(0, 10), (100, 2)]), dmo)] == [280])
+    chk("alerts: below is strict", fires(S_with(compressor_frequency=[(-1000, 35), (3000, 0)], discharge_minus_outlet=[(0, 10), (100, 3)]), dmo) == []
+        and len(fires(S_with(compressor_frequency=[(-1000, 35), (3000, 0)], discharge_minus_outlet=[(0, 10), (100, 2.5)]), dmo)) == 1)
+    chk("alerts: run start walks back over the run's rows", run_start_before(S_with(compressor_frequency=[(0, 0), (60, 35), (120, 40), (3000, 0)]), 500) == 60
+        and run_start_before(base, 3100) is None)
+    out = captured(cmd_alerts, S_with(compressor_frequency=[(-1000, 35), (3000, 0)], discharge_minus_outlet=[(0, 10), (100, 2)]), 0, 3000)
+    chk("alerts: report names each rule with its fire count", "wet suction: superheat below 1 K, 2 min: fires 0" in out and
+        "below 3 K, 3 min, run >= 15 min: fires 1 (" in out and "held 48.3 min" in out)
+
+
 def selftest():
     fails = []
     def chk(name, cond):
@@ -807,6 +918,7 @@ def selftest():
             skipped_cycle.append(name)
     selftest_offperiods(chk)
     selftest_aux_hourly(chk)
+    selftest_alerts(chk)
     selftest_no_coolprop(chk)
     selftest_cycle(chk, cchk)
     note = cycle_cases_verdict(len(skipped_cycle), in_repo_venv())
@@ -1074,6 +1186,8 @@ def main():
         cmd_offperiods(rows)
     elif cmd == "aux":
         cmd_aux(S, a, b)
+    elif cmd == "alerts":
+        cmd_alerts(S, a, b)
     else:
         sys.exit(f"unknown command {cmd}")
 
