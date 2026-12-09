@@ -2755,3 +2755,33 @@ Both writes clean after the 04:3x stop (pump off, return 46, target 44): frequen
 and 19 of DP 119 only, no change in DP 118–124, 126 at either write. The snapshot diff against 03:29 also shows the restart differential (P01)
 3 → 4 (DP 118[0]), set at the app by the owner between 03:29 and the write (confirmed 04:35, the faster analysis cycles done). The next start comes at return 39
 (target 44) instead of 40 and is the first boost at 50 Hz; predictions in the 04:30 entry.
+
+### 2026-12-09 07:05 — First three runs at points 50 / 65 (owner question 06:59); prediction A holds; a post-defrost start picked band 02
+
+Shadow snapshot 06:59 against 04:31: 0 changes. Last data 07:00:39. Alerts replay 04:30–07:00: 0 fires on every rule.
+
+Runs since the write (points 9 / 10 = 50 / 65 from 04:4x, P01 4, P23 35, P24 7, A05 / A06 7 K):
+
+| start | probe at start | opening | boost Hz / kW el / kW heat / COP | Te boost / pinned | SH boost / pinned | boost min | desc min | pinned min | run min | COP run | of ideal | note |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 04:45 | 0 | 200 | 49 / 3.71 / 8.0 / 2.16 | −7 / −5 | 5 / 2 | 8.5 | 4 | 6 | 24 | 2.22 | 0.460 | |
+| 05:20 | 0 → −5 | 200 | 49 / 3.73 / 8.1 / 2.17 | −8 / −7 | 5 / 2 | 15.5 | 0 | 38 | 66 | 2.33 | 0.481 | load met the floor; defrost onset 06:22 (coil −11, probe −4, probe − coil 7), stop-type, restart 06:29 |
+| 06:29 | 2 (probe warmed by the defrost: 16, 37, 22, 8, 6, 5, 2 from 06:24:30) | 260 (band 02) | 49 / – / 7 / – | – / −5.5 | 6–7 / 2 | – | 5.5 | 2.5 | 26 | 2.05 | 0.407 | worst run of the night; one case |
+
+Prediction A (findings 04:30) holds on every observable at probe 0 to −1: the ramp stops at 49 Hz, the fan stays at the Smart speed (688–695 rpm), the boost superheat sits at 5 K, the descent reaches the floor in 4 min, pinned is reached, 0 alerts. Point 10 (65) has not served a start yet (no start at probe ≤ −3). Prediction B did not occur. The owner's caveat (opening or target mattering more at the lower speed) has not fired: superheat in band through every boost.
+
+Comparison, same evening, `window` and `cycle` (integer sensors; one night; probe differs between the arms):
+
+| arm | window | probe | starts/h | boost % el | kWh el / kWh heat (all) | of ideal per run |
+|---|---|---|---|---|---|---|
+| 70 / 75 | 12-08 20:00..02:06 | +1 to +2 | 2.13 | 24 | 0.456 | 0.41–0.45 (median 0.42) |
+| 60 / 65, 55 / 70 | 02:07..04:44 | +1 to 0 | 1.90 | 17 | 0.451 | 0.434–0.449 |
+| 50 / 65 | 04:45..06:28 | 0 to −5 | 1.16 | 31 | 0.432 | 0.460, 0.481 (0.407 post-defrost) |
+
+Reading: the direction is the predicted one at every step (boost Te −9 → −8 → −7 → −7/−8 at 69 → 59 → 54 → 49 Hz; of ideal rising), and the 50 Hz arm reads 5 % better than the 70 Hz arm on kWh and lift-normalised. Not a verdict: the 50 Hz arm has three runs, one of them 66 min with 38 pinned minutes at a colder probe (longer floor share by itself raises the run's figure), and one post-defrost. The boost's COP (2.16) now sits within 4–7 % of the pinned COP (2.24–2.33) in the same runs: the boost's inefficiency is largely removed at 50 Hz; the remaining Te gap boost − pinned is 1–2 K. The next step in the plan (point 9 → 45, then 40 / 35) is therefore worth about 1 % of run electricity now, not the 8–10 % estimated at 04:05 (that estimate was against the 70 Hz boost).
+
+New observation (one case, unchecked beyond it): the restart 3 min after a stop-type defrost read the probe at +2 (the defrost's heat warmed the intake-side probe: 16 → 37 → 22 → 8 → 6 → 5 → 2 °C over 4.5 min while the hourly ambient was −0.3) and took band 02 (opening 260 instead of 200); the descent took 5.5 min to 134 and the run read of ideal 0.407 against 0.46–0.48 for the two 50 Hz runs before it. Whether the wider opening or the wet coil after the defrost costs the difference is not separable from one run. To watch: every post-defrost start's probe reading and band; counted when there are five.
+
+Room (hourly, recorder statistics): 23.5 / 23.6 / 23.6 / 23.7 °C at 03:00–06:00, probe +1.0 → −0.3, curve target 43.8–45.0, inlet 42.1–43.7. Under the 23.8–24.0 band by 0.1–0.3 K at probe about 0 with P23 35 since 02:33. The curve judge stands as defined (next day ≥ +3; next night ≤ −5); no curve write proposed from this.
+
+Off periods: 108 W (base-plate heater) at probe 0, as before.
