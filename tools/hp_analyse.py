@@ -89,7 +89,7 @@ ENTITIES = ["compressor_frequency", "main_eev", "suction_superheat", "evaporator
             "heat_output", "electrical_power", "discharge_minus_outlet", "discharge_gas", "water_inlet", "curve_target", "fault_code"]
 BOOST_HZ, FLOOR_TOL, PIN_TOL, DEFROST_VALVE, COIL_JUMP, POST_DEFROST, NEW_ONSET_GAP = 60, 3, 2, 440, 15, 1200, 1200
 CYCLE_ENTITIES = list(hp_cycle.INPUTS) + ["low_pressure"]  # read by `window` and `cycle`
-HYDRO_ENTITIES = ["water_flow", "pump_target", "pump_actual", "water_outlet", "fan_1", "fan_2"]
+HYDRO_ENTITIES = ["water_flow", "pump_target", "pump_actual", "water_outlet", "fan_1", "fan_2", "low_pressure_saturation"]
 EXTRA_ENTITIES = {"window": CYCLE_ENTITIES, "cycle": CYCLE_ENTITIES, "offperiods": ["water_flow"], "aux": ["aux_eev"],
                   "alerts": ["suction_gas", "low_pressure_saturation", "water_outlet"],
                   "hydro": HYDRO_ENTITIES}
@@ -552,7 +552,9 @@ def aux_events(S, a, b):
 
 
 HYDRO_KEYS = (("hz", "compressor_frequency"), ("heat", "heat_output"), ("w", "electrical_power"), ("flow", "water_flow"),
-              ("pt", "pump_target"), ("pa", "pump_actual"), ("split", None), ("fan1", "fan_1"), ("fan2", "fan_2"))
+              ("pt", "pump_target"), ("pa", "pump_actual"), ("split", None), ("fan1", "fan_1"), ("fan2", "fan_2"),
+              ("probe", "ambient"), ("coil", "evaporator_coil"), ("te", "low_pressure_saturation"), ("sh", "suction_superheat"),
+              ("dis", "discharge_gas"), ("out", "water_outlet"), ("ret", "water_inlet"))
 
 
 def hydro_label(r, hz_next, t, T, onsets):
@@ -589,7 +591,7 @@ def hydro_groups(rows, T, onsets, by):
 def cmd_hydro(rows, T, onsets, by):
     groups = hydro_groups(rows, T, onsets, by)
     print(f"{'group':46} {'phase':8} {'n':>5} {'Hz':>4} {'heat':>5} {'W':>5} {'flow':>5} {'pump t/a':>9} {'split K':>7} {'split p90':>9} "
-          f"{'fan1':>5} {'fan2':>5}")
+          f"{'fan1':>5} {'fan2':>5} {'probe':>5} {'coil':>5} {'Te':>5} {'SH':>3} {'dis':>4} {'out':>4} {'ret':>4}")
     for key, labs in groups.items():
         for lab in ("boost", "descent", "pinned", "off"):
             g = labs.get(lab)
@@ -598,8 +600,10 @@ def cmd_hydro(rows, T, onsets, by):
             sp = sorted(g["split"])
             p90 = sp[min(len(sp) - 1, int(len(sp) * 0.9))] if sp else 0
             print(f"{key:46} {lab:8} {len(g['hz']):5} {q(g['hz'], '{:.0f}'):>4} {q(g['heat']):>5} {q(g['w'], '{:.0f}'):>5} {q(g['flow'], '{:.2f}'):>5} "
-                  f"{q(g['pt'], '{:.0f}'):>4}/{q(g['pa'], '{:.0f}'):<4} {q(g['split']):>7} {p90:9.1f} {q(g['fan1'], '{:.0f}'):>5} {q(g['fan2'], '{:.0f}'):>5}")
-    print("# medians per phase; split = water outlet - inlet (integer sensors); pump t/a = pump target / actual %; "
+                  f"{q(g['pt'], '{:.0f}'):>4}/{q(g['pa'], '{:.0f}'):<4} {q(g['split']):>7} {p90:9.1f} {q(g['fan1'], '{:.0f}'):>5} {q(g['fan2'], '{:.0f}'):>5} "
+                  f"{q(g['probe'], '{:.0f}'):>5} {q(g['coil'], '{:.0f}'):>5} {q(g['te'], '{:.0f}'):>5} {q(g['sh'], '{:.0f}'):>3} {q(g['dis'], '{:.0f}'):>4} "
+                  f"{q(g['out'], '{:.0f}'):>4} {q(g['ret'], '{:.0f}'):>4}")
+    print("# medians per phase; split = water outlet - inlet (integer sensors); pump t/a = pump target / actual %; Te = low-pressure saturation temperature; "
           "off = compressor 0 between runs; post-defrost 20 min excluded; the timeline's 'pump' value labels the group")
 
 

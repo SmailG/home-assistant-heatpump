@@ -2521,3 +2521,42 @@ return = target − 5 instead of − 4; about 15 % fewer starts, the boost one k
 starts/h at matched probe (`runs`, `daily`) and `window` against the P01 3 evenings (2.1 starts/h at +1). Fifth device change since 12-08 16:46
 (A05 / A06, A18, the curve pair, P01); the curve and P01 both act on tonight's cycles, so tonight's starts/h is not attributable to P01 alone;
 the room judges the curve, the starts judge P01, and the two are separable over the coming days only by matched-probe comparisons.
+
+### 2026-12-09 02:10 — What the boost does to the evaporator (`hydro` extended with probe, coil, Te, superheat, discharge, outlet, return); what a 60 / 65 Hz boost would need to be efficient (owner 01:57)
+
+| window | phase | Hz | heat / W | fan | probe | coil | Te (sat.) | coil − Te | SH | dis | out / ret |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| tonight +1 (12-08 17:08–23:30) | boost | 69 | 11.0 / 5289 | 686 | 1 | −3 | −9 | 6 | 6 | 53 | 46 / 40 |
+| same | pinned | 34 | 6.4 / 2446 | 480 | 0 | −3 | −4 | 1 | 2 | 57 | 47 / 44 |
+| Smart −2 (12-07 20:48–21:20) | boost | 69 | 10.1 / 5406 | 708 | −2 | −6 | −11 | 5 | 5 | 54 | 48 / 42 |
+| same | pinned | 34 | 5.9 / 2474 | 493 | −2 | −5 | −6 | 1 | 1 | 59 | 49 / 45 |
+| Silent −3 (12-07 21:20–22:29) | boost | 60 | 8.4 / 4607 | 594 | −3 | −6 | −10 | 4 | 5 | 53 | 48 / 43 |
+| cap 60 / 65 at −6 (12-08 02:50–03:20) | boost | 64 | 8.5 / 5098 | 718 | −6 | −8 | −12 | 4 | 4 | 56 | 50 / 45 |
+| Smart −5 (12-08 08:59–10:26) | boost | 74 | 10.1 / 5938 | 729 | −5 | −9 | −14 | 5 | 5 | 56 | 49 / 44 |
+| same | pinned | 35 | 5.0 / 2513 | 514 | −4 | −8 | −9 | 1 | 1 | 58 | 49 / 46 |
+
+Reading (interpretation of integer sensors; the coil sensor's position on the evaporator is unknown):
+- **The boost's loss is on the evaporator side.** The saturation temperature (Te) sits 5–6 K under the floor's in every Smart boost (−9 against −4 tonight;
+  −14 against −9 at −5), while the condensing side is no worse (outlet 46–50 in the boost against 47–49 pinned: the return is 4–5 K under target
+  during the boost, which offsets the larger split). Ideal-cycle COP scales with Tc / (Tc − Te): with Tc about 48 °C the boost's extra 5–6 K of
+  lift is about 10 % of COP; the measured gap is about 20 % (2.08 against 2.6 tonight), the rest being the compressor near its top speed and the
+  start ramp counted in the boost.
+- **The coil − Te gap of 4–6 K in every boost against 1 K pinned, with superheat 5–6 K at or under the 7 K band target, reads as an underfed
+  evaporator:** the valve at its initial opening (200) passes less refrigerant than 69–74 Hz pulls, so the pressure falls until the superheat sits
+  at target. A valve that opened further would raise Te toward the coil temperature. (At the floor the opposite binds: the lower limit 80, superheat
+  1–2 K under target.)
+- **The cap at 64 Hz kept the fan at 718 rpm and read Te −12 at probe −6 against −14 at 74 Hz and probe −5:** about 2 K of Te back for 10 Hz,
+  at the same coil − Te gap of 4 K, so the speed alone recovers part of the lift and the valve is still the larger part. Silent at 60 Hz dropped
+  the fan to 594 and read Te −10 at −3, coil −6: the fan loss ate what the speed gave.
+
+**What a 60 / 65 Hz boost needs to be efficient, in order of leverage (plan § 5 revised by this):**
+1. The evaporator fed to the boost's mass flow: Te within about 2 K of the floor's Te at the same probe, coil − Te about 1 K, superheat 3–5 K.
+   Levers: the band's initial opening (A17 band 03, A18 band 04) wider for the boost (the 12-06/07 steps 250 → 200 went the other way, to shorten
+   the descent), or the band target superheat (A05 / A06) lower so the valve opens during the boost (7 K now; the boost sits at 6–8 K, at target, so
+   the controller holds it closed); the valve period (A01) sets how fast it gets there. Cost: a longer descent at the floor with a wider valve,
+   the branch the design fought; its COP is 2.5 (descent tonight), so the cost is small if the descent stays at the floor.
+2. The fan at its boost speed (about 700 rpm) at 60 / 65 Hz: given by the frequency-point cap (R08 / R09), not by Silent.
+3. The compressor off its top speed: 60 / 65 instead of 70 / 75 (R08 / R09), judged lift-normalised (`cycle` per run, `boost` pairs).
+4. The condenser side is already fine in the boost (return under target); the pump's 1 K is the ≤ 1 % item.
+The judge is boost efficiency against the floor's at the same probe (`of ideal` per run; boost COP against pinned COP), not the boost's length:
+a longer boost at the floor's efficiency costs nothing, and at a 5 K band (P01 4) the boost carries about a quarter of the heat.
