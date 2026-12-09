@@ -79,3 +79,5 @@ cet,param,value,source
 2026-12-09 02:58,P01,3,at the app or display between 02:43 and 02:58 (recorder 02:58:14, no HA context); owner (03:30 "I changed it to get faster runs so we can do the analysis"); 4 -> 3, a shorter cycle for tonight's boost readings
 2026-12-09 01:59,P23,34,owner at the app (recorder 01:59:21; 03:43 "I moved it ... because the temperature started falling"); 33 -> 34
 2026-12-09 02:33,P23,35,owner at the app (recorder 02:32:59, same reason); 34 -> 35; the 02:07 run ran at 34 (target 43), the 02:39 and later runs at 35 (target 44)
+2026-12-09 04:27,R08,50,owner go 04:23 "Lets adjust for having point 9 as 50hz" (frequency point 9, DP 119[18], 55 -> 50; findings 04:30)
+2026-12-09 04:27,R09,65,owner go 04:23 "lets make point 10 65hz and do adjustments for those colder bands" (frequency point 10, DP 119[19], 70 -> 65; the cold-band adjustment is the standing 7 K targets A05 / A06 of 12-08 16:50, owner 04:26)

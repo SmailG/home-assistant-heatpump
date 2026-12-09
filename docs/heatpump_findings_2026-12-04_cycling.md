@@ -2723,3 +2723,28 @@ Run 03:40 to 03:59 (19 min, probe +1, opening 200, target 44, P01 3 so the lift 
   2.82 for one row), not the valve: the valve closes 3 to 5 steps per 30 s row at the 25 s period (A01) through the whole descent, and the
   COP does not change with its steps. A longer valve period would slow the descent and change nothing in the COP trace. The boost is short
   because P01 3 makes the lift 4 K and 8.7 kW against a 4 kW load closes it in 4.5 min; it was 4 to 5 min at 60 and 70 Hz too.
+
+### 2026-12-09 04:30 — Points 9 / 10 to 50 / 65 (owner go 04:23 "Lets adjust for having point 9 as 50hz ... also lets make point 10 65hz and do adjustments for those colder bands so they suit the lower frequency")
+
+Written in the off period after the 04:09 run (rows and this entry before the write; the writes and their diffs follow in the next entry).
+
+**What moves with the lower speeds, and what does not.** The owner asked for the relevant parameters to move with the points. The measured
+answer: the fan is held by the cap itself (687 to 694 rpm at 54 to 59 Hz), the boost's superheat sat at 5 to 6 K at 54 Hz and the valve closed
+on its own, so no valve setting has a measured reason to move for point 9. For point 10 the cold-band adjustment is **already in place**: the
+band 03 / 04 target superheats (A05 / A06) stand at 7 K since 12-08 16:50, and it was A06 4 → 7 K that closed the valve in the open-valve
+branch on 12-08 06:00 to 06:25 (316 → 80 at constant speed, +35 % heat for the same electricity) and let the pump walk back to the floor. The
+one cold start under a 65 cap (12-08 02:50, probe −6) ran with A06 at 4 K; that condition no longer exists. The 12-08 06:50 bistability result
+(valve at the limit through a demand rise to 47 Hz, COP 2.0 against 1.45 open) is what a 65 Hz boost at a −6 load should now land in if its
+output sits near the load. An earlier objection of mine tonight (04:25) missed this and is withdrawn (owner 04:26).
+
+Predictions, before the data (`hydro` boost row, `runs`, `raw`, `alerts`, `window` by day at matched probe):
+- **A, point 9 at 50 (starts above about −3):** boost 49–50 Hz, fan about 680–690 rpm, electricity about 3.8 kW, heat about 7.5–8 kW (COP
+  2.0–2.2 within the integer sensor), Te about −6 at probe +1 (1 K per 5 Hz), superheat 4–6 K, boost 5.5–6.5 min for the 4 K lift at P01 3,
+  descent to the floor in 2–3 min, pinned reached, 0 alerts. The analyser's boost threshold becomes 45 Hz; the hourly floor rise to 55–60 Hz
+  now exceeds the boost speed and is read as a boost by frequency (noted 03:10).
+- **A, point 10 at 65 (starts at or below about −3, large deficits):** boost at 64–65, and if the output sits near the load the pump modulates
+  with the valve closing under the 7 K target to its limit (the 06:50 state), pinned minutes > 0 in `runs`, no open-valve notification.
+- **B:** the band does not close within the run at 50 (heat ≤ load, implausible above −3 at 7.5 kW), or the descent enters the open-valve
+  branch (no pinned minutes), or the superheat leaves its band (the opening and target become the levers), or at 65 on a cold start the valve
+  opens past 170 and stays (the 7 K target not closing it: revert point 10 to 70).
+Undo: `parameter_group_2 18 55` and `19 70` (tonight's previous pair).
