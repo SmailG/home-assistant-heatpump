@@ -33,7 +33,7 @@ esphome:
     then:
       - output.turn_on: me2107_en     # GPIO16 HIGH: power the RS485 boost
       - output.turn_on: rs485_shdn    # GPIO19 HIGH: transceiver awake (SHDN)
-      - output.turn_off: rs485_re      # GPIO17 LOW: /RE asserted -> receiver outputs bus data
+      - output.turn_on: rs485_re       # GPIO17 HIGH: Receive Enable (per LilyGO RS485 example; earlier LOW left the receiver off)
 
 esp32:
   board: esp32dev
@@ -50,6 +50,8 @@ wifi:
   reboot_timeout: 0s        # never reboot when Wi-Fi is absent (stable unattended USB capture)
 
 api:                        # lets Home Assistant (on the Odroid) see the node; optional for step 1
+  encryption:
+    key: !secret api_encryption_key
   reboot_timeout: 0s        # do not reboot when no HA client is connected (USB-tethered capture)
 ota:
   platform: esphome
