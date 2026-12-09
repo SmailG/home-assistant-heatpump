@@ -839,7 +839,12 @@ ALERT_RULES = (("wet suction: superheat below 1 K, 2 min", "suction_superheat", 
                ("discharge collapse: discharge - outlet below 3 K, 3 min, run >= 15 min", "discharge_minus_outlet", 3, 180, 900),
                ("  variant: below 2 K", "discharge_minus_outlet", 2, 180, 900),
                ("  variant: below 4 K", "discharge_minus_outlet", 4, 180, 900),
-               ("  variant: below 5 K", "discharge_minus_outlet", 5, 180, 900))
+               ("  variant: below 5 K", "discharge_minus_outlet", 5, 180, 900),
+               ("open valve: 38-68 Hz, valve > 120, superheat >= 4 K, 15 min, run >= 30 min", ("compressor_frequency", "main_eev", "suction_superheat"),
+                lambda v: 38 <= v["compressor_frequency"] <= 68 and v["main_eev"] > 120 and v["suction_superheat"] >= 4, 900, 1800),
+               ("  deployed until 12-09: 44-68 Hz, no run-age gate", ("compressor_frequency", "main_eev", "suction_superheat"),
+                lambda v: 44 <= v["compressor_frequency"] <= 68 and v["main_eev"] > 120 and v["suction_superheat"] >= 4, 900, 0))
+# A compound rule gives its keys as a tuple and its predicate in place of `below`; the valve < DEFROST_VALVE and compressor > 0 gates apply to it too.
 
 
 def true_spans(S, a, b, pred, keys):
@@ -877,8 +882,12 @@ def alert_fires(S, a, b, key, below, hold, on_for):
     stop" = the compressor reads 0 at the span's end); rejected = (start, end, run age at the fire instant, run age at the span's end) for spans
     long enough whose run was too young at the fire instant. A rejected span does not fire later: HA evaluates the condition once, when the
     trigger fires, so a rejected span still true past `on_for` of run age is a miss of the deployed rule."""
-    keys = ("compressor_frequency", "main_eev", key)
-    pred = lambda v: v["compressor_frequency"] > 0 and v["main_eev"] < DEFROST_VALVE and v[key] < below
+    if callable(below):
+        keys, vkey = key, key[-1]
+        pred = lambda v: v["compressor_frequency"] > 0 and v["main_eev"] < DEFROST_VALVE and below(v)
+    else:
+        keys, vkey = ("compressor_frequency", "main_eev", key), key
+        pred = lambda v: v["compressor_frequency"] > 0 and v["main_eev"] < DEFROST_VALVE and v[key] < below
     fires, near, rejected = [], [], []
     for s, e in true_spans(S, a, b, pred, keys):
         if e - s < hold:
@@ -889,7 +898,7 @@ def alert_fires(S, a, b, key, below, hold, on_for):
         if on_for and (rs is None or f - rs < on_for):
             rejected.append((s, e, f - rs if rs is not None else None, e - rs if rs is not None else None))
             continue
-        fires.append((f, e - s, value_at(S["compressor_frequency"], f), value_at(S["main_eev"], f), value_at(S[key], f)))
+        fires.append((f, e - s, value_at(S["compressor_frequency"], f), value_at(S["main_eev"], f), value_at(S[vkey], f)))
     return fires, near, rejected
 
 
@@ -929,12 +938,13 @@ def cmd_alerts(S, a, b):
         print(f"{name}: fires {len(fires)}" + (" (" + ", ".join(f"{d} {n}" for d, n in sorted(days.items())) + ")" if days else "")
               + f"; spans too short to fire {len(near)} ({stops} end at a stop); rejected by the run age {len(rejected)}"
               + (f", of which still true past {on_for // 60} min of run age {len(missed)} (misses)" if on_for else "") + f"; longest true span {longest / 60:.1f} min")
-        bu = between_updates(S, key, near)
+        vkey = key[-1] if isinstance(key, tuple) else key
+        bu = between_updates(S, vkey, near)
         if near and bu is not None:
             print(f"    short spans: {bu} of {len(near)} start with one input's row and end with the other's within 1 s (template re-rendered between"
                   f" the two inputs' updates); lengths median {st.median([e - s for s, e, _ in near]):.1f} s, max {max(e - s for s, e, _ in near):.1f} s")
         for f, L, hz, valve, v in fires:
-            print(f"    {cet(f)}  held {L / 60:.1f} min  hz {hz:.0f}  valve {valve:.0f}  {key} {v:.1f}")
+            print(f"    {cet(f)}  held {L / 60:.1f} min  hz {hz:.0f}  valve {valve:.0f}  {vkey} {v:.1f}")
         for s_, e_, age_f, age_e in missed:
             print(f"    MISS {cet(s_)}  true {(e_ - s_) / 60:.1f} min, run age {age_f / 60:.1f} min at the fire instant, {age_e / 60:.1f} min at the end")
 
@@ -982,6 +992,22 @@ def selftest_alerts(chk):
         between_updates(S2, "suction_superheat", alert_fires(S2, 0, 3000, *sh[1:])[1]) == 1 and between_updates(S2, "evaporator_coil", [(1, 2)]) is None)
     chk("alerts: the short-span line names the artefact count and the lengths", "short spans: 1 of 2 start with one input's row" in captured(cmd_alerts, S2, 0, 3000)
         and "lengths median 10.0 s, max 10.1 s" in captured(cmd_alerts, S2, 0, 3000))
+    ov = ALERT_RULES[5]
+    old_run = dict(compressor_frequency=[(-3000, 35), (3000, 0)])
+    # the 12-09 16:04 case: an 18 min boost at 49 Hz, valve 248 -> 161, superheat 5, in a run 4 min old at the fire instant: rejected by the run age
+    young = S_with(compressor_frequency=[(0, 0), (60, 39), (240, 49), (1320, 35), (3000, 0)], main_eev=[(0, 350), (60, 260), (240, 248), (1000, 170), (1320, 100)],
+                   suction_superheat=[(0, 5)])
+    chk("alerts: open valve: a long boost in a young run is rejected by the run age, not fired", fires(young, ov) == [] and len(alert_fires(young, 0, 3000, *ov[1:])[2]) == 1)
+    branch = S_with(main_eev=[(0, 350), (60, 200), (100, 239)], suction_superheat=[(0, 4)], **old_run)
+    chk("alerts: open valve: 50 Hz, valve 239, superheat exactly 4 K in an old run fires after 15 min",
+        [f[0] for f in fires(dict(branch, compressor_frequency=[(-3000, 50), (3000, 0)]), ov)] == [900])
+    chk("alerts: open valve: 40 Hz (a branch hunting under a 50 Hz cap) is inside the band", [f[0] for f in fires(dict(branch, compressor_frequency=[(-3000, 40), (3000, 0)]), ov)] == [900])
+    chk("alerts: open valve: 36 Hz (the floor) is outside the band", fires(dict(branch, compressor_frequency=[(-3000, 36), (3000, 0)]), ov) == [])
+    chk("alerts: open valve: 70 Hz (an old boost) is outside the band", fires(dict(branch, compressor_frequency=[(-3000, 70), (3000, 0)]), ov) == [])
+    chk("alerts: open valve: valve at 120 is not open", fires(dict(branch, compressor_frequency=[(-3000, 50), (3000, 0)], main_eev=[(0, 120)]), ov) == [])
+    chk("alerts: open valve: superheat 3.9 K is not held", fires(dict(branch, compressor_frequency=[(-3000, 50), (3000, 0)], suction_superheat=[(0, 3.9)]), ov) == [])
+    chk("alerts: open valve: the deployed variant fires on the young-run boost", len(fires(young, ALERT_RULES[6])) == 1)
+    chk("alerts: open valve: the report prints the superheat as the value", "suction_superheat 4.0" in captured(cmd_alerts, dict(branch, compressor_frequency=[(-3000, 50), (3000, 0)]), 0, 3000))
     out = captured(cmd_alerts, S_with(discharge_minus_outlet=[(0, 10), (100, 2)]), 0, 3000)
     chk("alerts: a rejected span still true past the run age prints as a MISS", "rejected by the run age 1, of which still true past 15 min of run age 1 (misses)" in out
         and "MISS " in out and "longest true span 48.3 min" in out)

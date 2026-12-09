@@ -2924,3 +2924,49 @@ Fix (not built; owner's call): gate the rule on the run age (`sensor.heat_pump_c
 while the branch, which lasts hours, still does; lower the band's floor from 44 to 38 Hz since a branch under a 50 Hz cap hunts 40–50 and any
 momentary dip below 44 resets the `for:`; add the rule to `hp_analyse.py alerts` and replay 12-02..12-09 (must fire on 12-08 02:50–05:58, 0 elsewhere,
 today included) before deploying.
+
+### 2026-12-09 17:22 — Open-valve rule gated on run age (deployed 17:19); today's operation 00:00–17:35
+
+**Rule fix** (owner go 17:15 "sure do it"). `heat_pump_open_valve_modulation`: band 44–68 → 38–68 Hz, plus the condition compressor running for 30 min
+(the same form as the discharge rule). The rule is now in `hp_analyse.py alerts` (compound predicate; 9 selftest cases; mutants killed: superheat strict,
+no run-age gate, 44 Hz floor). Replay 12-02..12-09 17:20: gated rule fires 12-08 04:39 (64 Hz, valve 244) and 05:08 (65 Hz, valve 271), the branch, and
+nothing else; the ungated 44–68 form fires 5 (12-02 04:43 Silent boost, 12-08 03:09 / 04:39 / 05:08, 12-09 16:03 the false alarm). Cost of the gate: a
+branch that begins at a start is caught at its first ≥ 15 min true span after 30 min of run age (12-08: 04:39 instead of 03:09; the 03:09 span was 17 min
+long and ended before the run was 30 min old). Deployed with md5 check, config check clean, HA restarted 17:18:56 Odroid time, MQ attached 17:19:43.
+
+**Today, 24 starts, 8.2 on-hours, 1 defrost (06:22), 0 mid-run rises, 0 wet-suction or discharge fires** (`runs`, `starts`, `defrosts`, `rises`, `alerts`).
+
+Per-run lift-normalised efficiency (`cycle`, defrost-free runs, probe 0 to 1, P01 4 unless noted):
+
+| points | runs | of ideal | measured COP |
+|---|---|---|---|
+| 70 / 75 (00:10–02:24) | 5 | 0.42–0.45 | 2.10–2.20 |
+| 60 / 65 (02:39–03:28) | 2 | 0.44–0.45 | 2.17–2.21 |
+| 55 / 70 (03:40–04:31) | 2 | 0.43–0.44 | 2.10–2.17 |
+| 50 / 65 (04:45, 07:10–08:37) | 4 | 0.42–0.46 | 2.13–2.22 |
+| 50 / 65, P01 5, probe 2–9 (08:50–13:15) | 7 | 0.40–0.43 | 2.13–2.58 |
+
+Flat within the integer sensor's noise, as predicted 03:30: the boost's lever moved Te (`hydro` boost: 50 Hz arm Te −5 at probe 3, 8.1 kW, 3.6 kW, COP 2.25;
+70 Hz evening before: Te −9 at probe 1, 11.1 kW, 5.3 kW, COP 2.10), and the boost's share rose from 25 to 35 % of the on-time. `window` el/heat by arm:
+0.452 (70/75), 0.444 (60/65), 0.458 (55/70), 0.495 (50/65 with the defrost run), 0.428 (50/65 mild morning), 0.352 (the run after the pause: cold loop,
+Tc 43, the reheating counted as heat).
+
+**Restart differential (P01) 5, prediction 08:55 not met at matched probe:** at probe 1–2 the cycles were 33–36 min (08:50, 09:26, 09:59) against 31 min at
+P01 4 (02:07–04:08, probe 1): 1.8 starts/h against 1.9, not the < 1.5 predicted. Runs 13–17 min against 17–18. The load fell through the morning (probe 0 → 3,
+daylight), so the pair is not clean; two more days at matched probe decide it.
+
+**Mild-probe cycle shape (probe 4–9, 11:12–13:15 and 16:42):** band 02 starts (opening 260); the valve never reached its limit (opening at the end of the
+descent 207–219, pinned 0 min); the run ends in the descent at return = target + 2 after 14–24 min; starts every 54–60 min. The 16:42 run: 8 min boost to
+return 40, then 11 min at 34–35 Hz with the valve closing 216 → 129 (5 steps per min at A01 25 s), stop at return 43 with the valve at 129. Efficiency is
+unaffected (of ideal 0.40–0.42, COP 2.35–2.58, Te −1 to −2, superheat 3 K): the valve closes slower than the loop warms, so the pinned state is never
+reached at a mild probe. Not a problem to fix; a faster valve period (A01 20 s) would only reach the limit sooner.
+
+**Defrost:** 1 onset in 8 compressor-hours (0.13/h), preceded by floor/modulation at 46 Hz (findings 07:40). Off periods at probe ≤ +2: 17, 242 min at 109 W
+(0.44 kWh, the base-plate heater); above +2: 23 W.
+
+**Room against the 23.8–24.0 band** (`room`): night at probe −0.6 to +1: 23.5–23.8 (under by 0 to 0.3 K); mild morning at ambient 7–9 (11:00–13:00): 23.6–23.7
+(under by 0.1–0.2 K); 14:00–16:00 confounded by the pause (23.6 → 23.2). Neither judge instant (night ≤ −5, day ≥ +3 clean of pauses) was reached cleanly; the
+pending step "P24 6 with P23 38" was written against P23 33 and now LOWERS the mild-side target (at +4: 40.4 against 41.7 at 7 / 35), so it is withdrawn as
+the mild-day response. Both readings under the band by the same 0.1–0.3 K point at a parallel shift, P23 36 (+0.7 K water everywhere, about +0.4 K room by
+the unverified 0.8 K water ≈ 0.5 K room rule), which would overshoot a 0.2 K deficit that is itself inside the 0.3 K day-to-day swing seen 12-08. Recommendation:
+hold the curve, read two more clean days; the owner decides.

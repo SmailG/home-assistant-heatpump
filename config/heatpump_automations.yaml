@@ -76,18 +76,26 @@
   description: >
     The main expansion valve has two stable states under modulation (findings 2026-12-08 04:35–08:50). Open at the
     band's target superheat with the compressor between the floor and the boost, the pump runs at COP 1.2–1.5 for hours
-    (12-08 02:50–05:58). Signature: 44–68 Hz, valve above 120 steps, superheat at or above 4 K, held 15 minutes. Replayed
-    on the recorder 12-02..12-08: true for 17–21 minute stretches in the poor branch, never 15 minutes on a healthy run
-    since 12-05 (longest 14 min on 12-04; a Silent-mode 60 Hz boost reached 16 min on 12-02, so Silent mode can false-alarm).
+    (12-08 02:50–05:58). Signature: 38–68 Hz, valve above 120 steps, superheat at or above 4 K, held 15 minutes, in a run
+    at least 30 minutes old (since 12-09 17:30: with the Smart boost at 50 Hz every boost sits in the band, and a boost from a
+    cold loop lasts 18 min, 12-09 15:49–16:07, which fired the ungated rule; a branch under a 50 Hz cap hunts 40–50 Hz, so the
+    band's floor is 38). Replayed with hp_analyse.py alerts 12-02..12-09 17:20: fires 12-08 04:39 and 05:08 (the branch), 0 on
+    every healthy run, 12-09 included; the ungated 44–68 form fired 5 times (12-02 Silent boost, 12-08 x3, 12-09 16:03). The gate
+    delays detection of a branch that begins at a start (12-08: 04:39 instead of 03:09).
     Recovery that worked: the active band's target superheat raised to 7 K until the valve is at its limit, then restored.
   mode: single
   triggers:
     - trigger: template
       value_template: >
-        {{ 44 <= states('sensor.heat_pump_compressor_frequency') | int(0) <= 68
+        {{ 38 <= states('sensor.heat_pump_compressor_frequency') | int(0) <= 68
            and states('sensor.heat_pump_main_eev') | int(0) > 120
            and states('sensor.heat_pump_suction_superheat') | float(0) >= 4 }}
       for: {minutes: 15}
+  conditions:
+    - condition: state
+      entity_id: binary_sensor.heat_pump_compressor_running
+      state: "on"
+      for: {minutes: 30}
   actions:
     - action: persistent_notification.create
       data:
