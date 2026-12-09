@@ -15,8 +15,11 @@ Applies to every session: a setting is proposed in chat, so this rule has no `pa
   that side's temperatures first (Te and coil − Te for the valve; fan rpm and Te for the fan; Hz and discharge for the compressor).
 - **A mode write is not a frequency write.** Silent lowered the fan with the speed (594 against 718 rpm at the same Hz). Compare settings only
   when every other side is held (`hydro` shows whether it was).
-- **The floor's lower limit sets the pinned superheat; the band target sets the boost's.** Raising the target does not add a floor margin
-  (findings 12-08 16:50); lowering it opens the boost's valve.
+- **The floor's lower limit sets the pinned superheat; the boost's evaporator temperature is set by the heat flux, not by the valve.** Raising
+  the band target adds no floor margin (findings 12-08 16:50); the initial opening (188 to 290 held) and the fan (D06 70 → 80) do not move the
+  boost's Te (findings 12-09 02:45, reference doc line 480). The boost's lever is the compressor speed (R08 / R09).
+- **A reference must itself be efficient.** The 70 / 75 Hz boost is inefficient by construction at every setting including factory; compare a
+  boost change against the floor's lift-normalised efficiency at the same probe, not against another 70 Hz boost.
 
-What triggered this: `docs/heatpump_findings_2026-12-04_cycling.md` entries 2026-12-09 02:10 (the boost's evaporator loss) and 02:20 (the
-steps taken against it).
+What triggered this: `docs/heatpump_findings_2026-12-04_cycling.md` entries 2026-12-09 02:10 (the boost's evaporator loss), 02:20 (the steps
+taken without naming it) and 02:45 (the valve is not the lever; the 70 Hz boost is no reference).

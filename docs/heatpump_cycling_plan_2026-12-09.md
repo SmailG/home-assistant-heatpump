@@ -128,16 +128,15 @@ two points instead of capping both. Status: untested in the regime that matters;
 diff; the 12-07 22:52 write showed no side effect) held over alternating evenings in the −3 to +2 regime, judged by starts/h, `boost` pairs at the
 same probe ± 1 K and return ± 2 K, and `window`. A ceiling rewritten by demand several times a day is not planned until the static test reads a gain.
 
-## 5a. The boost made efficient before it is made slower (revised 12-09 02:20, findings 02:10)
+## 5a. The boost made efficient before it is made slower (revised 12-09 02:45, findings 02:10 and 02:45)
 
-The boost loses on the evaporator: Te 5–6 K under the floor's, coil − Te 4–6 K against 1 K pinned, superheat held at the 7 K target by the
-controller (an underfed evaporator at 70 Hz behind a valve at its initial opening). The condenser side is fine (return under target). So the
-order on the boost is: (1) feed the evaporator, by the band target superheat A05 7 → 5 K (opens the valve only while the superheat is high,
-which is the boost; leaves the pinned state, set by the lower limit, untouched) or by the initial opening (A17 200 → 260); judged by the boost's
-Te against the floor's Te at the same probe, coil − Te, and whether the descent stays at the floor; (2) then the points R08 / R09 60 / 65 with
-the fan held (the cap keeps the Smart fan at about 700 rpm; Silent does not); (3) the pump last. Each judged lift-normalised (`cycle`, `boost`
-pairs), never by the boost's length. The restart differential (P01) sets how much heat the boost carries; it is the owner's comfort and wear
-lever, kWh-neutral, and is not touched to shorten the boost.
+The boost loses on the evaporator: Te about 10 K under the air against 4 K at the floor, at every initial opening on record (188, 251, 290 held)
+and unchanged by the fan (D06 70 → 80, reference doc line 480). The heat flux through a fixed evaporator sets it, so the only lever is the
+compressor speed: the frequency points R08 / R09 (70 / 75 → 60 / 65 first, then 55 / 70 if the first reads well), the fan held by the cap at
+about 700 rpm (Silent is not usable: it lowers the fan). The 70 / 75 Hz boost at any setting, factory included, is no reference; the judge is the
+boost's lift-normalised efficiency against the floor's at the same probe (`cycle` per run, `boost` pairs, `hydro` boost Te against pinned Te),
+and starts/h. A longer boost at the floor's efficiency costs nothing. No valve step is taken for the boost. The restart differential (P01) sets
+how much heat the boost carries; it is the comfort and wear lever, kWh-neutral, and is not touched to shorten the boost.
 
 ## 5b. Circulation pump settings (owner 00:50: analyse in full)
 
@@ -156,7 +155,7 @@ floor, P01 and opening).
 1. P01 3 → 5 (§ 4), next night, judged by starts/h at matched probe and `window`.
 2. R12 35 → 32, then 30 (§ 2 steps 0a, 0b) with the low-side watcher proven first, on a −3 to +2 evening; step 1 (A33 70) only if it reverts.
    The tracker's gauge and resonance gates stand until the owner drops them.
-3. Feed the boost's evaporator first (§ 5a: A05 7 → 5 K, one night, `hydro` boost Te and coil − Te), then the Smart points R08 / R09 60 / 65
-   or 55 / 70 (§ 5) with the fan held, alternating evenings, judged lift-normalised.
+3. The boost's speed: R08 / R09 70 / 75 → 60 / 65 (§ 5a), the fan held by the cap, alternating evenings, judged lift-normalised against the floor;
+   then 55 / 70 if it reads well. No valve step for the boost.
 4. The pause (§ 3) once the room count after the curve step says it would fire; built on the Odroid as a replayable script.
 A buffer tank remains the fix at the source (100 l at 6 K is about 0.7 kWh, doubling run and off times); hardware, the owner's call.

@@ -6,7 +6,7 @@ One line per open item with where it is tracked; the detail, verdicts and eviden
 
 - Restart differential (P01): 4 since 12-09 00:56 (owner); judge starts/h at matched probe against the P01 3 evenings before any step to 5: `docs/heatpump_cycling_plan_2026-12-09.md` § 4.
 - Floor frequency (R12) 35 → 32 → 30 with the low-side watcher; the suction-gauge gate and the 33.5 Hz resonance point: same plan § 2.
-- Feed the boost's evaporator (A05 7 → 5 K or A17 200 → 260), judged by `hydro` boost Te and coil − Te: same plan § 5a; then R08 / R09 60 / 65 or 55 / 70 with the fan held: § 5.
+- Smart boost points R08 / R09 70 / 75 → 60 / 65 (then 55 / 70), fan held by the cap, judged lift-normalised against the floor: same plan § 5a (no valve step for the boost, findings 12-09 02:45).
 - Demand-gated, room-bounded pause (built on the Odroid, replayable) once the room-hour count justifies it: same plan § 3.
 - Band 04: forced DP 1 off / on at probe ≤ −5 for the first start at 160; `DMO_REVERT=1`; A06 6 K later; band 03 A17 → 160 after a start at 160: `docs/heatpump_band_design_2026-12-08.md` § 7.
 - Defrost difference P14 7 after two nights; A01 20 s and the opening steps on alternating nights: `docs/heatpump_potential_optimisations.md` items 16, F6.

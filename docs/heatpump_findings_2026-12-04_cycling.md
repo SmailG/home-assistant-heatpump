@@ -2578,3 +2578,32 @@ The boost's inefficiency was treated as a fixed cost to be shortened (less time 
 made the boost itself worse. The mechanism was never named with the phase temperatures: no table of Te, coil and superheat by phase existed until
 `hydro` (12-09 01:20, 02:10). Every judgement was COP or kWh per kWh over mixed phases and weather, which cannot separate a starved evaporator
 from a cold night. Rules written from this: `.claude/rules/mechanism-first.md`; the plan's order is revised (§ 5, § 6: open the boost first).
+
+### 2026-12-09 02:45 — Correction to 02:10 / 02:20: the valve does not set the boost's evaporator temperature; the heat flux does. The 70 / 75 Hz boost is no reference at any setting (owner 02:08)
+
+Checked against the owner's point that the 70 / 75 boosts we compared against were themselves shaped by our steps. `hydro` and `raw` over the
+boosts at every initial opening on record:
+
+| boost | opening held | probe | Te | coil | coil − Te | SH | heat / W | COP |
+|---|---|---|---|---|---|---|---|---|
+| factory era 12-02 / 12-03 (A17 250, targets 5 / 4 K, R12 40) | 250 → 150 by the start ramp (12-03 18:00: valve 150 at 40 Hz, closing 3 steps a minute, SH 3 → 2) | −3 / −2 | −12 / −11 | −6 | 5–6 | 5 | 10.5 / 5470 | 1.92 |
+| A17 250 era at 35 Hz (12-05 / 12-06) | about 250 | 0 | −10 / −11 | −4 | 6–7 | 6 | 9.9 / 5440 | 1.82 |
+| warm start 12-07 11:59 (band 02, 300) | 290 | +3 | −9 | −3 | 6 | 6–8 | 10.6 / 4972 | 2.13 |
+| start 12-08 10:26 (260) | 251 | +2 | −11 | −4 | 7 | 6–8 | 9.8 / 5216 | 1.88 |
+| tonight 12-08 17:08 (A17 200) | 188 | +1 | −9 | −3 | 6 | 6–8 | 11.0 / 5289 | 2.08 |
+
+- **The boost's evaporator signature is the same at a held valve of 188, 251 and 290:** Te about 10 K under the air, coil − Te 6–7 K, superheat
+  6–8 K. The initial opening does not move it. The 02:10 reading "underfed evaporator, a wider valve would raise Te" is withdrawn; the 02:20
+  table's "closed the valve further, made the boost worse" is withdrawn too: the steps 250 → 200 did not change the boost's Te or gap.
+- **The target superheat does not open the valve during the boost either:** tonight the valve sat at 188 with superheat 8 K above the 7 K target
+  for 1.5 min and then closed (17:12–17:16, `raw`); the controller holds the boost's valve at or under the initial opening and closes from it.
+- **What sets the boost's Te is the heat flux through a fixed evaporator.** The reference doc (§ Rated performance, line 480) already carried it:
+  evaporator approach 4.0 K at 40 Hz and 8.6 K at 70 Hz (12-03 to 12-05), and D06 70 → 80 raised the fan (585 / 731 rpm) without moving the
+  approach (4.01 → 4.17 K). Air side and valve are not the limiters; the coil pressure drop at twice the mass flow explains the coil − Te gap.
+- **So the 70 / 75 Hz boost is inefficient by construction at every setting tried, factory included**, and cannot serve as the reference for
+  "70 is better than 60". The only boost lever on the evaporator side is the compressor speed itself: the capped start at 64 Hz read Te −12 at
+  probe −6 against −14 at 74 Hz and −5 (about 2 K per 10 Hz), and a 55–60 Hz boost should sit near a 6–7 K approach instead of 9–10, about 3 K
+  of lift (5–6 % of COP by Tc / (Tc − Te) at Tc 48) plus whatever the compressor gains off its top speed. A longer boost at that efficiency is the
+  owner's framing (01:57), and the right one.
+- **Rule and plan corrected** (`.claude/rules/mechanism-first.md`, plan § 5a): the boost's lever is R08 / R09 (60 / 65 first, then 55 / 70 if it
+  reads well), fan held by the cap, judged lift-normalised against the floor at the same probe; no valve step for the boost.
