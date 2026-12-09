@@ -76,7 +76,7 @@ nothing here needs it.
 # Bring the repo up to date with the Odroid (always first)
 tools/sync_from_odroid.sh
 # Before any analysis or write: the owner also changes settings at the app or the display. Read the live shadow (all groups) and diff it by
-# index against § Current state; a changed index with no timeline row gets one ("owner at the app or display") after asking. The recorder shows
+# index against § Current state (`bash tools/shadow_snapshot.sh` does it against the last snapshot); a changed index with no timeline row gets one ("owner at the app or display") after asking. The recorder shows
 # such a change on number.heat_pump_* with no HA user context (context_user_id_bin empty) at the next shadow poll.
 ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 parameter_group_2 parameter_group_3 parameter_group_4 parameter_group_5 parameter_group_6 parameter_group_7 parameter_group_8' < tools/shadow_read.py
 # `config/heatpump_automations.yaml` and `config/heatpump_dashboard.yaml` are HA files, not documents: never glob `config/heatpump_*`;
@@ -122,8 +122,8 @@ ssh odroid 'docker exec -i homeassistant python3 - off' < tools/power_write.py
 
 # Write ONE parameter value with read-back and a whole-set diff (prints before / sent / after, which index moved,
 # and "other groups: no change" or SIDE EFFECTS). Rules before any write: .claude/rules/pump-writes.md
-# It keeps no snapshot file: after an owner write (app/display) the check is by known values against the last printed after-array in the
-# findings log, not a mechanical whole-set diff (open item in TODO.md: write the snapshot to tools/logs/).
+# After a write made at the app or the display, the whole-set diff is mechanical: snapshot every group to logs/shadow/ and diff against the previous one
+bash tools/shadow_snapshot.sh            # (selftest: bash tools/shadow_snapshot.sh selftest); run it at session start and after every owner write
 ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <value>' < tools/param_write.py
 
 # Staged watcher for a parameter test (generic: GROUP INDEX REVERT_STORED HOURS; a18_watch.sh = parameter_group_5 1 with LABEL=A18), on the Odroid.

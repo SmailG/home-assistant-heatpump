@@ -3,8 +3,11 @@
 Runs inside the HA container, which holds the credentials; prints only the decoded arrays, never a secret.
     ssh odroid 'docker exec -i homeassistant python3 - [code ...]' < tools/shadow_read.py
 No codes = all parameter groups. Example code: parameter_group_2.
+--json: print one JSON object {dp: array} for the requested groups instead of one line per group (tools/shadow_snapshot.sh
+saves it to logs/shadow/ and diffs it against the previous snapshot, the mechanical whole-set diff after an owner write).
 """
 import asyncio
+import json
 import sys
 
 import aiohttp
@@ -30,9 +33,15 @@ async def main(codes):
         api = TuyaOpenAPI(session, conf.get("endpoint", "https://openapi.tuyaeu.com"),
                           conf["access_id"], conf["access_secret"], conf["device_id"])
         shadow = await api.get_shadow(codes)
+        decoded = {GROUPS[code]: (decode_ints(v) if isinstance(v := shadow.get(GROUPS[code]), str) else v) for code in codes}
+        if as_json:
+            print(json.dumps(decoded, sort_keys=True))
+            return
         for code in codes:
-            val = shadow.get(GROUPS[code])
-            print(GROUPS[code], code, decode_ints(val) if isinstance(val, str) else val)
+            print(GROUPS[code], code, decoded[GROUPS[code]])
 
 
-asyncio.run(main(sys.argv[1:] or list(GROUPS)))
+args = sys.argv[1:]
+as_json = "--json" in args
+args = [a for a in args if a != "--json"]
+asyncio.run(main(args or list(GROUPS)))

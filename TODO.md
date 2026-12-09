@@ -20,7 +20,6 @@ One line per open item with where it is tracked; the detail, verdicts and eviden
 
 ## Repo and tooling
 
-- `tools/param_write.py` and `shadow_read.py` keep no snapshot file: write every read to `tools/logs/shadow_<timestamp>.json` so an owner's app or display write gets a mechanical whole-set diff (found 12-09 01:30, P01 4 checked by known values only).
 
 - The compressor's documentation (33.5 Hz resonance point, owner 12-09 00:50) is not in the repo: add it under `docs/`.
 - Old-position probe lines still to update after the move: tracker 127/147, plan 97/242, band design 20, reference 386/706, skills hp-report, hp-watch (handoff 12-08).
