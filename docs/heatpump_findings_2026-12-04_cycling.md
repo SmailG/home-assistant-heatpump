@@ -2785,3 +2785,34 @@ New observation (one case, unchecked beyond it): the restart 3 min after a stop-
 Room (hourly, recorder statistics): 23.5 / 23.6 / 23.6 / 23.7 °C at 03:00–06:00, probe +1.0 → −0.3, curve target 43.8–45.0, inlet 42.1–43.7. Under the 23.8–24.0 band by 0.1–0.3 K at probe about 0 with P23 35 since 02:33. The curve judge stands as defined (next day ≥ +3; next night ≤ −5); no curve write proposed from this.
 
 Off periods: 108 W (base-plate heater) at probe 0, as before.
+
+### 2026-12-09 07:40 — The 06:22 defrost in full; the heat sensor counts a defrost's heat extraction as heat delivered (correction to 07:05 and to every window with a defrost)
+
+Owner ask 07:08: "run a full analysis of the defrost event; arm a detector on the next defrost".
+
+**Instrument finding.** During the defrost the water outlet sat below the inlet (recorder, 06:22:09 to 06:24:39: outlet 41, 38, 34, 31, 29, 33 against inlet 46, 45, 43, 41, 39) while `sensor.heat_pump_heat_output` read +10.3, 15.1, 21.1, 24.2, 24.8, 12.2 kW: the pump reports |outlet − inlet| × flow, unsigned. `window` and `cycle` integrated that as heat delivered. Fixed in `hp_analyse.py` (`sign_defrost_heat`: heat negated on rows with the compressor on and the valve ≥ 440; shutdown strokes untouched; selftest case; mutant killed), commit above. Consequences, recomputed:
+
+| figure | before | after |
+|---|---|---|
+| this defrost, 06:22..06:25 (`window`) | | 0.14 kWh electricity, −0.91 kWh heat |
+| run 05:20..06:26 (`cycle`) COP / of ideal | 2.33 / 0.481 | 1.74 / 0.358 |
+| window 04:45..06:28 (points 50 / 65), kWh el per kWh heat | 0.432 | 0.530 |
+| window 12-08 20:00..02:06 (70 / 75, 0 defrosts) | 0.456 | 0.456 |
+| all time 12-02 08:00..12-09 06:28, 28 defrosts | 845.1 kWh heat, 0.495 | 816.6 kWh heat, 0.512 |
+
+So the 07:05 reading "50 / 65 about 5 % better on kWh" is withdrawn: with the defrost counted at its sign the 50 / 65 arm reads worse than the 70 / 75 arm, and the difference is the defrost (a frost cost at probe −2 to −5, absent at +1 to +2), not the points. What stands from 07:05: prediction A on every boost observable, and the per-run lift-normalised figures of the two defrost-free 50 Hz runs (0.460; 0.407 post-defrost) against 0.41–0.45 at 70 Hz: direction right, not a verdict. Every `window` or `cycle` figure quoted before this entry that contains a defrost is inflated by about 1 kWh heat per defrost (0.5 kWh counted positive that was negative; all-time 14.3 kWh negated, el/heat 3.4 % worse). Windows with 0 defrosts (the 12-08 evening arms, the 12-07 22:52 cap window's own runs) are unchanged. Listed in `TODO.md`; the figures rule carries the warning.
+
+**The defrost itself** (`raw` 05:50–06:30, `hydro`, `defrosts`, recorder water rows):
+
+| phase | what the rows show |
+|---|---|
+| pinned 05:30–05:52 | 35 Hz, heat 5.9 kW, 2537 W, coil −5, Te −6, probe −1 to −2, coil − probe 3 K |
+| pinned 05:52–06:16 | heat 5.5 kW at 2548 W (−7 %), coil −6 → −8, probe −2 → −4, coil − probe 4 K: frost building (heat down at constant power, gap widening) |
+| 06:16–06:21 | compressor 36 → 46 Hz (the curve target rose 46 → 48 as the probe fell; the deficit opened), coil −7 → −11 in 5 min, coil − probe 6 K |
+| 06:22 onset | probe − coil 7 K ≥ P14 6: valve 450, 45 → 69 Hz, 1.1 → 4.0 kW electricity, outlet 44 → 29, return 46 → 35 |
+| 06:24:30–06:25:00 | coil 18 → 39, probe 16 → 37 (the probe is heated by the defrost); exit criterion P13 15 °C crossed at about 06:24:30, compressor to 37 Hz at 06:25:00, 0 Hz 06:25:30 |
+| 06:26–06:29 | stop-type: off 3 min, return 35 under the restart at 39, restart 06:29 with the probe reading +2 → band 02, opening 260 |
+
+Cost of this one defrost: 0.14 kWh electricity during it, 0.91 kWh pulled out of the loop (replaced by the next run at its COP), plus the 7 % heat loss over the last 30 min of frosting (about 0.1 kWh), plus the post-defrost start's poorer run (0.407 against 0.46). The run that contained it fell from a 2.3 COP to 1.74. Trigger: the P14 rule at 7 K (P14 6; the first onset recorded since the 12-08 09:54 write; 0.22 onsets per compressor-hour over the whole record, 1236 min since the previous). A P14 7 would have delayed it by about a minute at the coil's 1 K/min fall: not a lever. The exit temperature (P13, 15 °C, DP 119[6]) was overshot to 39 °C on the coil; the heat extracted after the crossing (rows 06:24:30 and 06:25:00) is about 0.3 of the 0.91 kWh. A lower P13 would save part of that per defrost at the risk of incomplete melting; one case, factory parameter, candidate only (TODO).
+
+**Detector armed.** `hp_wait.sh defrost` (new event: first valve row ≥ 440 whose latest compressor row is > 0; two recorded-instant tests: finds 06:21:39, skips the 02:26 and 03:29 shutdown strokes; mutant without the compressor condition fired at 02:25:52) since 07:19, timeout 12 h, log in the session scratchpad. The waiter's `epoch` now zeroes the seconds (macOS `date -j` filled them from the clock: the −60 s test bounds were flaky).

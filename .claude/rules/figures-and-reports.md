@@ -12,6 +12,7 @@ Applies to every session: a report is written in the chat, not in a file, so thi
   transition shows one row at COP 2.7 to 3.0 (power drops a row before heat). Three boost speeds (69, 59, 54 Hz) read 2.09 to 2.17 on 12-09 in
   no order: a speed or valve step worth 2 to 4 % is judged only by `window` kWh integration over many runs at matched probe, never by one run.
 - **A `raw` window past the last data is forward-filled:** never wait on row counts; wait with `hp_wait.sh data-after` and read `last data` (12-09 02:45).
+- **The pump's heat sensor is unsigned: a defrost's heat extraction read as +21 to +25 kW** until 12-09 07:40 (`sign_defrost_heat` negates it now). Every `window` or `cycle` figure quoted before then that contains a defrost is inflated by about 1 kWh heat per defrost (all-time el/heat 0.495 → 0.512); defrost-free windows stand. Re-run before quoting an old figure from a window with defrosts.
 - **Read the header's `last data` and the `+` marker.** A run that reaches the end of the data is not final.
 - **Compare settings with `window`** (kWh electricity per kWh heat over whole runs, aligned to run starts), never with phase medians: the
   phases' shares differ by setting.

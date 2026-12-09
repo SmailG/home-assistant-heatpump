@@ -101,6 +101,7 @@ python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "
 # subcommands (flags go AFTER "FROM" "TO": phases FROM TO --by day): runs | phases [--by day|period] | defrosts | daily | window | raw | starts | boost | rises | cycle | offperiods | room | aux | alerts | hydro [--by day] | live-controls; --cache reuses a pull
 # A boost is compressor >= 60 Hz while frequency point 9 (R08) is 70 (the timeline decides); under a cap it is point 9 - 5 (59 reads under a 60 Hz cap), `boost` samples at point 9 - 2.
 # `hydro FROM TO` = medians per phase (boost / descent / pinned / off) of Hz, heat, W, water flow, pump target / actual, outlet - inlet split, fan rpm: compares a mode, a cap or a pump setting.
+# heat_output is negated on defrost samples (the sensor is unsigned; the loop loses that heat): `window` and `cycle` count a defrost as negative heat since 12-09 07:40.
 # `alerts FROM TO` replays the HA notification rules (wet suction, discharge collapse and threshold variants) on the raw recorder rows with HA `for:` semantics: fires per rule and day.
 # `selftest` = predicate controls on synthetic data; `live-controls` = known real cases on the recorder (12-07 15:33 counts as a defrost, 17:35 does not).
 # `starts FROM TO` = every run start with the probe and the opening 60 s after it (which band served it), also return - curve target at the start
@@ -130,7 +131,7 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
 # Staged watcher for a parameter test (generic: GROUP INDEX REVERT_STORED HOURS; a18_watch.sh = parameter_group_5 1 with LABEL=A18), on the Odroid.
 # Rules and the checklist: .claude/rules/watchers-arming.md, /hp-watch.
 ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 bash param_watch.sh parameter_group_5 1 100 selftest && (LOCAL=1 LABEL=A18 nohup bash param_watch.sh parameter_group_5 1 100 24 >/dev/null 2>&1 &)'
-# Wait for one recorder event (run-end | run-start | ge SENSOR V | le SENSOR V | fault | data-after "YYYY-MM-DD HH:MM", the recorder has reached that instant; a `raw` window past the last data is forward-filled, so never wait on row counts), transition-based, read-only; `test` proves it on recorded instants:
+# Wait for one recorder event (run-end | run-start | defrost (valve >= 440 with the compressor on; a shutdown stroke does not count) | ge SENSOR V | le SENSOR V | fault | data-after "YYYY-MM-DD HH:MM", the recorder has reached that instant; a `raw` window past the last data is forward-filled, so never wait on row counts), transition-based, read-only; `test` proves it on recorded instants:
 bash tools/hp_wait.sh test && SINCE="$(date +'%Y-%m-%d %H:%M')" TIMEOUT_MIN=240 bash tools/hp_wait.sh run-end
 
 # tools/f2_trial.sh, f2_hold.sh, f3_valve_floor_test.sh, f6_a01_test.sh, r12_floor_test.sh: past staged watchers; their logs are in logs/
