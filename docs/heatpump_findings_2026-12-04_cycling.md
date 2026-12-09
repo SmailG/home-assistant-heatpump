@@ -2698,3 +2698,28 @@ snapshot already held 35 (DP 118[12]) and had no earlier snapshot to diff agains
 - The room read 23.5 to 23.7 from 22:00 to 03:00 at probe +1 under 33, which is what the owner acted on.
 The ZeroTier link to the Odroid dropped at about 03:40 (ssh timeout twice); the Odroid runs on, the recorder is complete, nothing is restarted
 (rule: `.claude/rules/tuya-network-secrets.md`). The run-end waiter polls through it.
+
+### 2026-12-09 04:05 — First run at points 55 / 70: the controller honours 55; the three boost speeds tonight read the same within the sensors
+
+Run 03:40 to 03:59 (19 min, probe +1, opening 200, target 44, P01 3 so the lift is 40 → 44). `hydro`, `runs`, `window`, `raw`:
+
+| run (points) | boost Hz / fan | boost kW el / kW heat / COP | boost Te / coil / SH | boost min | descent to floor | pinned COP | run kWh el per kWh heat (on) |
+|---|---|---|---|---|---|---|---|
+| 02:07 (70 / 75) | 69 / 692 | 5.29 / 11.5 / 2.17 | −9 / −4 / 6 | 4 | 2 min | 2.55 | 0.456 |
+| 02:39 (60 / 65) | 59 / 694 | 4.50 / 9.5 / 2.11 | −8 / −3 / 6 | 5 | 2 min | 2.60 | 0.452 |
+| 03:10 (60 / 65) | 59 / 691 | 4.53 / 9.5 / 2.10 | −8 / −3 / 6 | 4.5 | 2 min | 2.55 | 0.461 |
+| 03:40 (55 / 70) | 54 / 687 | 4.17 / 8.7 / 2.09 | −7 / −3 / 5 | 4.5 | 2 min | 2.50 | 0.461 |
+
+- **Prediction A of 03:30 holds:** 54 Hz, the Smart fan, superheat 5 K in band, 4.5 min boost, descent to the floor in 2 min, pinned reached,
+  0 alerts. Te rose another 1 K (−7), as predicted, which is the mechanism working: about 1 K per 5 Hz.
+- **The efficiency gain does not show at this resolution.** Boost COP 2.09 to 2.17 across 54, 59 and 69 Hz, and the whole-run figure 0.452 to
+  0.461 in no order with speed. The heat sensor is an integer (8.7 kW is a median of 8 and 9), so a boost COP carries ± 5 %; the 1 K of Te per
+  5 Hz is worth about 2 % of boost COP, under the noise of one run. Only the kWh integration over many runs (`window` by day at matched probe)
+  can show it. Nothing in the three runs reads worse at the lower speed.
+- **The owner's descent observation (04:00, "COP reached 2.5 then fluctuates to 2.3; the descent is now part of the efficient chunk, like
+  the floor; would a longer step duration make it more stable? the boost was very short"):** the rows show the descent COP rising
+  monotonically 2.03 → 2.42 over 6 min as the compressor settles from 40 to 34 Hz (power 2950 → 2480 W at a constant integer 6 kW of heat),
+  then 2.41 to 2.42 pinned. The 2.3 to 2.5 fluctuation in the app is the integer heat sensor stepping between 6 and 7 kW (03:56:30: 7 kW, COP
+  2.82 for one row), not the valve: the valve closes 3 to 5 steps per 30 s row at the 25 s period (A01) through the whole descent, and the
+  COP does not change with its steps. A longer valve period would slow the descent and change nothing in the COP trace. The boost is short
+  because P01 3 makes the lift 4 K and 8.7 kW against a 4 kW load closes it in 4.5 min; it was 4 to 5 min at 60 and 70 Hz too.
