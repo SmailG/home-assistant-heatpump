@@ -167,3 +167,22 @@ the low average draw). Recovery needs the owner at the board:
 **Safety unchanged:** receive-only in every build; GPIO22 driven HIGH explicitly in the new builds. The API on the scratch builds is plaintext on the house
 LAN; the committed config stays encrypted. Scratch files: `/private/tmp/claude-501/s/963725693843/scratchpad/sniffer_diag.yaml`, `sniffer_base_debug.yaml`,
 `secrets.yaml` (copied by path), logs `diag_build.log`, `diag_stream.log`, `base_build*.log`.
+
+## 22:17–22:31: board back, base image also falls into safe mode, minimal image stable
+
+| Time | Observation |
+|---|---|
+| 22:17 | Board answers ping, mDNS and OTA (3232); API (6053) closed: safe mode |
+| 22:18 | `sniffer_base_debug.yaml` flashed by OTA (successful) |
+| 22:18–22:28 | API never opens; at 22:23:11 OTA drops 11 s and returns (the 300 s safe-mode reboot), then safe mode again |
+| 22:29 | `sniffer_min.yaml` (Wi-Fi, API, OTA only; no pin touched, transceiver unpowered) flashed by OTA |
+| 22:29–22:31 | API and OTA open and steady past the 60 s good-boot mark |
+
+What this settles: the ESP32 and its Wi-Fi are healthy. The base image, which leaves GPIO21 untouched but powers the transceiver
+(GPIO16 boost enable, GPIO19 /SHDN) and drives GPIO22 / GPIO17, no longer reaches a normal boot, against the earlier result that the
+untouched pin was stable. Cause not identified: no reset reason could be read (the API never opened). Candidates, all unchecked:
+powering the transceiver now crashes the board (supply or RO into the pad); the added debug component; damage from the earlier runs.
+
+Board state at 22:31: running `sniffer_min.yaml`, transceiver unpowered, nothing on the bus from the board. The next discriminating
+step needs the owner at the board: USB serial (the console prints the crash and its reset reason) or a meter on RO / GPIO21 against
+GND with the transceiver powered.
