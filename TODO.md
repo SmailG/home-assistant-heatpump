@@ -4,7 +4,7 @@ One line per open item with where it is tracked; the detail, verdicts and eviden
 
 ## Pending owner decisions (device changes)
 
-- Restart differential (P01) 3 → 5, the next single-night write: `docs/heatpump_cycling_plan_2026-12-09.md` § 4.
+- Restart differential (P01): 4 since 12-09 00:56 (owner); judge starts/h at matched probe against the P01 3 evenings before any step to 5: `docs/heatpump_cycling_plan_2026-12-09.md` § 4.
 - Floor frequency (R12) 35 → 32 → 30 with the low-side watcher; the suction-gauge gate and the 33.5 Hz resonance point: same plan § 2.
 - Smart boost points R08 / R09 70 / 75 → 55 / 70 as a static alternating test: same plan § 5.
 - Demand-gated, room-bounded pause (built on the Odroid, replayable) once the room-hour count justifies it: same plan § 3.

@@ -2509,3 +2509,15 @@ exclusion: 1 red).
   floor, the reverse pattern) differs from now in R12, P01 and the opening, so off-period lengths are not comparable. The derivation (findings
   00:29 reply, unchecked): the restart reads the return, slower flow in the off period returns colder water for the same loop mean, so the restart
   comes earlier, not later.
+
+### 2026-12-09 01:35 — Restart differential (P01) 3 → 4, written by the owner at 00:56 (statement 01:28 "i already moved p01 to 4")
+
+The HA entity `number.heat_pump_restart_differential_p01` read 4 at 00:56:37 (integration update, no HA user context: app or display). Full
+shadow read 01:30 (`shadow_read.py`, all groups): DP 118 `[4, 5, 50, 12, 45, 1, 0, 23, 30, 70, 65, 1, 33, 7, 0, 4, 30, 1, 1, 30]`, index 0 the
+only change against the 23:42 after-array; DP 119–124, 126 at their known values by index (A18 122[1] 80, A33 122[16] 40, A05 / A06 121[8–9] 7, 7,
+R12 120[2] 35, P14 119[7] 6, R08 / R09 119[18–19] 70 / 75, B63 124[1] 5, A01 121[4] 25, A17 122[0] 100); there is no stored full snapshot
+from 23:42 to diff mechanically, so this is a check by known values, not a whole-set diff. Expected (reference doc § P01): restart at
+return = target − 5 instead of − 4; about 15 % fewer starts, the boost one kelvin longer, kWh-neutral (findings 12-07 19:45, 21:00). Judged by
+starts/h at matched probe (`runs`, `daily`) and `window` against the P01 3 evenings (2.1 starts/h at +1). Fifth device change since 12-08 16:46
+(A05 / A06, A18, the curve pair, P01); the curve and P01 both act on tonight's cycles, so tonight's starts/h is not attributable to P01 alone;
+the room judges the curve, the starts judge P01, and the two are separable over the coming days only by matched-probe comparisons.

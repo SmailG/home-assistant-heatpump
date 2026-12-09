@@ -129,7 +129,7 @@ automations did, and the plan that replaced them: `heatpump_findings_2026-12-04_
 
 | Code | Setting | Range (EN) | Default EN | Default DE | Live | Tuya position |
 |---|---|---|---|---|---|---|
-| P01 | Restart differential, heating/cooling (return water vs target). Measured 2026-12-04 (P05 fixed, then the curve): the compressor restarts at **return = target − P01 − 1** (42 at target 45 with P01 = 2; 40 at target 44.0 with P01 = 3; 38 at target 44–44.8 with P01 = 5) and stops at target + 2 in every case; "target − 4 at P01 = 5" (12-03) came from the pump's Auto period and is wrong | 2–18 °C | 2 | 2 | 3 (set 2026-12-04 13:07; first read 5) | 118[0] ✔ (HA: `number.heat_pump_restart_differential_p01`) |
+| P01 | Restart differential, heating/cooling (return water vs target). Measured 2026-12-04 (P05 fixed, then the curve): the compressor restarts at **return = target − P01 − 1** (42 at target 45 with P01 = 2; 40 at target 44.0 with P01 = 3; 38 at target 44–44.8 with P01 = 5) and stops at target + 2 in every case; "target − 4 at P01 = 5" (12-03) came from the pump's Auto period and is wrong | 2–18 °C | 2 | 2 | **4 (owner, 2026-12-09 00:56; 3 from 12-04 13:07; first read 5)** | 118[0] ✔ (HA: `number.heat_pump_restart_differential_p01`) |
 | P02 | Restart differential, hot water | 2–18 °C | 5 | 5 | 5 | 118[1] ✔ |
 | P03 | Hot water target | 28–70 °C (DE: 28–60) | 50 | 50 | 50 | 118[2] ✔ |
 | P04 | Cooling target | 7–30 °C | 12 | 12 | 12 | 118[3] ✔ |

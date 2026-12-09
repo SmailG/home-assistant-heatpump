@@ -102,7 +102,7 @@ mild hours of 12-08 the room read 23.3–23.8 and the gate is shut. With the cur
 should grow; re-run the count after two mild days before building. Saving where it fires: the 109 W off-period draw per paused hour, the boost
 penalty on the cycles replaced (the 4 % estimate), starts.
 
-## 4. The band: restart differential (P01) 3 → 5
+## 4. The band: restart differential (P01) 3 → 5 (the owner wrote 4 at 12-09 00:56; 5 is the next step if 4 reads as predicted)
 
 Measured 12-04 at −1 °C at the 40 Hz floor: runs 34–41 min, off 16–18 min, one start per 55 min (reference doc § What is normal now); about 30 % fewer starts for
 two steps, kWh-neutral (the two extra kelvins are heated in the boost, findings 12-07 19:45, 21:00). A user parameter (`parameter_group_1 0 5`),
