@@ -840,20 +840,31 @@ ALERT_RULES = (("wet suction: superheat below 1 K, 2 min", "suction_superheat", 
                ("  variant: below 2 K", "discharge_minus_outlet", 2, 180, 900),
                ("  variant: below 4 K", "discharge_minus_outlet", 4, 180, 900),
                ("  variant: below 5 K", "discharge_minus_outlet", 5, 180, 900),
-               ("open valve: 38-68 Hz, valve > 120, superheat >= 4 K, 15 min, run >= 30 min", ("compressor_frequency", "main_eev", "suction_superheat"),
-                lambda v: 38 <= v["compressor_frequency"] <= 68 and v["main_eev"] > 120 and v["suction_superheat"] >= 4, 900, 1800),
+               ("open valve: 38-68 Hz, valve > 120, superheat >= 4 K, run age >= 15 min, held 15 min", ("compressor_frequency", "main_eev", "suction_superheat"),
+                lambda v: 38 <= v["compressor_frequency"] <= 68 and v["main_eev"] > 120 and v["suction_superheat"] >= 4 and v["run_age"] >= 900, 900, 0),
                ("  deployed until 12-09: 44-68 Hz, no run-age gate", ("compressor_frequency", "main_eev", "suction_superheat"),
                 lambda v: 44 <= v["compressor_frequency"] <= 68 and v["main_eev"] > 120 and v["suction_superheat"] >= 4, 900, 0))
 # A compound rule gives its keys as a tuple and its predicate in place of `below`; the valve < DEFROST_VALVE and compressor > 0 gates apply to it too.
+# Its predicate also sees v["run_age"] (seconds since the run's first non-zero compressor row), the HA form being the current-cycle sensor in the template:
+# a run-age test INSIDE the template starts the `for:` hold when the run is old enough, whereas a run-age condition outside it is evaluated once, at the
+# first hold's end, and a span that stays true afterwards never fires (the trigger does not re-arm while the template stays true).
+RUN_AGE_GATE = 900
 
 
-def true_spans(S, a, b, pred, keys):
+def true_spans(S, a, b, pred, keys, run_age=False):
     """Maximal [start, end) spans in [a, b) where pred holds, evaluated at every recorder row of `keys` (HA evaluates a template trigger on every
     state change of a referenced entity) on the last recorder value of each key at that instant. A span still true at b ends at b."""
-    times = sorted({t for k in keys for t, _ in S[k] if a <= t < b} | {a})
+    times = {t for k in keys for t, _ in S[k] if a <= t < b} | {a}
+    if run_age:  # the run-age crossing falls between recorder rows: evaluate at run start + gate too (HA re-renders when the minute sensor updates)
+        hz = S["compressor_frequency"]
+        times |= {t + RUN_AGE_GATE for i, (t, v) in enumerate(hz) if v > 0 and (i == 0 or hz[i - 1][1] <= 0) and a <= t + RUN_AGE_GATE < b}
+    times = sorted(times)
     spans, cur = [], None
     for t in times:
         v = {k: value_at(S[k], t) for k in keys}
+        if run_age:
+            rs = run_start_before(S, t)
+            v["run_age"] = t - rs if rs is not None else -1
         ok = all(v[k] is not None for k in keys) and pred(v)
         if ok and cur is None:
             cur = t
@@ -882,14 +893,15 @@ def alert_fires(S, a, b, key, below, hold, on_for):
     stop" = the compressor reads 0 at the span's end); rejected = (start, end, run age at the fire instant, run age at the span's end) for spans
     long enough whose run was too young at the fire instant. A rejected span does not fire later: HA evaluates the condition once, when the
     trigger fires, so a rejected span still true past `on_for` of run age is a miss of the deployed rule."""
-    if callable(below):
+    compound = callable(below)
+    if compound:
         keys, vkey = key, key[-1]
         pred = lambda v: v["compressor_frequency"] > 0 and v["main_eev"] < DEFROST_VALVE and below(v)
     else:
         keys, vkey = ("compressor_frequency", "main_eev", key), key
         pred = lambda v: v["compressor_frequency"] > 0 and v["main_eev"] < DEFROST_VALVE and v[key] < below
     fires, near, rejected = [], [], []
-    for s, e in true_spans(S, a, b, pred, keys):
+    for s, e in true_spans(S, a, b, pred, keys, run_age=compound):
         if e - s < hold:
             near.append((s, e, (value_at(S["compressor_frequency"], e) or 0) <= 0))
             continue
@@ -997,7 +1009,14 @@ def selftest_alerts(chk):
     # the 12-09 16:04 case: an 18 min boost at 49 Hz, valve 248 -> 161, superheat 5, in a run 4 min old at the fire instant: rejected by the run age
     young = S_with(compressor_frequency=[(0, 0), (60, 39), (240, 49), (1320, 35), (3000, 0)], main_eev=[(0, 350), (60, 260), (240, 248), (1000, 170), (1320, 100)],
                    suction_superheat=[(0, 5)])
-    chk("alerts: open valve: a long boost in a young run is rejected by the run age, not fired", fires(young, ov) == [] and len(alert_fires(young, 0, 3000, *ov[1:])[2]) == 1)
+    chk("alerts: open valve: a 21 min boost in a young run does not fire (true 5 min past the run-age gate, no rejected span)",
+        fires(young, ov) == [] and alert_fires(young, 0, 3000, *ov[1:])[2] == [] and [(s_, e_) for s_, e_, _ in alert_fires(young, 0, 3000, *ov[1:])[1]] == [(960, 1320)])
+    # the signature true from the start of a run and staying true (a branch straight out of the boost, no dip): fires at start + gate + hold, with no
+    # recorder row anywhere near start + gate
+    straight = S_with(compressor_frequency=[(0, 0), (60, 50), (7200, 0)], main_eev=[(0, 350), (60, 240)], suction_superheat=[(0, 4)])
+    chk("alerts: open valve: a branch straight out of the boost fires at run start + 15 + 15 min", [f[0] for f in fires(straight, ov)] == [60 + 900 + 900])
+    chk("alerts: open valve: the deployed-until-12-09 form misses that branch (one fire at the first hold's end only)",
+        [f[0] for f in fires(straight, ALERT_RULES[6])] == [60 + 900])
     branch = S_with(main_eev=[(0, 350), (60, 200), (100, 239)], suction_superheat=[(0, 4)], **old_run)
     chk("alerts: open valve: 50 Hz, valve 239, superheat exactly 4 K in an old run fires after 15 min",
         [f[0] for f in fires(dict(branch, compressor_frequency=[(-3000, 50), (3000, 0)]), ov)] == [900])

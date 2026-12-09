@@ -2970,3 +2970,19 @@ pending step "P24 6 with P23 38" was written against P23 33 and now LOWERS the m
 the mild-day response. Both readings under the band by the same 0.1–0.3 K point at a parallel shift, P23 36 (+0.7 K water everywhere, about +0.4 K room by
 the unverified 0.8 K water ≈ 0.5 K room rule), which would overshoot a 0.2 K deficit that is itself inside the 0.3 K day-to-day swing seen 12-08. Recommendation:
 hold the curve, read two more clean days; the owner decides.
+
+### 2026-12-09 17:30 — Corrections to 17:22: the run-age gate moved into the template; P01 5 restated; wording
+
+- **Gate moved** (advisor, 17:24; deployed 17:27, MQ attached 17:28:02). A run-age condition outside the template is evaluated once, at the end of the
+  first 15 min hold; with the boost inside the band the template is true from minute 2 of every run, so a branch that follows the boost without a dip
+  would have been rejected at minute 17 and never notified (the trigger does not re-arm while the template stays true). The template now carries
+  `sensor.heat_pump_current_cycle >= 15` itself, so the hold starts when the run is old enough. `alerts` mirrors it (v["run_age"] in the predicate,
+  the crossing instant run start + 15 min evaluated explicitly; selftest: a 21 min cold-loop boost does not fire, a branch straight out of the boost
+  fires at minute 30 and the old form fires once then misses; mutants killed: gate 900 → 0, crossing instant dropped). Replay 12-02..12-09 17:30 unchanged:
+  fires 12-08 04:39 and 05:08, 0 elsewhere. The 17:22 entry's "delays detection of a branch that begins at a start" stands.
+- **P01 5, restated by the tool's figure:** `window` 08:50–12:59 prints 1.44 starts/h (6 starts in 4.16 h at probe 2–9, load falling through the morning),
+  which meets the "< 1.5 at a mild probe" prediction on the window figure; the matched-probe pair (same probe, same points) does not exist yet, since
+  the P01 4 runs were at points 70 to 55 and probe 1. The 17:22 entry's "1.8 against 1.9, not met" was read by hand from three start times and is withdrawn.
+- **Mild-probe efficiency:** "unaffected" in 17:22 is too strong; `cycle` reads 0.40–0.43 of ideal at probe 4–9 against 0.42–0.46 at probe 0–1, not
+  distinguishable in one day.
+- **Windows "to 17:35"** in 17:22 were pulled at 17:20 with last data 17:26: the span is 00:00 to 17:26.
