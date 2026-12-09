@@ -329,6 +329,10 @@ about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:4
   Starts per hour is reported, not gated (band design doc 12-08 § 4–5): P01 4 lengthens runs on the boost side and is kWh-neutral (findings 12-07 20:28, 21:00); the lever against cycling is the floor side or the curve. Above 0 °C outdoors the runs shorten and
   starts rise (model: 1.7 per hour at +2 °C, 2.2 at +10 °C); the manual's limit is 4 per hour, and the
   notification automation fires above 3.
+- **Runs at a mild probe (4–9 °C) never pin** (findings 12-09 17:22): the start lands in band 02 (opening 260), the boost at 50 Hz lifts the return in
+  5–8 min, and the loop warms faster than the valve closes (5 steps a minute at A01 25 s), so the run ends in the descent at target + 2 with the valve
+  still at 130–220 after 14–24 min, one start an hour. Lift-normalised efficiency there (0.40–0.43 of ideal) is not distinguishable from the night's
+  (0.42–0.46) in one day. Normal, not the open-valve branch (the valve is closing every row).
 - **Run phases at 35 Hz with the 200 opening** (findings 12-07 15:40, 16:35): after the boost (4–5 min at ≥ 50 Hz, about 9.6 kW for 5.25 kW,
   COP 1.83, superheat 6 K; findings 10:05) the valve starts the floor at 148–160 and reaches the 80 limit in 9–11.5 min (18 min at the 250
   opening, 13.5 at 220); in the pinned phase superheat median is 1–2 K (never 0) and heat 6.3–6.4 kW. The descent carries the lower

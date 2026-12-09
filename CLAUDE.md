@@ -79,6 +79,9 @@ tools/sync_from_odroid.sh
 # index against § Current state (`bash tools/shadow_snapshot.sh` does it against the last snapshot); a changed index with no timeline row gets one ("owner at the app or display") after asking. The recorder shows
 # such a change on number.heat_pump_* with no HA user context (context_user_id_bin empty) at the next shadow poll.
 ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 parameter_group_2 parameter_group_3 parameter_group_4 parameter_group_5 parameter_group_6 parameter_group_7 parameter_group_8' < tools/shadow_read.py
+# The pump's power switch (DP 1) in HA is `switch.stan_katanga_hvac_switch` (core tuya; the dashboard's "Heat pump" tile). A toggle at the app or the
+# device shows in the recorder with an empty context_user_id_bin; the pw_heatpump integration exposes no DP 1 entity (tools/power_write.py writes it).
+# A findings entry is stamped from `date +%H:%M` at the moment of writing (the Mac and the Odroid clocks agree to seconds, checked 12-09 17:22).
 # `config/heatpump_automations.yaml` and `config/heatpump_dashboard.yaml` are HA files, not documents: never glob `config/heatpump_*`;
 # documents are selected by extension (the sync script's exclude list is the pattern).
 
@@ -88,7 +91,8 @@ scp config/<file> odroid:/srv/nvme/docker-apps/homeassistant/config/<file>
 # Validate configuration (no errors printed after "Testing configuration" = valid)
 ssh odroid 'docker exec homeassistant python -m homeassistant --script check_config -c /config'
 
-# Apply a change to Python or configuration.yaml
+# Apply a change to Python, configuration.yaml or heatpump_automations.yaml (no API token path for automation.reload here); the restart writes a fresh
+# home-assistant.log whose first "attached to tuya MQ" line proves it, about 60 s after `docker ps` shows the container up
 ssh odroid 'docker restart homeassistant'
 ssh odroid 'tail -50 /srv/nvme/docker-apps/homeassistant/config/home-assistant.log'
 # expect "attached to tuya MQ" with today's timestamp, about 20–60 s after start. The previous run's log is .log.1.
@@ -98,6 +102,9 @@ ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < to
 
 # Every operating figure (runs, phases, defrosts, daily) comes from this tool; FROM/TO in CET. Run selftest first.
 python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "2026-12-07 12:00" "2026-12-07 18:00"
+# Notification rules: a gate that must hold while the signature holds goes INSIDE the template trigger, never as a `conditions:` entry. A `for:` template
+# trigger fires once, at the end of the first hold, and does not re-arm while the template stays true, so an outside condition evaluated false there
+# silences the whole span (open-valve rule, 12-09 17:24). Replay the rule with `alerts` before and after.
 # `alerts` replays wet suction, discharge collapse and the open-valve rule (compound predicate, run-age gate) with HA `for:` semantics.
 # subcommands (flags go AFTER "FROM" "TO": phases FROM TO --by day): runs | phases [--by day|period] | defrosts | daily | window | raw | starts | boost | rises | cycle | offperiods | room | aux | alerts | hydro [--by day] | live-controls; --cache reuses a pull
 # A boost is compressor >= 60 Hz while frequency point 9 (R08) is 70 (the timeline decides); under a cap it is point 9 - 5 (59 reads under a 60 Hz cap), `boost` samples at point 9 - 2.
