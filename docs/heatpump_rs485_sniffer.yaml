@@ -49,8 +49,10 @@ wifi:
   password: !secret wifi_password
   reboot_timeout: 0s        # never reboot when Wi-Fi is absent (stable unattended USB capture)
 
-api:                        # DIAG: plaintext temporarily to regain remote logs over Wi-Fi
-  reboot_timeout: 0s
+api:                        # lets Home Assistant (on the Odroid) see the node; optional for step 1
+  encryption:
+    key: !secret api_encryption_key
+  reboot_timeout: 0s        # do not reboot when no HA client is connected (USB-tethered capture)
 ota:
   platform: esphome
 

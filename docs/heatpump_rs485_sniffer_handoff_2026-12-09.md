@@ -1,0 +1,135 @@
+# RS485 sniffer — session handoff (2026-12-09 18:00 CET)
+
+Handoff from session `home-assistant-heatpump-6b` to `home-assistant-heatpump-fd`.
+Goal: get a **passive, receive-only** RS485/Modbus tap at the indoor display working, to read the
+real suction-superheat margin (register `0x0028`, low-pressure saturation ×0.1) that Tuya rounds to
+whole degrees. Hardware: **LilyGO T-CAN485** (ESP32 + MAX13487E auto-direction transceiver) flashed
+with ESPHome, listening on the display↔outdoor-board Modbus bus (9600 8N1).
+
+## SAFETY — do not break this
+- **Receive-only, always.** The MAX13487E asserts its driver ONLY when TX (GPIO22) sends data.
+  Never add a `modbus`/`modbus_controller` master or any `uart.write` — that makes the board a
+  second master on a single-master bus → **Er 09** fault on the pump.
+- Never write to the pump bus. This board only listens.
+
+## Current board state (verify before acting)
+- **Board IP:** `192.168.68.58` (mDNS `hp-rs485-sniffer.local`; it has drifted across the /24 when
+  power was unstable — re-resolve with `dns-sd -G v4 hp-rs485-sniffer.local`).
+- **API `:6053` is OPEN and PLAINTEXT right now** (the board rolled back to an earlier scratch build
+  that had no encryption). Connect with `esphome logs <cfg> --device 192.168.68.58` — no key needed.
+- **OTA `:3232` is open** — full remote reflash works, no USB needed.
+- **Running firmware:** a rolled-back scratch build = transceiver powered (GPIO16/19/17 on) but
+  **no UART sniffer** → it is stable but captures nothing. (ESP-IDF app-rollback reverts any crashing
+  build to the last good one within 60 s; see below.)
+- **Committed config** `docs/heatpump_rs485_sniffer.yaml` is the canonical **encrypted-API** full
+  sniffer (restored). The board is NOT running it (it crashes — see below).
+- Scratch test configs are in `/private/tmp/claude-501/s/899478777301/scratchpad/sniffer_*.yaml`
+  (these are session-local tmp and may be cleared on reboot; the important ones are reproduced below).
+
+## Hardware / wiring (confirmed from photos + at the unit)
+- Display = wired controller **PWS8410**, board **CC1247 / C20231117**, Modbus **master**; outdoor
+  board **CC1010B** = slave. Captive cable display↔outdoor runs on connector **CN1**.
+- **CN1 is a 4-pin connector: `12V`, `GND`, `A`, `B`** (silkscreen `12V`/`GND` legible; the captive
+  cable carries all four — this is the live bus, NOT the display's spare screw terminals).
+- **Cable colors (owner read at the unit):** 12 V = **red**; **GND = the white wire next to red**.
+  A/B = the other two. (Owner should still meter: white→~0 V, red→~12 V, confirms SELV.)
+- The owner wired the board to the **bottom spare A/B screw terminals** (soldered to the board) and
+  took **GND from the CN1 white wire**. Connecting GND is what made the tap go live (see Finding 1).
+- Powered from a USB power bank; earlier instability was a **loose power cable** (owner fixed the
+  board's position), not auto-cutoff. For stable unattended use, a plain 5 V wall charger is safer
+  than the bank.
+
+## Pins (authoritative, LilyGO pin_config.h, branch arduino-esp32-libs_v3.0.1)
+- `ME2107_EN GPIO16` → HIGH powers the RS485 boost (mandatory, else transceiver dead)
+- `RS485_EN/SHDN GPIO19` → HIGH (transceiver awake)
+- `RS485_RE GPIO17` → driven HIGH in on_boot (per LilyGO RS485.ino example). NOTE: the committed
+  config's top comment legend says LOW enables RX while on_boot drives it HIGH — a stale-comment
+  contradiction never resolved; the "receive enable" polarity is unverified and worth re-checking
+  against the datasheet, but it is NOT the crash cause (bare reception crashes regardless).
+- `RS485_RX GPIO21`, `RS485_TX GPIO22`
+
+## THE BLOCKER — the crash (fully bisected today, ~11 OTA cycles)
+
+Every build that **powers the transceiver AND runs the UART reading the live bus** resets within
+~seconds and ESP-IDF rolls it back. Bisection results (all over WiFi/OTA):
+
+| Build | Transceiver | UART reading real data | Result |
+|---|---|---|---|
+| minimal (wifi+api+ota only) | off | no | **boots, stable** |
+| + UART only (no on_boot) | **off** (RO inactive) | no real data | **boots, stable** |
+| + GPIO outputs declared, not turned on | off | no | **boots, stable** |
+| + on_boot turns pins on, **no UART** | **on** | no | **boots, stable** |
+| full / robust(INFO) / byte-counter / reduced-WiFi-power / **bare-RX-no-processing** | **on** | **yes** | **crash → rollback, every time** |
+
+**Ruled out as the cause:** per-frame logging volume (byte-counter build with one log line / 3 s still
+crashed), WiFi TX current (`output_power: 8.5dB` didn't help), software processing (bare RX with no
+debug/no drain still crashed), flash/NVS corruption (minimal build is perfectly healthy), encryption.
+
+**What it is:** a **peripheral/signal-level reset** the moment the UART peripheral receives the live,
+GND-referenced signal. The exact reset reason (brownout / panic / watchdog) prints **only on the
+board's USB serial (UART0) at the instant of the crash** — invisible remotely because the network API
+dies with the board. That serial line is the one piece of evidence we do not have.
+
+### Finding 1 (the win): the tap is LIVE
+The board only began crashing the instant real data flowed (right after GND-on-white was connected).
+A dead line cannot cause a reception-triggered reset. **So GND-on-white worked; frames are arriving.**
+
+## Next steps (ranked)
+1. **Swap A and B at the terminal** (10 s, owner at the wall). If polarity is reversed, the UART sees
+   an inverted idle / continuous framing-error storm, which can reset the ESP. Re-flash the committed
+   full config over OTA and re-check `:6053` + stream logs. This is the cheapest shot and may fix it.
+2. **One 30-second USB serial capture** (`esphome logs docs/heatpump_rs485_sniffer.yaml` with the
+   board on USB — port appears as `/dev/cu.usbserial-*`). The serial console prints the panic /
+   "Brownout detector was triggered" / watchdog line that the network cannot show. This is the
+   definitive diagnosis if the A/B swap doesn't clear it.
+3. Hypotheses to check with that serial line: (a) over-voltage on GPIO21 if the MAX13487E RO swings
+   to the 5 V boost rail (ESP32 GPIO is 3.3 V) — but note the "transceiver-on, no-UART" build drove
+   GPIO21 with the same signal and survived, which argues against a pure level issue; (b) a
+   framing-error ISR storm from wrong polarity or a noisy/floating line.
+
+## How to drive the board remotely (no wall)
+```bash
+cd /Users/smail/Documents/Projects/home-assistant-heatpump
+# locate it (IP drifts):
+dns-sd -G v4 hp-rs485-sniffer.local            # or: for i in $(seq 40 90); do nc -z -G1 192.168.68.$i 6053 2>/dev/null && echo .$i; done
+# stream logs (plaintext API right now):
+esphome logs <config.yaml> --device 192.168.68.58
+# reflash over the air:
+esphome run <config.yaml> --device 192.168.68.58 --no-logs
+```
+ESPHome is installed via pipx on Python 3.12 (`esphome` on PATH; 2026.11.2). `docs/secrets.yaml`
+(gitignored) holds wifi_ssid/password + api_encryption_key. A copy of secrets is also at
+`/private/tmp/claude-501/s/899478777301/scratchpad/secrets.yaml` for the scratch builds.
+
+### Flood-proof byte-counter build (best "is it alive" probe once it stops crashing)
+If you get it to survive, this confirms frames without a logging flood — logs `drained N bytes / 3s`:
+```yaml
+# scratchpad/sniffer_count.yaml — adds to the minimal+on_boot+output config:
+uart:
+  id: rs485_bus
+  rx_pin: GPIO21
+  tx_pin: GPIO22
+  baud_rate: 9600
+  rx_buffer_size: 2048
+interval:
+  - interval: 3s
+    then:
+      - lambda: |-
+          int n = 0; uint8_t b;
+          while (id(rs485_bus).available() && n < 4096) { id(rs485_bus).read_byte(&b); n++; }
+          ESP_LOGI("rs485", "drained %d bytes in last 3s", n);
+```
+
+## Once frames are captured (the actual objective)
+Decode Modbus RTU against the board register map (`docs/heatpump_modbus_protocol_CC1010B_v1.0.pdf`,
+reference doc § Modbus protocol). The display's **request** frames carry the register address in
+bytes 3–4 — confirm it polls `0x0028`; the **response** frames carry the value. Build a decoder
+(Python, CoolProp for R290 saturation, in the `hp_analyse.py` style) or an ESPHome Modbus parser to
+expose the real superheat margin. Active polling of registers the display never requests, or any
+write, is a **separate** decision (single-master bus — would need the display's cooperation).
+
+## Not yet committed / housekeeping
+- This handoff and the committed sniffer config restore are uncommitted. The ESPHome build cache
+  (`docs/.esphome/`) and `docs/secrets.yaml` are gitignored.
+- Earlier this session's doc updates (CN1 4-pin pinout, red=12V/white=GND) are described here but not
+  yet folded into `docs/heatpump_manuals_and_parameters.md` § wiring — do that when convenient.
