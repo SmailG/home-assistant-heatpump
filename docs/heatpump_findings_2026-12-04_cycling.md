@@ -2816,3 +2816,11 @@ So the 07:05 reading "50 / 65 about 5 % better on kWh" is withdrawn: with the de
 Cost of this one defrost: 0.14 kWh electricity during it, 0.91 kWh pulled out of the loop (replaced by the next run at its COP), plus the 7 % heat loss over the last 30 min of frosting (about 0.1 kWh), plus the post-defrost start's poorer run (0.407 against 0.46). The run that contained it fell from a 2.3 COP to 1.74. Trigger: the P14 rule at 7 K (P14 6; the first onset recorded since the 12-08 09:54 write; 0.22 onsets per compressor-hour over the whole record, 1236 min since the previous). A P14 7 would have delayed it by about a minute at the coil's 1 K/min fall: not a lever. The exit temperature (P13, 15 °C, DP 119[6]) was overshot to 39 °C on the coil; the heat extracted after the crossing (rows 06:24:30 and 06:25:00) is about 0.3 of the 0.91 kWh. A lower P13 would save part of that per defrost at the risk of incomplete melting; one case, factory parameter, candidate only (TODO).
 
 **Detector armed.** `hp_wait.sh defrost` (new event: first valve row ≥ 440 whose latest compressor row is > 0; two recorded-instant tests: finds 06:21:39, skips the 02:26 and 03:29 shutdown strokes; mutant without the compressor condition fired at 02:25:52) since 07:19, timeout 12 h, log in the session scratchpad. The waiter's `epoch` now zeroes the seconds (macOS `date -j` filled them from the clock: the −60 s test bounds were flaky).
+
+### 2026-12-09 08:55 — Restart differential (P01) 4 → 5 by the owner at the app
+
+Owner 08:55: "I changed p01 now" (recommended 08:50). Shadow snapshot 08:5x against 06:59: DP 118[0] 4 → 5, nothing else. Band now 7 K (restart at
+target − 6, stop at target + 2 unchanged). Predictions, from the 12-04 measurement at −1 °C (P01 3 → 5: runs 34 → 41 min, one start per 55 min, kWh-neutral):
+runs about 5 min longer than at P01 4 at the same probe, starts/h below 1.5 at a mild probe (1.9 at 02:07–04:44 with P01 4, points 60–55), the boost one
+kelvin longer at 49 Hz, the return dipping 1 K lower before each restart. Judged by `runs` and `window` starts/h at matched probe over the day and the evening;
+the points 50 / 65 keep their own judge (boost Te, superheat, of ideal per run).

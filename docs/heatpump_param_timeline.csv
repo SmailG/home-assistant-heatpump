@@ -82,3 +82,4 @@ cet,param,value,source
 2026-12-09 04:27,R08,50,owner go 04:23 "Lets adjust for having point 9 as 50hz" (frequency point 9, DP 119[18], 55 -> 50; findings 04:30)
 2026-12-09 04:27,R09,65,owner go 04:23 "lets make point 10 65hz and do adjustments for those colder bands" (frequency point 10, DP 119[19], 70 -> 65; the cold-band adjustment is the standing 7 K targets A05 / A06 of 12-08 16:50, owner 04:26)
 2026-12-09 04:32,P01,4,at the app or display between 03:29 and 04:4x (snapshot diff after the 04:4x points write); owner (04:35 "Yes", the faster cycles for the analysis done); 3 -> 4
+2026-12-09 08:55,P01,5,owner at the app ("I changed p01 now", 08:55; restart differential 4 -> 5, DP 118[0]; band 7 K, restart at target - 6; judged by starts/h and run length at matched probe; findings 12-09 08:55)

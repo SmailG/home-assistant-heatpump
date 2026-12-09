@@ -180,7 +180,7 @@ the technical manual wins. What else it adds: § Rebadged (LWP) manual.
 
 Live-value notes:
 - **P05 = 45** differs from the default (the cloud automations wrote 43–47; the display's arrow keys most likely moved it to 48 and 51, the owner set 45 at the display 12-07 17:50, findings 12-07 17:10, 18:00). It was the dashboard's heating target until P22
-  went on; the target the pump now follows is `sensor.heat_pump_curve_target`. P01 = 4 since 12-09 00:56 (3 from 2026-12-04
+  went on; the target the pump now follows is `sensor.heat_pump_curve_target`. P01 = 5 since 12-09 08:55 (4 from 12-09 00:56, 3 from 2026-12-04
   13:10; the first read was 5).
 - **Disinfection is off** (P17 = 0) and **the heating curve is on** (P22 = 1): the pump heats to the curve's
   target (`sensor.heat_pump_curve_target`), clamped 20–70 °C. Comfort knob: P23, one step ≈ 0.8 K of water ≈
@@ -316,12 +316,12 @@ What this settles:
 
 ## What is normal now
 
-State of this unit as of 2026-12-09 02:30 (P22 = 1, P23 = 35 (owner, 12-09 02:33), P24 = 7, P01 = 4 (owner, confirmed 12-09 04:35), points 9 / 10 = 50 / 65, P14 = 6, circulation pump Manual 80 %; factory R12 = 35 Hz,
+State of this unit as of 2026-12-09 02:30 (P22 = 1, P23 = 35 (owner, 12-09 02:33), P24 = 7, P01 = 5 (owner, 12-09 08:55), points 9 / 10 = 50 / 65, P14 = 6, circulation pump Manual 80 %; factory R12 = 35 Hz,
 frequency points 9 / 10 = 50 / 65 (since 12-09 04:4x; 55 / 70 from 03:33; 60 / 65 from 02:22; 70 / 75 before), A33 = 80, bands 02/04 limits 80, 0x0061 = 70 (binding valve floor 80), A01 = 25 s, A17 = 200, A18 = 160 (since 12-08 17:31; 140 was written and never started at; no band 04 start at 160 yet), A05 / A06 = 7 K (since 12-08 16:46), band 02 opening 260, D06 = 70, in/out compensation −0.6 K; the fan at the 35 Hz floor reads about 500 rpm, an HA reading of 12-05; run figures below are from 12-07 at
 about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:40, 16:35); model and measurements:
 `heatpump_configuration_plan_2026-12-04.md`, live set and queue: tracker § The plan, rethought).
 
-- **Cycle:** restart at return = curve target − 5 (P01 = 4 since 12-09 00:56, 3 before: target − P01 − 1; measured at P01 = 2, 3 and 5:
+- **Cycle:** restart at return = curve target − 6 (P01 = 5 since 12-09 08:55, 4 from 12-09 00:56, 3 before: target − P01 − 1; measured at P01 = 2, 3 and 5:
   13:56 stop at 46 with target 44.8, 14:07 restart at 40 with target 44.0, off 10.5 min); boost at frequency point 9 (70 Hz until 12-09 02:22, then 60, 55 and 50; point 10 in a minority of boosts; 60 in Silent)
   for 7.2 min on average (Smart boosts, 79 cycles 12-02 to 12-05) until the return reaches the target (so the restart differential P01 sets how much of a run's heat the boost delivers: the thermal mass 570 kJ/K × 4 K at a 5 kW surplus gives the 7 min; findings 12-07 19:45); then the floor (35 Hz now; the compressor may sit at 38–40 Hz for a while first, R12 being a clamp); stop at return = target + 2.
   Off period at P01 = 3: 11.5 min; at −0.5 C with P23 = 29 runs are 25 min median and starts 1.42 per hour, duty 64 % (findings 12-07 07:50;
