@@ -180,7 +180,7 @@ the technical manual wins. What else it adds: § Rebadged (LWP) manual.
 
 Live-value notes:
 - **P05 = 45** differs from the default (the cloud automations wrote 43–47; the display's arrow keys most likely moved it to 48 and 51, the owner set 45 at the display 12-07 17:50, findings 12-07 17:10, 18:00). It was the dashboard's heating target until P22
-  went on; the target the pump now follows is `sensor.heat_pump_curve_target`. P01 = 3 (owner, 2026-12-04
+  went on; the target the pump now follows is `sensor.heat_pump_curve_target`. P01 = 4 since 12-09 00:56 (3 from 2026-12-04
   13:10; the first read was 5).
 - **Disinfection is off** (P17 = 0) and **the heating curve is on** (P22 = 1): the pump heats to the curve's
   target (`sensor.heat_pump_curve_target`), clamped 20–70 °C. Comfort knob: P23, one step ≈ 0.8 K of water ≈
@@ -321,7 +321,7 @@ frequency points 9 / 10 = 60 / 65 (since 12-09 02:22; 70 / 75 before), A33 = 80,
 about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:40, 16:35); model and measurements:
 `heatpump_configuration_plan_2026-12-04.md`, live set and queue: tracker § The plan, rethought).
 
-- **Cycle:** restart at return = curve target − 4 (P01 = 3: target − P01 − 1; measured at P01 = 2, 3 and 5:
+- **Cycle:** restart at return = curve target − 5 (P01 = 4 since 12-09 00:56, 3 before: target − P01 − 1; measured at P01 = 2, 3 and 5:
   13:56 stop at 46 with target 44.8, 14:07 restart at 40 with target 44.0, off 10.5 min); boost at 70 Hz (frequency point 9; point 10, 75 Hz, in a minority of boosts; 60 in Silent)
   for 7.2 min on average (Smart boosts, 79 cycles 12-02 to 12-05) until the return reaches the target (so the restart differential P01 sets how much of a run's heat the boost delivers: the thermal mass 570 kJ/K × 4 K at a 5 kW surplus gives the 7 min; findings 12-07 19:45); then the floor (35 Hz now; the compressor may sit at 38–40 Hz for a while first, R12 being a clamp); stop at return = target + 2.
   Off period at P01 = 3: 11.5 min; at −0.5 C with P23 = 29 runs are 25 min median and starts 1.42 per hour, duty 64 % (findings 12-07 07:50;
