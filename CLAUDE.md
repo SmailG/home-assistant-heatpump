@@ -75,6 +75,12 @@ nothing here needs it.
 ```bash
 # Bring the repo up to date with the Odroid (always first)
 tools/sync_from_odroid.sh
+# Before any analysis or write: the owner also changes settings at the app or the display. Read the live shadow (all groups) and diff it by
+# index against § Current state; a changed index with no timeline row gets one ("owner at the app or display") after asking. The recorder shows
+# such a change on number.heat_pump_* with no HA user context (context_user_id_bin empty) at the next shadow poll.
+ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 parameter_group_2 parameter_group_3 parameter_group_4 parameter_group_5 parameter_group_6 parameter_group_7 parameter_group_8' < tools/shadow_read.py
+# `config/heatpump_automations.yaml` and `config/heatpump_dashboard.yaml` are HA files, not documents: never glob `config/heatpump_*`;
+# documents are selected by extension (the sync script's exclude list is the pattern).
 
 # Deploy one edited or new file (rules: .claude/rules/odroid-sync-deploy.md)
 scp config/<file> odroid:/srv/nvme/docker-apps/homeassistant/config/<file>
@@ -92,7 +98,7 @@ ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < to
 
 # Every operating figure (runs, phases, defrosts, daily) comes from this tool; FROM/TO in CET. Run selftest first.
 python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "2026-12-07 12:00" "2026-12-07 18:00"
-# subcommands: runs | phases [--by day|period] | defrosts | daily | window | raw | starts | boost | rises | cycle | offperiods | room | aux | alerts | hydro [--by day] | live-controls; --cache reuses a pull
+# subcommands (flags go AFTER "FROM" "TO": phases FROM TO --by day): runs | phases [--by day|period] | defrosts | daily | window | raw | starts | boost | rises | cycle | offperiods | room | aux | alerts | hydro [--by day] | live-controls; --cache reuses a pull
 # `hydro FROM TO` = medians per phase (boost / descent / pinned / off) of Hz, heat, W, water flow, pump target / actual, outlet - inlet split, fan rpm: compares a mode, a cap or a pump setting.
 # `alerts FROM TO` replays the HA notification rules (wet suction, discharge collapse and threshold variants) on the raw recorder rows with HA `for:` semantics: fires per rule and day.
 # `selftest` = predicate controls on synthetic data; `live-controls` = known real cases on the recorder (12-07 15:33 counts as a defrost, 17:35 does not).
@@ -116,6 +122,8 @@ ssh odroid 'docker exec -i homeassistant python3 - off' < tools/power_write.py
 
 # Write ONE parameter value with read-back and a whole-set diff (prints before / sent / after, which index moved,
 # and "other groups: no change" or SIDE EFFECTS). Rules before any write: .claude/rules/pump-writes.md
+# It keeps no snapshot file: after an owner write (app/display) the check is by known values against the last printed after-array in the
+# findings log, not a mechanical whole-set diff (open item in TODO.md: write the snapshot to tools/logs/).
 ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <value>' < tools/param_write.py
 
 # Staged watcher for a parameter test (generic: GROUP INDEX REVERT_STORED HOURS; a18_watch.sh = parameter_group_5 1 with LABEL=A18), on the Odroid.
@@ -130,6 +138,7 @@ bash tools/hp_wait.sh test && SINCE="$(date +'%Y-%m-%d %H:%M')" TIMEOUT_MIN=240 
 - **History and statistics** are read from the recorder over ssh, read-only (`sqlite3 "file:<path>/home-assistant_v2.db?mode=ro"`), which is
   what `tools/hp_analyse.py` does. The recorder starts 2026-12-02 and keeps 60 days. The room is `sensor.wifi_t_h_temperature`, which
   only `hp_analyse.py room` reads: hourly means from the recorder's `statistics` table.
+- `weather.home` in the recorder holds current conditions only (no forecast attributes): "will tonight reach −5" is judged from the probe trend and the owner.
 - There are no tests or linters. A change is verified on the live system: config check, restart, log, then the entity state or a shadow read.
 
 ## Current state, 2026-12-09 02:30
