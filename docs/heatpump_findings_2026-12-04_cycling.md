@@ -2898,3 +2898,29 @@ Pins from LilyGO's own `pin_config.h` (repo `Xinyuan-LilyGO/T-CAN485`, branch `a
   exposes HA sensors. Active polling stays a separate, later decision (single-master bus).
 
 Sources: `pin_config.h` on `Xinyuan-LilyGO/T-CAN485@arduino-esp32-libs_v3.0.1`; Analog Devices MAX13487E datasheet (auto-direction, no DE); ESPHome uart component docs.
+
+### 2026-12-09 16:30 — The open-valve notification at 16:04 is a false alarm of a rule written for the 70 / 75 Hz boost
+
+Owner's screenshot 16:19: "valve open under modulation, 49 Hz, valve 176, superheat 4.0 K for 15 min". Rows (`raw` 15:30–16:20, `hydro` 15:45–16:17):
+
+| | 15:45 run |
+|---|---|
+| restart | 15:45 at return 27 (circulation pump off 13:34–15:44, loop at the unit 18 °C; DP 1 off 13:33:27, on 15:43:45, no HA user context = app or device) |
+| boost | 49–50 Hz, 15:49–16:07 (18 min), valve 248 → 161 closing every row, superheat 4–7 K, heat 8–9 kW, 3.3 kW, COP 2.7, Te −4, fan 674 |
+| descent | 40 → 35 Hz in 2 min, valve to 80 by 16:16 |
+| stop | 16:16 at return 43 (target 41 + 2) |
+
+Mechanism: the rule (`heat_pump_open_valve_modulation`) fires on 44–68 Hz, valve > 120, superheat ≥ 4 K held 15 min, the modulation band between the
+35 Hz floor and a 70 Hz boost. Since points 9 / 10 went to 50 / 65 (04:40) every boost sits inside that band; the rule then fires on any boost
+longer than 15 min with the valve still above 120, which a normal boost (5–7 min at P01 5) never is but a cold-loop restart is: 15 K to climb
+instead of 6. Nothing in the run matches the poor branch (valve walking open and staying, 12-08 02:50–05:58): the valve closed 87 steps in 18 min.
+
+The 2 h 10 min pause: `switch.stan_katanga_hvac_switch` (DP 1, core tuya) off 13:33:27, on 15:43:45, both without an HA user context; the pump had
+stopped normally at 13:15 (return 41, target 40). Room 23.6 → 23.4 °C over the pause (ambient 9 → 5.5); the restart was the "after a power cut"
+kind (34 → 39 Hz on a stagnant return reading 18 → 27 before the compressor). Who switched it: owner asked 16:30. The 13:51 "controls unavailable" is a
+DNS timeout on the shadow read, MQ reattached 13:52 (HA log lines 5–6), unrelated.
+
+Fix (not built; owner's call): gate the rule on the run age (`sensor.heat_pump_current_cycle` ≥ 30 min) so a boost from a cold loop cannot fire it
+while the branch, which lasts hours, still does; lower the band's floor from 44 to 38 Hz since a branch under a 50 Hz cap hunts 40–50 and any
+momentary dip below 44 resets the `for:`; add the rule to `hp_analyse.py alerts` and replay 12-02..12-09 (must fire on 12-08 02:50–05:58, 0 elsewhere,
+today included) before deploying.

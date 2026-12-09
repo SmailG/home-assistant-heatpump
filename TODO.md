@@ -4,6 +4,7 @@ One line per open item with where it is tracked; the detail, verdicts and eviden
 
 ## Pending owner decisions (device changes)
 
+- **Open-valve notification rule false-alarms on a long boost since points 50 / 65** (12-09 16:04, findings 16:30): gate on run age ≥ 30 min, band floor 44 → 38 Hz, add the rule to `alerts` and replay 12-02..12-09 before deploy. Owner's go pending.
 - Restart differential (P01): 4 since 12-09 00:56 (owner); judge starts/h at matched probe against the P01 3 evenings before any step to 5: `docs/heatpump_cycling_plan_2026-12-09.md` § 4.
 - Floor frequency (R12) 35 → 32 → 30 with the low-side watcher; the suction-gauge gate and the 33.5 Hz resonance point: same plan § 2.
 - Smart boost points R08 / R09 50 / 65 live since 12-09 04:4x (55 / 70 from 03:33, 60 / 65 from 02:22; every run at probe +1 on prediction A, findings 03:10, 04:05, 04:30): judge the 50 Hz boosts over the 12-09 daytime by `window` kWh at matched probe; the first cold start at 65 by pinned minutes and the open-valve notification; next candidate point 9 → 45 / 40 (the boost as a floor run, findings 04:1x reasoning in chat, plan § 5a) (`hydro` boost Te against pinned, `runs` descent reaches the floor, boost superheat, starts/h), then 55 / 70 if it reads well: plan § 5a; the initial opening and target (A17, A05) become the next levers if the boost's superheat falls (findings 02:25). Revised 12-09 07:05: at 50 Hz the boost COP sits within 4–7 % of pinned, so this step is now worth about 1 % of run electricity (findings 07:05).
