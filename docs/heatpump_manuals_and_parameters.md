@@ -153,7 +153,7 @@ automations did, and the plan that replaced them: `heatpump_findings_2026-12-04_
 | — | °C/°F | 0/1 | 0 | 0 | ? | |
 | P22 | Heating curve (weather compensation) on: target = 20 + P24/10 × (P23 − ambient), clamped 20–70. Takes effect at once and does not rewrite P05 (test 2026-12-04: compressor stopped within a minute of P22 = 1 with the return 2 K below P05; DP 118[4] unchanged) | 0/1 | 0 | 0 | **1 (on, since 2026-12-04 09:25)** | 118[11] ✔ (HA: `switch.heat_pump_heating_curve_p22`) |
 | P23 | Heating curve: ambient reference point | 0–40 | 23 | 20 | **33 since 2026-12-08 23:42** (owner go, with P24 7: pivot at +1 °C; 29 from about 16:29 that day, set by the owner at the app or display (confirmed 12-09 00:01); 28 from 08:48, 29 from 12-06 15:46, 30 from 12-04 09:10; the write stopped the compressor 27 s later: the curve target fell under a return that stood at target + 2) | 118[12] ✔ (change test 2026-12-04; HA: `number.heat_pump_curve_ambient_point_p23`) |
-| P24 | Heating curve slope (×0.1) | 1–30 | 6 | 1 | **7 since 2026-12-08 23:42** (owner go, with P23 33; 8 from 12-04 09:10, 6 in the 12-03 snapshot) | 118[13] ✔ (HA: `number.heat_pump_curve_slope_p24`) |
+| P24 | Heating curve slope (×0.1) | 1–30 | 6 | 1 | **7 since 2026-12-08 23:42** (owner go, with P23 33, 35 since 12-09 about 02:30 by the owner; 8 from 12-04 09:10, 6 in the 12-03 snapshot) | 118[13] ✔ (HA: `number.heat_pump_curve_slope_p24`) |
 | P25 | Frequency after reaching target (app: "Frequency operating mode after constant temperature"): 0 = reduce frequency and keep running, 1 = no reduction, run at the target frequency until the water reaches target, then stop (technical manual p. 141) | 0/1 | 0 | 0 | 0 ("Decreased frequency", app screenshot `heatpump_app_P25_frequency_after_constant_temp.jpg`) | 118[14] ✔ |
 | P26 | Space-heating backup heater allowed below ambient (manual § 11.10: see Live-value notes) | −20–20 °C | 0 | 0 | ? (default 0 °C assumed, ≈; not read) | not found |
 | P27 | Compressor run time before an electric heater may start: the tank heater (§ 11.9) and, per the technical manual's § on the space-heating heater (condition 5, PW030-070-E technical manual p. 54 region; the operating manuals omit it), the space-heating heater too | 0–60 min | 30 | 30 | ? | |
@@ -205,7 +205,7 @@ Live-value notes:
 - **Curve level against slope** (findings 12-07 23:05, corrected 23:20): the room kept rising at fixed settings (indoor daily mean 23.4 → 23.9 over
   12-03..07; 24.2–24.3 on the evening of 12-07 at probe −3 / −4, the coldest night of the week and the warmest room), so the whole curve is too high for this house: a matter
   for the ambient reference point of the heating curve (P23). The slope of the heating curve (P24) is not judgeable until two settled rooms at two ambients several kelvin apart exist at constant P23 (the 0.1 K room per K
-  ambient fit was spurious: 3.5 K of ambient range). P24 7 / P23 33 since 12-08 23:42 (pivot at +1 °C, room target 23.8–24.0 °C, owner; findings 12-08 23:50, 23:55).
+  ambient fit was spurious: 3.5 K of ambient range). P24 7 since 12-08 23:42 with P23 33 (pivot at +1 °C, room target 23.8–24.0 °C, owner; findings 12-08 23:50, 23:55); P23 35 since 12-09 about 02:30 (owner, findings 03:45).
 - **Controller rule** (measured 2026-12-04; the run logic is in § What is normal now): the stop at return = target + 2, the boost → floor switch
   (return = target) and the 39–40 Hz start-up step have no parameter: not in the app's factory list, the display groups A–F/R, or the CC1010B register
   map (checked 2026-12-07 20:20, findings). The restart differential (P01) moves only the restart point (return = target − P01 − 1, measured at P01 = 2, 3 and 5). The only knob
@@ -743,4 +743,4 @@ Not settled yet (most need someone at the pump):
   done; the gauge check (subcooling, superheat at both speeds) by a technician is pending (tracker item 15).
 - Whether the curve saves electricity: kWh per degree-day with P22 alternating on/off on mild days (plan § Rollout 6). The
   metric's first valid day is 2026-12-05.
-- **Comfort at P01 = 3:** the curve is P24 7 / P23 33 since 12-08 23:42 (room target 23.8–24.0 °C); the room, 24.2–24.4 and rising at P23 29, decides the next step: 27 if it keeps rising after two nights (tracker item 4).
+- **Comfort at P01 = 3:** the curve is P24 7 / P23 35 since 12-09 about 02:30 (owner; 33 from 12-08 23:42) (room target 23.8–24.0 °C); the room, 24.2–24.4 and rising at P23 29, decides the next step: 27 if it keeps rising after two nights (tracker item 4).
