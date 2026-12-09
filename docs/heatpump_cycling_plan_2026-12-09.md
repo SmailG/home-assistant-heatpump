@@ -128,7 +128,7 @@ two points instead of capping both. Status: untested in the regime that matters;
 diff; the 12-07 22:52 write showed no side effect) held over alternating evenings in the −3 to +2 regime, judged by starts/h, `boost` pairs at the
 same probe ± 1 K and return ± 2 K, and `window`. A ceiling rewritten by demand several times a day is not planned until the static test reads a gain.
 
-## 5a. The boost made efficient before it is made slower (revised 12-09 02:45; **60 / 65 written 02:22, owner go 02:17**, findings 02:25)
+## 5a. The boost made efficient before it is made slower (revised 12-09 02:45; **60 / 65 written 02:22, owner go 02:17; 55 / 70 written 03:33, owner go 03:05 / 03:07**, findings 02:25, 03:10, 03:30)
 
 The boost loses on the evaporator: Te about 10 K under the air against 4 K at the floor, at every initial opening on record (188, 251, 290 held)
 and unchanged by the fan (D06 70 → 80, reference doc line 480). The heat flux through a fixed evaporator sets it, so the only lever is the

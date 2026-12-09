@@ -2663,3 +2663,24 @@ run (17 min, the last at 69 Hz) in the same hour (`hydro`, `runs`, `window`, `ra
   12-07 evening `runs` identical by md5, 12-08 `window` identical), 55 and 58 under a 60 Hz cap. The only history that changes is the
   12-07 22:52 to 12-08 04:45 cap window, where the 59 Hz rows were unclassified before (12-08 00:00–12:00 `phases` boost rows 244 → 300).
   Under a 60 Hz cap the hourly floor rise (55 to 60 Hz) is indistinguishable from a boost by frequency alone; `rises` still lists them.
+
+### 2026-12-09 03:30 — Second run at 60 / 65 reads as the first; points moved to 55 / 70 (owner go 03:05 and 03:07)
+
+Run 03:10 to 03:28 (18 min, probe +1, opening 200, target 44): boost 59 Hz, fan 691 / 682 rpm, 4.53 kW for 9.5 kW, Te −8, coil −3, superheat
+6 K (`hydro`), pinned reached (12 % of the floor minutes, `runs`), 0 alerts (`alerts` 02:00 to 03:40). Two boosts on prediction A at the same
+probe; the owner asked for the 55 Hz boost to be in place for tomorrow's mild daytime runs.
+
+Write in this off period (stop 03:27:53, restart due about 03:42 at return 39): frequency point 9 (R08) 60 → 55, then frequency point 10 (R09)
+65 → 70, `tools/param_write.py`, whole-set diff on each. This is the owner's spread: mild starts (point 9, probe above about −3) at 55, cold
+starts and large deficits (point 10) back at 70, which is also where the one cold start under a 65 cap (12-08 02:50, probe −6) is no longer
+repeated. Both writes within one hour of the 02:22 pair: tonight's two 60 Hz runs are the 60 / 65 record, the owner accepted the attribution
+cost (03:05, 03:07).
+
+Predictions, before the data (judged by `hydro` boost row, `runs`, `raw`, `alerts`, over the next runs and tomorrow's mild daytime):
+- **A:** boost at 54–55 Hz, fan still 680–700 rpm, electricity about 4.0–4.1 kW, heat about 8.5–9 kW (COP 2.1–2.25), Te about −7 at probe +1
+  (another 1 K up), superheat 5–7 K, boost about 6–7 min for the 4 K lift, descent to the floor in 2–3 min, pinned reached, 0 alerts. The
+  boost threshold in the analyser becomes 50 Hz (point 9 − 5); the hourly floor rise (55–60 Hz) now reads as a boost by frequency.
+- **B:** the boost at 55 Hz no longer closes the 5 K band within the run (heat 8.5 kW against a 4 kW load still should, so B is unlikely), or
+  the descent enters the open-valve branch (no pinned minutes), or the superheat leaves its band (the owner's caveat: the opening and target
+  become the levers), or the controller does not honour point 9 at 55 (boost at some other speed).
+Undo: `parameter_group_2 18 60` and `19 65` (tonight's 60 / 65), or `18 70` and `19 75` (factory).

@@ -262,7 +262,7 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 119[6] | Defrost exit temperature | 15 °C | P13 |
 | 119[7], [8] | Defrosting ambient − coil difference 1, 2 | **6** (since 2026-12-08 09:54), 5 °C | P14, P15 |
 | 119[9] | Ambient temperature for defrosting | 17 °C | P16 |
-| 119[10] – 120[1] | Frequency 1 … 12 | 30, 35 … 85 Hz (5 Hz steps) | the compressor's speed steps. Points 9 / 10 (R08 / R09, 119[18] / [19]) are **60 / 65 since 2026-12-09 02:22** (70 / 75 before; the boost's evaporator approach is set by the heat flux, so the speed is the boost's lever, findings 12-09 02:45): ✔ the Smart boost follows them (written 60 / 65 on 12-07 22:52, the 12-08 02:50 boost then ran 60–65 Hz; back at 70 / 75 since 12-08 04:46). The boost takes point 9 usually and point 10 in a minority of boosts; what picks point 10 is unidentified; 80 / 85 never appeared in Smart |
+| 119[10] – 120[1] | Frequency 1 … 12 | 30, 35 … 85 Hz (5 Hz steps) | the compressor's speed steps. Points 9 / 10 (R08 / R09, 119[18] / [19]) are **55 / 70 since 2026-12-09 03:33** (60 / 65 from 02:22, two runs read as predicted; 70 / 75 before; the boost's evaporator approach is set by the heat flux, so the speed is the boost's lever, findings 12-09 02:45): ✔ the Smart boost follows them (written 60 / 65 on 12-07 22:52, the 12-08 02:50 boost then ran 60–65 Hz; back at 70 / 75 since 12-08 04:46). The boost takes point 9 usually and point 10 in a minority of boosts; what picks point 10 is unidentified; 80 / 85 never appeared in Smart |
 | 120[2], [3] | Frequency low / up limit in constant | **35** / 80 Hz ([2] = 35 since 2026-12-05 08:41; 40 factory) | ✔ [2] = display R12 "Lower limit of constant-temperature operating" (§ Modbus protocol; read 40 on the display 22:05), the heating floor: with R12 = 35 the compressor ran 34–35 Hz (tests 12-04 22:45 and 12-05 01:17, live since 08:41). The 2026-12-04 10:57 test (38 for 5 min while settled at 40 Hz, no change) was no negative: 38 is not a 5 Hz step. ≈ R12 is a clamp on a demanded speed, not a set point: after a boost the compressor sat at 38–39 Hz for 17 min before dropping to 35 (12-05 08:41–08:58). Written 7 times from the cloud with the whole-set diff (12-04 22:35 to 12-05 08:41), no side effect |
 | 120[4] | Hot water frequency compensation | −5 Hz | |
 | 120[6] | Exhaust temperature setting TP0 | 93 °C | discharge-gas limit (P07) |
@@ -316,8 +316,8 @@ What this settles:
 
 ## What is normal now
 
-State of this unit as of 2026-12-09 02:30 (P22 = 1, P23 = 33, P24 = 7, P01 = 4, points 9 / 10 = 60 / 65, P14 = 6, circulation pump Manual 80 %; factory R12 = 35 Hz,
-frequency points 9 / 10 = 60 / 65 (since 12-09 02:22; 70 / 75 before), A33 = 80, bands 02/04 limits 80, 0x0061 = 70 (binding valve floor 80), A01 = 25 s, A17 = 200, A18 = 160 (since 12-08 17:31; 140 was written and never started at; no band 04 start at 160 yet), A05 / A06 = 7 K (since 12-08 16:46), band 02 opening 260, D06 = 70, in/out compensation −0.6 K; the fan at the 35 Hz floor reads about 500 rpm, an HA reading of 12-05; run figures below are from 12-07 at
+State of this unit as of 2026-12-09 02:30 (P22 = 1, P23 = 33, P24 = 7, P01 = 4, points 9 / 10 = 55 / 70, P14 = 6, circulation pump Manual 80 %; factory R12 = 35 Hz,
+frequency points 9 / 10 = 55 / 70 (since 12-09 03:33; 60 / 65 from 02:22; 70 / 75 before), A33 = 80, bands 02/04 limits 80, 0x0061 = 70 (binding valve floor 80), A01 = 25 s, A17 = 200, A18 = 160 (since 12-08 17:31; 140 was written and never started at; no band 04 start at 160 yet), A05 / A06 = 7 K (since 12-08 16:46), band 02 opening 260, D06 = 70, in/out compensation −0.6 K; the fan at the 35 Hz floor reads about 500 rpm, an HA reading of 12-05; run figures below are from 12-07 at
 about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:40, 16:35); model and measurements:
 `heatpump_configuration_plan_2026-12-04.md`, live set and queue: tracker § The plan, rethought).
 
