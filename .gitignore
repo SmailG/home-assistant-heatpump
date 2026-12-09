@@ -27,3 +27,7 @@ private/
 config_entry-*.json
 tuya-*.json
 xtend_tuya-*.json
+
+# ESPHome Wi-Fi secrets for the RS485 sniffer (docs/heatpump_rs485_sniffer.yaml)
+docs/secrets.yaml
+secrets.yaml

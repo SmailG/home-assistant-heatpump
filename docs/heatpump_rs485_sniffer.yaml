@@ -1,0 +1,81 @@
+# Power World PW060 heat pump — PASSIVE RS485 / Modbus sniffer
+# Board: LilyGO T-CAN485 (ESP32 + MAX13487E RS485 transceiver + onboard boost).
+# Purpose: listen-only on the display <-> CC1010B main-board Modbus bus (9600 8N1) and
+#          log every frame as hex, to (1) confirm the display's spare A/B terminals carry
+#          the live bus, and (2) capture which registers the display polls and their values
+#          (the real suction-superheat margin is register 0x0028, low-pressure saturation x0.1).
+# Repo-only artifact (docs/, never deployed to the Odroid). Decoding to HA sensors is the next step.
+#
+# WHY THIS CANNOT DRIVE THE BUS (safety, a live bus — a wrong transmit = Er 09 on the pump):
+#   The MAX13487E is an AUTO-DIRECTION transceiver with NO DE input (datasheet, Analog MAX13487E):
+#   its driver asserts ONLY when the TX line (DI) actually sends data. This config configures no
+#   modbus master and never calls uart.write, and ESPHome holds TX (GPIO22) idle-high, so the
+#   driver never asserts and the board stays receive-only. Do NOT add a `modbus`/`modbus_controller`
+#   master or any uart.write to this file — that would make the board a second master on a
+#   single-master bus.
+#
+# PINS — authoritative, from LilyGO pin_config.h (branch arduino-esp32-libs_v3.0.1):
+#   ME2107_EN      GPIO16  -> HIGH: powers the RS485/CAN boost (MANDATORY; else transceiver is dead)
+#   RS485_EN  =SHDN GPIO19 -> HIGH: transceiver awake (SHDN active-high; not a driver enable)
+#   RS485_CALLBACK=/RE GPIO17 -> LOW: receiver output ENABLED (HIGH would mute RX)
+#   RS485_RX       GPIO21  (UART RX)
+#   RS485_TX       GPIO22  (UART TX; defined so it is held idle-high, never transmits)
+#   (README lists RS485_EN as IO9 — that is the outlier; the pin_config.h header says 19. Use 19.)
+
+substitutions:
+  name: hp-rs485-sniffer
+
+esphome:
+  name: ${name}
+  on_boot:
+    # Run LATE (low priority) so the UART is up and TX is idle-high before the transceiver powers on.
+    priority: -100
+    then:
+      - output.turn_on: me2107_en     # GPIO16 HIGH: power the RS485 boost
+      - output.turn_on: rs485_shdn    # GPIO19 HIGH: transceiver awake (SHDN)
+      - output.turn_off: rs485_re      # GPIO17 LOW: /RE asserted -> receiver outputs bus data
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+logger:
+  level: DEBUG
+  baud_rate: 115200        # USB console (UART0), separate from the RS485 UART below
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+api:                        # lets Home Assistant (on the Odroid) see the node; optional for step 1
+ota:
+  platform: esphome
+
+output:
+  - platform: gpio
+    id: me2107_en
+    pin: GPIO16
+  - platform: gpio
+    id: rs485_shdn
+    pin: GPIO19
+  - platform: gpio
+    id: rs485_re
+    pin: GPIO17
+
+uart:
+  id: rs485_bus
+  rx_pin: GPIO21
+  tx_pin: GPIO22            # held idle-high by ESPHome; never driven (no master configured)
+  baud_rate: 9600
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+  rx_buffer_size: 512
+  dummy_receiver: true      # no UART device component is configured; absorb bytes so the debugger sees them
+  debug:
+    direction: RX
+    after:
+      timeout: 20ms         # group one Modbus RTU frame (3.5-char idle at 9600 ~ 4 ms; 20 ms separates frames)
+    sequence:
+      - lambda: UARTDebug::log_hex(direction, bytes, ' ');

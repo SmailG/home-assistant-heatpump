@@ -2872,3 +2872,29 @@ reads the bus and reports to HA over Wi-Fi — no dongle, no laptop, no separate
 - The LilyGO board has its **own** microSD slot too (data logging), separate from the display's.
 
 Sources for the board pinout: cnx-software.com (T-CAN485 overview), manuals.plus/asin/B0BNQ4KXTX, openelab.io T-CAN485 guide, lilygo.cc/products/t-can485; the exact enable pins are to be read from LilyGO's schematic (gitea.com/ljay88/T-CAN485) before flashing.
+
+### 2026-12-09 11:22 — Authoritative T-CAN485 pins and the passive sniffer config (`docs/heatpump_rs485_sniffer.yaml`)
+
+Pins from LilyGO's own `pin_config.h` (repo `Xinyuan-LilyGO/T-CAN485`, branch `arduino-esp32-libs_v3.0.1`; the README's example `utilities.h` paths 404, the sketches `#include "pin_config.h"`):
+
+| Signal | Macro | GPIO | Set for the sniffer |
+|---|---|---|---|
+| Boost power for RS485/CAN transceivers | `ME2107_EN` | 16 | **HIGH** (mandatory; else transceiver dead) |
+| RS485 transceiver shutdown | `RS485_EN` (= SHDN) | 19 | **HIGH** = awake (README's "IO9" is the outlier; header says 19) |
+| RS485 receiver enable | `RS485_CALLBACK` (= /RE) | 17 | **LOW** = receiver outputs bus data (HIGH mutes RX) |
+| RS485 RX / TX | `RS485_RX` / `RS485_TX` | 21 / 22 | UART; TX held idle-high, never driven |
+| microSD | CS/MOSI/MISO/SCLK | 13 / 15 / 2 / 14 | unused here |
+
+- **The sniffer cannot drive the bus, by the transceiver's design.** The RS485 part is a **MAX13487E**, an auto-direction transceiver with **no DE
+  input** (Analog MAX13487E datasheet): its driver asserts only on TX-line activity. The config sets no Modbus master and never writes to the UART,
+  and ESPHome holds TX idle-high, so the driver never asserts — receive-only on a live bus. GPIO19 (SHDN) is not a driver enable, so holding it HIGH
+  is safe; the earlier worry that it might be a manual DE is resolved by the datasheet.
+- **Config written**: `docs/heatpump_rs485_sniffer.yaml` (repo-only, not an HA/Odroid file). ESPHome on the T-CAN485: enables the three pins at boot
+  (late priority, so TX is idle-high first), a UART on 21/22 at 9600 8N1 with `dummy_receiver` + `debug` logging each frame as hex (grouped by a
+  20 ms idle). ESPHome uart-debug schema (`after: timeout:`, `UARTDebug::log_hex`) confirmed against the ESPHome docs (Context7).
+- **Next**: flash over USB-C, create a `secrets.yaml` (Wi-Fi) beside it — gitignore it, never commit Wi-Fi creds — wire A/B/GND to the display's
+  spare terminals, and watch the log. Modbus request frames show which registers the display polls (does it read 0x0028?); responses give the
+  values. Then a Python decoder (CC1010B map + CoolProp, `hp_analyse.py` style) turns the capture into the real margin, or an ESPHome Modbus parser
+  exposes HA sensors. Active polling stays a separate, later decision (single-master bus).
+
+Sources: `pin_config.h` on `Xinyuan-LilyGO/T-CAN485@arduino-esp32-libs_v3.0.1`; Analog Devices MAX13487E datasheet (auto-direction, no DE); ESPHome uart component docs.
