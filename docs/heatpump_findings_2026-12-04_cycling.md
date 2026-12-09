@@ -2607,3 +2607,24 @@ boosts at every initial opening on record:
   owner's framing (01:57), and the right one.
 - **Rule and plan corrected** (`.claude/rules/mechanism-first.md`, plan § 5a): the boost's lever is R08 / R09 (60 / 65 first, then 55 / 70 if it
   reads well), fan held by the cap, judged lift-normalised against the floor at the same probe; no valve step for the boost.
+
+### 2026-12-09 02:25 — Smart boost points R08 / R09 70 / 75 → 60 / 65, standing (owner go 02:17 "go ahead and apply the reconfiguration, the superheat target and the valve initial opening might start mattering more now tho")
+
+Plan § 5a, the boost's one lever. Two cloud writes by `tools/param_write.py` to DP 119 (frequency points 9 and 10, `parameter_group_2` 18 and 19),
+the whole-set diff on each; the 12-07 22:52 write of the same indexes showed no side effect. Pump at the write: in a run since 02:07, descent at
+37 Hz, valve 136, superheat 2 K, probe 1 °C, return 44 against a target of 43; the points act at the next boost (the next start, or a mid-run
+rise). P01 4 since 00:56 and the curve P24 7 / P23 33 since 23:42 are in effect: runs since midnight 14 min at 2 starts/h, boost 69 Hz.
+
+Predictions, before the data (judged by `hydro` boost row against the pinned row at the same probe, `boost` pairs at probe ± 1 K and return ± 2 K,
+`cycle` per run, `runs`, starts/h):
+- **A (the speed is the lever):** boost at 59–60 Hz (65 at probe ≤ −3), fan 680–720 rpm (the cap keeps the Smart fan), Te about 2 K higher
+  than the 70 Hz boosts at the same probe (about −7 at +1 instead of −9), heat about 8.5–9 kW at about 4.3–4.6 kW (COP 1.95–2.1 or better
+  against 2.08 at 69 Hz tonight), the boost about 1.5 times longer (the 5 K lift at a smaller surplus), the descent still reaching the floor in
+  the same 4–6 min, starts/h unchanged or lower. Lift-normalised, the boost closer to the floor's figure.
+- **B:** the capped boost enters the open-valve branch after the target as the 12-08 02:50 start did (modulating 44–60 Hz, valve above 170,
+  no pinned phase, 4–5 kW at 2.5 kW): `runs` shows no pinned minutes and the open-valve notification fires. Or Te and COP do not move at all.
+- **The owner's caveat, as an observable:** at a lower mass flow the held initial opening (188–200) may stop being the limit, so the boost's
+  superheat may fall under the 6–8 K band: read it (`hydro` SH, `raw`); below 1 K sustained is the wet-suction rule (0 fires so far), and a boost
+  superheat that falls toward 3–5 K with Te up is the sign that the initial opening and target (A17, A05) have become the next levers.
+Failure path: the open-valve branch (COP about 1.8 at the floor, not a safety case) and wet suction at the boost (the HA rules notify; the A18
+watcher runs until 11:45 and reverts A18, not the points). Undo: `parameter_group_2 18 70`, then `19 75`.

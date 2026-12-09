@@ -72,3 +72,5 @@ cet,param,value,source
 2026-12-08 23:42,P24,7,owner go 23:41 "change it" (heating curve slope, DP 118[13], 8 -> 7; with P23 33, pivot at +1 C, room target 23.8-24.0; findings 12-08 23:50)
 2026-12-08 23:42,P23,33,owner go 23:41 "change it" (ambient reference point of the heating curve, DP 118[12], 29 -> 33; same step)
 2026-12-09 00:56,P01,4,owner at the app or display ("i already moved p01 to 4", 01:28; restart differential, DP 118[0], 3 -> 4; shadow read 01:30: 118[0] = 4, every other index of DP 118-124, 126 at its known value)
+2026-12-09 02:17,R08,60,owner go 02:17 "go ahead and apply the reconfiguration" (frequency point 9, DP 119[18], 70 -> 60: the Smart boost for starts above about -3 C; plan 12-09 § 5a; findings 02:25)
+2026-12-09 02:17,R09,65,owner go 02:17 (frequency point 10, DP 119[19], 75 -> 65: the Smart boost for colder starts and large deficits; same)

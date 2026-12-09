@@ -132,11 +132,11 @@ bash tools/hp_wait.sh test && SINCE="$(date +'%Y-%m-%d %H:%M')" TIMEOUT_MIN=240 
   only `hp_analyse.py room` reads: hourly means from the recorder's `statistics` table.
 - There are no tests or linters. A change is verified on the live system: config check, restart, log, then the entity state or a shadow read.
 
-## Current state, 2026-12-08 23:55
+## Current state, 2026-12-09 02:30
 
 One line per topic, replaced as it changes; measurements and history are in the findings log by timestamp, the plan and the tracker.
 
-- **Live table:** R12 35 Hz (DP 120[2]; 40 factory), frequency points 30 … 85 in 5 Hz steps (DP 119[10]–120[1]; points 9 / 10 at 70 / 75),
+- **Live table:** R12 35 Hz (DP 120[2]; 40 factory), frequency points 30 … 85 in 5 Hz steps (DP 119[10]–120[1]; **points 9 / 10 at 60 / 65 since 12-09 02:22**, owner go 02:17, the boost's lever, plan § 5a; 70 / 75 before, judged by `hydro` boost Te and lift-normalised boost efficiency),
   A33 80 (band 03 lower limit, 122[16]), bands 02 / 04 limits 80 (122[15], [17]), minimum opening 0x0061 70 (123[3], labelled hot-water, floors
   heating too), A01 25 s (121[4]), heating opening ladder 350, 300, 260, 200, 160, 190, 120, 100 (121[17]–122[4]; A18 140 → 160 at 12-08 17:31, owner go 17:30, never started at 140), band target superheat
   7, 6, 6, 7, 7, 4, 4, 4 K (121[5–12]; A05 / A06 5 / 4 → 7 K standing since 12-08 16:46, owner go 16:44, judged by `phases --by period`), D06 70, in/out compensation −0.6 K, P22 on, P23 33 and P24 7 (curve step 12-08 23:42, owner go 23:41, pivot at +1 °C for a room of 23.8–24.0; P23 had read 29 since 16:29, set by the owner at the app or display (confirmed 12-09 00:01)), P01 4 (owner at the app or display 12-09 00:56; judged by starts/h at matched probe), P14 6, circulation pump Manual 80 %
