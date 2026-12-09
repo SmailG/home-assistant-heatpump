@@ -133,3 +133,37 @@ write, is a **separate** decision (single-master bus — would need the display'
   (`docs/.esphome/`) and `docs/secrets.yaml` are gitignored.
 - Earlier this session's doc updates (CN1 4-pin pinout, red=12V/white=GND) are described here but not
   yet folded into `docs/heatpump_manuals_and_parameters.md` § wiring — do that when convenient.
+
+## Session fd, 18:05–18:30 (continuation)
+
+**Pump check first:** no fault row since the transceiver went live (fault code 0, `sensor.heat_pump_faults` OK), the 16:42 and 17:30 runs normal.
+
+**Datasheet (MAX13487E, 19-0740 Rev 1, p.11–13), read by a researcher agent:** /RE low = RO enabled; /RE HIGH = AutoDirection controls
+the receiver, which is ON whenever the driver is off (driver on only while DI is low). So GPIO17 HIGH does NOT mute the receiver, and the
+config's top-comment legend ("LOW enables RX") is the stale half of the contradiction; both polarities listen. /SHDN active-low (HIGH = run).
+VCC 5 V ±5 %; RO VOH ≥ VCC − 1.5 V, i.e. RO swings to about 5 V; no 3.3 V-input note. DI has a weak 100 µA pull-up (driver off when DI
+floats). Not found: the T-CAN485 schematic (the repo holds no schematic PDF), so whether RO reaches GPIO21 directly or through a divider is
+unverified. The README names the boost ME2107A50M5G (5.0 V, inferred from the part name).
+
+**Diagnostic build `sniffer_diag.yaml` (this session's scratchpad), NO UART:** stable base + `debug` reset-reason text sensor + a
+`pulse_counter` (PCNT) on GPIO21 + a 50 ms `digitalRead(21)` sampler + GPIO17 alternated every 20 s; GPIO22 (DI) driven HIGH explicitly before the
+transceiver is powered. Predictions: reset reason "Software reset", pulses > 0 in both /RE states, RO high > 90 % of samples.
+**Result: it crashed like the UART builds.** OTA at 18:08 succeeded, the API never came up in 110 s; at 18:10 OTA :3232 was open and the API closed
+(ESPHome safe mode), by 18:13 the board was off the network entirely (no ping, no mDNS, no OTA window through 18:30; a flash of the base image
+`sniffer_base_debug.yaml` into the next window was attempted in a loop and never got one).
+So: **any configuration of GPIO21 as an input (UART or GPIO/PCNT) with the transceiver powered resets the board; GPIO21 left untouched is stable.**
+That narrows the cause to the pad itself, consistent with a 5 V RO level on a 3.3 V input once the pad's input buffer is enabled (hypothesis; the
+reset reason is the test: a brownout or a hard reset with no panic points at the pad, a panic or watchdog at software).
+
+**Board state now:** unreachable. Likely a tight crash loop of the diag image before Wi-Fi comes up (and possibly the power bank cutting off on
+the low average draw). Recovery needs the owner at the board:
+1. Power-cycle it. If it reappears (mDNS `hp-rs485-sniffer.local`, port 3232 open): flash `sniffer_base_debug.yaml` over OTA at once (it has no
+   GPIO21 use and reports the reset reason); if only 3232 is open, that is safe mode and the same flash works.
+2. If it does not reappear: plug it into the Mac over USB and run `esphome run sniffer_base_debug.yaml --device /dev/cu.usbserial-*` from the
+   scratchpad (serial flash; also prints the boot log, which carries the reset reason of the previous crash: the one piece of evidence missing).
+3. With the meter, measure RO (the MAX13487E pin 1) or GPIO21 against GND with the transceiver powered and the bus idle: about 5 V confirms the pad
+   hypothesis; then a series resistor or a 2:1 divider (for example 1.8 kΩ series, 3.3 kΩ to GND) on RO → GPIO21 is the remedy, hardware, owner's decision.
+
+**Safety unchanged:** receive-only in every build; GPIO22 driven HIGH explicitly in the new builds. The API on the scratch builds is plaintext on the house
+LAN; the committed config stays encrypted. Scratch files: `/private/tmp/claude-501/s/963725693843/scratchpad/sniffer_diag.yaml`, `sniffer_base_debug.yaml`,
+`secrets.yaml` (copied by path), logs `diag_build.log`, `diag_stream.log`, `base_build*.log`.
