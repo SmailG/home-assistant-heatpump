@@ -262,7 +262,7 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 119[6] | Defrost exit temperature | 15 °C | P13 |
 | 119[7], [8] | Defrosting ambient − coil difference 1, 2 | **6** (since 2026-12-08 09:54), 5 °C | P14, P15 |
 | 119[9] | Ambient temperature for defrosting | 17 °C | P16 |
-| 119[10] – 120[1] | Frequency 1 … 12 | 30, 35 … 85 Hz (5 Hz steps) | the compressor's speed steps. Points 9 / 10 (R08 / R09, 119[18] / [19]) are **55 / 70 since 2026-12-09 03:33** (60 / 65 from 02:22, two runs read as predicted; 70 / 75 before; the boost's evaporator approach is set by the heat flux, so the speed is the boost's lever, findings 12-09 02:45): ✔ the Smart boost follows them (written 60 / 65 on 12-07 22:52, the 12-08 02:50 boost then ran 60–65 Hz; back at 70 / 75 since 12-08 04:46). The boost takes point 9 usually and point 10 in a minority of boosts; what picks point 10 is unidentified; 80 / 85 never appeared in Smart |
+| 119[10] – 120[1] | Frequency 1 … 12 | 30, 35 … 85 Hz (5 Hz steps) | the compressor's speed steps. Points 9 / 10 (R08 / R09, 119[18] / [19]) are **55 / 70 since 2026-12-09 03:33** (60 / 65 from 02:22, two runs read as predicted; 70 / 75 before; the boost's evaporator approach is set by the heat flux, so the speed is the boost's lever, findings 12-09 02:45): ✔ the Smart boost follows them (written 60 / 65 on 12-07 22:52, the 12-08 02:50 boost then ran 60–65 Hz; back at 70 / 75 since 12-08 04:46). The boost takes point 9 usually and point 10 in a minority of boosts; what picks point 10 is unidentified; 80 / 85 never appeared in Smart. The table need not be monotonic: point 9 at 55 under point 8 at 65 was honoured (12-09 03:45, 54 Hz boost) |
 | 120[2], [3] | Frequency low / up limit in constant | **35** / 80 Hz ([2] = 35 since 2026-12-05 08:41; 40 factory) | ✔ [2] = display R12 "Lower limit of constant-temperature operating" (§ Modbus protocol; read 40 on the display 22:05), the heating floor: with R12 = 35 the compressor ran 34–35 Hz (tests 12-04 22:45 and 12-05 01:17, live since 08:41). The 2026-12-04 10:57 test (38 for 5 min while settled at 40 Hz, no change) was no negative: 38 is not a 5 Hz step. ≈ R12 is a clamp on a demanded speed, not a set point: after a boost the compressor sat at 38–39 Hz for 17 min before dropping to 35 (12-05 08:41–08:58). Written 7 times from the cloud with the whole-set diff (12-04 22:35 to 12-05 08:41), no side effect |
 | 120[4] | Hot water frequency compensation | −5 Hz | |
 | 120[6] | Exhaust temperature setting TP0 | 93 °C | discharge-gas limit (P07) |
@@ -322,7 +322,7 @@ about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:4
 `heatpump_configuration_plan_2026-12-04.md`, live set and queue: tracker § The plan, rethought).
 
 - **Cycle:** restart at return = curve target − 5 (P01 = 4 since 12-09 00:56, 3 before: target − P01 − 1; measured at P01 = 2, 3 and 5:
-  13:56 stop at 46 with target 44.8, 14:07 restart at 40 with target 44.0, off 10.5 min); boost at 70 Hz (frequency point 9; point 10, 75 Hz, in a minority of boosts; 60 in Silent)
+  13:56 stop at 46 with target 44.8, 14:07 restart at 40 with target 44.0, off 10.5 min); boost at frequency point 9 (70 Hz until 12-09 02:22, then 60, 55 and 50; point 10 in a minority of boosts; 60 in Silent)
   for 7.2 min on average (Smart boosts, 79 cycles 12-02 to 12-05) until the return reaches the target (so the restart differential P01 sets how much of a run's heat the boost delivers: the thermal mass 570 kJ/K × 4 K at a 5 kW surplus gives the 7 min; findings 12-07 19:45); then the floor (35 Hz now; the compressor may sit at 38–40 Hz for a while first, R12 being a clamp); stop at return = target + 2.
   Off period at P01 = 3: 11.5 min; at −0.5 C with P23 = 29 runs are 25 min median and starts 1.42 per hour, duty 64 % (findings 12-07 07:50;
   1.08 per hour, runs 41 min, at P23 = 30 the night before); P01 = 5 at −1 °C gave runs 34–41 min, off 16–18 min, about 1 start per 55 min.
@@ -336,7 +336,10 @@ about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:4
   gives a run with no boost: the compressor sits at 35 Hz with the valve still at 200 and superheat 2.5–4 K, with up to 50 % of
   samples at or below 1 K; no setting changes that.
 - **Run logic** (measured 12-04; 12-07 19:45, 20:20; 12-08 05:20): ✔ every start opens with a 39–40 Hz step of 2.5–3.5 min (no parameter), then ramps to
-  the boost, frequency point 9 (70 Hz) usually and point 10 (75 Hz) in a minority, until the return reaches the target. Then the demand drops to the
+  the boost, frequency point 9 usually and point 10 in a minority (70 / 75 until 12-09; 50 / 65 since 12-09 04:3x, state line above), until the return
+  reaches the target. Measured 12-09 at probe +1 (findings 04:05): the boost's saturation temperature rises about 1 K per 5 Hz of speed (−9 at 69, −8 at 59,
+  −7 at 54 Hz) with the Smart fan held at about 690 rpm by the cap; boost COP 2.1 to 2.2 at every speed within the integer heat sensor's ± 5 %, the boost 4 to 5 min
+  for the 4 K lift at P01 3; the descent reached the floor in 2 min each time. Then the demand drops to the
   floor clamp (R12, the lower limit of constant-temperature operating frequency), the valve closes to the band's lower limit (80), and the compressor stops at target + 2 (no parameter; it read +1 on the integer
   sensors at 12-07 22:19 and 12-08 02:43). Restart at return = target − P01 − 1. ✔ When the load exceeds the floor's output (probe −5…−6, target
   47–48, first seen 12-08 03:12, never before) the compressor does not drop to the floor and stop: in constant-temperature mode (frequency operating mode after constant temperature, P25 = 0) it modulates

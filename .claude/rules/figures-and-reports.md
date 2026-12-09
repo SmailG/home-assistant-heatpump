@@ -8,6 +8,10 @@ Applies to every session: a report is written in the chat, not in a file, so thi
 - **Only `tools/hp_analyse.py` produces a figure.** Run `selftest` first. A new kind of check becomes a subcommand with selftest cases and
   killed mutants, never an ad-hoc script. Its docstring fixes the definitions.
 - **Read `raw` before reporting a surprising number.** Integer sensors, a probe reading high and a late pull all produce them.
+- **A per-row or per-boost COP carries about ± 5 % because the heat sensor is an integer** (8.7 kW is a median of 8 and 9); a boost-to-floor
+  transition shows one row at COP 2.7 to 3.0 (power drops a row before heat). Three boost speeds (69, 59, 54 Hz) read 2.09 to 2.17 on 12-09 in
+  no order: a speed or valve step worth 2 to 4 % is judged only by `window` kWh integration over many runs at matched probe, never by one run.
+- **A `raw` window past the last data is forward-filled:** never wait on row counts; wait with `hp_wait.sh data-after` and read `last data` (12-09 02:45).
 - **Read the header's `last data` and the `+` marker.** A run that reaches the end of the data is not final.
 - **Compare settings with `window`** (kWh electricity per kWh heat over whole runs, aligned to run starts), never with phase medians: the
   phases' shares differ by setting.
@@ -29,7 +33,9 @@ Applies to every session: a report is written in the chat, not in a file, so thi
 - **Never propose asking Power World (the manufacturer) to settle an unknown: they do not answer** (owner, 2026-12-08 14:13). Settle it from
   the recorder, a controlled test, the display or app, the board's Modbus register map, a photo at the unit or a public datasheet.
 - **Every "so", "because", "means" names what was read** (command or file), or says "unchecked".
-- **When the owner pushes back, doubt the previous answer more:** re-read the rows, run the control, then answer.
+- **When the owner pushes back, doubt the previous answer more:** re-read the rows, run the control, and grep the findings log for the
+  condition's recorded fix before answering (12-09 04:25: an objection to point 10 at 65 cited the 12-08 open-valve run while the findings held
+  its fix, the 7 K band targets, since 16:50 the same day).
 
 What triggered this: `docs/heatpump_findings_2026-12-04_cycling.md` entries 2026-12-07 18:20 (figures only from the tool) and 2026-12-08 13:00
 (probe move); `docs/powerworld_email_2026-12-04.md` (questions sent 12-04); git commit 1e372c7 (follow-up dropped, owner: they do not answer).
