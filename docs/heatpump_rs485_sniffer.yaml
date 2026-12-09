@@ -72,9 +72,9 @@ uart:
   parity: NONE
   stop_bits: 1
   rx_buffer_size: 512
-  dummy_receiver: true      # no UART device component is configured; absorb bytes so the debugger sees them
   debug:
     direction: RX
+    dummy_receiver: true    # no UART device component is configured; absorb bytes so the debugger sees them
     after:
       timeout: 20ms         # group one Modbus RTU frame (3.5-char idle at 9600 ~ 4 ms; 20 ms separates frames)
     sequence:
