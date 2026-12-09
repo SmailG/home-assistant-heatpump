@@ -77,4 +77,5 @@ cet,param,value,source
 2026-12-09 03:28,R08,55,owner go 03:05 "track and analyse them tonight ... then proceed with further optimisations" and 03:07 "it would be good if we could have that optimised by tomorrow so we can analyse the 55hz boost during mild daytime" (frequency point 9, DP 119[18], 60 -> 55, after two boosts at 60 read as prediction A; findings 03:30)
 2026-12-09 03:28,R09,70,same go (frequency point 10, DP 119[19], 65 -> 70: the owner's spread, cold starts and large deficits back at 70 after the 12-08 02:50 open-valve case at 65)
 2026-12-09 02:58,P01,3,at the app or display between 02:43 and 02:58 (recorder 02:58:14, no HA context); owner (03:30 "I changed it to get faster runs so we can do the analysis"); 4 -> 3, a shorter cycle for tonight's boost readings
-2026-12-09 02:30,P23,35,owner at the app (03:43 "P23 is at 35, I moved it prior the two 60 hz runs because the temperature started falling"); 33 -> 35; between the 02:24 stop and the 02:39 start (curve target 43 -> 44 at probe +1, raw); already in the 02:56 shadow snapshot
+2026-12-09 01:59,P23,34,owner at the app (recorder 01:59:21; 03:43 "I moved it ... because the temperature started falling"); 33 -> 34
+2026-12-09 02:33,P23,35,owner at the app (recorder 02:32:59, same reason); 34 -> 35; the 02:07 run ran at 34 (target 43), the 02:39 and later runs at 35 (target 44)
