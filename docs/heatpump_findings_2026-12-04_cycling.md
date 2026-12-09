@@ -2824,3 +2824,51 @@ target − 6, stop at target + 2 unchanged). Predictions, from the 12-04 measure
 runs about 5 min longer than at P01 4 at the same probe, starts/h below 1.5 at a mild probe (1.9 at 02:07–04:44 with P01 4, points 60–55), the boost one
 kelvin longer at 49 Hz, the return dipping 1 K lower before each restart. Judged by `runs` and `window` starts/h at matched probe over the day and the evening;
 the points 50 / 65 keep their own judge (boost Te, superheat, of ideal per run).
+
+### 2026-12-09 10:56 — The wired controller opened up: part number, board, and spare A/B Modbus terminals indoors (owner photos)
+
+Owner opened the wall display and photographed it (`heatpump_display_*_2026-12-09.jpg`, four photos). What they show:
+
+| Reading | From |
+|---|---|
+| Part number **PWS8410 / PW-H01057L**, built **2024-01-16** | rear label |
+| Display PCB marked **CC1247 / C20231117** (board design, Nov 2023), a ~100-pin QFP MCU | PCB under the rear cover |
+| A screw terminal printed **A / B** (orange push-in), with the pair visible | rear, and a second A/B terminal on the bottom edge |
+| An **SD-card slot** on the bottom edge | bottom edge |
+
+- **Correction to my 00:16 reply.** I had read the grey cable as landing on the display's A/B screw terminal and proposed splicing it. The owner
+  clarifies both labelled A/B terminals (the one on the back and the one on the bottom edge) are **unused**: the display's live link to the
+  outdoor board is the **captive grey controller cable** (12 V + the A/B pair in the cable), not these screw terminals. So the earlier "splice
+  the grey cable" plan is withdrawn — there are free terminals.
+- **The display PCB is CC1247, not CC1010B.** CC1010B is the outdoor main board (the Modbus slave, whose register map is in
+  `heatpump_modbus_protocol_CC1010B_v1.0.pdf`). CC1247 is the display = the Modbus master. Tapping the A/B bus between them reads the master
+  polling the slave's registers, which the CC1010B map decodes.
+- **The spare A/B terminals are the candidate indoor read point**, far more convenient than CN485 at the outdoor unit: labelled, screw/push,
+  SELV, indoors. **Unverified**: whether they are a parallel tap of the live display↔board bus or a separate (possibly inactive) port. Settle it
+  with a USB-RS485 adapter at 9600 8N1, receive-only, and see whether Modbus RTU frames (function 03/06/10, slave 1) decode; silent = inactive or
+  separate. Listen only until confirmed — the bus is single-master (protocol doc). If it decodes, the real suction superheat margin (register
+  0x0028, ×0.1) is readable indoors with no splicing. Tracked in the reference doc § Open and tracker item 22.
+- The **WCH-Link** the owner has (IMG_2047, a RISC-V/ARM debug probe with a 3.3 V UART) is not an RS485 adapter; it reads the bus only behind a
+  MAX485 transceiver. A standalone USB-RS485 dongle is simpler.
+
+Photos in `docs/` as `heatpump_display_{label,back_terminal,pcb_cc1247,ab_terminal}_2026-12-09.jpg`.
+
+### 2026-12-09 11:14 — The owner has a LilyGO T-CAN485: the RS485 gateway is on hand; the SD slot's purpose is undocumented
+
+Owner photos `heatpump_lilygo_tcan485_{board,pinmap}_2026-12-09.jpg`: a **LilyGO T-CAN485** (silk `XY_32_CAN+RS485 V1.1, 2024-04-17`; box "LILYGO ESP32
+CAN RS485 PINMAP"). An ESP32-WROOM with an **onboard RS485 transceiver** (screw terminal A / B / GND), a CAN transceiver, a microSD slot, USB-C
+(CH9102), and 5–12 V DC or USB power. This is better than a USB-RS485 dongle for this job: flashed with ESPHome it is a standalone indoor node that
+reads the bus and reports to HA over Wi-Fi — no dongle, no laptop, no separate Modbus-TCP bridge, and the WCH-Link (IMG_2047) is not needed.
+
+- **Plan (read side, no contention):** ESPHome on the board; RS485 A/B/GND to the display's spare A/B terminals; **receive-only** first (never
+  transmit) to confirm the terminals carry the live bus and to capture the display's own polling at 9600 8N1; decode with the CC1010B register map.
+  Because the display already polls every register for its screen, a passive node gets the whole map (the 0.1 K margin 0x0028 included) at the
+  display's rate — no master role needed. Reference doc § Open carries the test and the board-pin caveat (5 V boost-enable ≈ GPIO16 and the RS485
+  DE/EN pin must come from LilyGO's schematic, or the transceiver is dead; RS485 RX IO21 / TX IO22 per the pinmap).
+- **The SD-card slot on the heat-pump display**: purpose **not documented** in any manual here (grepped the reference doc, findings, modbus extract,
+  tuya/hosting doc 2026-12-09). These wired controllers commonly use an SD/TF slot for a firmware update or a parameter/data export, but that is a
+  general pattern, not confirmed for this unit — settle it from the display's own menu or the controller section of the technical manual, not by
+  guessing (and not by asking Power World, who do not answer). Logged in § Open.
+- The LilyGO board has its **own** microSD slot too (data logging), separate from the display's.
+
+Sources for the board pinout: cnx-software.com (T-CAN485 overview), manuals.plus/asin/B0BNQ4KXTX, openelab.io T-CAN485 guide, lilygo.cc/products/t-can485; the exact enable pins are to be read from LilyGO's schematic (gitea.com/ljay88/T-CAN485) before flashing.

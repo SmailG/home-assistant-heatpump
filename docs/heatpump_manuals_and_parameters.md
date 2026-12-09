@@ -58,7 +58,7 @@ figure on it matches the manuals' PW060-DKZLRS-E:
 volume the pump works against is only the radiator circuit's own, so there is little stored heat between
 starts; radiators also need higher flow temperatures than underfloor heating.
 
-**Firmware** (Machine Information screen on the LCD, photo 2026-12-08): main board (CC1010B controller) **V 2.1.8**, wired controller (LCD) **V 1.2**. ✔ display. Neither is the Wi-Fi module's firmware (the display talks to the main board, not the module), so this screen does not give the module chip or its Tuya SDK version. The Tuya Wi-Fi module is **inside the wired controller** (confirmed by RSSI 2026-12-09: -63 dBm, both mesh nodes in the apartment), not a dongle in the outdoor unit; the board reaches the display over the RS485 controller cable (12 V + A/B), so the Modbus bus is reachable at the display indoors.
+**Firmware** (Machine Information screen on the LCD, photo 2026-12-08): main board (CC1010B controller) **V 2.1.8**, wired controller (LCD) **V 1.2**. ✔ display. Neither is the Wi-Fi module's firmware (the display talks to the main board, not the module), so this screen does not give the module chip or its Tuya SDK version. The Tuya Wi-Fi module is **inside the wired controller** (confirmed by RSSI 2026-12-09: -63 dBm, both mesh nodes in the apartment), not a dongle in the outdoor unit; the board reaches the display over the RS485 controller cable (12 V + A/B), so the Modbus bus is reachable at the display indoors. The wired controller is **PWS8410 / PW-H01057L** (built 2024-01-16); its own PCB is marked **CC1247 / C20231117** with a ~100-pin QFP MCU, distinct from the outdoor **CC1010B** main board. Photos `heatpump_display_*_2026-12-09.jpg`.
 
 Photo: `heatpump_nameplate_2026-12-03.jpg`. The serial label above it is partly hidden (visible: `…AS00602401230258`, `CP-R…0600069-02`).
 
@@ -514,7 +514,7 @@ and 2.03 kΩ at 50 °C (appendix D).
 
 Technical manual § 6.2 (p. 44–53).
 
-- **Wired controller (display) link**: RS485 Modbus RTU, 9600 8N1, over the controller cable (12 V + A/B); the display is the Modbus master, the CC1010B board is the slave (protocol doc). The display also hosts the Tuya Wi-Fi module (see § The unit), so the board→cloud path is board → RS485/Modbus → display → Wi-Fi.
+- **Wired controller (display) link**: RS485 Modbus RTU, 9600 8N1, over the **captive grey controller cable** (12 V + the A/B pair); the display is the Modbus master, the CC1010B board is the slave (protocol doc). The display also hosts the Tuya Wi-Fi module (see § The unit), so the board→cloud path is board → RS485/Modbus → display → Wi-Fi. The display also carries two spare, currently **unused** screw terminals **labelled A / B** (orange push-in: one on the back PCB, one on the bottom edge) and an **SD-card slot** on the bottom edge (photos `heatpump_display_*_2026-12-09.jpg`). Whether those spare A/B terminals carry the live display↔board bus — a convenient indoor read point for the register map — is not yet tested (§ Open).
 
 - **Smart Grid** (S1 = Yes; terminals SG, EVU, GND on the main board; module bought locally):
 
@@ -735,6 +735,21 @@ Not settled yet (most need someone at the pump):
   saturation temperature), so a displayed 1 K is compatible with 0 K real and no setting can be judged against a margin with it. Routes: a local Modbus read of the low-pressure
   saturation register 0x0028 (×0.1 in the protocol map, § Modbus protocol; whether the value moves in 0.1 K steps, and whether a finer suction-temperature register exists, are unchecked)
   or a clamp thermometer on the suction line read against the display at the unit (tracker item 22).
+- ? **Do the display's spare A/B terminals carry the live Modbus bus?** (owner photos 2026-12-09, § Wiring facts). The wired controller has two
+  unused terminals labelled A / B (back PCB and bottom edge) and an SD-card slot; its live link to the board is the captive grey cable, not these.
+  If the spare terminals are a parallel tap of the display↔board RS485, a USB-RS485 adapter there reads every register the display polls, indoors,
+  receive-only, with no splicing — the most convenient route to the real suction margin (0x0028) above and to the local values of § Modbus protocol
+  (cheaper than CN485 at the outdoor unit). Settle it by connecting at 9600 8N1 and seeing whether Modbus RTU frames (function 03/06/10, slave 1)
+  decode; silent = inactive or a separate port. **Listening is always safe and needs no master**: the display already polls every register for its
+  own screen, so a receive-only node reads the full map (0x0028 included) at the display's poll rate without transmitting. Active polling (registers
+  the display never reads, or writes) would make a second master on a single-master bus — a separate question. Hardware the owner has: a **LilyGO
+  T-CAN485** (ESP32 + onboard RS485 transceiver + screw A/B/GND + Wi-Fi + SD + USB-C, photos `heatpump_lilygo_tcan485_*_2026-12-09.jpg`), which can
+  run ESPHome and report to HA directly — no dongle, no laptop, no separate Modbus-TCP bridge. Its RS485 is on IO21 (RX) / IO22 (TX) per its pinmap;
+  the board's **5 V boost-enable pin (≈ GPIO16) and the RS485 enable/DE pin must be read from LilyGO's schematic** before flashing, or the
+  transceiver stays dead.
+- ? **What is the SD-card slot on the display for?** (owner photos 2026-12-09). Not documented in any manual here. These controllers commonly use
+  an SD/TF slot for a firmware update or a parameter/data export, but that is unconfirmed for this unit — settle from the display's own menu or the
+  technical manual's controller section.
 - **The four questions sent to Power World on 2026-12-04** (`powerworld_email_2026-12-04.md`: why R12 = 40, which outdoor band each valve
   entry covers, a per-mode maximum, whether flow/COP are calibrated) are unanswered, and the drafted follow-up was dropped on 12-08 (owner:
   they do not answer). Each is settled from the recorder, a controlled test or the unit instead (tracker items 1, 2, 15).
