@@ -2628,3 +2628,38 @@ Predictions, before the data (judged by `hydro` boost row against the pinned row
   superheat that falls toward 3–5 K with Te up is the sign that the initial opening and target (A17, A05) have become the next levers.
 Failure path: the open-valve branch (COP about 1.8 at the floor, not a safety case) and wet suction at the boost (the HA rules notify; the A18
 watcher runs until 11:45 and reverts A18, not the points). Undo: `parameter_group_2 18 70`, then `19 75`.
+
+### 2026-12-09 03:10 — First run at points 60 / 65: prediction A holds; the gain is inside the sensors' resolution; the analyser's boost threshold now follows point 9
+
+Run 02:39 to 02:58 (18 min, start at probe +1 °C, opening 200, band 03, target 44), the first boost under the 02:22 write, against the 02:07
+run (17 min, the last at 69 Hz) in the same hour (`hydro`, `runs`, `window`, `raw`; both runs complete, last data 02:58):
+
+| | 02:07 run, points 70 / 75 | 02:39 run, points 60 / 65 |
+|---|---|---|
+| boost Hz / fan rpm | 69 / 692 | 59 / 694 and 683 |
+| boost electricity / heat | 5.29 kW / 11.5 kW | 4.50 kW / 9.5 kW |
+| boost COP | 2.17 | 2.11 (`hydro` medians), 2.20 to 2.23 per row at 59 Hz |
+| boost Te / coil / coil − Te / SH | −9 / −4 / 5 / 6 K | −8 / −3 / 5 / 6 K |
+| boost length (return 39 → 43) and share of run samples | 4 min, 24 % | 5 min, 28 % |
+| descent / pinned | 36 Hz 6.2 kW at 2.53 kW; pinned 34 Hz | 34 Hz 6.3 kW at 2.53 kW; pinned 34 Hz |
+| whole run (`window`, run start to next start) | 0.456 kWh el per kWh heat on, 0.447 all | 0.452 on, 0.434 all |
+| descent to the floor | 2 min to 36 Hz, valve 188 → 145 | 2 min to 36 Hz, valve 188 → 136 |
+
+- **Prediction A holds on every observable:** the ramp stopped at 59 Hz, the Smart fan stayed (the cap, not Silent), the superheat sat at 5 to
+  7 K for the whole boost, the valve closed from 188 to 161 during it as it always does, no open-valve branch (pinned reached at 02:55,
+  `runs` 33 % pinned of the floor minutes), 0 alerts. The owner's caveat (superheat leaving its band at the lower mass flow) did not fire.
+- **The boost gain is real in sign and inside the resolution in size:** Te up 1 K (2 K predicted; the sensors are integers), COP per row
+  2.20 to 2.23 against 2.17, the whole run 0.452 against 0.456. One pair at one probe is not a verdict: the alternating-evening judgement
+  against the 70 / 75 nights at the same probe stands (`boost` pairs, `window`, `cycle` of ideal).
+- **The owner's observation (02:51) "first nice transition from boost to floor, COP above 2 the whole time, reaching 3 at one point":** the
+  rows confirm COP ≥ 2.0 from 02:44:30 to the floor, except the single ramp row 02:44:00 (1.80). The 3.05 at 02:49:00 is the power sensor
+  (2.95 kW) dropping a row before the integer heat sensor (9 kW): every boost-to-floor transition shows one such row (`raw`), not a real point.
+- **This is the second time at 60 / 65.** The 12-07 22:52 cap test ran the same points; its one cold start (12-08 02:50, probe −6, point 10 at
+  65) entered the open-valve branch and the points were reverted at 04:45. Tonight's start is mild (+1, point 9). The cold-night behaviour
+  at 65 is therefore the open question for the next night at or below −3, judged by `runs` (pinned minutes) and the open-valve notification.
+- **Tool correction (commit with this entry):** `hp_analyse.py` classified a boost as compressor ≥ 60 Hz and sampled boosts at ≥ 64 Hz, fixed
+  numbers from the 70 / 75 era; a 60 Hz cap reads 59 on the display, so the first `hydro` of this run counted 2 boost rows of 10 and `runs`
+  read 6 % boost. Both thresholds now follow frequency point 9 (R08) from the timeline: 60 and 64 while point 9 is ≥ 70 (history unchanged:
+  12-07 evening `runs` identical by md5, 12-08 `window` identical), 55 and 58 under a 60 Hz cap. The only history that changes is the
+  12-07 22:52 to 12-08 04:45 cap window, where the 59 Hz rows were unclassified before (12-08 00:00–12:00 `phases` boost rows 244 → 300).
+  Under a 60 Hz cap the hourly floor rise (55 to 60 Hz) is indistinguishable from a boost by frequency alone; `rises` still lists them.

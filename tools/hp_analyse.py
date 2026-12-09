@@ -213,16 +213,33 @@ def eff_limit(T, t):
     return max(param(T, "limit", t), param(T, "global_min", t))
 
 
+def point9(T, t):
+    """Smart frequency point 9 (R08) at t: 70 before the first timeline row (the factory value), else the timeline."""
+    return param(T, "r08", t) if "r08" in T and T["r08"][0][0] <= t else 70
+
+
+def boost_hz(T, t):
+    """The boost threshold at t: 60 Hz while point 9 is 70 or more (the historical definition), else 5 Hz under point 9, so a boost
+    the display rounds down (59 at a 60 Hz cap) still counts. The hourly floor rise sits at 55-60 Hz: under a 60 Hz cap it is
+    indistinguishable from a boost by frequency alone (findings 12-09 03:05)."""
+    return min(BOOST_HZ, point9(T, t) - 5)
+
+
+def boost_sample_hz(T, t):
+    """`boost` sampler threshold: 64 Hz historically (above the 60 Hz floor rise), else 2 Hz under point 9."""
+    return min(BOOST_SAMPLE_HZ, point9(T, t) - 2)
+
+
 # ---------- predicates (pure, tested in selftest) ----------
 def is_on(hz, hz_next):
     return bool(hz) and hz > 0 and bool(hz_next) and hz_next > 0
 
 
-def phase(hz, valve, floor, limit):
-    """'boost' | 'descent' | 'pinned' | None (ramp, defrost, off)."""
+def phase(hz, valve, floor, limit, boost=BOOST_HZ):
+    """'boost' | 'descent' | 'pinned' | None (ramp, defrost, off). `boost` = the threshold from boost_hz(T, t)."""
     if hz is None or valve is None:
         return None
-    if hz >= BOOST_HZ:
+    if hz >= boost:
         return "boost"
     if abs(hz - floor) <= FLOOR_TOL and valve < 400:
         return "pinned" if valve <= limit + PIN_TOL else "descent"
@@ -302,7 +319,7 @@ def cmd_runs(rows, T, onsets):
         R = [r for r in rows if s <= r[0] < e]
         ph = {"boost": [], "descent": [], "pinned": []}
         heat, pw, first_floor, pin_t = {"descent": [], "pinned": []}, [], None, 0
-        ph_run = strip_ramp([(t, phase(r.get("compressor_frequency"), r.get("main_eev"), param(T, "floor", t), eff_limit(T, t))) for t, r in R], s)
+        ph_run = strip_ramp([(t, phase(r.get("compressor_frequency"), r.get("main_eev"), param(T, "floor", t), eff_limit(T, t), boost_hz(T, t))) for t, r in R], s)
         labels = dict(ph_run)
         for t, r in R:
             if in_post_defrost(t, onsets) and t - s > 60:
@@ -333,7 +350,7 @@ def cmd_phases(rows, T, onsets, by):
         t, r = rows[i]
         if not is_on(r.get("compressor_frequency"), rows[i + 1][1].get("compressor_frequency")) or in_post_defrost(t, onsets):
             continue
-        p = phase(r["compressor_frequency"], r.get("main_eev"), param(T, "floor", t), eff_limit(T, t))
+        p = phase(r["compressor_frequency"], r.get("main_eev"), param(T, "floor", t), eff_limit(T, t), boost_hz(T, t))
         if not p:
             continue
         key = cet(t, "%m-%d") if by == "day" else (f"floor {param(T, 'floor', t):.0f} lim {eff_limit(T, t):.0f} "
@@ -415,7 +432,7 @@ def cmd_window(rows, T, onsets):
     starts = [s for s, e in runs(rows) if a <= s]
     on = [(rows[i][1], rows[i + 1][1]) for i in range(len(rows) - 1)
           if is_on(rows[i][1].get("compressor_frequency"), rows[i + 1][1].get("compressor_frequency"))]
-    boost = sum(1 for r, _ in on if (r.get("compressor_frequency") or 0) >= BOOST_HZ)
+    boost = sum(1 for r, _ in on if (r.get("compressor_frequency") or 0) >= boost_hz(T, (a + b) / 2))
     e_all, h_all = integrate_kwh(rows, "electrical_power", unit_w=1.0), integrate_kwh(rows, "heat_output", unit_w=1000.0)
     e_on, h_on = integrate_kwh(rows, "electrical_power", True, unit_w=1.0), integrate_kwh(rows, "heat_output", True, unit_w=1000.0)
     heat_w = [r.get("heat_output") for r, _ in on if r.get("heat_output") is not None]
@@ -565,7 +582,7 @@ def hydro_label(r, hz_next, t, T, onsets):
         return "off"
     if not is_on(hz, hz_next) or in_post_defrost(t, onsets):
         return None
-    return phase(hz, r.get("main_eev"), param(T, "floor", t), eff_limit(T, t))
+    return phase(hz, r.get("main_eev"), param(T, "floor", t), eff_limit(T, t), boost_hz(T, t))
 
 
 def hydro_groups(rows, T, onsets, by):
@@ -659,7 +676,7 @@ def cmd_raw(rows, T, onsets):
     print("time      hz  valve  SH  coil  probe  heat  W   DmO  return target  phase")
     for i in range(len(rows) - 1):
         t, r = rows[i]
-        p = phase(r.get("compressor_frequency"), r.get("main_eev"), param(T, "floor", t), eff_limit(T, t)) or ""
+        p = phase(r.get("compressor_frequency"), r.get("main_eev"), param(T, "floor", t), eff_limit(T, t), boost_hz(T, t)) or ""
         tag = " post-defrost" if in_post_defrost(t, onsets) else ""
         if not is_on(r.get("compressor_frequency"), rows[i + 1][1].get("compressor_frequency")) and r.get("compressor_frequency"):
             tag += " stop-transient"
@@ -706,7 +723,7 @@ def cmd_boost(rows, T, onsets):
     for i in range(len(rows) - 1):
         t, r = rows[i]
         hz, v, h, p = r.get("compressor_frequency"), r.get("main_eev"), r.get("heat_output"), r.get("electrical_power")
-        if hz is None or hz < BOOST_SAMPLE_HZ or v is None or v >= DEFROST_VALVE or h is None or not p:
+        if hz is None or hz < boost_sample_hz(T, t) or v is None or v >= DEFROST_VALVE or h is None or not p:
             continue
         since = min((t - o for o in onsets if o <= t), default=None)
         B.setdefault(boost_bucket(v, since), []).append((h, p, r.get("suction_superheat"), r.get("discharge_gas"), r.get("evaporator_coil"),
@@ -967,6 +984,11 @@ def selftest():
     chk("baseline pinned at 90", phase(40, 91, 40, 90) == "pinned")
     chk("floor tolerance 3", phase(38, 100, 35, 80) == "descent" and phase(31, 100, 35, 80) is None)
     chk("boost", phase(70, 200, 35, 80) == "boost")
+    chk("59 Hz is no boost at the historical threshold", phase(59, 188, 35, 80) is None)
+    chk("59 Hz is a boost under a 60 Hz cap", phase(59, 188, 35, 80, boost=55) == "boost")
+    T9 = {"r08": [(100, 70), (200, 60)]}
+    chk("boost_hz 60 before the cap, 55 after, 60 before any row", boost_hz(T9, 150) == 60 and boost_hz(T9, 250) == 55 and boost_hz({}, 50) == 60)
+    chk("boost_sample_hz 64 before the cap, 58 after", boost_sample_hz(T9, 150) == 64 and boost_sample_hz(T9, 250) == 58)
     chk("defrost valve is no phase", phase(40, 450, 40, 90) is None)
     chk("off is no phase", phase(0, 350, 35, 80) is None)
     # compressor-on drops the stop transient
