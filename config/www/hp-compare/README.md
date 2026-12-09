@@ -36,4 +36,4 @@ Custom Lovelace card `custom:hp-compare-card`, a full-width section under Contro
 `/local` files are cached by browsers for 31 days. Every module imports the others with the card's own
 `?v=` query, so after any edit bump the one number in `configuration.yaml`
 (`/local/hp-compare/hp-compare-card.js?v=N`) and call `lovelace.reload_resources` (no restart needed).
-Current version: 13.
+Current version: 14.

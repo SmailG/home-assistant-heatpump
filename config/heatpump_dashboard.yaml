@@ -27,11 +27,22 @@ views:
             heading: Today
             icon: mdi:calendar-today
           - {type: tile, entity: sensor.heat_pump_cop_today, name: COP today, icon: mdi:gauge}
-          - {type: tile, entity: sensor.heat_pump_starts_last_hour, name: Starts last hour, icon: mdi:restart}
           - {type: tile, entity: sensor.heat_pump_electricity_today, name: Electricity, icon: mdi:flash}
           - {type: tile, entity: sensor.heat_pump_heat_today, name: Heat delivered, icon: mdi:fire}
           - {type: tile, entity: sensor.heat_pump_faults, name: Faults, icon: mdi:alert-octagon-outline}
           - {type: tile, entity: sensor.heat_pump_fault_code, name: Fault detail code, icon: mdi:alert-circle-outline}
+
+          - type: heading
+            heading: Cycle
+            icon: mdi:sync
+          - {type: tile, entity: binary_sensor.heat_pump_compressor_running, name: Compressor, icon: mdi:engine-outline}
+          - {type: tile, entity: sensor.heat_pump_current_cycle, name: Running for, icon: mdi:timer-play-outline}
+          - {type: tile, entity: sensor.heat_pump_off_period, name: Off for, icon: mdi:timer-pause-outline}
+          - {type: tile, entity: sensor.heat_pump_last_cycle, name: Last cycle, icon: mdi:timer-outline}
+          - {type: tile, entity: sensor.heat_pump_starts_last_hour, name: Starts last hour, icon: mdi:restart}
+          - {type: tile, entity: binary_sensor.heat_pump_defrosting, name: Defrosting, icon: mdi:snowflake-melt}
+          - {type: tile, entity: sensor.heat_pump_last_defrost, name: Last defrost, icon: mdi:snowflake-melt}
+          - {type: tile, entity: sensor.heat_pump_defrosts_today, name: Defrosts today, icon: mdi:snowflake}
 
           - type: heading
             heading: Controls
@@ -54,14 +65,6 @@ views:
             entity: number.heat_pump_curve_ambient_point_p23
             name: Comfort (P23, 1 step ≈ 0.5 K room)
             icon: mdi:home-thermometer
-            features: [{type: numeric-input, style: buttons}]
-          - type: tile
-            entity: number.heat_pump_hot_water_target
-            name: Hot water target
-            features: [{type: numeric-input, style: buttons}]
-          - type: tile
-            entity: number.heat_pump_cooling_target
-            name: Cooling target
             features: [{type: numeric-input, style: buttons}]
 
           - type: heading
@@ -165,7 +168,9 @@ views:
             icon: mdi:engine-outline
           - type: history-graph
             hours_to_show: 24
-            entities: [{entity: binary_sensor.heat_pump_compressor_running, name: Running}]
+            entities:
+              - {entity: binary_sensor.heat_pump_compressor_running, name: Running}
+              - {entity: binary_sensor.heat_pump_defrosting, name: Defrosting}
             grid_options: {columns: full}
           - type: history-graph
             title: Frequency

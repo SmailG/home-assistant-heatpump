@@ -21,6 +21,36 @@ template:
       - name: "Heat pump compressor running"
         unique_id: pw_hp_comp_running
         state: "{{ states('sensor.heat_pump_compressor_frequency')|float(0) > 0 }}"
+      # A defrost: the main valve at its defrost stroke (450 steps) with the compressor running. The same stroke with the
+      # compressor off is the shutdown stroke and is not a defrost (findings 12-09 07:40).
+      - name: "Heat pump defrosting"
+        unique_id: pw_hp_defrosting
+        icon: mdi:snowflake-melt
+        state: "{{ states('sensor.heat_pump_main_eev')|float(0) >= 440 and is_state('binary_sensor.heat_pump_compressor_running', 'on') }}"
+  # Trigger-based: the length of the run that just ended, set at each stop (minutes).
+  - trigger:
+      - trigger: state
+        entity_id: binary_sensor.heat_pump_compressor_running
+        from: "on"
+        to: "off"
+    sensor:
+      - name: "Heat pump last cycle"
+        unique_id: pw_hp_last_cycle
+        unit_of_measurement: "min"
+        state_class: measurement
+        icon: mdi:timer-outline
+        state: "{{ ((trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds() / 60)|round(0) }}"
+  # Trigger-based: the instant of the last defrost onset (a timestamp: tiles show it as "x minutes ago").
+  - trigger:
+      - trigger: state
+        entity_id: binary_sensor.heat_pump_defrosting
+        to: "on"
+    sensor:
+      - name: "Heat pump last defrost"
+        unique_id: pw_hp_last_defrost
+        device_class: timestamp
+        icon: mdi:snowflake-melt
+        state: "{{ trigger.to_state.last_changed.isoformat() }}"
   - sensor:
       - name: "Heat pump suction superheat"
         unique_id: pw_hp_suction_sh
@@ -40,6 +70,35 @@ template:
         state_class: measurement
         state: "{{ states('sensor.heat_pump_discharge_gas')|float - states('sensor.heat_pump_water_outlet')|float }}"
         availability: "{{ has_value('sensor.heat_pump_discharge_gas') and has_value('sensor.heat_pump_water_outlet') }}"
+      # The pump's heat sensor is unsigned (|outlet - inlet| x flow): during a defrost the loop LOSES that heat. This is the
+      # source of the heat integral below, so heat today and COP today count a defrost at its sign (findings 12-09 07:40).
+      - name: "Heat pump heat output signed"
+        unique_id: pw_hp_heat_signed
+        unit_of_measurement: "kW"
+        device_class: power
+        state_class: measurement
+        state: >
+          {% set h = states('sensor.heat_pump_heat_output')|float %}
+          {{ -h if is_state('binary_sensor.heat_pump_defrosting', 'on') else h }}
+        availability: "{{ has_value('sensor.heat_pump_heat_output') }}"
+      # Minutes of the run in progress (0 while off) and of the off period in progress (0 while running); now() re-renders each minute.
+      # last_changed restarts at an HA restart, so a cycle spanning one reads short.
+      - name: "Heat pump current cycle"
+        unique_id: pw_hp_current_cycle
+        unit_of_measurement: "min"
+        state_class: measurement
+        icon: mdi:timer-play-outline
+        state: >
+          {% set r = states.binary_sensor.heat_pump_compressor_running %}
+          {{ ((now() - r.last_changed).total_seconds() / 60)|round(0) if r is not none and r.state == 'on' else 0 }}
+      - name: "Heat pump off period"
+        unique_id: pw_hp_off_period
+        unit_of_measurement: "min"
+        state_class: measurement
+        icon: mdi:timer-pause-outline
+        state: >
+          {% set r = states.binary_sensor.heat_pump_compressor_running %}
+          {{ ((now() - r.last_changed).total_seconds() / 60)|round(0) if r is not none and r.state == 'off' else 0 }}
       - name: "Heat pump COP today"
         unique_id: pw_hp_cop_today
         state_class: measurement
@@ -89,7 +148,7 @@ sensor:
     max_sub_interval:
       minutes: 1
   - platform: integration
-    source: sensor.heat_pump_heat_output
+    source: sensor.heat_pump_heat_output_signed   # signed: a defrost counts negative (12-09)
     name: Heat pump heat total
     unique_id: pw_hp_heat_total
     round: 3
@@ -112,6 +171,14 @@ sensor:
     state: "on"
     type: count
     start: "{{ now() - timedelta(hours=1) }}"
+    end: "{{ now() }}"
+  - platform: history_stats
+    name: Heat pump defrosts today
+    unique_id: pw_hp_defrosts_today
+    entity_id: binary_sensor.heat_pump_defrosting
+    state: "on"
+    type: count
+    start: "{{ today_at() }}"
     end: "{{ now() }}"
   - platform: history_stats
     name: Heat pump runtime today
@@ -139,7 +206,7 @@ lovelace:
   resource_mode: yaml
   resources:
     # Bump ?v= after editing the card so browsers fetch the new file.
-    - url: /local/hp-compare/hp-compare-card.js?v=13
+    - url: /local/hp-compare/hp-compare-card.js?v=14
       type: module
   dashboards:
     heat-pump:

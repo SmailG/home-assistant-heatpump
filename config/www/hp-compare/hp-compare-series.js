@@ -29,6 +29,7 @@ export const GROUPS = [
   ] },
   { name: 'Compressor', series: [
     ['binary_sensor.heat_pump_compressor_running', 'Running'],
+    ['binary_sensor.heat_pump_defrosting', 'Defrosting'],
     ['sensor.heat_pump_compressor_frequency', 'Frequency'],
     ['sensor.heat_pump_compressor_current', 'Current'],
     ['sensor.heat_pump_heatsink', 'Heatsink'],
@@ -71,7 +72,7 @@ const PALETTE_DARK = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0
 const DASHES = [[], [8, 4], [2, 3], [10, 3, 2, 3]];
 
 // Entities added after the first release take the next colour slots, so existing lines keep their colours.
-const ADDED_LATER = ['number.heat_pump_heating_target'];
+const ADDED_LATER = ['number.heat_pump_heating_target', 'binary_sensor.heat_pump_defrosting'];
 
 // Fixed y-range for series whose spikes would flatten everything else; values outside are cut off.
 // Must cover every series sharing the unit (COP is the only unitless one).
