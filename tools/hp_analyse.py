@@ -281,6 +281,20 @@ def defrost_onsets(rows):
     return onsets
 
 
+def sign_defrost_heat(rows):
+    """The pump's heat_output reports |outlet - inlet| x flow, unsigned: during a defrost (compressor on, valve >= DEFROST_VALVE) the outlet
+    sits below the inlet (12-09 06:22: outlet 29-34 against inlet 41-45, recorder) and the sensor reads +21 to +25 kW while the loop LOSES that
+    heat. Negates heat_output on those rows in place (every figure downstream: window, cycle, raw). A shutdown stroke (valve >= 400 with the
+    compressor off) is left alone. Returns the number of rows negated."""
+    n = 0
+    for _, r in rows:
+        hz, v, h = r.get("compressor_frequency"), r.get("main_eev"), r.get("heat_output")
+        if hz and hz > 0 and v is not None and v >= DEFROST_VALVE and h is not None and h > 0:
+            r["heat_output"] = -h
+            n += 1
+    return n
+
+
 def in_post_defrost(t, onsets):
     return any(o <= t <= o + POST_DEFROST for o in onsets)
 
@@ -447,7 +461,7 @@ def cmd_window(rows, T, onsets):
           f"{ideal:>8}  {of_ideal:>8} | "
           f"{param(T, 'floor', mid):.0f}/{eff_limit(T, mid):.0f}/{param(T, 'opening', mid):.0f}/{param(T, 'period', mid):.0f}")
     print("# el/heat = kWh electricity per kWh heat (1/COP) from the pump's own W readings integrated on the 30 s grid; 'all' includes off "
-          "periods and standby, 'on' compressor-on samples only; post-defrost minutes are NOT excluded here (a defrost is a cost of the window)")
+          "periods and standby, 'on' compressor-on samples only; post-defrost minutes are NOT excluded here (a defrost is a cost of the window; its heat counts NEGATIVE)")
     print("# ideal = electricity-weighted mean ideal-cycle COP over compressor-on samples; of ideal = kWh heat all / the heat the electricity used "
           "while running would have bought in the ideal cycle (off-period electricity is not in the denominator); condensing is assumed "
           f"(water outlet + {hp_cycle.CONDENSING_APPROACH_K:.0f} K); skipped compressor-on samples: {skipped}")
@@ -1005,6 +1019,9 @@ def selftest():
     two = real + [row(600, 35, 450, 30)] + [row(1900, 35, 450, 30)]
     chk("second onset within 20 min merges, after 20 min counts", defrost_onsets(two) == [60, 1900])
     chk("post-defrost window 20 min", in_post_defrost(1200, [0]) and not in_post_defrost(1201, [0]))
+    sg = [(0, {"compressor_frequency": 60, "main_eev": 450, "heat_output": 20.0}), (30, {"compressor_frequency": 0, "main_eev": 450, "heat_output": 1.0}),
+          (60, {"compressor_frequency": 35, "main_eev": 80, "heat_output": 6.0}), (90, {"compressor_frequency": 60, "main_eev": 450, "heat_output": None})]
+    chk("defrost heat negated, stroke and normal rows untouched", sign_defrost_heat(sg) == 1 and [r["heat_output"] for _, r in sg] == [-20.0, 1.0, 6.0, None])
     # ramp samples labelled descent must not bridge the boost (12-08 10:26: one descent sample read as 10.5 min)
     ramp_run = [(0, None), (30, "descent"), (60, "descent"), (90, "boost"), (120, "boost"), (150, "boost"), (180, "boost"),
                 (210, "descent"), (240, "descent"), (270, "descent"), (300, "descent"), (330, "pinned"), (360, "pinned")]
@@ -1311,6 +1328,9 @@ def main():
     T = timeline()
     S = pull(a, b, ENTITIES + EXTRA_ENTITIES.get(cmd, []), cache)
     rows = grid(S, a, b)
+    neg = sign_defrost_heat(rows)
+    if neg:
+        print(f"# heat_output negated on {neg} defrost samples (the sensor is unsigned; the loop loses that heat during a defrost)")
     onsets = defrost_onsets(rows)
     if cmd == "runs":
         cmd_runs(rows, T, onsets)
