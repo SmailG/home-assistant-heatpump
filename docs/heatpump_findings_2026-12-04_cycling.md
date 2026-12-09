@@ -2684,3 +2684,17 @@ Predictions, before the data (judged by `hydro` boost row, `runs`, `raw`, `alert
   the descent enters the open-valve branch (no pinned minutes), or the superheat leaves its band (the owner's caveat: the opening and target
   become the levers), or the controller does not honour point 9 at 55 (boost at some other speed).
 Undo: `parameter_group_2 18 60` and `19 65` (tonight's 60 / 65), or `18 70` and `19 75` (factory).
+
+### 2026-12-09 03:45 — The ambient reference point (P23) is 35 since about 02:30 (owner); the 03:10 comparison carries a 1 K target difference
+
+The owner moved the ambient reference point of the heating curve (P23) from 33 to 35 at the app between the 02:24 stop and the 02:39 start,
+"because the temperature started falling" (03:43). The curve target at probe +1 went from 43 to 44 (`raw`); the 02:56 shadow snapshot already
+held 35 (DP 118[12]) and had no earlier snapshot to diff against, which is why `shadow_snapshot.sh` did not flag it. Consequences:
+- The 03:10 run comparison (02:07 run at points 70 / 75 against 02:39 at 60 / 65) also differs by 1 K of target (boost lift 39 → 43 against
+  40 → 44). At this size the boost's Hz, fan, electricity, Te and superheat readings are unaffected; the whole-run figures (0.456 against 0.452)
+  carry it and are not read as a difference anyway.
+- The curve judgement (findings 23:55) now reads P24 7 / P23 35: at −6 the target is 48.7 (48.0 before the 23:42 step), at +4 41.7. The room
+  rule for the next cold night (above 24.0 → lower P23) and mild day (below 23.8 → P24 6) stands, with 35 as the base.
+- The room read 23.5 to 23.7 from 22:00 to 03:00 at probe +1 under 33, which is what the owner acted on.
+The ZeroTier link to the Odroid dropped at about 03:40 (ssh timeout twice); the Odroid runs on, the recorder is complete, nothing is restarted
+(rule: `.claude/rules/tuya-network-secrets.md`). The run-end waiter polls through it.
