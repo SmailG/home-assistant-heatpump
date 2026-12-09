@@ -2753,5 +2753,5 @@ Undo: `parameter_group_2 18 55` and `19 70` (tonight's previous pair).
 
 Both writes clean after the 04:3x stop (pump off, return 46, target 44): frequency point 9 (R08) 55 → 50 and point 10 (R09) 70 → 65, indexes 18
 and 19 of DP 119 only, no change in DP 118–124, 126 at either write. The snapshot diff against 03:29 also shows the restart differential (P01)
-3 → 4 (DP 118[0]), set at the app or display between 03:29 and the write; attribution asked of the owner. The next start comes at return 39
+3 → 4 (DP 118[0]), set at the app by the owner between 03:29 and the write (confirmed 04:35, the faster analysis cycles done). The next start comes at return 39
 (target 44) instead of 40 and is the first boost at 50 Hz; predictions in the 04:30 entry.

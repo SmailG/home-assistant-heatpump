@@ -316,7 +316,7 @@ What this settles:
 
 ## What is normal now
 
-State of this unit as of 2026-12-09 02:30 (P22 = 1, P23 = 35 (owner, 12-09 02:33), P24 = 7, P01 = 4 (pending attribution), points 9 / 10 = 50 / 65, P14 = 6, circulation pump Manual 80 %; factory R12 = 35 Hz,
+State of this unit as of 2026-12-09 02:30 (P22 = 1, P23 = 35 (owner, 12-09 02:33), P24 = 7, P01 = 4 (owner, confirmed 12-09 04:35), points 9 / 10 = 50 / 65, P14 = 6, circulation pump Manual 80 %; factory R12 = 35 Hz,
 frequency points 9 / 10 = 50 / 65 (since 12-09 04:4x; 55 / 70 from 03:33; 60 / 65 from 02:22; 70 / 75 before), A33 = 80, bands 02/04 limits 80, 0x0061 = 70 (binding valve floor 80), A01 = 25 s, A17 = 200, A18 = 160 (since 12-08 17:31; 140 was written and never started at; no band 04 start at 160 yet), A05 / A06 = 7 K (since 12-08 16:46), band 02 opening 260, D06 = 70, in/out compensation −0.6 K; the fan at the 35 Hz floor reads about 500 rpm, an HA reading of 12-05; run figures below are from 12-07 at
 about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:40, 16:35); model and measurements:
 `heatpump_configuration_plan_2026-12-04.md`, live set and queue: tracker § The plan, rethought).
