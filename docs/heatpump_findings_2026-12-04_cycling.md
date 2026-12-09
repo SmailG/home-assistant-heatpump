@@ -2748,3 +2748,10 @@ Predictions, before the data (`hydro` boost row, `runs`, `raw`, `alerts`, `windo
   branch (no pinned minutes), or the superheat leaves its band (the opening and target become the levers), or at 65 on a cold start the valve
   opens past 170 and stays (the 7 K target not closing it: revert point 10 to 70).
 Undo: `parameter_group_2 18 55` and `19 70` (tonight's previous pair).
+
+### 2026-12-09 04:45 — Points 50 / 65 written; P01 reads 4 again
+
+Both writes clean after the 04:3x stop (pump off, return 46, target 44): frequency point 9 (R08) 55 → 50 and point 10 (R09) 70 → 65, indexes 18
+and 19 of DP 119 only, no change in DP 118–124, 126 at either write. The snapshot diff against 03:29 also shows the restart differential (P01)
+3 → 4 (DP 118[0]), set at the app or display between 03:29 and the write; attribution asked of the owner. The next start comes at return 39
+(target 44) instead of 40 and is the first boost at 50 Hz; predictions in the 04:30 entry.
