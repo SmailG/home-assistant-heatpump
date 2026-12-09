@@ -129,7 +129,7 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
 # Staged watcher for a parameter test (generic: GROUP INDEX REVERT_STORED HOURS; a18_watch.sh = parameter_group_5 1 with LABEL=A18), on the Odroid.
 # Rules and the checklist: .claude/rules/watchers-arming.md, /hp-watch.
 ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 bash param_watch.sh parameter_group_5 1 100 selftest && (LOCAL=1 LABEL=A18 nohup bash param_watch.sh parameter_group_5 1 100 24 >/dev/null 2>&1 &)'
-# Wait for one recorder event (run-end | run-start | ge SENSOR V | le SENSOR V | fault), transition-based, read-only; `test` proves it on recorded instants:
+# Wait for one recorder event (run-end | run-start | ge SENSOR V | le SENSOR V | fault | data-after "YYYY-MM-DD HH:MM", the recorder has reached that instant; a `raw` window past the last data is forward-filled, so never wait on row counts), transition-based, read-only; `test` proves it on recorded instants:
 bash tools/hp_wait.sh test && SINCE="$(date +'%Y-%m-%d %H:%M')" TIMEOUT_MIN=240 bash tools/hp_wait.sh run-end
 
 # tools/f2_trial.sh, f2_hold.sh, f3_valve_floor_test.sh, f6_a01_test.sh, r12_floor_test.sh: past staged watchers; their logs are in logs/

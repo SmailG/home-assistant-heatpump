@@ -6,6 +6,8 @@
 #   ge SENSOR V  first row of sensor.heat_pump_SENSOR with value >= V after SINCE          (e.g. ge compressor_frequency 66)
 #   le SENSOR V  first row with value <= V after SINCE                                     (e.g. le main_eev 85)
 #   fault        first fault_code row != 0 after SINCE
+#   data-after "YYYY-MM-DD HH:MM"  the recorder holds an electrical_power row at or after that instant (a `raw` window past the last data is
+#                forward-filled, so a wait on row COUNTS fires early; wait on this instead, then pull)
 # Usage: SINCE="YYYY-MM-DD HH:MM" [TIMEOUT_MIN=240] [LOCAL=1] hp_wait.sh EVENT [ARGS]      SINCE defaults to now.
 #        hp_wait.sh test            proves the detectors on recorded instants (must find the 12-08 10:59 stop and 11:11 start, must NOT find a stop
 #                                   in a span with none); run it before trusting a wait on a new kind of event.
@@ -24,6 +26,7 @@ detect() {
     ge)        rows "$3" "$2" | awk -F'|' -v x="$4" '$2>=x {print $1"|"$2; exit}';;
     le)        rows "$3" "$2" | awk -F'|' -v x="$4" '$2<=x {print $1"|"$2; exit}';;
     fault)     rows fault_code "$2" | awk -F'|' '$2!=0 {print $1"|"$2; exit}';;
+    data-after) Q "select s.last_updated_ts, cast(s.state as real) from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='sensor.heat_pump_electrical_power' and s.last_updated_ts >= $(epoch "$3") order by s.last_updated_ts limit 1";;
     *) echo "unknown event $1" >&2; exit 2;;
   esac; }
 if [ "$1" = test ]; then
@@ -37,9 +40,11 @@ if [ "$1" = test ]; then
   near "le main_eev 85 (12-08 about 06:24)"       "$(detect le $(epoch "2026-12-08 05:59") main_eev 85)" "2026-12-08 06:24" -300 600
   r=$(detect fault $(epoch "2026-12-04 11:00")); [ -z "$r" ] || { echo "FAIL fault: expected none since 12-04, got $r"; f=1; }
   r=$(detect ge $(epoch "2026-12-04 11:00") discharge_gas 85); [ -z "$r" ] || { echo "FAIL ge discharge 85: expected none since 12-04, got $r"; f=1; }
+  near "data-after a past instant (12-08 10:59)" "$(detect data-after 0 "2026-12-08 10:59")" "2026-12-08 10:59" 0 120
+  r=$(detect data-after 0 "$(date -v+1H +'%Y-%m-%d %H:%M' 2>/dev/null || date -d '+1 hour' +'%Y-%m-%d %H:%M')"); [ -z "$r" ] || { echo "FAIL data-after future: expected none, got $r"; f=1; }
   [ $f = 0 ] && echo "hp_wait test: all passed" || { echo "hp_wait test: FAILURES"; exit 1; }; exit $f
 fi
-EV=$1; shift; case "$EV" in run-end|run-start|fault) [ $# -eq 0 ] || { echo "usage: hp_wait.sh $EV" >&2; exit 2; };; ge|le) [ $# -eq 2 ] || { echo "usage: hp_wait.sh $EV SENSOR VALUE" >&2; exit 2; };; *) echo "unknown event $EV" >&2; exit 2;; esac
+EV=$1; shift; case "$EV" in run-end|run-start|fault) [ $# -eq 0 ] || { echo "usage: hp_wait.sh $EV" >&2; exit 2; };; ge|le) [ $# -eq 2 ] || { echo "usage: hp_wait.sh $EV SENSOR VALUE" >&2; exit 2; };; data-after) [ $# -eq 1 ] || { echo "usage: hp_wait.sh data-after \"YYYY-MM-DD HH:MM\"" >&2; exit 2; };; *) echo "unknown event $EV" >&2; exit 2;; esac
 S=${SINCE:+$(epoch "$SINCE")}; S=${S:-$(date +%s)}; end=$(( $(date +%s) + ${TIMEOUT_MIN:-240} * 60 ))
 echo "waiting for $EV $* since $(cet $S) (timeout ${TIMEOUT_MIN:-240} min)"
 while [ $(date +%s) -lt $end ]; do
