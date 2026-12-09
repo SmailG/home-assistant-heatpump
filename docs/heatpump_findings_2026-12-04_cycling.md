@@ -2560,3 +2560,21 @@ Reading (interpretation of integer sensors; the coil sensor's position on the ev
 4. The condenser side is already fine in the boost (return under target); the pump's 1 K is the ≤ 1 % item.
 The judge is boost efficiency against the floor's at the same probe (`of ideal` per run; boost COP against pinned COP), not the boost's length:
 a longer boost at the floor's efficiency costs nothing, and at a 5 K band (P01 4) the boost carries about a quarter of the heat.
+
+### 2026-12-09 02:20 — Lesson: a week of valve and frequency steps was taken against the mechanism (owner 02:06 "only now we seem to follow the machine")
+
+What was tuned 12-05 to 12-08, and what each did to the boost's evaporator, read against the 02:10 table:
+
+| step | intent then | what it does to the boost | direction against the mechanism? |
+|---|---|---|---|
+| band 03 initial opening (A17) 250 → 220 → 200 (12-06 21:40, 12-07 12:00) | shorten the descent to the pinned floor | the boost starts with a smaller valve: less feed at 70 Hz, lower Te, coil − Te 5–6 K | yes |
+| band 04 initial opening (A18) 200 → 160 (12-08), 140 → 100 planned | same, for cold starts | same, at the coldest starts, where the boost is longest | yes |
+| band 03 / 04 target superheat (A05 / A06) 5 / 4 → 7 K (12-08 16:46) | a margin against wet suction at the floor | the controller holds the boost at 6–8 K instead of opening the valve; it never moved the pinned reading, which the lower limit sets | yes for the boost, no effect at the floor |
+| Smart boost cap 70 / 75 → 60 / 65 (12-07 22:52, reverted 04:45) | gentler boost, better COP | right lever on the compressor side, judged on one cold pair with the valve in the open branch | right lever, wrong judge |
+| floor 40 → 35 (R12), limit 90 → 80 (A33) | longer floor runs | floor-side levers; the floor's COP is 2.5–2.6 and not the problem | not against, but not the problem |
+| Silent cycle (60 Hz) | a cheaper boost | lowered the fan to 594 rpm with the speed; read worse and was taken as "60 Hz is worse" | wrong instrument |
+
+The boost's inefficiency was treated as a fixed cost to be shortened (less time at 70 Hz, a quicker descent), which closed the valve further and
+made the boost itself worse. The mechanism was never named with the phase temperatures: no table of Te, coil and superheat by phase existed until
+`hydro` (12-09 01:20, 02:10). Every judgement was COP or kWh per kWh over mixed phases and weather, which cannot separate a starved evaporator
+from a cold night. Rules written from this: `.claude/rules/mechanism-first.md`; the plan's order is revised (§ 5, § 6: open the boost first).

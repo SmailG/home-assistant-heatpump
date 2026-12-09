@@ -41,7 +41,7 @@ not in this folder:
 | Watch a factory write and revert it on bounds (selftest, replay, history over the recorded span, Odroid-local mode) | `tools/param_watch.sh` (`a18_watch.sh` is its band 04 wrapper); checklist `.claude/skills/hp-watch/SKILL.md` |
 | Wait for a run end, a start, a threshold or a fault in the recorder (proven on recorded instants) | `tools/hp_wait.sh` (`test` first) |
 | Before reporting a figure, a cause or a judgement; before any write to the pump | `.claude/skills/hp-report/SKILL.md`, `.claude/skills/hp-write/SKILL.md` |
-| The rules (what never to do, checklists), all loaded every session | `.claude/rules/`: `pump-writes.md`, `figures-and-reports.md`, `watchers-arming.md`, `tuya-network-secrets.md`, `docs.md`, `odroid-sync-deploy.md`, `watchers.md` (editing a watcher script); the checklists `.claude/skills/hp-write`, `hp-report`, `hp-watch` |
+| The rules (what never to do, checklists), all loaded every session | `.claude/rules/`: `pump-writes.md`, `figures-and-reports.md`, `mechanism-first.md` (name the losing side of the cycle with `hydro` before any step; a phase is judged by efficiency, not length), `watchers-arming.md`, `tuya-network-secrets.md`, `docs.md`, `odroid-sync-deploy.md`, `watchers.md` (editing a watcher script); the checklists `.claude/skills/hp-write`, `hp-report`, `hp-watch` |
 | See the parameter values as first read | `docs/heatpump_params_snapshot_2026-12-03.json` |
 
 `docs/heatpump_manual_params.md` is the older German-manual transcription, superseded (banner at its top).
