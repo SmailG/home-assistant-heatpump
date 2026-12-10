@@ -3244,3 +3244,17 @@ Settles it: `hydro "2026-12-10 18:00" "2026-12-11 07:00"` with pinned nbus ≥ 3
 descent bSHp10 is the lower bound and the question stays open. If the floor p10 is under 0.5 K, the lever is the band lower limit (A33 80),
 which sets the pinned superheat; not the target superheat. The wet-suction notification stays on Tuya until that night is replayed with `alerts`.
 Off-period draw: 108 W at probe 1 (night) against 23 W at probe 11 (afternoon), consistent with the base-plate heater; its bus flag is the check tonight.
+
+### 2026-12-10 17:06 — Did A01 30 s show its intended gain (higher boost Te)? (owner question 17:05)
+
+`hydro` 00:00–10:17 split by valve period, probe 2 in both:
+
+| Boost | n | Te | coil | coil − Te | SH | COP |
+|---|---|---|---|---|---|---|
+| A01 25 s | 220 | −5 | −1 | 4 | 5 | 2.29 |
+| A01 30 s | 24 | −4 | 0 | 4 | 5 | 2.23 |
+
+Te rose one sensor step but the coil rose with it, so coil − Te and the superheat did not move: a dry-tail reduction would lower coil − Te and
+the superheat at an unchanged coil. Read as the air side or quantisation (integer sensors, two runs), not the valve. No visible gain; the
+boost's loss stays attributed to pressure drop and flux (findings 12-10 morning), whose lever is the compressor speed. A re-test with the bus
+(Te 0.1 K) would resolve an effect of at most about 1 K (about 1 %); it ranks below frequency point 9 (R08) 50 → 45 Hz.
