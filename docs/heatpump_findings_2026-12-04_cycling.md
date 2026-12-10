@@ -3015,3 +3015,30 @@ Owner 05:40: "Changed to 34". Shadow snapshot 05:40 against 04:50: DP 118[12] 35
 in 23.8 to 24.0 within a night; counter-evidence written before the data: on 12-09 03:00 to 06:00 the room read 23.5 to 23.7 at probe
 +1 to −0.3 with 35 set only since 02:33 (room still catching up), so a night at or below 0 could read under the band with 34.
 Judged by hourly `room` at matched probe; P23 35 is the undo.
+
+### 2026-12-10 05:48 — Curve shape (owner rule) and the evaporating temperature's levers (owner question 05:47)
+
+**Curve.** Owner 05:47: if the room reads under the band, adjust the slope rather than moving the reference point up and down. The
+formula (reference doc, P22 row): target = 20 + P24/10 × (P23 − ambient). P23 alone shifts the whole curve by P24/10 = 0.7 K per step;
+P24 alone also mostly shifts it (its fixed point is the ambient where the target is 20 °C, +34 °C). A shape change is a rotation about
+an ambient in the operating range, keeping the target there: about +1 °C, P24 8 / P23 30 (targets 48.0 / 43.2 / 37.6 at −5 / +1 / +8)
+is one step steeper, P24 6 / P23 39–40 one step flatter, against 47.3 / 43.1 / 38.2 now. Which way needs the room at two probe bins
+several kelvin apart at a constant curve; on record so far: 12-09 day 23.6–23.7 at probe 4–9 (confounded by the owner's 2 h pause
+13:33–15:43) and the 12-09/10 night 24.1–24.2 at probe about 1 (both with P23 35). Not yet judgeable.
+
+**Evaporating temperature (Te) = air − approach; the approach is the heat flux over the evaporator's conductance.** `hydro` boost / pinned:
+
+| window | phase | Hz | probe | Te | approach | fan rpm |
+|---|---|---|---|---|---|---|
+| 12-08 18:00..00:00 (before the 12-09 cleaning) | boost | 69 | 1 | −9 | 10 | 686 |
+| | pinned | 34 | 0 | −4 | 4 | 480 |
+| 12-09 08:50..13:30 (before) | boost | 49 | 5 | −4 | 9 | 672 |
+| 12-09 18:19..12-10 04:42 (after) | boost | 49 | 2 | −5 | 7 | 677 |
+| | pinned | 34 | 2 | −1 | 3 | 550 |
+
+Integer sensors (± 1 K); the pinned fan differs between the nights (480 against 550 rpm), so the 1 to 2 K better approach after the
+cleaning is not isolated to the cleaning. Levers, with evidence: compressor speed (approach 4.0 K at 40 Hz, 8.6 K at 70 Hz, reference
+doc; 10 → 7 K from 69 to 49 Hz here); coil condition (frost through a run until the defrost; dirt; unchecked as a separate effect);
+the fan (D06 70 → 80 left the approach at 4.01 → 4.17 K, reference doc fan table: no lever above the Smart speed, but Silent's lower fan
+cost); superheat (a dry evaporator tail lowers Te; the floor already runs 1–2 K at the valve's limit; the boost's 5 K against a 7 K
+target is the one untested refrigerant-side step, size unknown).

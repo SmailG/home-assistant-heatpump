@@ -168,8 +168,7 @@ One line per topic, replaced as it changes; measurements and history are in the 
 - **Pending owner decisions** (design `docs/heatpump_band_design_2026-12-08.md` § 7, tracker `docs/heatpump_potential_optimisations.md`):
   a forced DP 1 off / on at probe ≤ −5 for the first band 04 start at 160; whether `DMO_REVERT=1`; band 04 target superheat (A06) 6 K as a later
   single-night step if the defrost rate or the descent figures ask for it; band 03 A17 → 160 after a start at 160;
-  P14 7 after two nights; A01 20 s and the opening steps on alternating nights; the curve P24 7 / P23 34 (owner 12-10 about 05:30) is judged by hourly `room` against 23.8–24.0 at the next night ≤ −5 (above 24.0 → P23 lower)
-  and the next clean day ≥ +3 (below 23.8 → a parallel shift P23 36; the earlier "P24 6 with P23 38" was written against P23 33 and would lower the mild side now, findings 12-09 17:22; 12-09 read 0.1–0.3 K under on both sides, held); the cycling plan `docs/heatpump_cycling_plan_2026-12-09.md` § 6 order (P01 5 first, then R12 32 / 30 with
+  P14 7 after two nights; A01 20 s and the opening steps on alternating nights; the curve P24 7 / P23 34 (owner 12-10 about 05:30; target = 20 + P24/10 × (P23 − ambient), so P23 alone is a parallel shift of 0.7 K per step) is judged by hourly `room` binned by probe at constant curve; owner 12-10 05:47: a miss on one side only is corrected by the slope, rotated about +1 °C (P24 8 / P23 30 steeper, P24 6 / P23 39–40 flatter), not by moving P23 up and down; findings 12-10 05:55; the cycling plan `docs/heatpump_cycling_plan_2026-12-09.md` § 6 order (P01 5 first, then R12 32 / 30 with
   the gauge and resonance gates the owner would have to drop, Silent above −2 by automation, the pause after its room count).
 
 How the pump behaves (the two valve states, the poor branch, run logic, the "looks broken, isn't" table):
