@@ -25,7 +25,9 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              measured COP, `of ideal`, skipped samples; then the low-pressure sensor check and the discharge check.
                                              Needs CoolProp (setup: uv venv .venv && uv pip install -p .venv -r tools/requirements.txt); without it exits with that command.
   tools/hp_analyse.py hydro FROM TO           hydraulics by phase (boost / descent / pinned / off, post-defrost 20 min excluded): medians of Hz, heat kW,
-                                             W, water flow m3/h, pump target / actual %, outlet - inlet K (the split), fan 1 / 2 rpm; grouped by settings period
+                                             W, COP (median heat / median W), water flow m3/h, pump target / actual %, outlet - inlet K (the split), fan 1 / 2 rpm,
+                                             probe, coil, Te, coil - Te and probe - Te (per-row differences), SH, discharge, outlet, return;
+                                             grouped by settings period (floor, limit, opening, valve period, pump)
                                              (or --by day). 'off' = compressor 0 between two runs. Compares a Silent cycle, a capped start or a pump setting.
   tools/hp_analyse.py offperiods FROM TO      every off period between two runs: start, minutes, median probe, median W, share of samples >= 60 W, median
                                              water flow; then a summary by probe bucket (<= +2 C and above)
@@ -36,7 +38,7 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              evaluated at every state change); fires per rule and per day, the near misses, no 30 s grid
   tools/hp_analyse.py selftest                predicate controls on synthetic data (must print "selftest: all passed")
   tools/hp_analyse.py live-controls           known real cases (12-07 15:33 counts as a defrost, 17:35 does not)
-FROM/TO are CET, "YYYY-MM-DD HH:MM". Add --cache to reuse a pull made in this session.
+FROM/TO are CET, "YYYY-MM-DD HH:MM" (or HH:MM:SS). The grid ends at the last recorder row (`last data`), never forward-filled past it. Add --cache to reuse a pull made in this session.
 
 Definitions (all figures in the findings log cite this tool and these):
   grid           30 s, last value carried forward, built from recorder state changes
@@ -100,7 +102,9 @@ OPTIONAL = {"curve_target"}  # display only; missing before P22 was switched on 
 
 
 def ts(s):
-    return dt.datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=CET).timestamp()
+    """CET 'YYYY-MM-DD HH:MM' or 'YYYY-MM-DD HH:MM:SS' (the header's `last data` stamp can be pasted as TO)."""
+    fmt = "%Y-%m-%d %H:%M:%S" if s.count(":") == 2 else "%Y-%m-%d %H:%M"
+    return dt.datetime.strptime(s, fmt).replace(tzinfo=CET).timestamp()
 
 
 def cet(t, fmt="%m-%d %H:%M"):
@@ -164,6 +168,12 @@ def pull(a, b, entities, cache=False):
     return S
 
 
+def data_end(S, b):
+    """min(b, last recorder row + one grid step): the grid never carries values past the last data (12-10 07:16: a 16 min run read 29 min)."""
+    last = max((S[k][-1][0] for k in S if S[k]), default=b)
+    return min(b, last + GRID)
+
+
 def grid(S, a, b):
     """30 s grid of all series, last value carried forward."""
     idx, cur, rows = {k: 0 for k in S}, {k: None for k in S}, []
@@ -177,6 +187,15 @@ def grid(S, a, b):
 
 
 # ---------- parameter timeline ----------
+# A timeline row may name a parameter by its code; the phase logic reads it by role (12-10: two A01 rows were invisible to `period`).
+TIMELINE_ALIASES = {"a01": "period", "r12": "floor", "a33": "limit", "0x0061": "global_min", "a17": "opening", "a16": "opening_b02"}
+
+
+def timeline_key(name):
+    k = name.strip().lower()
+    return TIMELINE_ALIASES.get(k, k)
+
+
 def timeline():
     if not TIMELINE.exists():
         sys.exit(f"ERROR: {TIMELINE} missing; phase classification needs floor/limit/global_min/opening/period")
@@ -188,7 +207,7 @@ def timeline():
                 v = float(v)
             except ValueError:
                 pass  # a text value (mode: smart | mute | strong) stays a string; numeric lookups never read it
-            T.setdefault(r["param"].lower(), []).append((ts(r["cet"]), v))  # keys case-insensitive: "P23" and "p23" are one parameter
+            T.setdefault(timeline_key(r["param"]), []).append((ts(r["cet"]), v))  # case-insensitive ("P23" = "p23"); codes map to roles ("A01" = "period")
     for k in T:
         T[k].sort()
     for need in ("floor", "limit", "global_min", "opening", "period"):
@@ -608,21 +627,26 @@ def hydro_groups(rows, T, onsets, by):
         if not lab:
             continue
         key = cet(t, "%m-%d") if by == "day" else (f"floor {param(T, 'floor', t):.0f} lim {eff_limit(T, t):.0f} "
-                                                      f"open {param(T, 'opening', t):.0f} pump {param(T, 'pump', t)}")
-        g = groups.setdefault(key, {}).setdefault(lab, {k: [] for k, _ in HYDRO_KEYS})
+                                                      f"open {param(T, 'opening', t):.0f} per {param(T, 'period', t):.0f} pump {param(T, 'pump', t)}")
+        g = groups.setdefault(key, {}).setdefault(lab, {k: [] for k in [k for k, _ in HYDRO_KEYS] + ["c_te", "p_te"]})
         for k, e in HYDRO_KEYS:
             if e is None:
                 if r.get("water_outlet") is not None and r.get("water_inlet") is not None:
                     g["split"].append(r["water_outlet"] - r["water_inlet"])
             elif r.get(e) is not None:
                 g[k].append(r[e])
+        te = r.get("low_pressure_saturation")
+        if te is not None and r.get("evaporator_coil") is not None:
+            g["c_te"].append(r["evaporator_coil"] - te)
+        if te is not None and r.get("ambient") is not None:
+            g["p_te"].append(r["ambient"] - te)
     return groups
 
 
 def cmd_hydro(rows, T, onsets, by):
     groups = hydro_groups(rows, T, onsets, by)
-    print(f"{'group':46} {'phase':8} {'n':>5} {'Hz':>4} {'heat':>5} {'W':>5} {'flow':>5} {'pump t/a':>9} {'split K':>7} {'split p90':>9} "
-          f"{'fan1':>5} {'fan2':>5} {'probe':>5} {'coil':>5} {'Te':>5} {'SH':>3} {'dis':>4} {'out':>4} {'ret':>4}")
+    print(f"{'group':53} {'phase':8} {'n':>5} {'Hz':>4} {'heat':>5} {'W':>5} {'COP':>4} {'flow':>5} {'pump t/a':>9} {'split K':>7} {'split p90':>9} "
+          f"{'fan1':>5} {'fan2':>5} {'probe':>5} {'coil':>5} {'Te':>5} {'c-Te':>4} {'p-Te':>4} {'SH':>3} {'dis':>4} {'out':>4} {'ret':>4}")
     for key, labs in groups.items():
         for lab in ("boost", "descent", "pinned", "off"):
             g = labs.get(lab)
@@ -630,12 +654,21 @@ def cmd_hydro(rows, T, onsets, by):
                 continue
             sp = sorted(g["split"])
             p90 = sp[min(len(sp) - 1, int(len(sp) * 0.9))] if sp else 0
-            print(f"{key:46} {lab:8} {len(g['hz']):5} {q(g['hz'], '{:.0f}'):>4} {q(g['heat']):>5} {q(g['w'], '{:.0f}'):>5} {q(g['flow'], '{:.2f}'):>5} "
+            print(f"{key:53} {lab:8} {len(g['hz']):5} {q(g['hz'], '{:.0f}'):>4} {q(g['heat']):>5} {q(g['w'], '{:.0f}'):>5} {hydro_cop(g):>4} {q(g['flow'], '{:.2f}'):>5} "
                   f"{q(g['pt'], '{:.0f}'):>4}/{q(g['pa'], '{:.0f}'):<4} {q(g['split']):>7} {p90:9.1f} {q(g['fan1'], '{:.0f}'):>5} {q(g['fan2'], '{:.0f}'):>5} "
-                  f"{q(g['probe'], '{:.0f}'):>5} {q(g['coil'], '{:.0f}'):>5} {q(g['te'], '{:.0f}'):>5} {q(g['sh'], '{:.0f}'):>3} {q(g['dis'], '{:.0f}'):>4} "
+                  f"{q(g['probe'], '{:.0f}'):>5} {q(g['coil'], '{:.0f}'):>5} {q(g['te'], '{:.0f}'):>5} {q(g['c_te'], '{:.0f}'):>4} {q(g['p_te'], '{:.0f}'):>4} {q(g['sh'], '{:.0f}'):>3} {q(g['dis'], '{:.0f}'):>4} "
                   f"{q(g['out'], '{:.0f}'):>4} {q(g['ret'], '{:.0f}'):>4}")
     print("# medians per phase; split = water outlet - inlet (integer sensors); pump t/a = pump target / actual %; Te = low-pressure saturation temperature; "
-          "off = compressor 0 between runs; post-defrost 20 min excluded; the timeline's 'pump' value labels the group")
+          "off = compressor 0 between runs; post-defrost 20 min excluded; the timeline's 'pump' value labels the group; "
+          "COP = median heat / median W (running phases); c-Te = coil - Te and p-Te = probe - Te, medians of the per-row differences")
+
+
+def hydro_cop(g):
+    """median heat kW / median W, running phases only; '-' when either is missing or W is under 300 (off)."""
+    if not g["heat"] or not g["w"]:
+        return "-"
+    w = st.median(g["w"])
+    return "-" if w < 300 else f"{st.median(g['heat']) * 1000 / w:.2f}"
 
 
 def cmd_aux(S, a, b):
@@ -1091,6 +1124,20 @@ def selftest():
     chk("hydro boost / descent / pinned labelled", len(g["boost"]["hz"]) == 1 and len(g["descent"]["hz"]) == 1 and len(g["pinned"]["hz"]) == 1)
     chk("hydro split needs both temperatures (pinned 150 has both, 180 is the stop transient)", g["pinned"]["split"] == [3])
     chk("hydro ramp 60 (20 Hz) is no phase", sum(len(v["hz"]) for v in g.values()) == 5)
+    chk("hydro group names the valve period", "per 25" in next(iter(hg)))
+    chk("hydro COP = median heat / median W; off reads '-'", hydro_cop(g["pinned"]) == "2.50" and hydro_cop({"heat": [0.2], "w": [108]}) == "-" and hydro_cop({"heat": [], "w": [2400]}) == "-")
+    He = [(t, dict(r, low_pressure_saturation=-5, evaporator_coil=-1, ambient=2)) for t, r in H]
+    He[5][1]["evaporator_coil"] = None
+    ge = next(iter(hydro_groups(He, Tt, [], "period").values()))
+    chk("hydro c-Te and p-Te are per-row differences, a row missing the coil is skipped",
+        ge["boost"]["c_te"] == [4] and ge["boost"]["p_te"] == [7] and ge["pinned"]["c_te"] == [] and ge["pinned"]["p_te"] == [7])
+    # FROM/TO with seconds; timeline codes map to roles; the grid stops at the last data
+    chk("ts accepts seconds", ts("2026-12-10 07:16:45") - ts("2026-12-10 07:16") == 45)
+    chk("timeline codes map to roles", timeline_key("A01") == "period" and timeline_key(" r12 ") == "floor" and timeline_key("0x0061") == "global_min"
+        and timeline_key("A33") == "limit" and timeline_key("A17") == "opening" and timeline_key("P23") == "p23" and timeline_key("A18") == "a18")
+    Sd = {"x": [(0, 1.0), (100, 2.0)], "y": [(50, 1.0)], "z": []}
+    chk("data_end = last row + one grid step, never past the window", data_end(Sd, 1000) == 100 + GRID and data_end(Sd, 60) == 60)
+    chk("grid clipped at data_end has no row past the last data", grid(Sd, 0, data_end(Sd, 1000))[-1][0] <= 100 + GRID - 1)
     hg2 = hydro_groups(H, Tt, [100], "period")
     chk("hydro post-defrost excludes running rows, keeps off", "pinned" not in next(iter(hg2.values())) and len(next(iter(hg2.values()))["off"]["hz"]) == 2)
     # runs
@@ -1372,7 +1419,10 @@ def main():
         need_cycle(" ".join([cmd] + [f'"{x}"' for x in args[1:3]]))
     T = timeline()
     S = pull(a, b, ENTITIES + EXTRA_ENTITIES.get(cmd, []), cache)
-    rows = grid(S, a, b)
+    end = data_end(S, b)
+    if end < b:
+        print(f"# grid ends at the last data {cet(end, '%m-%d %H:%M:%S')} (window asked to {cet(b)})")
+    rows = grid(S, a, end)
     neg = sign_defrost_heat(rows)
     if neg:
         print(f"# heat_output negated on {neg} defrost samples (the sensor is unsigned; the loop loses that heat during a defrost)")
