@@ -449,3 +449,31 @@ Each 30 s mean is now rounded to its sensor's resolution (`round:` = its `accura
 stores no row for it. Flashed 13:28. Measured 13:29:30–13:33:06: 52 rows, about 14 a minute (from about 22 unrounded, about 180 unthrottled),
 about 21,000 a day against 41,386 for the whole recorder on the previous day. What still changes every 30 s are the water and coil
 temperatures during an off period's cool-down, which is real change.
+
+### 2026-12-10 14:20: full register scan (owner question 14:02)
+
+`tools/sniffer_scan.py` over every capture 11:42–14:05 (about 2,450 replies per block, 588 replies with the compressor running): 383 registers,
+352 in the manufacturer's map, 31 not. Table: `logs/sniffer/scan_20261210_1228-1405.tsv`. Identification of the unmapped ones by correlation
+with the Tuya entities at the same instants (recorder) and by side-by-side rows:
+
+| Register | Seen | Reading |
+|---|---|---|
+| 0x0030 (unmapped) | 182–184 | water flow ×0.01 m³/h: equals Tuya within 0.004 |
+| 0x0031 (unmapped) | 217–231 | supply voltage V: Tuya within 1.1 V |
+| 0x0032 (unmapped) | 11 off, 37–55 running | a current ×0.1 A, tracks power (r 0.98); candidate: machine current per phase (no Tuya rows to compare) |
+| 0x0035 (unmapped) | 22–3354 | unit electrical power W: Tuya within 46 W |
+| 0x0036 (unmapped) | 0 off, 3192–4682 running | tracks Tuya heat output (r 0.99) at about half of it (3192 vs 6.1 kW, 4469 vs 8.8 kW); 1.4 × unit power; unknown |
+| 0x0037 (unmapped) | 0 off, 25–29 running (one 832 at a stop) | follows Tuya COP ×10 roughly (27 vs 2.7, 25 vs 2.9); not 10 × 0x0036 / 0x0035; unknown |
+| 0x0038 (unmapped), 0x0022 (reserved) | 80 constant | unknown |
+| 0x002D (reserved) | 34–37, median 36 off, 37 running | a temperature-like value; Tuya heatsink reads 40; unknown |
+| 0x002F (reserved) | 100; 82 at 30–34 Hz, 88 at 35–39 Hz | a percentage reduced at the low speeds; unknown |
+| 0x0000 / 0x0001 (reserved) | 902 / 218 constant | candidates: version or model codes |
+| 0x0013 (reserved), 0x002C (reserved n×0.1 bar) | −100 / 0 constant | empty sensor slots (a second pressure input, likely high pressure, not fitted) |
+| 0x016F–0x0174 (beyond the map's parameters) | 1, then 0 | unknown parameters |
+| block 0x7FF0 ×10 (not in the map) | | [0]–[2] repeat tank, inlet, ambient raw (same distinct values); [3] = 3072 / 3074, bit 1 toggles only in off periods like 0x0006 bit 1 |
+
+Mapped values Tuya does not give: target frequency (0x0024), compressor power alone (0x002E), the board's own flags (0x0003 bit 7 defrosting;
+0x0004 bit 0 compressor, bit 5 fan, bit 6 four-way valve; 0x0005 bit 0 chassis (base-plate) heater, bit 5 / 7 electric heaters, bit 6 three-way
+valve; 0x0006 bit 1 crankcase heater), the inverter fault words (0x001F / 0x0020), and all 310 parameters every 2.4 s. In this mild window
+(ambient 8.5–13 °C) the chassis heater bit never set and the crankcase bit set in 4 off-period replies only (unit power 76 W then, 23 W
+otherwise); 0x0006 bit 0 (water pump) never set although the pump ran. No parameter changed during the capture.
