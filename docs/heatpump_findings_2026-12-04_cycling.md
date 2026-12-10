@@ -3042,3 +3042,32 @@ doc; 10 → 7 K from 69 to 49 Hz here); coil condition (frost through a run unti
 the fan (D06 70 → 80 left the approach at 4.01 → 4.17 K, reference doc fan table: no lever above the Smart speed, but Silent's lower fan
 cost); superheat (a dry evaporator tail lowers Te; the floor already runs 1–2 K at the valve's limit; the boost's 5 K against a 7 K
 target is the one untested refrigerant-side step, size unknown).
+
+### 2026-12-10 05:56 — Valve closing speed and what else sets the evaporating temperature (owner question 05:54; rival-hypothesis pass)
+
+Observation (`hydro`, integer sensors ± 1 K; Te = saturation at the low-pressure sensor, coil = the evaporator coil sensor):
+
+| window | phase | Hz | probe | coil | Te | probe − coil | coil − Te | SH |
+|---|---|---|---|---|---|---|---|---|
+| 12-09/10 night | pinned | 34 | 2 | 0 | −1 | 2 | 1 | 1 |
+| 12-09/10 night | boost | 49 | 2 | −1 | −5 | 3 | 4 | 5 |
+| 12-08 evening | boost | 69 | 1 | −3 | −9 | 4 | 6 | 7 |
+
+Most of the boost's gap is between the coil and the suction pressure (1 → 4 → 6 K), not between the air and the coil (2 → 3 → 4 K).
+Candidates (all candidates, none established):
+
+| candidate | predicts | against it / for it | discriminating test |
+|---|---|---|---|
+| H1 refrigerant pressure drop through the evaporator and suction line, growing with mass flow squared | coil − Te scales with flow²: 1 : 2.1 : 4.1 for 34 : 49 : 69 Hz | observed 1 : 4 : 6, the right order and roughly the size | coil − Te at a held Hz with the superheat moved: unchanged under H1 |
+| H2 a dry superheated tail (the coil sensor sits in or near it) | coil − Te follows the superheat, not the Hz | SH 1 / 5 / 7 K tracks coil − Te 1 / 4 / 6 as closely as Hz does | the same test: coil − Te falls with the superheat at a held Hz |
+| H3 air-side flux (fin conductance) | probe − coil grows with Hz | grows only 2 → 3 → 4 K; the fan step D06 70 → 80 did not move the approach | already measured |
+| H4 sensor placement artefact (coil sensor not at saturation) | coil − Te offset fixed | the offset changes 1 → 6 K with load, so not a fixed offset | none needed |
+| H5 frost | approach grows through a run | the boost is the run's first minutes, after the coil sat at +4 °C in the off period | already excluded for the boost |
+
+The valve's closing speed is the main valve action period (A01, 25 s; 20–90 s; about 5–7 steps a minute). It acts only through the
+superheat: in the boost the superheat (5 K) sits under the band 03 target (7 K), so the loop closes the valve (200 → 144 in 7 min);
+faster closing (A01 20 s) brings the superheat to 7 K sooner, slower (30 s) holds it lower for longer. At the floor the valve is on
+its limit (80) and the period does nothing. The 188 / 251 / 290 opening comparison (12-09 02:45) held the superheat at 6–8 K in
+every arm, so the superheat's own effect on Te is untested; H2 is the open question and the period (or the band 03 target) is its
+test. Size bound: under H2 at most the 4 K coil − Te of the boost; under H1 nothing. Slower closing is the direction that kept the
+valve open into modulation on 12-08 (open-valve branch, COP 1.2–1.5), which A01 25 s and the 7 K targets were set against.
