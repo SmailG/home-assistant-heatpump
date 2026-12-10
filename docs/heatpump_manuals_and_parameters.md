@@ -78,6 +78,11 @@ Photo: `heatpump_nameplate_2026-12-03.jpg`. The serial label above it is partly 
   EXCLUSIVE AE-18203/22003-MO-V2). The controller's Hz is rps: 75.2 cm³ × 40 rps at the measured −7 °C evaporating gives
   about 7.3 kW, which is what the unit delivers (§ Rated performance). So 40 Hz = 2400 rpm, and the factory 40 Hz heating floor (R12; 35 Hz since 2026-12-05) is
   Power World's application limit, not the compressor's. None of the pump's documents names the model or a frequency range.
+  ≈ qishanr.com blog "Dissecting the Robust Heart of R290 Heat Pumps" (read 2026-12-10, a distributor article, no datasheet figures): WHP
+  series, Highly's heat-pump-dedicated line; this model a main one for 15 kW-class R290 monoblocks; heating down to −25 °C ambient; water
+  to 70 °C (78 °C short peak); oil passages optimised for oil return at low speed and high water temperature; the controller must provide
+  discharge-temperature, high / low pressure and oil-return protection. It gives **no** minimum suction or discharge superheat, speed range
+  or resonance figure: those limits stay unrecorded for this compressor (the 33.5 Hz resonance is the owner's compressor document).
 - BOM code: the Cleanlife Plus manual (below) lists PW060-DKZLRS-E(ODU) as `CP-RW0600058`; this unit's label
   reads `CP-R…0600069-02`, the same numbering, so presumably another PW060 build (inferred).
 - Controller: a Power World catalog file is titled "R290 简版（智科电控）", i.e. "R290, Chico electronic control"
