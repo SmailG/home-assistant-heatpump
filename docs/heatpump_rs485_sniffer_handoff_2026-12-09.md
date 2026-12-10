@@ -355,3 +355,23 @@ Remote path (owner asked for ZeroTier on the ESP or the Deco; looked up 12:30): 
 VPN server (TP-Link FAQ 3988), client-to-server only. Routes that work: a home ZeroTier bridge (any always-on Linux device or a router with ZeroTier,
 plus a managed route for 192.168.68.0/24, option B in `heatpump_tuya_device_and_hosting.md`), or the Odroid as a WireGuard client of the Deco's
 server (needs a public IPv4 at home, unchecked, and departs from "ZeroTier only"). Owner decision.
+
+### 2026-12-10 12:49: the sniffer is a COMEX WireGuard peer
+
+Owner 12:43: add the ESP to the COMEX WireGuard, check whether a PR is needed and whether the Odroid is already on the hub.
+
+- **No PR is needed.** comex-server `wireguard/peers.md`: the mesh is declared in Neon and rendered onto the hub; a peer is added through the NOC
+  `/wireguard` screen or `ansible/playbooks/wg-add-peer.yml` (host-direct on the hub), never with `wg set`. The NOC sign-in is the owner's, so the
+  playbook was used: `peer_name=hp-rs485-sniffer peer_ip=10.88.0.10 peer_kind=device`, public key `C9LfyeIJ3UJXSC4EDrJwDZXFHcLwI0CxX6AW5MFpZg4=`
+  (keypair made on the Mac with `wg genkey`; the private key never printed, kept in `docs/secrets.yaml` and `~/.config/hp-sniffer/`). The play
+  ended `failed=0` and refreshed the NOC; `wg show` on the hub lists 10.88.0.10/32.
+- **Build:** `docs/heatpump_rs485_sniffer.yaml` gained `debug:`, SNTP time and `wireguard:` (address 10.88.0.10/24, hub 129.159.29.27:51820,
+  allowed 10.88.0.0/24, keepalive 25 s, `reboot_timeout: 0s`). It compiles on the Arduino framework; flashed over USB at 12:48. Console:
+  SNTP synchronized 12:48:38, connection started, remote peer online with a handshake at 12:48:39. The hub pings 10.88.0.10 (2 of 2), and frames
+  kept flowing into the capture (369 in the first two minutes after the flash).
+- **The Odroid is not on the WireGuard mesh.** It has no `wg` interface; it reaches the hub's own 10.88.0.1 over ZeroTier (route via
+  10.121.16.151, ping 2 of 2), but a ping from the Odroid to 10.88.0.4, .100 and .101 fails with host-prohibited errors while the hub reaches
+  them: the hub's FORWARD chain accepts wg0 to wg0 and ends in a REJECT, with no rule for the ZeroTier interface (`iptables -S FORWARD`,
+  read-only). So Home Assistant cannot reach 10.88.0.10 yet. Options: make the Odroid a WireGuard peer too (wg0→wg0 is already forwarded;
+  routing only 10.88.0.10/32 through it leaves its ZeroTier route to 10.88.0.0/24 as it is), or a hub forward rule from ZeroTier to wg0 (a
+  hub-host role change in comex-server). Owner decision.

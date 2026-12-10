@@ -155,8 +155,8 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
   - The IoT Core extension expires **2027-06-02**; renew it or the controls stop (logging continues).
   - The free quota is about 80k calls per month; this setup uses about 3.7k (15-min shadow poll plus tokens),
     so keep polling slow.
-- **Network.** Remote access is ZeroTier only (network `f40342c29e74f7ce`). Never route this setup through the
-  COMEX WireGuard mesh or comex-central.
+- **Network.** Home Assistant is reached over ZeroTier only (network `f40342c29e74f7ce`); the RS485 sniffer alone is a COMEX
+  WireGuard peer (10.88.0.10, owner 2026-12-10). Current rule: `.claude/rules/tuya-network-secrets.md` at the repo root.
 - **The pump's own heat, flow and COP figures have no external meter, but are cross-checked** (2026-12-04): power is about
   right against the utility's monthly figures, heat at most 10 % low against the radiator inventory, so its COP is close to real
   (`heatpump_potential_optimisations.md` item 5). Every compensation offset in the factory list

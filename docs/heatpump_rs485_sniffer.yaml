@@ -83,3 +83,25 @@ uart:
       timeout: 20ms         # group one Modbus RTU frame (3.5-char idle at 9600 ~ 4 ms; 20 ms separates frames)
     sequence:
       - lambda: UARTDebug::log_hex(direction, bytes, ' ');
+
+# Reset reason at boot
+debug:
+
+# WireGuard to the COMEX hub: peer hp-rs485-sniffer, 10.88.0.10 (declared 2026-12-10 with comex-server
+# ansible/playbooks/wg-add-peer.yml; owner 12:43). The key needs a synchronized clock: SNTP, never the
+# homeassistant time platform (HA is on the far side of the tunnel). Private key in docs/secrets.yaml (git-ignored).
+time:
+  - platform: sntp
+    id: sntp_time
+
+wireguard:
+  address: 10.88.0.10
+  netmask: 255.255.255.0
+  private_key: !secret wg_private_key
+  peer_endpoint: 129.159.29.27
+  peer_port: 51820
+  peer_public_key: GTHJ/CbCOGT/vBUnzW+ZWl2N4f7mxXiQJqdSJhIwkzc=
+  peer_allowed_ips:
+    - 10.88.0.0/24
+  peer_persistent_keepalive: 25s
+  reboot_timeout: 0s        # keep sniffing when the hub is unreachable
