@@ -1,0 +1,296 @@
+INFO Starting log output from /dev/cu.usbserial-58880033821 with baud rate 115200
+[07:46:22.372]I (353) esp_image: segment 4: paddr=000c1650 vaddr=40082d98 size=10190h ( 65936) load
+[07:46:22.399]I (380) esp_image: segment 5: paddr=000d17e8 vaddr=50000000 size=00020h (    32) load
+[07:46:22.406]I (389) boot: Loaded app from partition at offset 0x10000
+[07:46:22.480]I (448) boot: Set actual ota_seq=1 in otadata[0]
+[07:46:22.560][I][logger:136]: Log initialized
+[07:46:22.566][C][safe_mode:205]: Unsuccessful boot attempts: 0
+[07:46:22.577][D][preferences:255]: Writing 1 items: 0 cached, 1 written, 0 failed
+[07:46:22.578][I][app:073]: Running through setup()
+[07:46:22.593][C][wifi:720]: Starting
+[07:46:22.672][D][wifi:1539]: Starting scan
+[07:46:22.675][C][component:164]: Setup wifi took 98ms
+[07:46:22.681][I][app:130]: setup() finished successfully!
+[07:46:22.687][W][component:290]: wifi set Warning flag: scanning for networks
+[07:46:22.704][I][app:163]: ESPHome version 2026.11.2 compiled on 2026-12-10 07:45:38 +0100
+[07:46:22.710][I][app:170]: ESP32 Chip: ESP32 rev3.1, 2 core(s)
+[07:46:22.715][W][app:188]: Set flash_chip: winbond under esp32 > framework > advanced to save IRAM
+[07:46:22.732][W][app:200]: Chip rev >= 3.0 detected. Set minimum_chip_revision: "3.1" under esp32 > framework > advanced to reduce binary size
+[07:46:22.743][W][app:227]: Bootloader supports SRAM1 as IRAM (+40KB). Set sram1_as_iram: true under esp32 > framework > advanced
+[07:46:22.743][C][logger:329]: Logger:
+[07:46:22.743][C][logger:329]:   Max Level: DEBUG
+[07:46:22.748][C][logger:329]:   Initial Level: DEBUG
+[07:46:22.754][C][logger:336]:   Log Baud Rate: 115200
+[07:46:22.754][C][logger:336]:   Hardware UART: UART0
+[07:46:22.760][C][logger:345]:   Task Log Buffer Size: 768 bytes
+[07:46:22.765][C][gpio.output:009]: Binary Output:
+[07:46:22.765][C][gpio.output:137]:   Pin: GPIO22
+[07:46:22.771][C][gpio.output:009]: Binary Output:
+[07:46:22.776][C][gpio.output:137]:   Pin: GPIO16
+[07:46:22.782][C][gpio.output:009]: Binary Output:
+[07:46:22.782][C][gpio.output:137]:   Pin: GPIO19
+[07:46:22.787][C][gpio.output:009]: Binary Output:
+[07:46:22.790][C][gpio.output:137]:   Pin: GPIO17
+[07:46:22.795][C][pulse_counter:017]: Pulse Counter 'RO pulses'
+[07:46:22.801][C][pulse_counter:017]:   State Class: 'measurement'
+[07:46:22.801][C][pulse_counter:017]:   Unit of Measurement: 'pulses/min'
+[07:46:22.807][C][pulse_counter:017]:   Accuracy Decimals: 2
+[07:46:22.812][C][pulse_counter:199]:   Icon: 'mdi:pulse'
+[07:46:22.812][C][pulse_counter:137]:   Pin: GPIO21
+[07:46:22.818][C][pulse_counter:226]:   Rising Edge: INCREMENT
+[07:46:22.823][C][pulse_counter:226]:   Falling Edge: DISABLE
+[07:46:22.823][C][pulse_counter:226]:   Filtering pulses shorter than 13 µs
+[07:46:22.828][C][pulse_counter:367]:   Update Interval: 5.000s
+[07:46:22.888][C][network:050]: Network:
+[07:46:22.888][C][network:050]:   TCP send buffer: 5760 bytes
+[07:46:22.904][C][wifi:1771]: WiFi:
+[07:46:22.904][C][wifi:1771]:   Local MAC: A0:DD:6C:67:EA:04
+[07:46:22.905][C][wifi:1771]:   Connected: NO
+[07:46:22.920][C][esphome.ota:132]: Over-The-Air updates:
+[07:46:22.925][C][esphome.ota:132]:   Address: hp-rs485-sniffer.local:3232
+[07:46:22.925][C][esphome.ota:132]:   Version: 2
+[07:46:22.933][C][safe_mode:058]: Safe Mode:
+[07:46:22.933][C][safe_mode:058]:   Successful after: 60s
+[07:46:22.938][C][safe_mode:058]:   Invoke after: 10 attempts
+[07:46:22.938][C][safe_mode:058]:   Duration: 300s
+[07:46:22.943][C][safe_mode:075]:   Bootloader rollback: support unknown
+[07:46:22.949][C][api:374]: Server:
+[07:46:22.949][C][api:374]:   Address: hp-rs485-sniffer.local:6053
+[07:46:22.955][C][api:374]:   Listen backlog: 4
+[07:46:22.955][C][api:374]:   Max connections: 5
+[07:46:22.960][C][api:386]:   Noise encryption: NO
+[07:46:22.960][C][mdns:336]: mDNS:
+[07:46:22.962][C][mdns:336]:   Hostname: hp-rs485-sniffer
+[07:46:22.984][C][debug:017]: Debug component:
+[07:46:22.990][D][debug:031]: ESPHome version 2026.11.2
+[07:46:22.995][D][debug:035]: Free Heap Size: 256688 bytes
+[07:46:23.001][D][debug:044]: Uptime: 0d 00h 00m 00s
+[07:46:23.001][D][debug:260]: ESP32 debug info:
+[07:46:23.007][D][debug:260]:   Chip: ESP32
+[07:46:23.007][D][debug:260]:   Cores: 2
+[07:46:23.007][D][debug:260]:   Revision: 301
+[07:46:23.007][D][debug:260]:   CPU Frequency: 240 MHz
+[07:46:23.012][D][debug:260]:   ESP-IDF Version: v5.5.6
+[07:46:23.012][D][debug:260]:   EFuse MAC: A0:DD:6C:67:EA:04
+[07:46:23.018][D][debug:260]:   Reset Reason: power-on event
+[07:46:23.018][D][debug:260]:   Wakeup Cause: undefined
+[07:46:23.023][D][debug:273]:   Flash: Size=4096kB Speed=40MHz Mode=DIO
+[07:46:23.029][D][debug:277]:   Framework: Arduino
+[07:46:23.034][C][debug:163]: Partition table:
+[07:46:23.034][C][debug:163]:   Name         Type Subtype  Address    Size      
+[07:46:23.045][C][debug:170]:   otadata      1    0        0x00009000 0x00002000
+[07:46:23.051][C][debug:170]:   phy_init     1    1        0x0000B000 0x00001000
+[07:46:23.057][C][debug:170]:   app0         0    16       0x00010000 0x001C0000
+[07:46:23.062][C][debug:170]:   app1         0    17       0x001D0000 0x001C0000
+[07:46:23.073][C][debug:170]:   eeprom       1    153      0x00390000 0x00001000
+[07:46:23.079][C][debug:170]:   spiffs       1    130      0x00391000 0x0000F000
+[07:46:23.082][C][debug:170]:   nvs          1    2        0x003A0000 0x00060000
+[07:46:23.685][I][probe:080]: RE=HIGH  RO high 19 of 19 samples  pulses/min nan
+[07:46:25.875][D][wifi:1699]: Found networks:
+[07:46:25.886][I][wifi:1670]: - 'Galijasevic' (BA:19:21:7B:36:68) ▂▄▆█ Ch: 9 -42dB P:0
+[07:46:25.897][I][wifi:1670]: - 'Galijasevic' (BA:19:21:7B:06:48) ▂▄▆█ Ch: 9 -52dB P:0
+[07:46:25.903][D][wifi:2108]: Retry phase: INITIAL_CONNECT → SCAN_CONNECTING
+[07:46:25.913][I][wifi:1309]: Connecting to 'Galijasevic' (BA:19:21:7B:36:68) (priority 0, attempt 1/2 in phase SCAN_CONNECTING)...
+[07:46:27.133][I][wifi:1821]: Connected
+[07:46:27.139][C][wifi:1461]:   IP Address: 192.168.68.58
+[07:46:27.144][C][wifi:1472]:   SSID: 'Galijasevic'
+[07:46:27.144][C][wifi:1472]:   BSSID: BA:19:21:7B:36:68
+[07:46:27.150][C][wifi:1472]:   Hostname: 'hp-rs485-sniffer'
+[07:46:27.155][C][wifi:1472]:   Signal strength: -48 dB ▂▄▆█
+[07:46:27.155][C][wifi:1472]:   Channel: 9
+[07:46:27.155][C][wifi:1472]:   Subnet: 255.255.252.0
+[07:46:27.161][C][wifi:1472]:   Gateway: 192.168.68.1
+[07:46:27.161][C][wifi:1472]:   DNS1: 1.1.1.2
+[07:46:27.161][C][wifi:1472]:   DNS2: 1.0.0.2
+[07:46:27.164][W][component:325]: wifi cleared Warning flag
+[07:46:27.387][I][probe:087]: RE set LOW
+[07:46:28.685][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min nan
+[07:46:29.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:46:33.685][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:46:34.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:46:38.685][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:46:39.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:46:43.685][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:46:44.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:46:47.387][I][probe:087]: RE set HIGH
+[07:46:48.685][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:46:49.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:46:53.685][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:46:54.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:46:58.685][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:46:59.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:47:03.685][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:47:04.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:47:07.388][I][probe:087]: RE set LOW
+[07:47:08.685][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:47:09.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:47:13.685][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:47:14.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:47:18.685][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:47:19.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:47:22.580][I][safe_mode:150]: Boot seems successful; resetting boot loop counter
+[07:47:23.686][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:47:24.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:47:26.375][D][preferences:255]: Writing 1 items: 0 cached, 1 written, 0 failed
+[07:47:27.387][I][probe:087]: RE set HIGH
+[07:47:28.686][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:47:29.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:47:33.686][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:47:34.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:47:38.686][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:47:39.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:47:43.686][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:47:44.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:47:47.387][I][probe:087]: RE set LOW
+[07:47:48.686][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:47:49.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:47:53.686][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:47:54.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:47:58.686][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:47:59.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:48:03.686][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:48:04.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:48:07.388][I][probe:087]: RE set HIGH
+[07:48:08.686][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:48:09.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:48:13.686][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:48:14.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:48:18.686][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:48:19.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:48:23.686][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:48:24.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:48:27.388][I][probe:087]: RE set LOW
+[07:48:28.686][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:48:29.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:48:33.686][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:48:34.805][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:48:38.686][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:48:39.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:48:43.686][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:48:44.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:48:47.388][I][probe:087]: RE set HIGH
+[07:48:48.686][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:48:49.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:48:53.686][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:48:54.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:48:58.686][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:48:59.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:49:03.686][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:49:04.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:49:07.388][I][probe:087]: RE set LOW
+[07:49:08.686][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:49:09.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:49:13.686][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:49:14.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:49:18.686][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:49:19.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:49:23.686][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:49:24.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:49:27.388][I][probe:087]: RE set HIGH
+[07:49:28.686][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:49:29.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:49:33.686][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:49:34.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:49:38.686][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:49:39.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:49:43.687][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:49:44.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:49:47.388][I][probe:087]: RE set LOW
+[07:49:48.686][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:49:49.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:49:53.687][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:49:54.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:49:58.687][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:49:59.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:50:03.687][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:50:04.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:50:07.388][I][probe:087]: RE set HIGH
+[07:50:08.687][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:50:09.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:50:13.687][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:50:14.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:50:18.687][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:50:19.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:50:23.687][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:50:24.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:50:27.389][I][probe:087]: RE set LOW
+[07:50:28.687][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:50:29.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:50:33.687][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:50:34.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:50:38.687][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:50:39.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:50:43.687][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:50:44.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:50:47.389][I][probe:087]: RE set HIGH
+[07:50:48.687][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:50:49.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:50:53.687][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:50:54.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:50:58.687][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:50:59.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:51:03.687][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:51:04.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:51:07.390][I][probe:087]: RE set LOW
+[07:51:08.687][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:51:09.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:51:13.687][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:51:14.806][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:51:18.687][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:51:19.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:51:23.687][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:51:24.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:51:27.148][D][wifi:2807]: Roam check skipped, signal good (-48 dBm, attempt 1/3)
+[07:51:27.389][I][probe:087]: RE set HIGH
+[07:51:28.687][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:51:29.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:51:33.687][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:51:34.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:51:38.687][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:51:39.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:51:43.687][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:51:44.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:51:47.389][I][probe:087]: RE set LOW
+[07:51:48.687][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:51:49.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:51:53.687][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:51:54.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:51:58.687][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:51:59.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:52:03.687][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:52:04.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:52:07.389][I][probe:087]: RE set HIGH
+[07:52:08.687][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:52:09.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:52:13.687][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:52:14.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:52:18.688][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:52:19.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:52:23.688][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:52:24.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:52:27.389][I][probe:087]: RE set LOW
+[07:52:28.687][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:52:29.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:52:33.688][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:52:34.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:52:38.688][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:52:39.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:52:43.688][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:52:44.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:52:47.390][I][probe:087]: RE set HIGH
+[07:52:48.688][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:52:49.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:52:53.688][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:52:54.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:52:58.688][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:52:59.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:53:03.688][I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[07:53:04.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:53:07.390][I][probe:087]: RE set LOW
+[07:53:08.688][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:53:09.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:53:13.688][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:53:14.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[07:53:18.688][I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[07:53:19.807][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+exit 124

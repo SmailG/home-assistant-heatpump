@@ -1,0 +1,110 @@
+INFO Starting log output from /dev/cu.usbserial-58880033821 with baud rate 115200
+[07:37:57.238]B2\xae
+[07:37:57.238]\xc1\xc1\xc5             OTA app          00 11 001d0000 001c0000
+[07:37:57.249]I (72) boot:  4 eeprom           Unknown data     01 99 00390000 00001000
+[07:37:57.255]I (79) boot:  5 spiffs           Unknown data     01 82 00391000 0000f000
+[07:37:57.260]I (85) boot:  6 nvs              WiFi data        01 02 003a0000 00060000
+[07:37:57.266]I (92) boot: No factory image, trying OTA 0
+[07:37:57.269]I (96) esp_image: segment 0: paddr=00010020 vaddr=3f400020 size=18434h ( 99380) map
+[07:37:57.303]I (137) esp_image: segment 1: paddr=0002845c vaddr=3ffb0000 size=03d64h ( 15716) load
+[07:37:57.308]I (143) esp_image: segment 2: paddr=0002c1c8 vaddr=40080000 size=03e50h ( 15952) load
+[07:37:57.315]I (150) esp_image: segment 3: paddr=00030020 vaddr=400d0020 size=8f164h (586084) map
+[07:37:57.513]I (350) esp_image: segment 4: paddr=000bf18c vaddr=40083e50 size=0edc0h ( 60864) load
+[07:37:57.537]I (374) esp_image: segment 5: paddr=000cdf54 vaddr=50000000 size=00020h (    32) load
+[07:37:57.544]I (384) boot: Loaded app from partition at offset 0x10000
+[07:37:57.599]I (440) boot: Set actual ota_seq=1 in otadata[0]
+[07:37:57.700][I][logger:136]: Log initialized
+[07:37:57.706][C][safe_mode:205]: Unsuccessful boot attempts: 0
+[07:37:57.718][D][preferences:255]: Writing 1 items: 0 cached, 1 written, 0 failed
+[07:37:57.718][I][app:073]: Running through setup()
+[07:37:57.732][C][wifi:720]: Starting
+[07:37:57.834][D][wifi:1539]: Starting scan
+[07:37:57.837][C][component:164]: Setup wifi took 122ms
+[07:37:57.845][I][app:130]: setup() finished successfully!
+[07:37:57.851][W][component:290]: wifi set Warning flag: scanning for networks
+[07:37:57.868][I][app:163]: ESPHome version 2026.11.2 compiled on 2026-12-10 07:37:32 +0100
+[07:37:57.873][I][app:170]: ESP32 Chip: ESP32 rev3.1, 2 core(s)
+[07:37:57.879][W][app:188]: Set flash_chip: winbond under esp32 > framework > advanced to save IRAM
+[07:37:57.896][W][app:200]: Chip rev >= 3.0 detected. Set minimum_chip_revision: "3.1" under esp32 > framework > advanced to reduce binary size
+[07:37:57.907][W][app:227]: Bootloader supports SRAM1 as IRAM (+40KB). Set sram1_as_iram: true under esp32 > framework > advanced
+[07:37:57.907][C][logger:329]: Logger:
+[07:37:57.907][C][logger:329]:   Max Level: DEBUG
+[07:37:57.912][C][logger:329]:   Initial Level: DEBUG
+[07:37:57.918][C][logger:336]:   Log Baud Rate: 115200
+[07:37:57.918][C][logger:336]:   Hardware UART: UART0
+[07:37:57.923][C][logger:345]:   Task Log Buffer Size: 768 bytes
+[07:37:57.929][C][gpio.output:009]: Binary Output:
+[07:37:57.929][C][gpio.output:137]:   Pin: GPIO22
+[07:37:57.942][C][gpio.output:009]: Binary Output:
+[07:37:57.945][C][gpio.output:137]:   Pin: GPIO16
+[07:37:57.959][C][gpio.output:009]: Binary Output:
+[07:37:57.962][C][gpio.output:137]:   Pin: GPIO19
+[07:37:57.976][C][gpio.output:009]: Binary Output:
+[07:37:57.979][C][gpio.output:137]:   Pin: GPIO17
+[07:37:57.993][C][network:050]: Network:
+[07:37:57.994][C][network:050]:   TCP send buffer: 5760 bytes
+[07:37:58.011][C][wifi:1771]: WiFi:
+[07:37:58.011][C][wifi:1771]:   Local MAC: A0:DD:6C:67:EA:04
+[07:37:58.012][C][wifi:1771]:   Connected: NO
+[07:37:58.027][C][esphome.ota:132]: Over-The-Air updates:
+[07:37:58.032][C][esphome.ota:132]:   Address: hp-rs485-sniffer.local:3232
+[07:37:58.032][C][esphome.ota:132]:   Version: 2
+[07:37:58.044][C][safe_mode:058]: Safe Mode:
+[07:37:58.044][C][safe_mode:058]:   Successful after: 60s
+[07:37:58.050][C][safe_mode:058]:   Invoke after: 10 attempts
+[07:37:58.050][C][safe_mode:058]:   Duration: 300s
+[07:37:58.055][C][safe_mode:075]:   Bootloader rollback: support unknown
+[07:37:58.064][C][api:374]: Server:
+[07:37:58.069][C][api:374]:   Address: hp-rs485-sniffer.local:6053
+[07:37:58.069][C][api:374]:   Listen backlog: 4
+[07:37:58.069][C][api:374]:   Max connections: 5
+[07:37:58.073][C][api:386]:   Noise encryption: NO
+[07:37:58.080][C][mdns:336]: mDNS:
+[07:37:58.080][C][mdns:336]:   Hostname: hp-rs485-sniffer
+[07:37:58.113][C][debug:017]: Debug component:
+[07:37:58.119][D][debug:031]: ESPHome version 2026.11.2
+[07:37:58.124][D][debug:035]: Free Heap Size: 258984 bytes
+[07:37:58.130][D][debug:044]: Uptime: 0d 00h 00m 00s
+[07:37:58.130][D][debug:260]: ESP32 debug info:
+[07:37:58.135][D][debug:260]:   Chip: ESP32
+[07:37:58.135][D][debug:260]:   Cores: 2
+[07:37:58.135][D][debug:260]:   Revision: 301
+[07:37:58.135][D][debug:260]:   CPU Frequency: 240 MHz
+[07:37:58.141][D][debug:260]:   ESP-IDF Version: v5.5.6
+[07:37:58.141][D][debug:260]:   EFuse MAC: A0:DD:6C:67:EA:04
+[07:37:58.147][D][debug:260]:   Reset Reason: power-on event
+[07:37:58.147][D][debug:260]:   Wakeup Cause: undefined
+[07:37:58.152][D][debug:273]:   Flash: Size=4096kB Speed=40MHz Mode=DIO
+[07:37:58.158][D][debug:277]:   Framework: Arduino
+[07:37:58.163][C][debug:163]: Partition table:
+[07:37:58.163][C][debug:163]:   Name         Type Subtype  Address    Size      
+[07:37:58.174][C][debug:170]:   otadata      1    0        0x00009000 0x00002000
+[07:37:58.180][C][debug:170]:   phy_init     1    1        0x0000B000 0x00001000
+[07:37:58.185][C][debug:170]:   app0         0    16       0x00010000 0x001C0000
+[07:37:58.191][C][debug:170]:   app1         0    17       0x001D0000 0x001C0000
+[07:37:58.202][C][debug:170]:   eeprom       1    153      0x00390000 0x00001000
+[07:37:58.208][C][debug:170]:   spiffs       1    130      0x00391000 0x0000F000
+[07:37:58.211][C][debug:170]:   nvs          1    2        0x003A0000 0x00060000
+[07:38:01.244][D][wifi:1699]: Found networks:
+[07:38:01.255][I][wifi:1670]: - 'Galijasevic' (BA:19:21:7B:36:68) ▂▄▆█ Ch: 9 -41dB P:0
+[07:38:01.266][I][wifi:1670]: - 'Galijasevic' (BA:19:21:7B:06:48) ▂▄▆█ Ch: 9 -57dB P:0
+[07:38:01.271][D][wifi:2108]: Retry phase: INITIAL_CONNECT → SCAN_CONNECTING
+[07:38:01.281][I][wifi:1309]: Connecting to 'Galijasevic' (BA:19:21:7B:36:68) (priority 0, attempt 1/2 in phase SCAN_CONNECTING)...
+[07:38:02.487][I][wifi:1821]: Connected
+[07:38:02.493][C][wifi:1461]:   IP Address: 192.168.68.58
+[07:38:02.498][C][wifi:1472]:   SSID: 'Galijasevic'
+[07:38:02.498][C][wifi:1472]:   BSSID: BA:19:21:7B:36:68
+[07:38:02.504][C][wifi:1472]:   Hostname: 'hp-rs485-sniffer'
+[07:38:02.509][C][wifi:1472]:   Signal strength: -47 dB ▂▄▆█
+[07:38:02.509][C][wifi:1472]:   Channel: 9
+[07:38:02.509][C][wifi:1472]:   Subnet: 255.255.252.0
+[07:38:02.515][C][wifi:1472]:   Gateway: 192.168.68.1
+[07:38:02.515][C][wifi:1472]:   DNS1: 1.1.1.2
+[07:38:02.515][C][wifi:1472]:   DNS2: 1.0.0.2
+[07:38:02.518][W][component:325]: wifi cleared Warning flag
+[07:38:57.713][I][safe_mode:150]: Boot seems successful; resetting boot loop counter
+[07:39:00.738][D][preferences:255]: Writing 1 items: 0 cached, 1 written, 0 failed
+[07:39:04.802][D][api:329]: Accept 192.168.68.56
+[07:39:04.817][W][api.connection:2816]: 192.168.68.56 (192.168.68.56): Reading failed CONNECTION_CLOSED errno=128
+[07:43:02.492][D][wifi:2807]: Roam check skipped, signal good (-47 dBm, attempt 1/3)
+exit 124
