@@ -18,8 +18,8 @@ views:
           - {type: tile, entity: sensor.heat_pump_compressor_frequency, name: Compressor, icon: mdi:sine-wave}
           - {type: tile, entity: sensor.heat_pump_heat_output, name: Heat output, icon: mdi:fire}
           - {type: tile, entity: sensor.heat_pump_electrical_power, name: Power in, icon: mdi:flash}
-          - {type: tile, entity: sensor.heat_pump_water_outlet, name: Flow temp, icon: mdi:thermometer-chevron-up}
-          - {type: tile, entity: sensor.heat_pump_water_inlet, name: Return temp, icon: mdi:thermometer-chevron-down}
+          - {type: tile, entity: sensor.heat_pump_water_outlet_best, name: Flow temp, icon: mdi:thermometer-chevron-up}
+          - {type: tile, entity: sensor.heat_pump_water_inlet_best, name: Return temp, icon: mdi:thermometer-chevron-down}
           - {type: tile, entity: sensor.heat_pump_ambient, name: Outdoor, icon: mdi:sun-thermometer-outline}
           - {type: tile, entity: sensor.wifi_t_h_temperature, name: Indoor, icon: mdi:home-thermometer-outline}
 
@@ -43,6 +43,10 @@ views:
           - {type: tile, entity: binary_sensor.heat_pump_defrosting, name: Defrosting, icon: mdi:snowflake-melt}
           - {type: tile, entity: sensor.heat_pump_last_defrost, name: Last defrost, icon: mdi:snowflake-melt}
           - {type: tile, entity: sensor.heat_pump_defrosts_today, name: Defrosts today, icon: mdi:snowflake}
+          - {type: tile, entity: binary_sensor.hp_rs485_sniffer_bus_heating_electric_heater, name: Backup heater, icon: mdi:radiator}
+          - {type: tile, entity: binary_sensor.hp_rs485_sniffer_bus_chassis_base_plate_heater, name: Base-plate heater, icon: mdi:heating-coil}
+          - {type: tile, entity: binary_sensor.hp_rs485_sniffer_bus_crankcase_heater, name: Crankcase heater, icon: mdi:heating-coil}
+          - {type: tile, entity: sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute, name: Bus link (replies/min), icon: mdi:lan-connect}
 
           - type: heading
             heading: Controls
@@ -137,8 +141,8 @@ views:
             title: Water and air
             hours_to_show: 24
             entities:
-              - {entity: sensor.heat_pump_water_outlet, name: Flow}
-              - {entity: sensor.heat_pump_water_inlet, name: Return}
+              - {entity: sensor.heat_pump_water_outlet_best, name: Flow}
+              - {entity: sensor.heat_pump_water_inlet_best, name: Return}
               - {entity: sensor.heat_pump_ambient, name: Outdoor}
               - {entity: sensor.wifi_t_h_temperature, name: Indoor}
             grid_options: {columns: full}
@@ -150,13 +154,13 @@ views:
               - {entity: sensor.heat_pump_cooling_coil_condenser_liquid, name: Condenser liquid}
               - {entity: sensor.heat_pump_suction_gas, name: Suction}
               - {entity: sensor.heat_pump_evaporator_coil, name: Evaporator coil}
-              - {entity: sensor.heat_pump_low_pressure_saturation, name: LP saturation}
+              - {entity: sensor.heat_pump_low_pressure_saturation_best, name: LP saturation}
             grid_options: {columns: full}
           - type: history-graph
             title: Superheat and approach
             hours_to_show: 24
             entities:
-              - {entity: sensor.heat_pump_suction_superheat, name: Suction superheat}
+              - {entity: sensor.heat_pump_suction_superheat_best, name: Suction superheat}
               - {entity: sensor.heat_pump_evaporator_approach, name: Evaporator approach}
               - {entity: sensor.heat_pump_discharge_minus_outlet, name: Discharge minus flow}
             grid_options: {columns: full}
@@ -175,7 +179,9 @@ views:
           - type: history-graph
             title: Frequency
             hours_to_show: 24
-            entities: [{entity: sensor.heat_pump_compressor_frequency, name: Compressor}]
+            entities:
+              - {entity: sensor.heat_pump_compressor_frequency, name: Compressor}
+              - {entity: sensor.hp_rs485_sniffer_bus_target_frequency, name: Target}
             grid_options: {columns: full}
           - type: history-graph
             title: Current
