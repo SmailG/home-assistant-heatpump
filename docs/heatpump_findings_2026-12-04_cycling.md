@@ -3258,3 +3258,23 @@ Te rose one sensor step but the coil rose with it, so coil − Te and the superh
 the superheat at an unchanged coil. Read as the air side or quantisation (integer sensors, two runs), not the valve. No visible gain; the
 boost's loss stays attributed to pressure drop and flux (findings 12-10 morning), whose lever is the compressor speed. A re-test with the bus
 (Te 0.1 K) would resolve an effect of at most about 1 K (about 1 %); it ranks below frequency point 9 (R08) 50 → 45 Hz.
+
+### 2026-12-10 18:59 — Efficiency at the wide mild-band openings (owner question 18:58)
+
+Band map settled: `starts` 12-10, probe 8–11 started at 300, probe 7 (11:03) at 260, probe 1–2 at 200, so 300 = band 01 and 260 = band 02
+(the open item in the band design, line 17).
+
+`cycle` per run, afternoon (openings 300 / 260 at the start, 210–290 through boost and descent, no run pinned) against the night (200, pinned 3–4.5 min):
+
+| Runs | Te | Tc | ideal COP | measured COP | of ideal |
+|---|---|---|---|---|---|
+| 12-10 12:12–17:41 (8 runs, probe 7–11) | 0 | 40–43 | 6.1–6.6 | 2.59–2.81 | 0.401–0.420 |
+| 12-10 04:42–07:52 at 25 s (probe 2) | −3 | 48 | 5.1–5.2 | 2.35–2.39 | 0.443–0.453 |
+
+`boost` afternoon: one valve bucket only (> 220), COP 2.70, SH 5 K. The measured COP is higher in the afternoon (smaller lift); the lift-normalised
+efficiency is about 8 % lower. Not attributed to the valve: the opening does not move the boost's Te (188 / 251 / 290, findings 12-09 02:45),
+and the wide valve gives the lower superheat (descent 4 K, bus 4.3 K) against band targets of 6–7 K, so a narrower opening would raise the
+superheat and lower Te. Candidates for the gap, unchecked: fixed loads and compressor efficiency at a small pressure ratio (the ideal COP
+rises faster than the real one at low lift), no floor phase, the start ramp's larger share in 10–18 min runs, the probe reading high in
+daylight (probe − Te 9 against 6 at night). A narrower band 01 opening (A15 300 → 250) would be a test of the floor-reach candidate only,
+gain bounded by pinned against descent at night (2.69 against 2.61, about 3 % for about 5 min a run, about 1 %); not proposed.

@@ -14,7 +14,7 @@ the reference doc: ✔ confirmed, ≈ by matching, ? guess.
 |---|---|---|---|
 | −4 … +2 | A17's value in every era (250, 220, 200) | **03** ✔ | 160 starts 12-02 .. 12-07; 250 / 220 are unique to A17 |
 | −5 (12-08 02:49) | 200 | **04** ≈ by the superheat test | A06 (121[9]) closed the valve, A05 (121[8]) did nothing (the valve was already flat at 316 before the A05 write, so that was no response either way); 200 is also A17's value, so the opening index is unconfirmed until the A18 write shows at a start (§ 7 item 1) |
-| +5, +8 (12-07 10:25, 11:59) | 300 | **01 or 02** ? | bands 01 and 02 were both 300 until A16 → 260 at 12:18; no warm start since. The next start above +3 settles it: 300 = band 01, 260 = band 02 |
+| +5, +8 (12-07 10:25, 11:59); +8 to +11 (12-10) | 300 | **01** ✔ (12-10: 300 at probe 8–11, 260 at 7) | bands 01 and 02 were both 300 until A16 → 260 at 12:18; no warm start since. The next start above +3 settles it: 300 = band 01, 260 = band 02 |
 | below −7, or +3 … +4 | — | 02, 05–07 never observed | |
 
 The band 03 / 04 boundary lies between −4 and −5 (probe at start). The warm boundary of band 03 is at least +2. At its old position (until 12-08 12:54) the sun-heated probe
