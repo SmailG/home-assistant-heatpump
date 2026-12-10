@@ -229,3 +229,14 @@ separate, idle port. The 12-09 inference "the tap is live" rested on the crashes
 the GND connected on the power bank; today the same GND on the Mac's USB gives no crash. Both the crash cause and the tap point are open.
 Next (owner at the unit): meter A−B at the spare terminals and at CN1 with the display on (an idle RS485 line reads a steady few hundred mV;
 polling makes it flicker), then move the tap to whichever carries the polling.
+
+### 2026-12-10 10:00–10:06: the other spare A/B terminal, also silent
+
+The owner moved A/B to the display's other free A/B terminal (10:00, GND still on the CN1 white wire). The board dropped off USB and the network
+during the move and came back on USB at 10:02:44 (a replug: good-boot mark 10:03:43, no crash line). Log `logs/sniffer/usb_ab2_20261210_1003.log`:
+36 five-second windows to 10:05:49, both /RE states, RO high in 100 of 100 samples and 0 pulses in every one.
+
+Reading: neither spare A/B terminal pair shows an edge. Two explanations remain and the board cannot separate them, because a fail-safe receiver
+reads high both on an idle line and when its own receive path is broken: (1) the spare terminals are not on the polled bus (CN1's captive cable
+is); (2) the receive path is dead (transceiver, boost, or the GPIO21 pad after the 12-09 crashes). Next, owner with a meter, display on:
+A−B at CN1 and at the spare terminals (a polled line flickers, an idle one sits steady); RO (MAX13487E pin 1) to GND with the board powered.
