@@ -1,0 +1,45 @@
+INFO Starting log output from /dev/cu.usbserial-58880033821 with baud rate 115200
+[11:30:49.524][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 32544.00 pulses/min
+[11:30:50.377][I][probe:080]: RE=HIGH  RO high 81 of 100 samples  pulses/min 32544
+[11:30:54.524][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 34368.00 pulses/min
+[11:30:55.377][I][probe:080]: RE=HIGH  RO high 79 of 100 samples  pulses/min 34368
+[11:30:59.524][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 32232.00 pulses/min
+[11:31:00.298][I][probe:087]: RE set LOW
+[11:31:00.377][I][probe:080]: RE=LOW  RO high 76 of 100 samples  pulses/min 32232
+[11:31:04.524][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 32184.00 pulses/min
+[11:31:05.377][I][probe:080]: RE=LOW  RO high 69 of 100 samples  pulses/min 32184
+[11:31:09.524][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 32316.00 pulses/min
+[11:31:10.377][I][probe:080]: RE=LOW  RO high 80 of 100 samples  pulses/min 32316
+[11:31:14.524][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 36060.00 pulses/min
+[11:31:15.377][I][probe:080]: RE=LOW  RO high 79 of 100 samples  pulses/min 36060
+[11:31:19.525][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 35904.00 pulses/min
+[11:31:20.298][I][probe:087]: RE set HIGH
+[11:31:20.377][I][probe:080]: RE=HIGH  RO high 77 of 100 samples  pulses/min 35904
+[11:31:24.524][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 35676.00 pulses/min
+[11:31:25.377][I][probe:080]: RE=HIGH  RO high 80 of 100 samples  pulses/min 35676
+[11:31:29.524][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 33564.00 pulses/min
+[11:31:30.378][I][probe:080]: RE=HIGH  RO high 72 of 100 samples  pulses/min 33564
+[11:31:34.524][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 32496.00 pulses/min
+[11:31:35.378][I][probe:080]: RE=HIGH  RO high 68 of 100 samples  pulses/min 32496
+[11:31:39.524][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 32016.00 pulses/min
+[11:31:40.298][I][probe:087]: RE set LOW
+[11:31:40.377][I][probe:080]: RE=LOW  RO high 72 of 100 samples  pulses/min 32016
+[11:31:44.524][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 32040.00 pulses/min
+[11:31:45.377][I][probe:080]: RE=LOW  RO high 77 of 100 samples  pulses/min 32040
+[11:31:49.524][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 32112.00 pulses/min
+[11:31:50.377][I][probe:080]: RE=LOW  RO high 69 of 100 samples  pulses/min 32112
+[11:31:54.524][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 34476.00 pulses/min
+[11:31:55.377][I][probe:080]: RE=LOW  RO high 71 of 100 samples  pulses/min 34476
+[11:31:59.524][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 32064.00 pulses/min
+[11:32:00.298][I][probe:087]: RE set HIGH
+[11:32:00.377][I][probe:080]: RE=HIGH  RO high 73 of 100 samples  pulses/min 32064
+[11:32:04.524][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 32064.00 pulses/min
+[11:32:05.377][I][probe:080]: RE=HIGH  RO high 75 of 100 samples  pulses/min 32064
+[11:32:09.524][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 32148.00 pulses/min
+[11:32:10.377][I][probe:080]: RE=HIGH  RO high 79 of 100 samples  pulses/min 32148
+[11:32:14.524][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 35520.00 pulses/min
+[11:32:15.377][I][probe:080]: RE=HIGH  RO high 82 of 100 samples  pulses/min 35520
+[11:32:19.524][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 36084.00 pulses/min
+[11:32:20.298][I][probe:087]: RE set LOW
+[11:32:20.377][I][probe:080]: RE=LOW  RO high 83 of 100 samples  pulses/min 36084
+[11:32:24.524][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 35712.00 pulses/min

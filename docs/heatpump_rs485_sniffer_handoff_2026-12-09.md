@@ -284,3 +284,21 @@ inside the chip that a reset clears (a peripheral or interrupt state under 530 e
 across 12-09 and 12-10: no traffic on RO, no failure; traffic on RO, failure within seconds (reset loops on the power bank, a freeze on USB).
 The missing traffic now most likely means the yellow/blue (or GND) connection moved when the USB-C was reseated (unchecked). The RO-to-GND
 voltage remains the deciding measurement for the 5 V question.
+
+### 2026-12-10 11:30–11:36: traffic back on CN1, the board runs on
+
+After the owner re-checked the wiring (11:30 "try now"), RO carries the polling again and the board does not freeze: 11:30:50 to 11:35:50, 57
+windows over two captures (`logs/sniffer/usb_cn1e_20261210_1130.log`, `usb_cn1f_20261210_1132.log`), RO high 68 to 83 % of samples, 32,000 to
+36,000 pulses/min, no zero-pulse window, no reset or boot line, `sniffer_diag.yaml` on the Mac's USB.
+
+| /RE state | windows | mean RO high | mean pulses/min |
+|---|---|---|---|
+| low | 19 (second capture) | 74 % | 33,027 |
+| high | 19 (second capture) | 76 % | 33,580 |
+
+What this changes:
+- **Traffic alone does not stop the board.** Five minutes of the same traffic that preceded the 10:28 freeze passed cleanly, so "traffic on RO,
+  failure within seconds" no longer holds. The 10:28 freeze came with a USB-C the owner then found loose, which fits a supply dip as well (unchecked).
+  The 12-09 failures were on the power bank. A supply cause is back in front; the 5 V RO question stays open (meter RO to GND).
+- **GPIO17 does not control the receiver.** RO toggles the same with /RE driven high, which should disable the MAX13487E's output. Either GPIO17
+  is not wired to /RE on this board or /RE is tied low on the board (unchecked; LilyGO publishes no schematic).
