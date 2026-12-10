@@ -270,3 +270,17 @@ high current) or, with less supply headroom, brown it out. The meter test that s
 
 The pump was not disturbed: its 10:26 stop was a normal run end (return 40 = curve target 40, 10 min run), flow 1.82 m³/h and the circulation
 pump ran on, no fault-code row since 12-09 17:28, no power-switch change.
+
+### 2026-12-10 11:09–11:16: the frozen board revives on an EN reset; no traffic since
+
+The owner reseated the USB-C (11:09 "the usb c might have been lose"). The serial port had stayed present through the freeze, and a 2 min listen at
+11:10 still heard nothing. An EN reset through the USB bridge (RTS, IO0 held high, no write; `logs/sniffer/usb_reset_20261210_1112.log`) gave a
+clean boot: `rst:0x1 (POWERON_RESET)`, setup finished, 0 unsuccessful boot attempts, the good-boot mark passed. From 11:12 to 11:16 (the reset
+log's windows plus 26 more in `logs/sniffer/usb_cn1d_20261210_1114.log`, both /RE states) RO read high in 98 to 100 of 100 samples and the pulse
+counter 0 in every window: the 10:28 traffic (74 to 79 % high, about 32,000 pulses/min) is gone, and the board has not frozen.
+
+Reading: an EN reset clears the freeze. CMOS latch-up usually needs the supply removed, so this weakens the 10:28 latch-up hypothesis; a hang
+inside the chip that a reset clears (a peripheral or interrupt state under 530 edges/s) fits as well; neither is checked. The pattern holds
+across 12-09 and 12-10: no traffic on RO, no failure; traffic on RO, failure within seconds (reset loops on the power bank, a freeze on USB).
+The missing traffic now most likely means the yellow/blue (or GND) connection moved when the USB-C was reseated (unchecked). The RO-to-GND
+voltage remains the deciding measurement for the 5 V question.

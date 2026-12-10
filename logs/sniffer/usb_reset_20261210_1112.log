@@ -1,0 +1,173 @@
+ets Jul 29 2019 12:21:46
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+configsip: 0, SPIWP:0xee
+clk_drv:0x00,q_drv:0x00,d_drv:0x00,cs0_drv:0x00,hd_drv:0x00,wp_drv:0x00
+mode:DIO, clock div:2
+load:0x3fff0030,len:6148
+load:0x40078000,len:15920
+ho 0 tail 12 room 4
+load:0x40080400,len:3852
+entry 0x40080638
+I (29) boot: ESP-IDF v5.5.6 2nd stage bootloader
+I (29) boot: chip revision: v3.1
+I (30) boot.esp32: SPI Speed      : 40MHz
+I (30) boot.esp32: SPI Mode       : DIO
+I (33) boot.esp32: SPI Flash Size : 4MB
+I (37) boot: Partition Table:
+I (40) boot: ## Label            Usage          Type ST Offset   Length
+I (46) boot:  0 otadata          OTA data         01 00 00009000 00002000
+I (53) boot:  1 phy_init         RF data          01 01 0000b000 00001000
+I (59) boot:  2 app0             OTA app          00 10 00010000 001c0000
+I (66) boot:  3 app1             OTA app          00 11 001d0000 001c0000
+I (72) boot:  4 eeprom           Unknown data     01 99 00390000 00001000
+I (79) boot:  5 spiffs           Unknown data     01 82 00391000 0000f000
+I (85) boot:  6 nvs              WiFi data        01 02 003a0000 00060000
+I (92) esp_image: segment 0: paddr=00010020 vaddr=3f400020 size=194ech (103660) map
+I (135) esp_image: segment 1: paddr=00029514 vaddr=3ffb0000 size=03d64h ( 15716) load
+I (141) esp_image: segment 2: paddr=0002d280 vaddr=40080000 size=02d98h ( 11672) load
+I (146) esp_image: segment 3: paddr=00030020 vaddr=400d0020 size=91628h (595496) map
+I (349) esp_image: segment 4: paddr=000c1650 vaddr=40082d98 size=10190h ( 65936) load
+I (376) esp_image: segment 5: paddr=000d17e8 vaddr=50000000 size=00020h (    32) load
+I (385) boot: Loaded app from partition at offset 0x10000
+[I][logger:136]: Log initialized
+[C][safe_mode:205]: Unsuccessful boot attempts: 0
+[D][preferences:255]: Writing 1 items: 0 cached, 1 written, 0 failed
+[I][app:073]: Running through setup()
+[C][wifi:720]: Starting
+[D][wifi:1539]: Starting scan
+[C][component:164]: Setup wifi took 113ms
+[I][app:130]: setup() finished successfully!
+[W][component:290]: wifi set Warning flag: scanning for networks
+[I][app:163]: ESPHome version 2026.11.2 compiled on 2026-12-10 07:45:38 +0100
+[I][app:170]: ESP32 Chip: ESP32 rev3.1, 2 core(s)
+[W][app:188]: Set flash_chip: winbond under esp32 > framework > advanced to save IRAM
+[W][app:200]: Chip rev >= 3.0 detected. Set minimum_chip_revision: "3.1" under esp32 > framework > advanced to reduce binary size
+[W][app:227]: Bootloader supports SRAM1 as IRAM (+40KB). Set sram1_as_iram: true under esp32 > framework > advanced
+[C][logger:329]: Logger:
+  Max Level: DEBUG
+  Initial Level: DEBUG
+[C][logger:336]:   Log Baud Rate: 115200
+  Hardware UART: UART0
+[C][logger:345]:   Task Log Buffer Size: 768 bytes
+[C][gpio.output:009]: Binary Output:
+[C][gpio.output:137]:   Pin: GPIO22
+[C][gpio.output:009]: Binary Output:
+[C][gpio.output:137]:   Pin: GPIO16
+[C][gpio.output:009]: Binary Output:
+[C][gpio.output:137]:   Pin: GPIO19
+[C][gpio.output:009]: Binary Output:
+[C][gpio.output:137]:   Pin: GPIO17
+[C][pulse_counter:017]: Pulse Counter 'RO pulses'
+  State Class: 'measurement'
+  Unit of Measurement: 'pulses/min'
+  Accuracy Decimals: 2
+[C][pulse_counter:199]:   Icon: 'mdi:pulse'
+[C][pulse_counter:137]:   Pin: GPIO21
+[C][pulse_counter:226]:   Rising Edge: INCREMENT
+  Falling Edge: DISABLE
+  Filtering pulses shorter than 13 µs
+[C][pulse_counter:367]:   Update Interval: 5.000s
+[C][network:050]: Network:
+  TCP send buffer: 5760 bytes
+[C][wifi:1771]: WiFi:
+  Local MAC: A0:DD:6C:67:EA:04
+  Connected: NO
+[C][esphome.ota:132]: Over-The-Air updates:
+  Address: hp-rs485-sniffer.local:3232
+  Version: 2
+[C][safe_mode:058]: Safe Mode:
+  Successful after: 60s
+  Invoke after: 10 attempts
+  Duration: 300s
+[C][safe_mode:075]:   Bootloader rollback: support unknown
+[C][api:374]: Server:
+  Address: hp-rs485-sniffer.local:6053
+  Listen backlog: 4
+  Max connections: 5
+[C][api:386]:   Noise encryption: NO
+[C][mdns:336]: mDNS:
+  Hostname: hp-rs485-sniffer
+[C][debug:017]: Debug component:
+[D][debug:031]: ESPHome version 2026.11.2
+[D][debug:035]: Free Heap Size: 256688 bytes
+[D][debug:044]: Uptime: 0d 00h 00m 00s
+[D][debug:260]: ESP32 debug info:
+  Chip: ESP32
+  Cores: 2
+  Revision: 301
+  CPU Frequency: 240 MHz
+  ESP-IDF Version: v5.5.6
+  EFuse MAC: A0:DD:6C:67:EA:04
+  Reset Reason: power-on event
+  Wakeup Cause: undefined
+[D][debug:273]:   Flash: Size=4096kB Speed=40MHz Mode=DIO
+[D][debug:277]:   Framework: Arduino
+[C][debug:163]: Partition table:
+  Name         Type Subtype  Address    Size      
+[C][debug:170]:   otadata      1    0        0x00009000 0x00002000
+[C][debug:170]:   phy_init     1    1        0x0000B000 0x00001000
+[C][debug:170]:   app0         0    16       0x00010000 0x001C0000
+[C][debug:170]:   app1         0    17       0x001D0000 0x001C0000
+[C][debug:170]:   eeprom       1    153      0x00390000 0x00001000
+[C][debug:170]:   spiffs       1    130      0x00391000 0x0000F000
+[C][debug:170]:   nvs          1    2        0x003A0000 0x00060000
+[I][probe:087]: RE set LOW
+[I][probe:080]: RE=LOW  RO high 45 of 45 samples  pulses/min nan
+[D][wifi:1699]: Found networks:
+[I][wifi:1670]: - 'Galijasevic' (BA:19:21:7B:36:68) ▂▄▆█ Ch: 9 -48dB P:0
+[I][wifi:1670]: - 'Galijasevic' (BA:19:21:7B:06:48) ▂▄▆█ Ch: 9 -55dB P:0
+[D][wifi:2108]: Retry phase: INITIAL_CONNECT → SCAN_CONNECTING
+[I][wifi:1309]: Connecting to 'Galijasevic' (BA:19:21:7B:36:68) (priority 0, attempt 1/2 in phase SCAN_CONNECTING)...
+[I][wifi:1821]: Connected
+[C][wifi:1461]:   IP Address: 192.168.68.58
+[C][wifi:1472]:   SSID: 'Galijasevic'
+  BSSID: BA:19:21:7B:36:68
+  Hostname: 'hp-rs485-sniffer'
+  Signal strength: -52 dB ▂▄▆█
+  Channel: 9
+  Subnet: 255.255.252.0
+  Gateway: 192.168.68.1
+  DNS1: 1.1.1.2
+  DNS2: 1.0.0.2
+[W][component:325]: wifi cleared Warning flag
+[D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[I][probe:080]: RE=LOW  RO high 99 of 100 samples  pulses/min 0
+[D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[I][probe:087]: RE set HIGH
+[I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[I][probe:080]: RE=HIGH  RO high 99 of 100 samples  pulses/min 0
+[D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[I][probe:080]: RE=HIGH  RO high 99 of 100 samples  pulses/min 0
+[D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[I][probe:087]: RE set LOW
+[I][probe:080]: RE=LOW  RO high 98 of 100 samples  pulses/min 0
+[D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[I][probe:080]: RE=LOW  RO high 99 of 100 samples  pulses/min 0
+[I][safe_mode:150]: Boot seems successful; resetting boot loop counter
+[D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[I][probe:087]: RE set HIGH
+[I][probe:080]: RE=HIGH  RO high 98 of 100 samples  pulses/min 0
+[D][preferences:255]: Writing 1 items: 0 cached, 1 written, 0 failed
+[D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[I][probe:080]: RE=HIGH  RO high 100 of 100 samples  pulses/min 0
+[D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[I][probe:087]: RE set LOW
+[I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
+[D][pulse_counter:242]: 'RO pulses': Retrieved counter: 0.00 pulses/min
+[I][probe:080]: RE=LOW  RO high 100 of 100 samples  pulses/min 0
