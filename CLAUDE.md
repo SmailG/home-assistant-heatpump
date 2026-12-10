@@ -68,7 +68,7 @@ Data path, `config/custom_components/pw_heatpump/`:
    its bus is live (≥ 10 replies a minute) and the Tuya value otherwise (the Tuya path stays the fallback stream); the dashboard's flow, return, superheat and saturation tiles read them, the notifications and `hp_analyse.py` still read Tuya. `heatpump_automations.yaml` (included as `automation heatpump:`)
    holds the fault/short-cycling notification and the outdoor-temperature mode switch (Power below −9 °C).
 5. **Dashboard.** `heatpump_dashboard.yaml` (YAML-mode Lovelace) plus the custom card `www/hp-compare/` (uPlot,
-   per-user state via `frontend/set_user_data`), loaded as a resource in `configuration.yaml`.
+   per-user state via `frontend/set_user_data`), loaded as a resource in `configuration.yaml`; bus-first tiles and the backup, base-plate and crankcase heater tiles since 12-10.
 
 `custom_components/xtend_tuya` is installed with a config entry, but its OpenAPI login fails (code 1106) and
 nothing here needs it.

@@ -16,14 +16,14 @@ One line per open item with where it is tracked; the detail, verdicts and eviden
 
 - Curve P24 7 / P23 34 (12-10 about 05:30): hourly `room` against 23.8–24.0 on the next night ≤ −5 and the next day ≥ +3; the P23 34 effect on efficiency (of ideal 0.463 against 0.474 at 35, one morning) is a candidate, judged tonight and by the hourly room, not by that morning (findings 12-10 16:44); `docs/heatpump_potential_optimisations.md` items 3, 4.
 - Floor superheat by the bus: `hydro "2026-12-10 18:00" "2026-12-11 07:00"` with pinned nbus ≥ 30 and pinned bus superheat p10 ≥ 1.0 K (written before the data, findings 12-10 16:44); under 0.5 K the lever is A33 80; with nbus < 30 the question stays open. The wet-suction notification stays on Tuya until that night is replayed with `alerts` (tracker item 22).
-- Bus flags on a cold night: the chassis (base-plate) heater flag against the off-period draw (108 W at probe 1 against 23 W at probe 11), and the backup heater flag (0x0005 bit 5) at ambient under P26 4 °C (reference doc § Modbus protocol, Open; tracker item 23).
+- Bus flags on a cold night: the chassis (base-plate) heater flag against the off-period draw (108 W at probe 1 against 23 W at probe 11), and the backup heater flag (0x0005 bit 5) at ambient under P26 4 °C (reference doc § Modbus protocol, output flags; tracker item 23).
 - Band 03 / 04 target superheats 7 K (12-08 16:46): the first cold night with long floor runs, `phases`; findings 12-08 16:50 predictions A / B.
 - Band 04 initial opening (A18) 160: the first start at probe ≤ −5, `starts`, paired `boost`; the watcher must be re-armed before it (the 12-09 17:28 run was armed for 24 h, so it ended 12-10 17:28 at the latest).
 - The ambient probe's new position: the first sunny off period (tracker item 17).
 
 ## Repo and tooling
 
-- Sniffer: the unidentified bus registers 0x0036 / 0x0037 (and 0x0032's meaning) against heat output and COP over a longer capture, and a supply for unattended use (the board runs on the Mac's USB with the Mac's capture; tracker item 23).
+- Sniffer: the unidentified bus registers 0x0036 / 0x0037 (and 0x0032's meaning) against heat output and COP over a longer capture, and a supply for unattended use (the board was on the Mac's USB with the Mac's capture through 14:05; tracker item 23).
 - `tools/hp_wait.sh` lines 10–11: the `data-after` comment still says a `raw` window past the last data is forward-filled; `hp_analyse.py` ends its grid there since 12-10. Edit it once no waiter runs the script (bash reads a script as it executes; the defrost waiter started 12-09 17:27 ran until about 11:27 on 12-10: whether it still runs was not checked, read `ps` on the Odroid first).
 - Old-position probe lines still to update after the move: tracker 127/147, plan 97/242, band design 20, reference 386/706, skills hp-report, hp-watch (handoff 12-08).
 - Post-defrost starts read the probe warm (defrost heat on the intake side) and may pick a wider band (06:29: +2 → band 02, opening 260, of ideal 0.407). Count the band and the run figure at the next five post-defrost starts before judging (findings 12-09 07:05).

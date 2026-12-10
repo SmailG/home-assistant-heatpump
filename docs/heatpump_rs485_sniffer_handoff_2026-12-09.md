@@ -13,7 +13,7 @@ with ESPHome, listening on the display↔outdoor-board Modbus bus (9600 8N1).
 - **Firmware:** `docs/heatpump_rs485_sniffer.yaml` with `docs/heatpump_rs485_decode.h` decodes every CRC-valid block 0x0000 reply into Home Assistant entities and flags;
   measured values are 30 s means (`throttle_average`) rounded to the sensor's resolution, step values throttled to 30 s. Receive-only: no `modbus`, no `uart.write`.
   Reflash over Wi-Fi (OTA 3232) or the Mac's USB.
-- **Where it runs:** the board sits on the Mac's USB with the continuous capture `tools/sniffer_capture.py` (`logs/sniffer/stream/`, git-ignored). Home Assistant reaches it over
+- **Where it runs:** the board was on the Mac's USB through 14:05 with the continuous capture `tools/sniffer_capture.py` (`logs/sniffer/stream/`, git-ignored). Home Assistant reaches it over
   COMEX WireGuard (peer `hp-rs485-sniffer` 10.88.0.10; the Odroid is peer `odroid-comex` 10.88.0.11, routing only 10.88.0.10/32; `tools/wg-comex-setup.sh`).
   Four `*_best` sensors take the bus while it reports ≥ 10 replies a minute, else Tuya (13:35); `hp_analyse.py hydro` prints the bus superheat (13:16).
 - **The crashes:** the 12-09 boot loops were on the power bank; the same UART build runs on the Mac's USB with the same traffic. A supply cause is the best fit (unchecked against
@@ -144,7 +144,7 @@ bytes 3–4 — confirm it polls `0x0028`; the **response** frames carry the val
 expose the real superheat margin. Active polling of registers the display never requests, or any
 write, is a **separate** decision (single-master bus — would need the display's cooperation).
 
-## 12-09 housekeeping (history)
+## 12-09 housekeeping (history; the CN1 pinout is in the reference doc § Wiring facts)
 - This handoff and the committed sniffer config restore are uncommitted. The ESPHome build cache
   (`docs/.esphome/`) and `docs/secrets.yaml` are gitignored.
 - Earlier this session's doc updates (CN1 4-pin pinout, red=12V/white=GND) are described here but not
