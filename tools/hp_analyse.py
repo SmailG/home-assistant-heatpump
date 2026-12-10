@@ -1357,8 +1357,9 @@ def selftest_main(chk):
     import tempfile
     a, b = ts("2026-12-03 00:00"), ts("2026-12-03 00:10")
     calls, seen = [], {}
+    tmp = tempfile.TemporaryDirectory()
     try:
-        CACHE = pathlib.Path(tempfile.mkdtemp())
+        CACHE = pathlib.Path(tmp.name)
         recorder = lambda q_: calls.append(q_) or stub_recorder_text(a, 6, a + 150.5)   # rows to 00:02:30, newest row 00:02:30.5
         out, err = run_main(["raw", "2026-12-03 00:00", "2026-12-03 00:10"])
         times = [l.split()[0] for l in out.splitlines() if l[:2].isdigit()]
@@ -1376,6 +1377,12 @@ def selftest_main(chk):
         recorder = lambda q_: stub_recorder_text(a - 7200, 3, a - 7140)
         out, err = run_main(["raw", "2026-12-03 00:00", "2026-12-03 00:10"])
         chk("main: a window after the recorder's newest row exits with that row named", err is not None and "no data in the window" in err)
+        out, err = run_main(["raw", "2026-12-03 00:10", "2026-12-03 00:00"])
+        chk("main: a reversed window exits as such, before any pull", err is not None and "TO must be after FROM" in err)
+        recorder = lambda q_: stub_recorder_text(a, 6, a + 150.5)
+        out, _ = run_main(["raw", "2026-12-03 00:00", "2026-12-03 00:10"])
+        stamp = out.split("last data ")[1].split(";")[0].split()[0:2]
+        chk("header `last data` carries the year and pastes as TO", ts(" ".join(stamp)) == math.floor(a + 150.5))
         cmd_alerts = lambda S_, a_, b_: seen.update(end=b_)
         recorder = lambda q_: stub_recorder_text(a, 6, a + 150.5)
         run_main(["alerts", "2026-12-03 00:00", "2026-12-03 00:10"])
@@ -1390,6 +1397,7 @@ def selftest_main(chk):
         chk("main: --cache reuses a file that has the sentinel", len(calls) == 1)
     finally:
         recorder, cmd_alerts, CACHE = real_rec, real_alerts, real_cache
+        tmp.cleanup()
     T = timeline()
     chk("timeline(): the A01 rows reach the period role (30 at 12-10 06:30, 25 at 07:30)",
         param(T, "period", ts("2026-12-10 06:30")) == 30.0 and param(T, "period", ts("2026-12-10 07:30")) == 25.0)
@@ -1519,6 +1527,8 @@ def main():
     if len(args) < 3:
         sys.exit("need FROM TO (CET 'YYYY-MM-DD HH:MM')")
     a, b = ts(args[1]), ts(args[2])
+    if b <= a:
+        sys.exit(f"TO must be after FROM ({args[1]} .. {args[2]})")
     if cmd == "room":
         return cmd_room(a, b)
     if cmd == "cycle":
