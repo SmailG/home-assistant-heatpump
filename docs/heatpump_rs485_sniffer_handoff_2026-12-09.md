@@ -64,7 +64,7 @@ with ESPHome, listening on the display↔outdoor-board Modbus bus (9600 8N1).
   against the datasheet, but it is NOT the crash cause (bare reception crashes regardless).
 - `RS485_RX GPIO21`, `RS485_TX GPIO22`
 
-## 12-09 blocker: the crash (bisected on 12-09; history, see State now for the cause)
+## 12-09 blocker: the crash (bisected on 12-09 over about 11 OTA cycles; history, see State now for the cause)
 
 Every build that **powers the transceiver AND runs the UART reading the live bus** resets within
 ~seconds and ESP-IDF rolls it back. Bisection results (all over WiFi/OTA):
