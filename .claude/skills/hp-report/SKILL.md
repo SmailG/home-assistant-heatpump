@@ -23,6 +23,9 @@ Each line is a mistake made and corrected in this project (findings 12-07 17:58 
 
 ## Causes and mechanisms
 
+- **Before saying why a setting has its value, read its rows in `docs/heatpump_param_timeline.csv` and the findings entry they cite.** 12-10:
+  the main valve action period (A01) 25 s was explained as the open-valve fix; its row says it was set to reach the floor sooner.
+
 - **Every "so", "because", "means" names what was read**, with the command or file, or says "unchecked". A derivation inherits its premise:
   "a lower opening raises the margin" was a derivation until `boost` printed the margin by valve bucket (6 K at 200, 16 K at the limit).
 - **Never attribute to the weather, the setting or the time of day without the per-day or per-setting table.** Onset correlation is not cause.

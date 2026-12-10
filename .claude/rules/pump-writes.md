@@ -14,6 +14,10 @@ Applies to every session: a write goes out through `ssh`, not through a file edi
 
 ## Never
 
+- **Never hold the compressor on or within 1 Hz of its natural frequencies 15.3 / 20.4 / 29.1 / 33.3 Hz** (maker's spec,
+  `docs/heatpump_compressor_WHP32900VSKTQ9JK_spec_20221028.pdf`: "try to avoid or pass quickly"): the floor (R12) and the boost points (R08 / R09) are
+  held speeds; R12 30 is out, 32 sits 1.3 Hz under 33.3 and is the owner's call with that stated.
+
 - **Never expose or write DP 125** (`reset`, factory defaults), never press "Reset" in the app's Factory Parameters nor "Factory data reset"
   on the display (the "data reset" button on the R pages).
 - **Never start the stopped Mac copy of Home Assistant** (`~/docker-apps/homeassistant`) while the Odroid one runs: the Tuya session tokens are
