@@ -3113,3 +3113,38 @@ One run, integer sensors (± 1 K); against the 06:13 predictions (findings 06:06
 Reading: the period acts as designed (slower closing, superheat one step lower, longer descent). The H1 / H2 question is not
 settled: Te rose one step (H2) while coil − Te stayed at 4 (H1), both inside the sensors' one-kelvin step. The efficiency is inside
 the 25 s night's spread. Judged on the night's `hydro` boost medians (about 15 runs) against the 12-09/10 night.
+
+### 2026-12-10 06:51 — The dry tail: what it is, its levers, and how much of the boost's loss it explains (owner question 06:50)
+
+A dry-expansion evaporator boils the refrigerant along its tubes at the evaporating temperature; at the dry-out point the last liquid
+is gone and the rest of the tube carries vapour only, which warms above saturation (the superheat). That vapour-only length, the dry
+tail, transfers heat several times worse than boiling tube, so a longer tail means less effective coil and a lower evaporating
+temperature for the same heat. Danfoss (evaporator injection article, danfoss.com "evaporator-injection-algorithm"): for every kelvin
+of superheat removed there is "an equal potential" to raise the evaporating temperature; the best point is the minimum stable
+superheat, where no liquid leaves the coil. Floor of that lever: Danfoss VRN R290 rotary datasheet (AB463930637612en, "Manage
+superheat"): "a minimum 5K suction superheat" in steady state, oil sump superheat above 6 K; Bock hydrocarbon note (96144-03.2026):
+discharge at least 20 K above condensing. These are other makers' compressors; the Highly WHP32900's own limits are not on record.
+
+`hydro`, same boost speed, different superheat (integer sensors; different nights):
+
+| window | phase | Hz | SH | probe | coil | Te | coil − Te | probe − Te |
+|---|---|---|---|---|---|---|---|---|
+| factory 12-03 18:00..12-04 08:00, pump auto | boost | 69 | 4 | −2 | −6 | −10 | 4 | 8 |
+| factory, pump manual | boost | 69 | 5 | −3 | −5 | −11 | 6 | 8 |
+| 12-08 18:00..00:00 | boost | 69 | 7 | 1 | −3 | −9 | 6 | 10 |
+| factory, pump manual | pinned | 39 | 2 | −3 | −6 | −7 | 1 | 4 |
+| 12-09/10 night | pinned | 34 | 1 | 2 | 0 | −1 | 1 | 3 |
+
+Reading: at 69 Hz, superheat 4–5 → 7 K left coil − Te at 4–6 → 6 K: the coil-to-suction gap follows the speed, not the superheat,
+so it is mostly pressure drop (H1 of 05:56), and only the probe − Te column moved (8 → 10 K), about 2 K for 2.5 K more superheat,
+within the integer step and across different weather. The dry tail is a 1–2 K lever in the boost at most. At the floor the factory
+setting (40 Hz, limit 90) ran 2 K superheat as ours does (1–2 K): the floor has no dry tail left to remove, by design. The boost
+already sits at 4–5 K (the 7 K band target is never reached there because the valve closes too slowly to catch the rising flow);
+under the typical 5 K minimum, another kelvin is not worth the floodback margin.
+
+Levers on the dry tail, ranked: (1) the valve's closing speed in the boost (A01; 30 s since 06:13: the boost superheat 5 → 4 in the
+first run); (2) the band's target superheat (A03–A10), which acts in the descent and modulation, where the 12-08 open-valve branch
+showed the downside of low targets (5 / 4 K: valve open, COP 1.2–1.5, discharge − outlet 4–6 K); (3) the initial opening (A14–A21),
+the start of the closing ramp; (4) the lower limit (A32–A34, 0x0061), which sets the floor superheat; (5) the heat flux (compressor
+speed), which raises the superheat at a given opening; (6) fixed: refrigerant charge, circuit distribution, the suction line.
+Not recommended: band 03 target below 7 K, or a lower floor limit. The boost's remaining loss is pressure drop: only speed moves it.
