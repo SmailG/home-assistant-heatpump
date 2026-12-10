@@ -3167,3 +3167,22 @@ Spec in `docs/heatpump_compressor_WHP32900VSKTQ9JK_spec_20221028.pdf`; limits in
 Consequence for the dry tail (06:51): this compressor's binding limit is the discharge superheat (10 K), not a suction figure. A lower
 boost superheat (A01 30 s) lowers the discharge superheat in the one phase where its lower bound is already under 10 K; the start
 allowance covers it while the boost stays inside 15 min of the start.
+
+### 2026-12-10 07:17 — Two whole cycles at A01 30 s against the 25 s runs (owner question 07:16)
+
+The 07:00 run ended about 07:16:30 (last data 07:16:45; `runs` read it as 29 min with an 18 min descent from forward-filled rows).
+
+| per run (`cycle`, `runs`) | 25 s, P23 35 (6 runs 02:20..05:38) | 25 s, P23 34 (05:55) | 30 s, P23 34 (06:27, 07:00) |
+|---|---|---|---|
+| run min | 19–20 | 16 | 18, 16 |
+| descent / pinned min | 3.0–3.5 / 3.0–4.5 | 4.0 / 1.5 | 6.0 / 0.5; about 5 / 0 (ended in the descent, valve 93) |
+| measured COP | 2.28–2.39 | 2.36 | 2.30, 2.28 |
+| of ideal | 0.442–0.453 | 0.443 | 0.429, 0.428 |
+| `window` whole cycle el/heat (of ideal) | 0.424 (0.474) | 0.416 (0.479) | 0.435 (0.454), first cycle only |
+
+`hydro` by phase, 25 s (02:20..06:13) / 30 s (06:27..07:17): boost Te −5 / −4, superheat 5 / 5, COP 2.29 / 2.23; descent Te −2 / −2,
+COP 2.59 / 2.61; pinned COP 2.69 / not reached. Reading: the 05:55 run is the matched control for P23 34 (0.443, inside the 25 s range),
+so the shorter runs are P23's and the drop to 0.428–0.429 is not. The period's effect sits where the valve is still closing: the boost
+gains one evaporating-temperature step and no measurable COP, and the slower descent ends the run before the valve reaches its limit,
+so the pinned minutes (the best phase, COP 2.69) are lost. Two runs, integer sensors: about 3 % lower, 3–4 standard deviations of the
+25 s per-run spread below it. The 07:12 decision rule (revert if of ideal under about 0.43) is met on two runs, not a night.
