@@ -43,6 +43,8 @@ not in this folder:
 | Before reporting a figure, a cause or a judgement; before any write to the pump | `.claude/skills/hp-report/SKILL.md`, `.claude/skills/hp-write/SKILL.md` |
 | The rules (what never to do, checklists), all loaded every session | `.claude/rules/`: `pump-writes.md`, `figures-and-reports.md`, `mechanism-first.md` (name the losing side of the cycle with `hydro` before any step; a phase is judged by efficiency, not length), `watchers-arming.md`, `tuya-network-secrets.md`, `docs.md`, `odroid-sync-deploy.md`, `watchers.md` (editing a watcher script); the checklists `.claude/skills/hp-write`, `hp-report`, `hp-watch` |
 | See the parameter values as first read | `docs/heatpump_params_snapshot_2026-12-03.json` |
+| The compressor's own limits (natural frequencies 15.3 / 20.4 / 29.1 / 33.3 Hz, discharge superheat ≥ 10 K, ≤ 6 starts/h, 900–6600 rpm) | `docs/heatpump_compressor_WHP32900VSKTQ9JK_spec_20221028.pdf`; summary in the reference doc's compressor entry |
+| The RS485 sniffer (receive-only ESPHome tap): board state, crash bisection, recovery (safe mode = OTA 3232 open, API 6053 closed) | `docs/heatpump_rs485_sniffer_handoff_2026-12-09.md` |
 
 `docs/heatpump_manual_params.md` is the older German-manual transcription, superseded (banner at its top).
 
@@ -102,6 +104,8 @@ ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < to
 
 # Every operating figure (runs, phases, defrosts, daily) comes from this tool; FROM/TO in CET. Run selftest first.
 python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "2026-12-07 12:00" "2026-12-07 18:00"
+# FROM/TO are "YYYY-MM-DD HH:MM" only: seconds raise ValueError (a grep on the output hides the traceback and reads as "no rows").
+# `runs` past `last data` forward-fills too: the `+` run's minutes and phases are not real (12-10 07:16: a 16 min run read 29 min with an 18 min descent); read `last data` first.
 # Notification rules: a gate that must hold while the signature holds goes INSIDE the template trigger, never as a `conditions:` entry. A `for:` template
 # trigger fires once, at the end of the first hold, and does not re-arm while the template stays true, so an outside condition evaluated false there
 # silences the whole span (open-valve rule, 12-09 17:24). Replay the rule with `alerts` before and after.
@@ -135,6 +139,7 @@ ssh odroid 'docker exec -i homeassistant python3 - off' < tools/power_write.py
 # After a write made at the app or the display, the whole-set diff is mechanical: snapshot every group to logs/shadow/ and diff against the previous one
 bash tools/shadow_snapshot.sh            # (selftest: bash tools/shadow_snapshot.sh selftest); run it at session start and after every owner write
 ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <value>' < tools/param_write.py
+# parameter_group_N is DP 117+N (group_1 = 118 user parameters … group_7 = 124; group_8 = 126): A01 = parameter_group_4 index 4, R08 / R09 = parameter_group_2 18 / 19
 
 # Staged watcher for a parameter test (generic: GROUP INDEX REVERT_STORED HOURS; a18_watch.sh = parameter_group_5 1 with LABEL=A18), on the Odroid.
 # Rules and the checklist: .claude/rules/watchers-arming.md, /hp-watch.
