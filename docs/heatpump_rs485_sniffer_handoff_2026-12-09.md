@@ -375,3 +375,19 @@ Owner 12:43: add the ESP to the COMEX WireGuard, check whether a PR is needed an
   read-only). So Home Assistant cannot reach 10.88.0.10 yet. Options: make the Odroid a WireGuard peer too (wg0→wg0 is already forwarded;
   routing only 10.88.0.10/32 through it leaves its ZeroTier route to 10.88.0.0/24 as it is), or a hub forward rule from ZeroTier to wg0 (a
   hub-host role change in comex-server). Owner decision.
+
+### 2026-12-10 13:05: the Odroid reaches the sniffer through the hub
+
+Owner 12:58: option A (the Odroid as a WireGuard peer), named `odroid-comex`. The Odroid has no password-less sudo, so the owner ran
+`/tmp/wg-comex-setup.sh` as root in a terminal (13:03): `wireguard-tools` 1.0.20210914 installed, key generated in `/etc/wireguard` on the Odroid
+(only the public key printed: `5EslJWyNXXd3en7o2psekJqLamq3dokSS5L/oSAfpSo=`), interface `wg-comex` at 10.88.0.11/32 with **AllowedIPs
+10.88.0.10/32 only**, `wg-quick@wg-comex` enabled and active (the script's "Timeout was reached" line came from `systemctl` and did not stop
+it). Declared on the hub with `wg-add-peer.yml`: `odroid-comex`, 10.88.0.11, kind device, `failed=0`.
+
+Checks from the Odroid at 13:05: `ip route get 10.88.0.10` → `dev wg-comex src 10.88.0.11`; ping 10.88.0.10 2 of 3 (130–177 ms, the first lost
+while the tunnel came up); TCP 6053 open from the host and from inside the `homeassistant` container. Unchanged: 10.88.0.4 still routes via
+ZeroTier (`ztg2otmnkq`) and is still refused there, as before. Undo: `systemctl disable --now wg-quick@wg-comex`, remove `/etc/wireguard`, remove
+the peer with the NOC or the playbook.
+
+Next: decoded sensors in the firmware (the build only logs hex, so Home Assistant would see a device with no entities), then the ESPHome
+integration in HA at 10.88.0.10:6053.
