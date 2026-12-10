@@ -432,3 +432,20 @@ state bits) as its latest value at most every 30 s (`throttle: 30s`, 5 sensors);
 Home Assistant already stores a row only when a state changes, so an unchanged value costs nothing. Flashed 13:17 over Wi-Fi. Measured
 13:19:30–13:22:56 with the compressor running: 74 rows, about 22 a minute (about 32,000 a day, at most 2 a minute per sensor). The 30 s step
 equals the analysis tool's grid; per-reply detail stays in the Mac capture while it runs.
+
+### 2026-12-10 13:35: bus first, Tuya as fallback; rounding dedupes steady values
+
+Owner 13:11: keep the Tuya path as the data stream when the board drops. `config/configuration.yaml` gained four template sensors,
+`sensor.heat_pump_{suction_superheat,low_pressure_saturation,water_outlet,water_inlet}_best`: the bus value while the bus entity has a value and
+"Bus block 0x0000 replies per minute" reads 10 or more (25 is normal), else the Tuya value. Low pressure is left out (Tuya 5 bar against the
+bus's 6.01 at 11:44, unexplained). Every existing consumer (dashboard, notifications, `hp_analyse.py`) still reads the Tuya entities; both
+streams are recorded on their own. HA restarted 13:25 (Tuya attach 13:26:00, no template errors).
+
+Fallback proven by a reboot of the board (re-flash of the same build, 13:26:24): bus entities unavailable at 13:26:36 and the best-of
+outlet / superheat went to Tuya's 36.0 / 7.0 in the same second; the board's health figure returned 2 (a partial minute, kept on Tuya) at
+13:26:57 and 25 at 13:27:40, when the best-of outlet returned to the bus value. The bus side lags a reboot by up to a minute by design.
+
+Each 30 s mean is now rounded to its sensor's resolution (`round:` = its `accuracy_decimals`), so a steady value repeats exactly and HA
+stores no row for it. Flashed 13:28. Measured 13:29:30–13:33:06: 52 rows, about 14 a minute (from about 22 unrounded, about 180 unthrottled),
+about 21,000 a day against 41,386 for the whole recorder on the previous day. What still changes every 30 s are the water and coil
+temperatures during an off period's cool-down, which is real change.

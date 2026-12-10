@@ -64,7 +64,8 @@ Data path, `config/custom_components/pw_heatpump/`:
    DP 110–112 although the cloud reports success. `control.py` re-reads the shadow 6 s after every write.
 4. **Derived values.** `configuration.yaml` adds template sensors (superheat, approach, compressor running, defrosting (valve ≥ 440 with the compressor on), heat output signed (negative while defrosting; the source of the heat integral since 12-09), current cycle / off period minutes, trigger-based last cycle and last defrost, COP today,
    the curve's computed target, indoor − outdoor), Riemann integrals of power, signed heat and degree-hours, daily utility
-   meters, electricity per degree-day and history_stats. `heatpump_automations.yaml` (included as `automation heatpump:`)
+   meters, electricity per degree-day and history_stats. Four `*_best` sensors (superheat, low-pressure saturation, water outlet, inlet) take the RS485 sniffer's value while
+   its bus is live (≥ 10 replies a minute) and the Tuya value otherwise; every older consumer still reads Tuya. `heatpump_automations.yaml` (included as `automation heatpump:`)
    holds the fault/short-cycling notification and the outdoor-temperature mode switch (Power below −9 °C).
 5. **Dashboard.** `heatpump_dashboard.yaml` (YAML-mode Lovelace) plus the custom card `www/hp-compare/` (uPlot,
    per-user state via `frontend/set_user_data`), loaded as a resource in `configuration.yaml`.
