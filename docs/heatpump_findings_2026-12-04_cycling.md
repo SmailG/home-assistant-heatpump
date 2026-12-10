@@ -3329,3 +3329,24 @@ So a warm evening offset of 2–3 K, decaying overnight, existed without the sni
 ### 2026-12-10 23:43 — The probe offset faded with the CN1 tap still connected (owner: radar 4 °C, Smart Life 2 °C, probe 5 off / 4 running)
 
 Nothing was touched since 21:00 (owner). `weather.home` rose 0.9 (19:37) → 2.2 → 2.7 → 2.9 (22:43); `raw` 23:25–23:41: probe 5 off, 4 running. The gap to the references is now 0–2 K (they spread 2 K among themselves: radar 4, `weather.home` 2.9, Smart Life 2). An effect of the tap would not fade while the tap stays on CN1: the tap is no longer a candidate, and the 15 min unplug test is dropped. Remaining reading: the site gives back the day's heat in the evening, as on 12-09 (16:00–22:00 offset 1.8 → 1.4 K), and the reference at 19:37 was itself low against the later ones. Room 24.0–24.1 `room` 19:00–22:00. No change.
+
+### 2026-12-10 23:57 — Tonight's runs 21:00–23:54 (probe 4–6, `weather.home` 2.2–2.9), and two dashboard notes
+
+From 21:20 every start opened at 200 (band 03) again (`runs`), so the band follows the probe back as it fell below about 6.
+
+| Run | min | descent min | pinned min | COP | of ideal |
+|---|---|---|---|---|---|
+| 21:20 | 19 | 1.5 | 0 | 2.36 | 0.404 |
+| 22:03 | 24 | 10 | 0 | 2.47 | 0.427 |
+| 22:49 | 26 | 10 | 0 | 2.39 | 0.424 |
+
+`hydro` 21:00–00:05, per phase (n rows):
+
+| Phase | n | Hz | heat kW | COP | probe | coil | Te | bus SH med / p10 | bus Te | discharge | outlet |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| boost | 73 | 49 | 8.1 | 2.36 | 4 | 0 | −4 | 5.4 / 5.0 | −4.2 | 47 | 42 |
+| descent | 49 | 35 | 6.2 | 2.67 | 5 | 0 | −1 | 3.4 / 2.9 | −1.1 | 50 | 44 |
+
+No pinned rows: each run ends while the valve is still near 200 (`runs` "opening->floor-start" 197–203), about 17 min short of the 80 limit at about 7 steps a minute, so the night 12-10/11 floor-superheat prediction (pinned bSH p10 ≥ 1.0 K, gate nbus ≥ 30) has had no rows so far. The descent at floor speed holds a 2.9 K p10 with the valve open, discharge − outlet about 6 K. `alerts` 16:00–00:05: wet suction, discharge collapse, open valve all 0 fires. Of ideal 0.404–0.427 sits under last night's 0.443–0.453 (P23 35 then, curve target 43 against 40–41 tonight, and longer runs that reached the floor); not attributed.
+
+Dashboard (owner screenshot 23:51): the Water and air chart's Flow / Return start at about 13:20 because they plot `*_best` sensors created at the bus bring-up; the history fills in by itself over 24 h. The discharge, condenser liquid, suction and coil lines are whole degrees because the board reports them so (bus discharge 49.0, coil 0.0, internal coil 41.0); only suction gas (0.5 K), ambient, water, low pressure and its saturation (0.1) are finer. The superheat read 3.79999995231628: the bus floats are float32 and the `*_best` templates passed them through; the four templates now end in `| round(1)` (configuration.yaml, deployed, md5 checked, config check clean, restart, "attached to tuya MQ"; states read 3.7 / −1.2 / 41.4 / 45.0).

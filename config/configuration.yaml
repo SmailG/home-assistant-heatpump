@@ -144,7 +144,7 @@ template:
         unit_of_measurement: "K"
         state_class: measurement
         state: >
-          {{ states('sensor.hp_rs485_sniffer_bus_suction_superheat')|float if has_value('sensor.hp_rs485_sniffer_bus_suction_superheat') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10 else states('sensor.heat_pump_suction_superheat')|float }}
+          {{ (states('sensor.hp_rs485_sniffer_bus_suction_superheat')|float if has_value('sensor.hp_rs485_sniffer_bus_suction_superheat') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10 else states('sensor.heat_pump_suction_superheat')|float) | round(1) }}
         availability: "{{ (has_value('sensor.hp_rs485_sniffer_bus_suction_superheat') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10) or has_value('sensor.heat_pump_suction_superheat') }}"
       - name: "Heat pump low-pressure saturation best"
         unique_id: pw_hp_best_low_pressure_saturation
@@ -152,7 +152,7 @@ template:
         device_class: temperature
         state_class: measurement
         state: >
-          {{ states('sensor.hp_rs485_sniffer_bus_low_pressure_saturation')|float if has_value('sensor.hp_rs485_sniffer_bus_low_pressure_saturation') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10 else states('sensor.heat_pump_low_pressure_saturation')|float }}
+          {{ (states('sensor.hp_rs485_sniffer_bus_low_pressure_saturation')|float if has_value('sensor.hp_rs485_sniffer_bus_low_pressure_saturation') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10 else states('sensor.heat_pump_low_pressure_saturation')|float) | round(1) }}
         availability: "{{ (has_value('sensor.hp_rs485_sniffer_bus_low_pressure_saturation') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10) or has_value('sensor.heat_pump_low_pressure_saturation') }}"
       - name: "Heat pump water outlet best"
         unique_id: pw_hp_best_water_outlet
@@ -160,7 +160,7 @@ template:
         device_class: temperature
         state_class: measurement
         state: >
-          {{ states('sensor.hp_rs485_sniffer_bus_water_outlet')|float if has_value('sensor.hp_rs485_sniffer_bus_water_outlet') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10 else states('sensor.heat_pump_water_outlet')|float }}
+          {{ (states('sensor.hp_rs485_sniffer_bus_water_outlet')|float if has_value('sensor.hp_rs485_sniffer_bus_water_outlet') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10 else states('sensor.heat_pump_water_outlet')|float) | round(1) }}
         availability: "{{ (has_value('sensor.hp_rs485_sniffer_bus_water_outlet') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10) or has_value('sensor.heat_pump_water_outlet') }}"
       - name: "Heat pump water inlet best"
         unique_id: pw_hp_best_water_inlet
@@ -168,7 +168,7 @@ template:
         device_class: temperature
         state_class: measurement
         state: >
-          {{ states('sensor.hp_rs485_sniffer_bus_water_inlet')|float if has_value('sensor.hp_rs485_sniffer_bus_water_inlet') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10 else states('sensor.heat_pump_water_inlet')|float }}
+          {{ (states('sensor.hp_rs485_sniffer_bus_water_inlet')|float if has_value('sensor.hp_rs485_sniffer_bus_water_inlet') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10 else states('sensor.heat_pump_water_inlet')|float) | round(1) }}
         availability: "{{ (has_value('sensor.hp_rs485_sniffer_bus_water_inlet') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10) or has_value('sensor.heat_pump_water_inlet') }}"
 
 sensor:
