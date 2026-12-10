@@ -204,3 +204,14 @@ crashes (the power bank's loose cable is on record above). The GPIO21 5 V hypoth
 with no edges at all, so either the bus was silent or the board is not on the bus now (owner asked, 12-10 07:48). Board left running
 `sniffer_diag.yaml` on Mac USB at 07:53. Next: the same image on the original supply with the console attached, or a meter on the power
 bank's 5 V under load.
+
+### 2026-12-10 08:40: correction, the stable runs saw no bus data
+
+The owner confirms the board's A/B are still on the bus (08:38 "Yes"). The 12-09 bisection above records that every crash came the moment
+the UART received live frames, after the GND from the CN1 white wire was connected; a dead line did not crash. On 12-10 the hardware pulse
+counter on RO read 0 in all 84 windows, in both /RE states, on a bus the display polls continuously. So the two stable images on USB had
+no data reaching RO, and the 07:53 reading above ("the supply differs, the GPIO21 hypothesis is not supported") is withdrawn: the supply was
+not isolated. Candidates for the missing data, unchecked: the GND wire from the CN1 white is not connected while the board sits at the
+Mac (no common reference), or the A/B wiring moved. Next: with the GND wire attached as on 12-09 and the console on USB, the diagnostic
+image gives the reset reason at the first frame. A GND wire from the pump's CN1 to a board on the Mac's USB ties the Mac's ground to the
+pump's low-voltage ground (CN1 is 12 V SELV): the owner's call.

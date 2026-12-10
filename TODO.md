@@ -11,7 +11,6 @@ One line per open item with where it is tracked; the detail, verdicts and eviden
 - Demand-gated, room-bounded pause (built on the Odroid, replayable) once the room-hour count justifies it: same plan § 3.
 - Band 04: forced DP 1 off / on at probe ≤ −5 for the first start at 160; `DMO_REVERT=1`; A06 6 K later; band 03 A17 → 160 after a start at 160: `docs/heatpump_band_design_2026-12-08.md` § 7.
 - Defrost difference P14 7 after two nights; A01 20 s and the opening steps on alternating nights: `docs/heatpump_potential_optimisations.md` items 16, F6.
-- The floor (R12 35) holds at 34 Hz (`hydro` pinned median, 12-10), 0.7 Hz above the compressor's 33.3 Hz natural frequency: inside the 1 Hz margin of `.claude/rules/pump-writes.md` (our margin; the maker's spec says only "avoid or pass quickly"). Owner: keep 35 with that stated, or R12 36 (held about 35, 1.7 Hz clear). Whether 34 is a real held speed or an integer display of 34.x is unchecked.
 
 ## Judgements waiting for data
 
