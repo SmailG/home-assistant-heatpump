@@ -19,6 +19,7 @@ below names its source. Live values are in § Settings; the values as first read
 | Look up a fault | § Faults (texts in `custom_components/pw_heatpump/faults.py`) |
 | Wire Smart Grid / a room thermostat | § Wiring facts |
 | Decode the Tuya data points | `heatpump_dp_map.md` (live readings), § Where settings sit in Tuya (settings) |
+| Read the pump over its own RS485 bus (sniffer, bus registers, `*_best` sensors) | § Modbus protocol (CC1010B), what is built; bring-up log `heatpump_rs485_sniffer_handoff_2026-12-09.md` |
 
 ## Sources
 
@@ -146,7 +147,7 @@ automations did, and the plan that replaced them: `heatpump_findings_2026-12-04_
 | P02 | Restart differential, hot water | 2–18 °C | 5 | 5 | 5 | 118[1] ✔ |
 | P03 | Hot water target | 28–70 °C (DE: 28–60) | 50 | 50 | 50 | 118[2] ✔ |
 | P04 | Cooling target | 7–30 °C | 12 | 12 | 12 | 118[3] ✔ |
-| P05 | Heating target | 15–70 °C (DE: 15–50) | 35 | 35 | **45** (owner at the display, 12-07 17:50; the display's arrow keys most likely stepped it 45 → 48 at 12-04 17:09 and 48 → 51 at 12-05 07:30, no HA writer, unverified; inert while P22 = 1) | 118[4] ✔ |
+| P05 | Heating target | 15–70 °C (DE: 15–50) | 35 | 35 | **46** (45 → 46 at 12-10 10:17:15, an owner mistouch at the display while connecting the sniffer's A/B wires, timeline row; 45 was set at the display 12-07 17:50 after the display's arrow keys most likely stepped it 45 → 48 at 12-04 17:09 and 48 → 51 at 12-05 07:30, no HA writer, unverified; inert while P22 = 1) | 118[4] ✔ |
 | P06 | Discharge-gas protection, trip | 50–125 °C | 120 | 120 | ? | not found |
 | P07 | Discharge-gas protection, recover | 50–125 °C | 93 | 95 | 93 | 120[6] ✔ (app: "Exhaust temperature setting TP0") |
 | P08 | Water temperature compensation (factory-set, do not change). The manual calls it a water sensor offset "(inlet/outlet and tank)"; **which sensors it touches is unconfirmed**. Outlet − inlet in long off periods is mostly 0 (36 h: 111 samples 0, 50 samples 1, 8 samples 2; 1 K only in the first minutes after a stop), with the factory "in/out temp difference compensation" (DP 124[17]) at 0.0 when those counts were taken; it is −0.6 since 2026-12-04 11:45 (§ Factory parameters) | −5–15 °C | 1 | — | 1? | 118[5]? |
@@ -192,7 +193,7 @@ modulation) and uses S2 for a DHW raise in SG mode (0–30 °C): where it disagr
 the technical manual wins. What else it adds: § Rebadged (LWP) manual.
 
 Live-value notes:
-- **P05 = 45** differs from the default (the cloud automations wrote 43–47; the display's arrow keys most likely moved it to 48 and 51, the owner set 45 at the display 12-07 17:50, findings 12-07 17:10, 18:00). It was the dashboard's heating target until P22
+- **P05 = 46** differs from the default (the cloud automations wrote 43–47; the display's arrow keys most likely moved it to 48 and 51, the owner set 45 at the display 12-07 17:50, findings 12-07 17:10, 18:00; a mistouch at the display made it 46 on 12-10 10:17, no effect while P22 = 1). It was the dashboard's heating target until P22
   went on; the target the pump now follows is `sensor.heat_pump_curve_target`. P01 = 5 since 12-09 08:55 (4 from 12-09 00:56, 3 from 2026-12-04
   13:10; the first read was 5).
 - **Disinfection is off** (P17 = 0) and **the heating curve is on** (P22 = 1): the pump heats to the curve's
@@ -343,10 +344,12 @@ about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:4
   Starts per hour is reported, not gated (band design doc 12-08 § 4–5): P01 4 lengthens runs on the boost side and is kWh-neutral (findings 12-07 20:28, 21:00); the lever against cycling is the floor side or the curve. Above 0 °C outdoors the runs shorten and
   starts rise (model: 1.7 per hour at +2 °C, 2.2 at +10 °C); the manual's limit is 4 per hour, and the
   notification automation fires above 3.
-- **Runs at a mild probe (4–9 °C) never pin** (findings 12-09 17:22): the start lands in band 02 (opening 260), the boost at 50 Hz lifts the return in
-  5–8 min, and the loop warms faster than the valve closes (5 steps a minute at A01 25 s), so the run ends in the descent at target + 2 with the valve
-  still at 130–220 after 14–24 min, one start an hour. Lift-normalised efficiency there (0.40–0.43 of ideal) is not distinguishable from the night's
-  (0.42–0.46) in one day. Normal, not the open-valve branch (the valve is closing every row).
+- **Runs at a mild probe (4–11 °C) never pin** (findings 12-09 17:22, 12-10 18:59): the start lands in band 01 (opening 300, probe 8–11 on 12-10) or
+  band 02 (260, probe 7 at 11:03 on 12-10), the boost at 50 Hz lifts the return in 5–8 min, and the loop warms faster than the valve closes (5 steps a minute
+  at A01 25 s), so the run ends in the descent at target + 2 with the valve still at 130–260 after 10–24 min, one start an hour. Lift-normalised efficiency
+  there is lower than at night: of ideal 0.401–0.420 over 8 runs at probe 7–11 (12-10 12:12–17:41, Te 0, Tc 40–43, COP 2.59–2.81) against 0.443–0.453 at probe 2 at night
+  (Te −3, Tc 48, COP 2.35–2.39, pinned 3–4.5 min). Not attributed to the valve; the candidates (compressor efficiency and fixed loads at a small pressure ratio,
+  no floor phase, the start ramp's share of 10–18 min runs, the probe reading high in daylight) are unchecked. Normal, not the open-valve branch (the valve is closing every row).
 - **Run phases at 35 Hz with the 200 opening** (findings 12-07 15:40, 16:35): after the boost (4–5 min at ≥ 50 Hz, about 9.6 kW for 5.25 kW,
   COP 1.83, superheat 6 K; findings 10:05) the valve starts the floor at 148–160 and reaches the 80 limit in 9–11.5 min (18 min at the 250
   opening, 13.5 at 220); in the pinned phase superheat median is 1–2 K (never 0) and heat 6.3–6.4 kW. The descent carries the lower
@@ -401,7 +404,7 @@ about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:4
 |---|---|
 | COP shows 20–67 for minutes | The compressor is stopped: heat from the flow/return difference over standby power. Ignore COP at 0 Hz (the dashboard chart pins its COP axis to 1–4 for this reason). |
 | Compressor stops while the return is above the target | It stops at target + 2 (the integer sensors read +1 at 12-07 22:19 and 12-08 02:43). |
-| P05 (45) differs from `sensor.heat_pump_curve_target` | P05 is inert while P22 = 1; the curve sensor is the target the pump follows. |
+| P05 (46) differs from `sensor.heat_pump_curve_target` | P05 is inert while P22 = 1; the curve sensor is the target the pump follows. |
 | Pump "actual" speed (32) is far below the setting (80) | Another scale (§ Where settings sit in Tuya); the setting is applied in 10 % steps. |
 | Outlet 1 K above inlet for a few minutes after a stop | Settles to 0 within minutes (P08 = 1 is unexplained, § Open). |
 | Heat output reads +12 to +25 kW during a defrost while the return falls 46 → 35 | The pump's heat sensor is unsigned (|outlet − inlet| × flow): during a defrost the outlet sits 10 K under the inlet (recorder 12-09 06:22) and the loop LOSES that heat. `hp_analyse.py` negates it on defrost rows since 12-09 07:40; the HA `heat today` integral and COP today still count it positive (about 1 kWh heat per defrost too high). |
@@ -717,16 +720,25 @@ The map names every parameter with its display code, which settles the groups:
 | B03, B09, B10, B11–B18, B41–B44, B45–B60, B61, B63, B64–B75, B77–B83 | 0x00D1, 0x00D2, 0x00D3, 0x00F8–0x00FF, 0x0091–0x0094, 0x00A7–0x00B6, 0x011D, **0x0100**, 0x0101–0x010C, 0x00B7–0x00BD | the assistant-EEV group; B63 "exhaust gas hysteresis to close" is a single register here |
 | D09, D10, D19–D32 | 0x014D, 0x014E, 0x0095–0x009E, 0x008D–0x0090 | fan group (above) |
 | P01, P02, P03–P05, P08, P11, P13–P21, P23, P24, P26 | 0x00E7, 0x00E8, 0x00BE–0x00C0, 0x00E9, 0x00C1–0x00C3, 0x00EA, 0x00EB, 0x00CC–0x00CF, 0x0145–0x0148 | user parameters |
-| live values | Read off the bus 2026-12-10 11:44 against the recorder at the same instant (compressor off; sniffer handoff 11:42): ✔ 0x000E inlet ×0.1 (323 = 32.3 °C), ✔ 0x0012 outlet **×0.1, not the protocol's ×0.5** (328 = 32.8), ✔ 0x000F tank ×0.1 (protocol ×0.5), ✔ 0x0011 ambient ×0.5, ✔ 0x0015 suction ×0.5, ✔ 0x0016 coil ×0.5, ✔ 0x001A internal coil ×0.5, ✔ 0x001B discharge ×1, ✔ 0x001C main EEV in displayed steps (350), ✔ 0x0021 DC bus V, ✔ 0x0028 low-pressure saturation ×0.1 °C (134 = 13.4), ✔ 0x002A pump speed ×0.1 % (323 = 32.3), ✔ 0x002B low pressure **×0.01 bar gauge, not ×0.1** (601 = 6.01 bar g = 13.5 °C R290 saturation by CoolProp, against 13.4), ✔ 0x0030 flow ×0.01 m³/h (182), ✔ 0x0035 unit W (22); 0x001E / 0x0024 Hz, 0x0023 current, 0x0026 / 0x0027 fan rpm, 0x002E compressor W read 0 with the compressor off, their scales unchecked. The HA `low_pressure` (Tuya) read 5 at that instant against 6.01 bar g on the bus (unchecked why) | |
+| live values | Read off the bus 2026-12-10 11:44 against the recorder at the same instant (compressor off; sniffer handoff 11:42): ✔ 0x000E inlet ×0.1 (323 = 32.3 °C), ✔ 0x0012 outlet **×0.1, not the protocol's ×0.5** (328 = 32.8), ✔ 0x000F tank ×0.1 (protocol ×0.5), ✔ 0x0011 ambient ×0.5, ✔ 0x0015 suction ×0.5, ✔ 0x0016 coil ×0.5, ✔ 0x001A internal coil ×0.5, ✔ 0x001B discharge ×1, ✔ 0x001C main EEV in displayed steps (350), ✔ 0x0021 DC bus V, ✔ 0x0028 low-pressure saturation ×0.1 °C (134 = 13.4), ✔ 0x002A pump speed ×0.1 % (323 = 32.3), ✔ 0x002B low pressure **×0.01 bar gauge, not ×0.1** (601 = 6.01 bar g = 13.5 °C R290 saturation by CoolProp, against 13.4), ✔ 0x0030 flow ×0.01 m³/h (182), ✔ 0x0035 unit W (22); with the compressor running (13:13 on the bus against the recorder at 13:14): ✔ 0x001E / 0x0024 Hz (actual 37, target 38; Tuya 38), ✔ 0x0023 current ×1 A (9, Tuya 9), ✔ fan rpm 0x0026 / 0x0027 (612, Tuya 613); 0x002E compressor W raw 2125 has no Tuya equivalent (scale unchecked). The HA `low_pressure` (Tuya) is the bus value truncated to whole bar (3.94 → 3 at 13:13); it read 5 against 6.01 bar g at 11:44 (unexplained) | |
 
 What this changes:
 
 - **R12 is the floor's parameter** ✔: 40 Hz on the display (12-04 22:05); R12 = 35 by cloud write took the compressor to 34–35 Hz (12-04 22:45, 12-05 01:17) and has been live since 12-05 08:41. The compressor runs on the 5 Hz steps of R00–R11 (30, 35, 40 …); the 10:57 test with 38 on 12-04 was no negative, since 38 is not a step and 40 stayed the lowest permitted one. ≈ R12 is a clamp on a demanded speed, not a set point: after a boost the compressor can sit above it for minutes (17 min at 38–39 Hz on 12-05 08:41–08:58) before it drops to the clamp.
 - **0x0061's label is narrower than its function** ✔ (change test, 12-05 15:42): "Minimum opening of main expansion valve in hot water mode" (25~75, n × 2; DP 123[3]) floors the heating valve too. With A33 (band 03 lower limit) at 70 the valve stopped at exactly 80 until 0x0061 went 80 → 70, then reached 70. A label in this protocol is a hint to a function, and a function is confirmed by a change test; the valve's floor is the strictest of the band limit and this register.
 - **Group D holds no compressor frequency**; D21 = 40 is hot-water fan speed 1 and is withdrawn as a candidate.
-- A local RS485 path exists for this board: the live values above at one-second resolution without the Tuya cloud, and
-  single-register writes that do not carry the DP 124 array side effect. Not built; an RS485-to-LAN adapter on CN485 is
-  the hardware. Any write path keeps the EEPROM warning and the factory-group rule in mind.
+- **The local RS485 path is built (2026-12-10), receive-only; its log is `heatpump_rs485_sniffer_handoff_2026-12-09.md`.** A LilyGO T-CAN485 (ESPHome; `docs/heatpump_rs485_sniffer.yaml`
+  with `docs/heatpump_rs485_decode.h`) taps the display-to-board bus on CN1's captive cable, yellow / blue wires, GND on the white one; the display's spare A/B screw terminals
+  carry no traffic. It only listens (no `modbus` component, no `uart.write`; a second master on the single-master bus would raise Er 09) and never writes to the pump. /RE high does not mute the receiver:
+  on the MAX13487E it hands RO to the AutoDirection state machine, which keeps it on. It decodes the display's poll of block 0x0000 (63 registers, about every 2.4 s)
+  into Home Assistant entities: measured values as 30 s means (`throttle_average`) rounded to the sensor's resolution, step values and flags throttled to 30 s, about 14 recorder rows a minute.
+- **Reaching it:** over the COMEX WireGuard mesh (peer `hp-rs485-sniffer` 10.88.0.10; the Odroid is peer `odroid-comex` 10.88.0.11 with AllowedIPs 10.88.0.10/32 only, `tools/wg-comex-setup.sh`; rule
+  `.claude/rules/tuya-network-secrets.md`). Four `*_best` template sensors (superheat, low-pressure saturation, water outlet, inlet) take the bus value while the board reports ≥ 10 replies a minute (25 is normal)
+  and the Tuya value otherwise: the Tuya path stays the fallback data stream (owner 12-10 13:11; proven by a board reboot at 13:26). The bus gives finer steps, not a more accurate sensor: the same sensors, suction
+  gas 0.5 K, saturation 0.1 K. The board ran on the Mac's USB at the last entry (12-10 14:35); a supply for unattended use is open. The 12-09 crashes on the power bank are most likely the supply (unchecked against the power bank itself), not bus data.
+- **Registers outside the manufacturer's map** (`tools/sniffer_scan.py`, 383 registers seen, 31 unmapped; table `logs/sniffer/scan_20261210_1228-1405.tsv`, handoff 14:20): ✔ 0x0030 flow ×0.01 m³/h, ✔ 0x0031 supply voltage V,
+  ✔ 0x0035 unit power W; 0x0032 a current ×0.1 A (candidate, tracks power r 0.98); 0x0036 (tracks heat output at about half, 1.4 × unit power) and 0x0037 (follows COP ×10 roughly): unknown; block 0x7FF0 (10 registers, not in the map): unknown.
+  Any write path keeps the EEPROM warning and the factory-group rule in mind.
 
 ## Open
 
@@ -737,12 +749,12 @@ Not settled yet (most need someone at the pump):
 
 - **The 35 Hz trial (F2)** was judged 2026-12-07 18:55 (findings): safe, no demonstrated whole-day gain; no setting tried is separable on the
   whole-window kWh electricity per kWh heat (0.47–0.51 everywhere; findings 20:10). Live values: § What is normal now; queue and verdicts: tracker.
-  Open: the whole-day kWh per degree-day over 3 non-sun days once the probe is moved; band 02 at 260 (one start on record, 12-08 10:26 at probe 3);
+  Open: the whole-day kWh per degree-day over 3 non-sun days once the probe is moved; band 02 at 260 (two starts on record, 12-08 10:26 at probe 3 and 12-10 11:03 at probe 7);
   behaviour at other ambient bands.
 - **The per-band redesign** (`heatpump_band_design_2026-12-08.md` § 7, owner's decisions): the band 04 initial opening (A18) at 160 awaits its first start at
   probe ≤ −5 (a forced DP 1 off / on is the sure way and the owner's decision; the index's function is ≈ until a start reads 160); the ambient − coil difference to defrost (P14) at 6 K is judged by `defrosts` per compressor hour over two
-  nights (7 after); band 03 (A17 → 160 first) waits for it; the band target superheats (A05 / A06) stand at 7 K since 12-08 16:46 (tracker item 19) and A06 6 K is a later single-night step if the defrost rate or the descent figures ask for it; the curve is P24 7 / P23 33 since 12-08 23:42
-  through the series.
+  nights (7 after); band 03 (A17 → 160 first) waits for it; the band target superheats (A05 / A06) stand at 7 K since 12-08 16:46 (tracker item 19) and A06 6 K is a later single-night step if the defrost rate or the descent figures ask for it; the curve is P24 7 / P23 34 since 12-10 about 05:30 (owner;
+  33 from 12-08 23:42).
 - **No parameter exists** for the Smart-mode maximum frequency (not in the protocol map, the app list or the display groups; group D is fan only, the
   D35 guess is withdrawn; the compressor runs on twelve frequency points R00–R11 and the Smart boost takes point 9 or 10), nor for the stop side of the
   band (target + 2) or the boost → floor switch (checked 12-07 20:20). R21–R28 "FM point
@@ -750,9 +762,10 @@ Not settled yet (most need someone at the pump):
 - **The hourly rise at the floor**: whether it is an oil-return routine is unconfirmed; no document names it (findings 12-08 04:50).
 - **Why an open valve starves the coil** (capacity −30 % at the target superheat): charge, restriction or sensor placement; needs gauges at the
   unit (tracker item 15).
-- ? **A real suction superheat margin** (owner 12-08 15:39, findings 12-08 16:50): the HA superheat is a template of two whole-degree inputs, so a displayed 1 K is
-  compatible with 0 K real. The display's poll carries both at finer steps (✔ 2026-12-10): saturation 0x0028 at 0.1 K and suction 0x0015 at 0.5 K, so a bus superheat
-  resolves 0.5 K. Open: a capture with the compressor running, and getting the values into HA (sniffer handoff, § 2026-12-10 11:42).
+- ? **A real suction superheat margin** (owner 12-08 15:39, findings 12-08 16:50): the Tuya superheat is a template of two whole-degree inputs, so a displayed
+  1 K is compatible with 0 K real. The bus carries the same sensors in finer steps (saturation 0x0028 at 0.1 K, suction 0x0015 at 0.5 K, 30 s means) and
+  `hydro` prints it since 12-10 13:16 (boost 5.9 K, descent 4.3 K at probe 8–11, findings 12-10 16:44). The floor margin is still unmeasured by the bus: no run
+  has reached the floor with bus rows. Prediction written for the night 12-10/11: pinned bus superheat p10 ≥ 1.0 K with at least 30 pinned bus rows (tracker item 22).
 - ? **What is the SD-card slot on the display for?** (owner photos 2026-12-09). Not documented in any manual here. These controllers commonly use
   an SD/TF slot for a firmware update or a parameter/data export, but that is unconfirmed for this unit — settle from the display's own menu or the
   technical manual's controller section.
@@ -761,11 +774,15 @@ Not settled yet (most need someone at the pump):
   they do not answer). Each is settled from the recorder, a controlled test or the unit instead (tracker items 1, 2, 15).
 - **Link drops to the Odroid** (findings 12-07 15:40, 16:35): the ZeroTier path dropped three times on 12-07 (13:45–14:40, 15:20–15:27, about 16:02–16:30); Home Assistant and the recorder ran throughout (no gap), the Odroid had been up since its 05:00 scheduled reboot. Cause unknown (owner checking the home network). The watcher is blind and cannot revert during a drop; its ssh read has no connect timeout, so a blind cycle can take minutes (noted as harmless).
 - **Backup heater** (§ Settings, Live-value notes): whether its "target" is P05 or the curve target with P22
-  on, and whether it ever drew power. Needs an external meter on its feed or a status bit.
+  on is unchecked, and whether it ever draws power: the bus flag (0x0005 bit 5, § Modbus protocol) read off throughout the first scan (ambient 8.5–13 °C, above P26 = 4 °C);
+  read it on the first night with ambient under P26.
 - **P08 = 1**: which sensors it offsets (inlet, outlet, tank).
 - The unidentified Tuya positions (§ Where settings sit in Tuya).
 - **Capacity 25–30 % below the table at 40 and 70 Hz** (§ Rated performance (PW060)): the radiator and utility cross-checks are
   done; the gauge check (subcooling, superheat at both speeds) by a technician is pending (tracker item 15).
 - Whether the curve saves electricity: kWh per degree-day with P22 alternating on/off on mild days (plan § Rollout 6). The
   metric's first valid day is 2026-12-05.
-- **Comfort at P01 = 3:** the curve is P24 7 / P23 34 since 12-10 about 05:30 (owner; 35 from 12-09 02:30, 33 from 12-08 23:42) (room target 23.8–24.0 °C); the room, 24.2–24.4 and rising at P23 29, decides the next step: 27 if it keeps rising after two nights (tracker item 4).
+- **Comfort:** the curve is P24 7 / P23 34 since 12-10 about 05:30 (owner; 35 from 12-09 about 02:30, 33 from 12-08 23:42), room target 23.8–24.0 °C. Hourly `room`
+  binned by probe at constant curve decides the next step; a miss on one side only is corrected by rotating the slope about +1 °C, not by moving P23 up and down
+  (owner 12-10 05:47, findings 12-10 05:48). The P23 34 effect is a candidate, one morning: `window` at probe about 2, of ideal 0.474 at P23 35 against 0.463 at 34,
+  el/heat 0.420 against 0.424 (findings 12-10 16:44; tracker item 4).

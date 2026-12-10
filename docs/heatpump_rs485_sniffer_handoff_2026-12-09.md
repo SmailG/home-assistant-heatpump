@@ -6,13 +6,29 @@ real suction-superheat margin (register `0x0028`, low-pressure saturation ×0.1)
 whole degrees. Hardware: **LilyGO T-CAN485** (ESP32 + MAX13487E auto-direction transceiver) flashed
 with ESPHome, listening on the display↔outdoor-board Modbus bus (9600 8N1).
 
+## State now (2026-12-10 14:35): read this first; everything from "Current board state" down to the 12-10 entries is the 12-09 log
+
+- **The tap works.** A/B sit on CN1's captive cable, yellow / blue wires, GND on the white wire; the display's spare screw terminals carry nothing (10:00–10:11,
+  RO idle); on CN1 RO shows about 530 edges a second (10:28). The display polls slave 1 with three blocks (0x0000 × 63, 0x003F × 310, 0x7FF0 × 10) about every 2.4 s.
+- **Firmware:** `docs/heatpump_rs485_sniffer.yaml` with `docs/heatpump_rs485_decode.h` decodes every CRC-valid block 0x0000 reply into Home Assistant entities and flags;
+  measured values are 30 s means (`throttle_average`) rounded to the sensor's resolution, step values throttled to 30 s. Receive-only: no `modbus`, no `uart.write`.
+  Reflash over Wi-Fi (OTA 3232) or the Mac's USB.
+- **Where it runs:** the board sits on the Mac's USB with the continuous capture `tools/sniffer_capture.py` (`logs/sniffer/stream/`, git-ignored). Home Assistant reaches it over
+  COMEX WireGuard (peer `hp-rs485-sniffer` 10.88.0.10; the Odroid is peer `odroid-comex` 10.88.0.11, routing only 10.88.0.10/32; `tools/wg-comex-setup.sh`).
+  Four `*_best` sensors take the bus while it reports ≥ 10 replies a minute, else Tuya (13:35); `hp_analyse.py hydro` prints the bus superheat (13:16).
+- **The crashes:** the 12-09 boot loops were on the power bank; the same UART build runs on the Mac's USB with the same traffic. A supply cause is the best fit (unchecked against
+  the power bank itself); the 10:28 freeze came with a USB-C the owner then found loose. The 5 V-RO latch-up hypothesis was never settled and RO to GND was never measured here.
+  /RE high does not mute RO (the MAX13487E AutoDirection keeps the receiver on).
+- **Open:** a supply for unattended use; registers 0x0036 / 0x0037 unidentified; the heater flags on the first cold night; the floor superheat by bus (tracker items 22, 23).
+  What is built and how to read it: reference doc § Modbus protocol.
+
 ## SAFETY — do not break this
 - **Receive-only, always.** The MAX13487E asserts its driver ONLY when TX (GPIO22) sends data.
   Never add a `modbus`/`modbus_controller` master or any `uart.write` — that makes the board a
   second master on a single-master bus → **Er 09** fault on the pump.
 - Never write to the pump bus. This board only listens.
 
-## Current board state (verify before acting)
+## Board state on 12-09 (superseded by State now)
 - **Board IP:** `192.168.68.58` (mDNS `hp-rs485-sniffer.local`; it has drifted across the /24 when
   power was unstable — re-resolve with `dns-sd -G v4 hp-rs485-sniffer.local`).
 - **API `:6053` is OPEN and PLAINTEXT right now** (the board rolled back to an earlier scratch build
@@ -26,7 +42,7 @@ with ESPHome, listening on the display↔outdoor-board Modbus bus (9600 8N1).
 - Scratch test configs are in `/private/tmp/claude-501/s/899478777301/scratchpad/sniffer_*.yaml`
   (these are session-local tmp and may be cleared on reboot; the important ones are reproduced below).
 
-## Hardware / wiring (confirmed from photos + at the unit)
+## Hardware / wiring (12-09; corrected 12-10: the live bus is CN1 yellow / blue, not the spare A/B terminals)
 - Display = wired controller **PWS8410**, board **CC1247 / C20231117**, Modbus **master**; outdoor
   board **CC1010B** = slave. Captive cable display↔outdoor runs on connector **CN1**.
 - **CN1 is a 4-pin connector: `12V`, `GND`, `A`, `B`** (silkscreen `12V`/`GND` legible; the captive
@@ -48,7 +64,7 @@ with ESPHome, listening on the display↔outdoor-board Modbus bus (9600 8N1).
   against the datasheet, but it is NOT the crash cause (bare reception crashes regardless).
 - `RS485_RX GPIO21`, `RS485_TX GPIO22`
 
-## THE BLOCKER — the crash (fully bisected today, ~11 OTA cycles)
+## 12-09 blocker: the crash (bisected on 12-09; history, see State now for the cause)
 
 Every build that **powers the transceiver AND runs the UART reading the live bus** resets within
 ~seconds and ESP-IDF rolls it back. Bisection results (all over WiFi/OTA):
@@ -74,7 +90,7 @@ dies with the board. That serial line is the one piece of evidence we do not hav
 The board only began crashing the instant real data flowed (right after GND-on-white was connected).
 A dead line cannot cause a reception-triggered reset. **So GND-on-white worked; frames are arriving.**
 
-## Next steps (ranked)
+## 12-09 next steps (done or moot)
 1. **Swap A and B at the terminal** (10 s, owner at the wall). If polarity is reversed, the UART sees
    an inverted idle / continuous framing-error storm, which can reset the ESP. Re-flash the committed
    full config over OTA and re-check `:6053` + stream logs. This is the cheapest shot and may fix it.
@@ -120,7 +136,7 @@ interval:
           ESP_LOGI("rs485", "drained %d bytes in last 3s", n);
 ```
 
-## Once frames are captured (the actual objective)
+## 12-09 plan for captured frames (done 12-10 12:10–13:14)
 Decode Modbus RTU against the board register map (`docs/heatpump_modbus_protocol_CC1010B_v1.0.pdf`,
 reference doc § Modbus protocol). The display's **request** frames carry the register address in
 bytes 3–4 — confirm it polls `0x0028`; the **response** frames carry the value. Build a decoder
@@ -128,7 +144,7 @@ bytes 3–4 — confirm it polls `0x0028`; the **response** frames carry the val
 expose the real superheat margin. Active polling of registers the display never requests, or any
 write, is a **separate** decision (single-master bus — would need the display's cooperation).
 
-## Not yet committed / housekeeping
+## 12-09 housekeeping (history)
 - This handoff and the committed sniffer config restore are uncommitted. The ESPHome build cache
   (`docs/.esphome/`) and `docs/secrets.yaml` are gitignored.
 - Earlier this session's doc updates (CN1 4-pin pinout, red=12V/white=GND) are described here but not
