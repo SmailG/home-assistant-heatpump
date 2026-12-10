@@ -121,6 +121,19 @@ uart:
           id(bus_inverter_fault).publish_state((uint16_t) r[0x1F] << 16 | (uint16_t) r[0x20]);
           id(bus_defrosting).publish_state((r[0x03] >> 7) & 1);
           id(bus_compressor_on).publish_state(r[0x04] & 1);
+          // Output flags (map: output sign 1-3) and unmapped / reserved registers, scan 2026-12-10 14:20 (sniffer handoff).
+          id(bus_fan_on).publish_state((r[0x04] >> 5) & 1);
+          id(bus_four_way_valve).publish_state((r[0x04] >> 6) & 1);
+          id(bus_chassis_heater).publish_state(r[0x05] & 1);
+          id(bus_heating_electric_heater).publish_state((r[0x05] >> 5) & 1);
+          id(bus_three_way_valve).publish_state((r[0x05] >> 6) & 1);
+          id(bus_tank_electric_heater).publish_state((r[0x05] >> 7) & 1);
+          id(bus_crankcase_heater).publish_state((r[0x06] >> 1) & 1);
+          id(bus_reg_002d).publish_state(r[0x2D]);
+          id(bus_reg_002f).publish_state(r[0x2F]);
+          id(bus_reg_0032).publish_state(r[0x32] * 0.1f);
+          id(bus_reg_0036).publish_state(r[0x36]);
+          id(bus_reg_0037).publish_state(r[0x37]);
 
 # Reset reason at boot
 debug:
@@ -187,7 +200,20 @@ sensor:
   - {platform: template, id: bus_operating_state, name: "Bus operating state bits", accuracy_decimals: 0, filters: [{throttle: 30s}]}
   - {platform: template, id: bus_fault_bits, name: "Bus fault bits set", accuracy_decimals: 0}
   - {platform: template, id: bus_inverter_fault, name: "Bus inverter fault words", accuracy_decimals: 0}
+  # Unmapped or "reserved" registers, published raw to identify them (scan 2026-12-10 14:20).
+  - {platform: template, id: bus_reg_002d, name: "Bus reg 0x002D (reserved, temperature-like)", state_class: measurement, accuracy_decimals: 0, filters: [{throttle_average: 30s}, {round: 0}]}
+  - {platform: template, id: bus_reg_002f, name: "Bus reg 0x002F (reserved, percent-like)", state_class: measurement, accuracy_decimals: 0, filters: [{throttle: 30s}]}
+  - {platform: template, id: bus_reg_0032, name: "Bus reg 0x0032 (unmapped, current-like)", unit_of_measurement: "A", device_class: current, state_class: measurement, accuracy_decimals: 1, filters: [{throttle_average: 30s}, {round: 1}]}
+  - {platform: template, id: bus_reg_0036, name: "Bus reg 0x0036 (unmapped, tracks heat output)", state_class: measurement, accuracy_decimals: 0, filters: [{throttle_average: 30s}, {round: 0}]}
+  - {platform: template, id: bus_reg_0037, name: "Bus reg 0x0037 (unmapped, COP-like)", state_class: measurement, accuracy_decimals: 0, filters: [{throttle_average: 30s}, {round: 0}]}
 
 binary_sensor:
   - {platform: template, id: bus_defrosting, name: "Bus defrosting"}
   - {platform: template, id: bus_compressor_on, name: "Bus compressor on"}
+  - {platform: template, id: bus_fan_on, name: "Bus fan on"}
+  - {platform: template, id: bus_four_way_valve, name: "Bus four-way valve"}
+  - {platform: template, id: bus_three_way_valve, name: "Bus three-way valve"}
+  - {platform: template, id: bus_chassis_heater, name: "Bus chassis (base-plate) heater"}
+  - {platform: template, id: bus_crankcase_heater, name: "Bus crankcase heater"}
+  - {platform: template, id: bus_heating_electric_heater, name: "Bus heating electric heater"}
+  - {platform: template, id: bus_tank_electric_heater, name: "Bus tank electric heater"}

@@ -477,3 +477,11 @@ Mapped values Tuya does not give: target frequency (0x0024), compressor power al
 valve; 0x0006 bit 1 crankcase heater), the inverter fault words (0x001F / 0x0020), and all 310 parameters every 2.4 s. In this mild window
 (ambient 8.5–13 °C) the chassis heater bit never set and the crankcase bit set in 4 off-period replies only (unit power 76 W then, 23 W
 otherwise); 0x0006 bit 0 (water pump) never set although the pump ran. No parameter changed during the capture.
+
+### 2026-12-10 14:35: flags and unknown registers published (owner go 14:31)
+
+The firmware now also publishes seven output flags as binary sensors (fan, four-way valve, three-way valve, chassis (base-plate) heater,
+crankcase heater, heating and tank electric heaters, from 0x0004 bits 5 / 6, 0x0005 bits 0 / 5 / 6 / 7, 0x0006 bit 1) and five raw registers to
+identify (0x002D, 0x002F, 0x0032 ×0.1 A, 0x0036, 0x0037), each 30 s throttled. Flashed 14:31; read over the API at 14:33 with the compressor
+at 39 Hz: fan on, every heater and valve off, 0x002D 36, 0x002F 100, 0x0032 3.0, 0x0036 433 and 0x0037 4 (30 s means over a start ramp).
+Home Assistant created the entities. To read on the first cold night: whether the chassis heater flag explains the off-period draw.
