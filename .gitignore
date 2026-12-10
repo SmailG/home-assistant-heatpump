@@ -34,3 +34,6 @@ secrets.yaml
 
 # Continuous sniffer stream (about 4 MB an hour raw, gzipped per hour); decode with tools/sniffer_frames.py
 logs/sniffer/stream/
+
+# ESPHome build directory for the sniffer config in docs/
+docs/.esphome/

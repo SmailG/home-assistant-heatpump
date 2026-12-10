@@ -27,6 +27,8 @@ substitutions:
 
 esphome:
   name: ${name}
+  includes:
+    - heatpump_rs485_decode.h   # passive Modbus reply decoder (no transmit)
   on_boot:
     # Run LATE (low priority) so the UART is up and TX is idle-high before the transceiver powers on.
     priority: -100
@@ -82,7 +84,43 @@ uart:
     after:
       timeout: 20ms         # group one Modbus RTU frame (3.5-char idle at 9600 ~ 4 ms; 20 ms separates frames)
     sequence:
-      - lambda: UARTDebug::log_hex(direction, bytes, ' ');
+      - lambda: |-
+          UARTDebug::log_hex(direction, bytes, ' ');
+          auto &buf = id(rx_buf);
+          buf.insert(buf.end(), bytes.begin(), bytes.end());
+          int16_t r[hp::kBlock0Regs];
+          if (!hp::take_block0(buf, r)) return;
+          id(block0_count) += 1;
+          // Scales measured against the recorder 2026-12-10 11:44 (sniffer handoff, reference doc § Modbus protocol).
+          id(bus_water_inlet).publish_state(r[0x0E] * 0.1f);
+          id(bus_water_outlet).publish_state(r[0x12] * 0.1f);
+          id(bus_water_tank).publish_state(r[0x0F] * 0.1f);
+          id(bus_ambient).publish_state(r[0x11] * 0.5f);
+          id(bus_suction_gas).publish_state(r[0x15] * 0.5f);
+          id(bus_evaporator_coil).publish_state(r[0x16] * 0.5f);
+          id(bus_internal_coil).publish_state(r[0x1A] * 0.5f);
+          id(bus_discharge).publish_state(r[0x1B]);
+          id(bus_main_eev).publish_state(r[0x1C]);
+          id(bus_aux_eev).publish_state(r[0x1D]);
+          id(bus_compressor_hz).publish_state(r[0x1E]);
+          id(bus_target_hz).publish_state(r[0x24]);
+          id(bus_dc_bus).publish_state(r[0x21]);
+          id(bus_compressor_current_raw).publish_state(r[0x23]);
+          id(bus_fan_1).publish_state(r[0x26]);
+          id(bus_lp_saturation).publish_state(r[0x28] * 0.1f);
+          id(bus_suction_superheat).publish_state(r[0x15] * 0.5f - r[0x28] * 0.1f);
+          id(bus_pump_speed).publish_state(r[0x2A] * 0.1f);
+          id(bus_low_pressure).publish_state(r[0x2B] * 0.01f);
+          id(bus_compressor_power_raw).publish_state(r[0x2E]);
+          id(bus_water_flow).publish_state(r[0x30] * 0.01f);
+          id(bus_unit_power).publish_state(r[0x35]);
+          id(bus_operating_state).publish_state(r[0x03]);
+          int fault_bits = 0;
+          for (int a = 0x07; a <= 0x0D; a++) fault_bits += hp::bits_set(r[a]);
+          id(bus_fault_bits).publish_state(fault_bits);
+          id(bus_inverter_fault).publish_state((uint16_t) r[0x1F] << 16 | (uint16_t) r[0x20]);
+          id(bus_defrosting).publish_state((r[0x03] >> 7) & 1);
+          id(bus_compressor_on).publish_state(r[0x04] & 1);
 
 # Reset reason at boot
 debug:
@@ -105,3 +143,51 @@ wireguard:
     - 10.88.0.0/24
   peer_persistent_keepalive: 25s
   reboot_timeout: 0s        # keep sniffing when the hub is unreachable
+
+# ---- Decoded values (block 0x0000, one reply about every 2.4 s). HA stores a row only when a value changes.
+globals:
+  - id: rx_buf
+    type: std::vector<uint8_t>
+  - id: block0_count
+    type: int
+    initial_value: '0'
+
+sensor:
+  - platform: template
+    name: "Bus block 0x0000 replies per minute"
+    id: bus_replies_per_min
+    update_interval: 60s
+    accuracy_decimals: 0
+    lambda: |-
+      int n = id(block0_count);
+      id(block0_count) = 0;
+      return n;
+  - {platform: template, id: bus_water_inlet, name: "Bus water inlet", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1}
+  - {platform: template, id: bus_water_outlet, name: "Bus water outlet", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1}
+  - {platform: template, id: bus_water_tank, name: "Bus water tank", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1}
+  - {platform: template, id: bus_ambient, name: "Bus ambient", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1}
+  - {platform: template, id: bus_suction_gas, name: "Bus suction gas", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1}
+  - {platform: template, id: bus_evaporator_coil, name: "Bus evaporator coil", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1}
+  - {platform: template, id: bus_internal_coil, name: "Bus internal coil", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1}
+  - {platform: template, id: bus_discharge, name: "Bus discharge", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 0}
+  - {platform: template, id: bus_lp_saturation, name: "Bus low-pressure saturation", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1}
+  - {platform: template, id: bus_suction_superheat, name: "Bus suction superheat", unit_of_measurement: "K", state_class: measurement, accuracy_decimals: 1}
+  - {platform: template, id: bus_low_pressure, name: "Bus low pressure", unit_of_measurement: "bar", device_class: pressure, state_class: measurement, accuracy_decimals: 2}
+  - {platform: template, id: bus_main_eev, name: "Bus main EEV", unit_of_measurement: "steps", state_class: measurement, accuracy_decimals: 0}
+  - {platform: template, id: bus_aux_eev, name: "Bus assistant EEV", unit_of_measurement: "steps", state_class: measurement, accuracy_decimals: 0}
+  - {platform: template, id: bus_compressor_hz, name: "Bus compressor frequency", unit_of_measurement: "Hz", device_class: frequency, state_class: measurement, accuracy_decimals: 0}
+  - {platform: template, id: bus_target_hz, name: "Bus target frequency", unit_of_measurement: "Hz", device_class: frequency, state_class: measurement, accuracy_decimals: 0}
+  - {platform: template, id: bus_dc_bus, name: "Bus DC bus voltage", unit_of_measurement: "V", device_class: voltage, state_class: measurement, accuracy_decimals: 0}
+  - {platform: template, id: bus_compressor_current_raw, name: "Bus compressor current (raw)", state_class: measurement, accuracy_decimals: 0}
+  - {platform: template, id: bus_fan_1, name: "Bus fan 1", unit_of_measurement: "rpm", state_class: measurement, accuracy_decimals: 0}
+  - {platform: template, id: bus_pump_speed, name: "Bus pump speed", unit_of_measurement: "%", state_class: measurement, accuracy_decimals: 1}
+  - {platform: template, id: bus_water_flow, name: "Bus water flow", unit_of_measurement: "m³/h", state_class: measurement, accuracy_decimals: 2}
+  - {platform: template, id: bus_compressor_power_raw, name: "Bus compressor power (raw)", state_class: measurement, accuracy_decimals: 0}
+  - {platform: template, id: bus_unit_power, name: "Bus unit power", unit_of_measurement: "W", device_class: power, state_class: measurement, accuracy_decimals: 0}
+  - {platform: template, id: bus_operating_state, name: "Bus operating state bits", accuracy_decimals: 0}
+  - {platform: template, id: bus_fault_bits, name: "Bus fault bits set", accuracy_decimals: 0}
+  - {platform: template, id: bus_inverter_fault, name: "Bus inverter fault words", accuracy_decimals: 0}
+
+binary_sensor:
+  - {platform: template, id: bus_defrosting, name: "Bus defrosting"}
+  - {platform: template, id: bus_compressor_on, name: "Bus compressor on"}

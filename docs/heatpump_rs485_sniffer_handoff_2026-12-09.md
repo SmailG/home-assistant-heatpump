@@ -391,3 +391,34 @@ the peer with the NOC or the playbook.
 
 Next: decoded sensors in the firmware (the build only logs hex, so Home Assistant would see a device with no entities), then the ESPHome
 integration in HA at 10.88.0.10:6053.
+
+### 2026-12-10 13:14: the firmware decodes block 0x0000 into sensors
+
+`docs/heatpump_rs485_sniffer.yaml` now includes `docs/heatpump_rs485_decode.h`: the UART debug lambda feeds every received byte into a buffer,
+`hp::take_block0` finds each complete, CRC-valid 0x0000 × 63 reply (131 bytes) and the lambda publishes 26 sensors and 2 binary sensors
+(names "Bus …"), with the scales measured at 11:44, plus "Bus block 0x0000 replies per minute" as a health figure. Still receive-only: no
+`modbus`, no write. Replayed on the Mac before flashing (the header compiled with a test driver against `uart_run1_20261210_1142.log`): 54
+replies decoded with the 11:44 values; the same log with every frame's last byte zeroed decoded 0. Flashed over Wi-Fi 13:11 (OTA to 192.168.68.58;
+the USB capture kept running).
+
+Read over the board's API at 13:13 (compressor running) against the Tuya side in the recorder at 13:14:
+
+| Value | Bus | Tuya (HA) |
+|---|---|---|
+| compressor Hz (actual / target) | 37 / 38 | 38 |
+| compressor current (0x0023) | 9 | 9 (`compressor_current`): ✔ ×1 A |
+| DC bus | 525 V | 525 |
+| fan 1 | 612 rpm | 613 |
+| main EEV | 251 | 251 |
+| discharge | 46 °C | 46 |
+| water outlet / inlet | 41.9 / 38.0 °C | 41 / 38 |
+| low pressure | 3.94 bar g | 3 |
+| low-pressure saturation | 1.3 °C | 1 |
+| suction gas | 6.0 °C | 6 |
+| suction superheat | 4.7 K | 5.0 |
+| unit power (0x0035) | 2434 W | 2501 (`electrical_power`, a different instant) |
+| compressor power (0x002E, raw) | 2125 | no Tuya equivalent; scale unchecked |
+| replies per minute | 25 | |
+
+The Tuya low pressure is the bus value truncated to whole bar (3.94 → 3, and 6.01 → 5 at 11:44 is still unexplained). The ESPHome device is not
+yet added to Home Assistant.
