@@ -21,25 +21,51 @@ template:
       - name: "Heat pump compressor running"
         unique_id: pw_hp_comp_running
         state: "{{ states('sensor.heat_pump_compressor_frequency')|float(0) > 0 }}"
+        # Unavailable, not off, until the frequency has a value: at startup it read off for 14 s (12-11 00:27:05), a false stop.
+        availability: "{{ has_value('sensor.heat_pump_compressor_frequency') }}"
       # A defrost: the main valve at its defrost stroke (450 steps) with the compressor running. The same stroke with the
       # compressor off is the shutdown stroke and is not a defrost (findings 12-09 07:40).
       - name: "Heat pump defrosting"
         unique_id: pw_hp_defrosting
         icon: mdi:snowflake-melt
         state: "{{ states('sensor.heat_pump_main_eev')|float(0) >= 440 and is_state('binary_sensor.heat_pump_compressor_running', 'on') }}"
-  # Trigger-based: the length of the run that just ended, set at each stop (minutes).
+  # Trigger-based, so the state and attributes are restored at an HA restart (a restart used to reset last_changed and the
+  # running and last-cycle minutes with it, 12-10 23:56). Fires on every on/off of the compressor, including the
+  # unknown -> on/off at startup: a startup that finds the same state as stored keeps the stored instant.
   - trigger:
       - trigger: state
         entity_id: binary_sensor.heat_pump_compressor_running
-        from: "on"
-        to: "off"
+        to: ["on", "off"]
     sensor:
+      # The instant the compressor entered its present state (on or off).
+      - name: "Heat pump compressor state since"
+        unique_id: pw_hp_comp_state_since
+        device_class: timestamp
+        icon: mdi:timer-sync-outline
+        state: >
+          {% set keep = this.attributes.get('for_state') == trigger.to_state.state and as_datetime(this.state, none) is not none %}
+          {{ this.state if keep else trigger.to_state.last_changed.isoformat() }}
+        attributes:
+          for_state: "{{ trigger.to_state.state }}"
+      # The length of the run that just ended, set at each stop (minutes); the start is kept in the attribute `started`.
       - name: "Heat pump last cycle"
         unique_id: pw_hp_last_cycle
         unit_of_measurement: "min"
         state_class: measurement
         icon: mdi:timer-outline
-        state: "{{ ((trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds() / 60)|round(0) }}"
+        state: >
+          {% set s0 = this.attributes.get('started') %}
+          {% set st = as_datetime(s0, none) if s0 else none %}
+          {% if trigger.from_state is not none and trigger.from_state.state == 'on' and trigger.to_state.state == 'off' and st is not none %}
+            {{ ((trigger.to_state.last_changed - st).total_seconds() / 60)|round(0) }}
+          {% else %}
+            {{ this.state if this.state not in ['unknown', 'unavailable', ''] else none }}
+          {% endif %}
+        attributes:
+          started: >
+            {% set was_on = this.attributes.get('run_state') == 'on' %}
+            {{ trigger.to_state.last_changed.isoformat() if trigger.to_state.state == 'on' and not was_on else this.attributes.get('started') }}
+          run_state: "{{ trigger.to_state.state }}"
   # Trigger-based: the instant of the last defrost onset (a timestamp: tiles show it as "x minutes ago").
   - trigger:
       - trigger: state
@@ -82,23 +108,23 @@ template:
           {{ -h if is_state('binary_sensor.heat_pump_defrosting', 'on') else h }}
         availability: "{{ has_value('sensor.heat_pump_heat_output') }}"
       # Minutes of the run in progress (0 while off) and of the off period in progress (0 while running); now() re-renders each minute.
-      # last_changed restarts at an HA restart, so a cycle spanning one reads short.
+      # Measured from the restored state-since instant, so a cycle spanning an HA restart keeps its length.
       - name: "Heat pump current cycle"
         unique_id: pw_hp_current_cycle
         unit_of_measurement: "min"
         state_class: measurement
         icon: mdi:timer-play-outline
         state: >
-          {% set r = states.binary_sensor.heat_pump_compressor_running %}
-          {{ ((now() - r.last_changed).total_seconds() / 60)|round(0) if r is not none and r.state == 'on' else 0 }}
+          {% set t = as_datetime(states('sensor.heat_pump_compressor_state_since')) %}
+          {{ ((now() - t).total_seconds() / 60)|round(0) if t is not none and is_state('binary_sensor.heat_pump_compressor_running', 'on') else 0 }}
       - name: "Heat pump off period"
         unique_id: pw_hp_off_period
         unit_of_measurement: "min"
         state_class: measurement
         icon: mdi:timer-pause-outline
         state: >
-          {% set r = states.binary_sensor.heat_pump_compressor_running %}
-          {{ ((now() - r.last_changed).total_seconds() / 60)|round(0) if r is not none and r.state == 'off' else 0 }}
+          {% set t = as_datetime(states('sensor.heat_pump_compressor_state_since')) %}
+          {{ ((now() - t).total_seconds() / 60)|round(0) if t is not none and is_state('binary_sensor.heat_pump_compressor_running', 'off') else 0 }}
       - name: "Heat pump COP today"
         unique_id: pw_hp_cop_today
         state_class: measurement

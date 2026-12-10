@@ -64,10 +64,10 @@ Data path, `config/custom_components/pw_heatpump/`:
    P01, P03–P05, P23 and P24, and `switch.py` P22, by rewriting **DP 118** (`parameter_group_1`, indexes 0, 2–4, 11–13):
    read the array, change one index, send the whole array, as the Smart Life app does. The pump ignores writes to
    DP 110–112 although the cloud reports success. `control.py` re-reads the shadow 6 s after every write.
-4. **Derived values.** `configuration.yaml` adds template sensors (superheat, approach, compressor running, defrosting (valve ≥ 440 with the compressor on), heat output signed (negative while defrosting; the source of the heat integral since 12-09), current cycle / off period minutes, trigger-based last cycle and last defrost, COP today,
+4. **Derived values.** `configuration.yaml` adds template sensors (superheat, approach, compressor running, defrosting (valve ≥ 440 with the compressor on), heat output signed (negative while defrosting; the source of the heat integral since 12-09), current cycle / off period minutes and last cycle (from the trigger-based, restart-surviving `compressor state since`), trigger-based last defrost, COP today,
    the curve's computed target, indoor − outdoor), Riemann integrals of power, signed heat and degree-hours, daily utility
    meters, electricity per degree-day and history_stats. Four `*_best` sensors (superheat, low-pressure saturation, water outlet, inlet) take the RS485 sniffer's value while
-   its bus is live (≥ 10 replies a minute) and the Tuya value otherwise (the Tuya path stays the fallback stream); the dashboard's flow, return, superheat and saturation tiles read them, the notifications and `hp_analyse.py` still read Tuya. `heatpump_automations.yaml` (included as `automation heatpump:`)
+   its bus is live (≥ 10 replies a minute) and the Tuya value otherwise (the Tuya path stays the fallback stream); their history before 12-10 13:25 is the Tuya history merged in (`tools/ha_merge_best_history.sql`, 12-11); the dashboard's flow, return, superheat and saturation tiles read them, the notifications and `hp_analyse.py` still read Tuya. `heatpump_automations.yaml` (included as `automation heatpump:`)
    holds the fault/short-cycling notification and the outdoor-temperature mode switch (Power below −9 °C).
 5. **Dashboard.** `heatpump_dashboard.yaml` (YAML-mode Lovelace) plus the custom card `www/hp-compare/` (uPlot,
    per-user state via `frontend/set_user_data`), loaded as a resource in `configuration.yaml`; bus-first tiles and the backup, base-plate and crankcase heater tiles since 12-10.
