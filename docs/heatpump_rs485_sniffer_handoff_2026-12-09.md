@@ -240,3 +240,5 @@ Reading: neither spare A/B terminal pair shows an edge. Two explanations remain 
 reads high both on an idle line and when its own receive path is broken: (1) the spare terminals are not on the polled bus (CN1's captive cable
 is); (2) the receive path is dead (transceiver, boost, or the GPIO21 pad after the 12-09 crashes). Next, owner with a meter, display on:
 A−B at CN1 and at the spare terminals (a polled line flickers, an idle one sits steady); RO (MAX13487E pin 1) to GND with the board powered.
+
+10:09–10:11 (owner "Check again"): 24 windows, both /RE states, RO high 100 of 100 and 0 pulses in every one; no boot or crash line (`logs/sniffer/usb_chk3_20261210_1009.log`).
