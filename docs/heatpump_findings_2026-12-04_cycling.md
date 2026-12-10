@@ -3311,3 +3311,17 @@ Watcher `param_watch A18` ended 12-10 17:28 "24 h elapsed without a revert"; no 
 `raw` 09:30–10:45: the probe read 1–3 °C until 10:16, 5–7 during the 10:17 run, and stepped to 11 at 10:28 (off, 10:28–10:44 at 9–11). That is the span the owner worked at the display and CN1 (P05 mistouch 10:17, tap on CN1 at about 10:28). The weather did rise (2.4 at 09:59, 6.8 at 11:01), but tonight it is back to 0.9 while the probe holds 6–8. Off-period power was 108 W before 10:17 and 22–23 W since (`raw`): the heater that ran in the off periods below that probe reading no longer runs. Cause unchecked: a disturbed probe or cable, heat near the probe, or the site. Smart Life's 2 °C is taken to be the app's weather line, unchecked.
 
 Consequences while it lasts: the heating curve target reads 38–40 instead of about 43 at a true 1 °C; every start since 16:46 opened in band 02 (254–260) instead of band 03 (200); ambient − coil reads about 5 against the defrost difference (P14) 6; tonight's `room` rule (probe ≤ 3) and the pinned bus-superheat prediction may get no rows and are void until the probe reads true. No write.
+
+### 2026-12-10 21:00 — Correction to 19:45: the probe was not touched; the evening offset also occurred on 12-09
+
+The display is in the apartment (3rd floor); the probe is at the outdoor unit (owner, 21:00), so the 10:17–10:28 work at the display cannot have moved the probe. Withdrawn: "a disturbed probe or cable". `room` with `weather.home` on 12-09, before any tap on CN1:
+
+| Hour 12-09 | Probe | Weather |
+|---|---|---|
+| 16:00 | 5.4 | 3.6 |
+| 17:00 | 5.5 | 2.6 |
+| 18:00 | 5.0 | 1.8 |
+| 20:00 | 3.2 | 1.1 |
+| 22:00 | 1.6 | 0.2 |
+
+So a warm evening offset of 2–3 K, decaying overnight, existed without the sniffer. Tonight it is larger (about 5 K at 20:45) after a warmer day (weather 8.9 at 13:00 on 12-10). Boost at 49 Hz: probe +5 K on last night, coil and Te +2 K (`hydro`), so the probe reads warmer than the air the evaporator sees. Candidates, unchecked: the site (wall or unit mass warmed in the day), the shaded position's sunny-day behaviour (uncharacterised since 12-08), and an electrical effect of the CN1 tap (the 10:17–10:28 step coincides with it). Discriminator: the 12-11 overnight `room` probe against `weather.home`; an offset decaying toward 1 K as on 12-09/10 points to the site; one holding at 5 K points to the tap, tested by unplugging the tap's A/B and ground for 15 min with the fan running.
