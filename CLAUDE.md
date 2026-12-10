@@ -48,6 +48,8 @@ not in this folder:
 
 `docs/heatpump_manual_params.md` is the older German-manual transcription, superseded (banner at its top).
 
+`AGENTS.md` mirrors this file: after editing CLAUDE.md regenerate it with `sed -e 's/^# CLAUDE.md/# AGENTS.md/' -e 's/to Claude Code (claude.ai\/code)/to Codex (claude.ai\/code)/' -e 's/\.claude\//.Codex\//g' CLAUDE.md > AGENTS.md`.
+
 ## Architecture
 
 Data path, `config/custom_components/pw_heatpump/`:
@@ -131,6 +133,11 @@ python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "
 .venv/bin/python -I tools/hp_analyse.py cycle "2026-12-08 00:00" "2026-12-08 14:00"   # per run: Te, assumed Tc, ideal COP, measured COP, of ideal, skipped; + sensor checks
 # `offperiods FROM TO` = every off period between runs (probe, W, share of samples >= 60 W = base-plate heater, water flow) and a summary by probe bucket;
 # `room FROM TO` = hourly room / probe / curve target / water inlet from the statistics table; `aux FROM TO` = non-zero aux_eev rows split by compressor on / off.
+
+# RS485 sniffer (receive-only; never add a modbus master or uart.write): build and flash over OTA from docs/ (build dir docs/.esphome, git-ignored)
+cd docs && esphome upload heatpump_rs485_sniffer.yaml --device 192.168.68.58   # Mac on the home LAN; HA reaches it at 10.88.0.10 over COMEX WireGuard
+# Full-rate capture of every frame (USB console, hourly files in logs/sniffer/stream/, git-ignored): caffeinate -i -s python -I tools/sniffer_capture.py /dev/cu.usbserial-…
+# Register scan over captures: python3 -I tools/sniffer_scan.py <map.txt from pdftotext of the Modbus PDF> OUT.tsv LOG...; decoder replay test: tools/sniffer_decode_test.cpp
 
 # Switch the frequency mode (DP 2) with read-back and whole-set diff: smart | mute | strong
 ssh odroid 'docker exec -i homeassistant python3 - mute' < tools/mode_write.py
