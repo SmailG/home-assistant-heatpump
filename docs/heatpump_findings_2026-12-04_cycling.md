@@ -3186,3 +3186,10 @@ so the shorter runs are P23's and the drop to 0.428–0.429 is not. The period's
 gains one evaporating-temperature step and no measurable COP, and the slower descent ends the run before the valve reaches its limit,
 so the pinned minutes (the best phase, COP 2.69) are lost. Two runs, integer sensors: about 3 % lower, 3–4 standard deviations of the
 25 s per-run spread below it. The 07:12 decision rule (revert if of ideal under about 0.43) is met on two runs, not a night.
+
+### 2026-12-10 07:19 — Main valve action period (A01) back to 25 s (owner go 07:18 "Do it")
+
+Written 07:18 by `param_write.py` (parameter_group_4 index 4): before 30, after 25, changed indexes [4], other groups no change; shadow
+snapshot DP 121[4] 30 → 25 only. Pump off since about 07:16:30. Rule kept for later: the period acts on the valve's closing, which decides
+whether a run reaches the floor (the best phase) before it stops; under the restart differential 5 and P23 34 the runs are 16–20 min,
+so a slower valve costs the floor minutes.
