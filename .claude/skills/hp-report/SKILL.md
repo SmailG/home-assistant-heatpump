@@ -9,7 +9,7 @@ Each line is a mistake made and corrected in this project (findings 12-07 17:58 
 
 ## Figures
 
-- **Only `tools/hp_analyse.py` produces a figure** (`runs`, `phases [--by day|period]`, `defrosts`, `daily`, `window`, `raw`, `starts`, `boost`, `rises`, `cycle`, `offperiods`, `room`, `aux`, `alerts`). Run `selftest` first; `live-controls` checks the predicates on known real cases.
+- **Only `tools/hp_analyse.py` produces a figure** (`runs`, `phases [--by day|period]`, `defrosts`, `daily`, `window`, `raw`, `starts`, `boost`, `rises`, `cycle`, `offperiods`, `room`, `aux`, `alerts`, `hydro`). Run `selftest` first; `live-controls` checks the predicates on known real cases.
   No ad-hoc analysis script; a throwaway check that becomes an argument gets a subcommand.
 - **Read the header's `last data` and the `+` marker.** A run that reaches the end of the data is not finished and its length is not final:
   a "60-minute run" reported on 12-07 was 32 minutes when the pull caught up.

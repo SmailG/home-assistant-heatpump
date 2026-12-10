@@ -168,10 +168,21 @@ def pull(a, b, entities, cache=False):
     return S
 
 
-def data_end(S, b):
-    """min(b, last recorder row + one grid step): the grid never carries values past the last data (12-10 07:16: a 16 min run read 29 min)."""
-    last = max((S[k][-1][0] for k in S if S[k]), default=b)
-    return min(b, last + GRID)
+def recorder_last(entities, a, b, cache=False):
+    """The recorder's newest row over `entities`, with no upper bound: a past window that ends in a quiet stretch (rows only on change) is not
+    cut short, only a window reaching past the recorder's end is."""
+    f = CACHE / (hashlib.sha1(f"last|{a}|{b}|{','.join(entities)}".encode()).hexdigest()[:12] + ".txt")
+    if not (cache and f.exists()):
+        ids = ",".join(f'\\"sensor.heat_pump_{e}\\"' for e in entities)
+        f.write_text(recorder(f'select max((select max(s.last_updated_ts) from states s where s.metadata_id = m.metadata_id)) '
+                              f'from states_meta m where m.entity_id in ({ids})'))
+    txt = f.read_text().strip()
+    return float(txt) if txt else None
+
+
+def data_end(b, last):
+    """min(b, the recorder's last row + one grid step): the grid never carries values past the last data (12-10 07:16: a 16 min run read 29 min)."""
+    return b if last is None else min(b, last + GRID)
 
 
 def grid(S, a, b):
@@ -1136,8 +1147,10 @@ def selftest():
     chk("timeline codes map to roles", timeline_key("A01") == "period" and timeline_key(" r12 ") == "floor" and timeline_key("0x0061") == "global_min"
         and timeline_key("A33") == "limit" and timeline_key("A17") == "opening" and timeline_key("P23") == "p23" and timeline_key("A18") == "a18")
     Sd = {"x": [(0, 1.0), (100, 2.0)], "y": [(50, 1.0)], "z": []}
-    chk("data_end = last row + one grid step, never past the window", data_end(Sd, 1000) == 100 + GRID and data_end(Sd, 60) == 60)
-    chk("grid clipped at data_end has no row past the last data", grid(Sd, 0, data_end(Sd, 1000))[-1][0] <= 100 + GRID - 1)
+    chk("data_end = the recorder's last row + one grid step, never past the window", data_end(1000, 100) == 100 + GRID and data_end(60, 100) == 60)
+    chk("a past window whose last in-window row is early is not cut (the recorder holds later rows)", data_end(1000, 5000) == 1000)
+    chk("no recorder answer leaves the window as asked", data_end(1000, None) == 1000)
+    chk("grid clipped at data_end has no row past the last data", grid(Sd, 0, data_end(1000, 100))[-1][0] <= 100 + GRID - 1)
     hg2 = hydro_groups(H, Tt, [100], "period")
     chk("hydro post-defrost excludes running rows, keeps off", "pinned" not in next(iter(hg2.values())) and len(next(iter(hg2.values()))["off"]["hz"]) == 2)
     # runs
@@ -1419,7 +1432,7 @@ def main():
         need_cycle(" ".join([cmd] + [f'"{x}"' for x in args[1:3]]))
     T = timeline()
     S = pull(a, b, ENTITIES + EXTRA_ENTITIES.get(cmd, []), cache)
-    end = data_end(S, b)
+    end = data_end(b, recorder_last(ENTITIES + EXTRA_ENTITIES.get(cmd, []), a, b, cache))
     if end < b:
         print(f"# grid ends at the last data {cet(end, '%m-%d %H:%M:%S')} (window asked to {cet(b)})")
     rows = grid(S, a, end)
@@ -1454,7 +1467,7 @@ def main():
     elif cmd == "aux":
         cmd_aux(S, a, b)
     elif cmd == "alerts":
-        cmd_alerts(S, a, b)
+        cmd_alerts(S, a, end)
     else:
         sys.exit(f"unknown command {cmd}")
 
