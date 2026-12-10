@@ -321,3 +321,23 @@ So the display polls three blocks about every 2.4 s. The supply explanation now 
 power bank (12-09) runs on the Mac's USB with the bus traffic it crashed on (unchecked against the power bank itself). Next: decode the three
 blocks against `docs/heatpump_modbus_protocol_CC1010B_v1.0.pdf` (0x0028 is the low-pressure saturation the project wants), then a supply the
 board can run on unattended.
+
+### 2026-12-10 12:10: the three blocks decoded
+
+`tools/sniffer_frames.py LOG OUT.json` reassembles the capture into request/response pairs by CRC (161 complete pairs in
+`uart_run1_20261210_1142.log`, none missing); `tools/sniffer_blocks.py OUT.json` decodes the newest reply of each block.
+
+| Block | Reply | What it is |
+|---|---|---|
+| 0x0000 × 63 | 126 bytes | live values and status (0x0000–0x003E) |
+| 0x003F × 310 | 620 bytes, byte-count field 109 (the one-byte field overflows; the protocol's "no more than 120 registers per visit" is exceeded by the display itself) | every RW parameter 0x003F–0x0174 |
+| 0x7FF0 × 10 | 20 bytes | not in the map: [215, 323, 26, 3072, 0 …] at 11:44, which reads like tank ×0.1, inlet ×0.1, ambient raw, then a status word (unchecked) |
+
+**Parameters (block 0x003F) match the live settings register for register** at 11:44: A01 25, heating opening 00 175 (= 350 displayed), opening 04
+80 (= A18 160), 0x0061 35 (= 70), A02–A06 7 / 6 / 6 / 7 / 7, P01 5, P14 6, P23 34, P24 7, R08 50, R09 65, R12 35, B63 5, pump mode 2 with
+manual speed 80. So the decode and the Tuya index map agree.
+
+**Live values (block 0x0000) against the recorder at 11:44:24** (compressor off): the scales and the corrections to the protocol are in the reference
+doc § Modbus protocol, live-values row. The gain over Tuya: low-pressure saturation 0x0028 at 0.1 K (13.4 against HA's integer 13), suction 0x0015
+at 0.5 K, low pressure 0x002B at 0.01 bar. Outlet 0x0012 and tank 0x000F are ×0.1, not the protocol's ×0.5; 0x002B is ×0.01 bar gauge, not ×0.1.
+Still open: a capture with the compressor running (frequency, current, fan and compressor-power scales read 0 here), and a supply for unattended use.

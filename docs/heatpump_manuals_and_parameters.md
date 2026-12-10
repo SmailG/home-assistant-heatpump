@@ -531,7 +531,7 @@ and 2.03 kΩ at 50 °C (appendix D).
 
 Technical manual § 6.2 (p. 44–53).
 
-- **Wired controller (display) link**: RS485 Modbus RTU, 9600 8N1, over the **captive grey controller cable** (12 V + the A/B pair); the display is the Modbus master, the CC1010B board is the slave (protocol doc). The display also hosts the Tuya Wi-Fi module (see § The unit), so the board→cloud path is board → RS485/Modbus → display → Wi-Fi. The display also carries two spare, currently **unused** screw terminals **labelled A / B** (orange push-in: one on the back PCB, one on the bottom edge) and an **SD-card slot** on the bottom edge (photos `heatpump_display_*_2026-12-09.jpg`). Whether those spare A/B terminals carry the live display↔board bus — a convenient indoor read point for the register map — is not yet tested (§ Open).
+- **Wired controller (display) link**: RS485 Modbus RTU, 9600 8N1, over the **captive grey controller cable** (12 V + the A/B pair); the display is the Modbus master, the CC1010B board is the slave (protocol doc). The display also hosts the Tuya Wi-Fi module (see § The unit), so the board→cloud path is board → RS485/Modbus → display → Wi-Fi. The display also carries two spare, currently **unused** screw terminals **labelled A / B** (orange push-in: one on the back PCB, one on the bottom edge) and an **SD-card slot** on the bottom edge (photos `heatpump_display_*_2026-12-09.jpg`). ✔ The spare A/B terminals carry nothing (no edge in 10 min, 2026-12-10). The live bus is on the display's CN1 (red 12 V, white GND, yellow and blue A/B), where a receive-only tap decodes the display's polls: three blocks every 2.4 s, 0x0000 × 63, 0x003F × 310, 0x7FF0 × 10 (sniffer handoff § 2026-12-10 11:42, 12:10).
 
 - **Smart Grid** (S1 = Yes; terminals SG, EVU, GND on the main board; module bought locally):
 
@@ -715,7 +715,7 @@ The map names every parameter with its display code, which settles the groups:
 | B03, B09, B10, B11–B18, B41–B44, B45–B60, B61, B63, B64–B75, B77–B83 | 0x00D1, 0x00D2, 0x00D3, 0x00F8–0x00FF, 0x0091–0x0094, 0x00A7–0x00B6, 0x011D, **0x0100**, 0x0101–0x010C, 0x00B7–0x00BD | the assistant-EEV group; B63 "exhaust gas hysteresis to close" is a single register here |
 | D09, D10, D19–D32 | 0x014D, 0x014E, 0x0095–0x009E, 0x008D–0x0090 | fan group (above) |
 | P01, P02, P03–P05, P08, P11, P13–P21, P23, P24, P26 | 0x00E7, 0x00E8, 0x00BE–0x00C0, 0x00E9, 0x00C1–0x00C3, 0x00EA, 0x00EB, 0x00CC–0x00CF, 0x0145–0x0148 | user parameters |
-| live values | 0x000E inlet ×0.1, 0x0012 outlet ×0.5, 0x0011 ambient ×0.5, 0x001E actual Hz, 0x0024 target Hz, 0x001C / 0x001D EEV steps, 0x0026 / 0x0027 fan rpm, 0x002E compressor W, 0x0028 low-pressure saturation ×0.1 (protocol); 0x0030 flow ×0.01, 0x0035 unit W, 0x0037 COP ×0.1 are from the Domoticz plugin only, the protocol extract has no 0x0030–0x003E rows | |
+| live values | Read off the bus 2026-12-10 11:44 against the recorder at the same instant (compressor off; sniffer handoff 11:42): ✔ 0x000E inlet ×0.1 (323 = 32.3 °C), ✔ 0x0012 outlet **×0.1, not the protocol's ×0.5** (328 = 32.8), ✔ 0x000F tank ×0.1 (protocol ×0.5), ✔ 0x0011 ambient ×0.5, ✔ 0x0015 suction ×0.5, ✔ 0x0016 coil ×0.5, ✔ 0x001A internal coil ×0.5, ✔ 0x001B discharge ×1, ✔ 0x001C main EEV in displayed steps (350), ✔ 0x0021 DC bus V, ✔ 0x0028 low-pressure saturation ×0.1 °C (134 = 13.4), ✔ 0x002A pump speed ×0.1 % (323 = 32.3), ✔ 0x002B low pressure **×0.01 bar gauge, not ×0.1** (601 = 6.01 bar g = 13.5 °C R290 saturation by CoolProp, against 13.4), ✔ 0x0030 flow ×0.01 m³/h (182), ✔ 0x0035 unit W (22); 0x001E / 0x0024 Hz, 0x0023 current, 0x0026 / 0x0027 fan rpm, 0x002E compressor W read 0 with the compressor off, their scales unchecked. The HA `low_pressure` (Tuya) read 5 at that instant against 6.01 bar g on the bus (unchecked why) | |
 
 What this changes:
 
@@ -748,22 +748,9 @@ Not settled yet (most need someone at the pump):
 - **The hourly rise at the floor**: whether it is an oil-return routine is unconfirmed; no document names it (findings 12-08 04:50).
 - **Why an open valve starves the coil** (capacity −30 % at the target superheat): charge, restriction or sensor placement; needs gauges at the
   unit (tracker item 15).
-- ? **A real suction superheat margin** (owner 12-08 15:39, findings 12-08 16:50): the HA superheat is a template of two whole-degree inputs (integer suction temperature and integer
-  saturation temperature), so a displayed 1 K is compatible with 0 K real and no setting can be judged against a margin with it. Routes: a local Modbus read of the low-pressure
-  saturation register 0x0028 (×0.1 in the protocol map, § Modbus protocol; whether the value moves in 0.1 K steps, and whether a finer suction-temperature register exists, are unchecked)
-  or a clamp thermometer on the suction line read against the display at the unit (tracker item 22).
-- ? **Do the display's spare A/B terminals carry the live Modbus bus?** (owner photos 2026-12-09, § Wiring facts). The wired controller has two
-  unused terminals labelled A / B (back PCB and bottom edge) and an SD-card slot; its live link to the board is the captive grey cable, not these.
-  If the spare terminals are a parallel tap of the display↔board RS485, a USB-RS485 adapter there reads every register the display polls, indoors,
-  receive-only, with no splicing — the most convenient route to the real suction margin (0x0028) above and to the local values of § Modbus protocol
-  (cheaper than CN485 at the outdoor unit). Settle it by connecting at 9600 8N1 and seeing whether Modbus RTU frames (function 03/06/10, slave 1)
-  decode; silent = inactive or a separate port. **Listening is always safe and needs no master**: the display already polls every register for its
-  own screen, so a receive-only node reads the full map (0x0028 included) at the display's poll rate without transmitting. Active polling (registers
-  the display never reads, or writes) would make a second master on a single-master bus — a separate question. Hardware the owner has: a **LilyGO
-  T-CAN485** (ESP32 + onboard RS485 transceiver + screw A/B/GND + Wi-Fi + SD + USB-C, photos `heatpump_lilygo_tcan485_*_2026-12-09.jpg`), which can
-  run ESPHome and report to HA directly — no dongle, no laptop, no separate Modbus-TCP bridge. Its RS485 is on IO21 (RX) / IO22 (TX) per its pinmap;
-  the board's **5 V boost-enable pin (≈ GPIO16) and the RS485 enable/DE pin must be read from LilyGO's schematic** before flashing, or the
-  transceiver stays dead.
+- ? **A real suction superheat margin** (owner 12-08 15:39, findings 12-08 16:50): the HA superheat is a template of two whole-degree inputs, so a displayed 1 K is
+  compatible with 0 K real. The display's poll carries both at finer steps (✔ 2026-12-10): saturation 0x0028 at 0.1 K and suction 0x0015 at 0.5 K, so a bus superheat
+  resolves 0.5 K. Open: a capture with the compressor running, and getting the values into HA (sniffer handoff, § 2026-12-10 11:42).
 - ? **What is the SD-card slot on the display for?** (owner photos 2026-12-09). Not documented in any manual here. These controllers commonly use
   an SD/TF slot for a firmware update or a parameter/data export, but that is unconfirmed for this unit — settle from the display's own menu or the
   technical manual's controller section.
