@@ -3297,3 +3297,17 @@ at P23 34 is unseen. Hold tonight. Decision rule for 12-11 morning (`room "2026-
 Correction to my 12-10 reply on the backup heater: the curve target at probe 1 is 43–44 °C (recorder; 20 + 0.7 × 33 = 43.1), not 37–40;
 the conclusion stands (return 40–42 °C is above target − 5).
 Watcher `param_watch A18` ended 12-10 17:28 "24 h elapsed without a revert"; no watcher or waiter runs (ps on the Odroid and the Mac, 19:25).
+
+### 2026-12-10 19:41 — The ambient probe reads about 5 K warm since 10:17–10:28 (owner: radar 3 °C, Smart Life 2 °C, probe 6 °C)
+
+| Read | Value | Source |
+|---|---|---|
+| Probe, Tuya / bus, 19:37 | 6 / 6.3 °C | recorder, `sensor.heat_pump_ambient`, `sensor.hp_rs485_sniffer_bus_ambient` (same sensor, not a decode fault) |
+| `weather.home`, 19:37 | 0.9 °C | recorder |
+| Night 12-09/10, probe hourly vs weather | 0.6–1.7 vs 0.2–1.5 | `room`, `weather.home` states |
+| Tonight 16:00–18:00, probe hourly vs weather | 8.0–8.4 vs 1.7–4.5 | same |
+| Probe, off periods since 17:01 / running | 7–9 / 6–7 °C | `offperiods`, `raw` (fan-on reads lower, not higher) |
+
+`raw` 09:30–10:45: the probe read 1–3 °C until 10:16, 5–7 during the 10:17 run, and stepped to 11 at 10:28 (off, 10:28–10:44 at 9–11). That is the span the owner worked at the display and CN1 (P05 mistouch 10:17, tap on CN1 at about 10:28). The weather did rise (2.4 at 09:59, 6.8 at 11:01), but tonight it is back to 0.9 while the probe holds 6–8. Off-period power was 108 W before 10:17 and 22–23 W since (`raw`): the heater that ran in the off periods below that probe reading no longer runs. Cause unchecked: a disturbed probe or cable, heat near the probe, or the site. Smart Life's 2 °C is taken to be the app's weather line, unchecked.
+
+Consequences while it lasts: the heating curve target reads 38–40 instead of about 43 at a true 1 °C; every start since 16:46 opened in band 02 (254–260) instead of band 03 (200); ambient − coil reads about 5 against the defrost difference (P14) 6; tonight's `room` rule (probe ≤ 3) and the pinned bus-superheat prediction may get no rows and are void until the probe reads true. No write.
