@@ -162,29 +162,29 @@ sensor:
       int n = id(block0_count);
       id(block0_count) = 0;
       return n;
-  - {platform: template, id: bus_water_inlet, name: "Bus water inlet", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1}
-  - {platform: template, id: bus_water_outlet, name: "Bus water outlet", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1}
-  - {platform: template, id: bus_water_tank, name: "Bus water tank", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1}
-  - {platform: template, id: bus_ambient, name: "Bus ambient", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1}
-  - {platform: template, id: bus_suction_gas, name: "Bus suction gas", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1}
-  - {platform: template, id: bus_evaporator_coil, name: "Bus evaporator coil", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1}
-  - {platform: template, id: bus_internal_coil, name: "Bus internal coil", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1}
-  - {platform: template, id: bus_discharge, name: "Bus discharge", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 0}
-  - {platform: template, id: bus_lp_saturation, name: "Bus low-pressure saturation", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1}
-  - {platform: template, id: bus_suction_superheat, name: "Bus suction superheat", unit_of_measurement: "K", state_class: measurement, accuracy_decimals: 1}
-  - {platform: template, id: bus_low_pressure, name: "Bus low pressure", unit_of_measurement: "bar", device_class: pressure, state_class: measurement, accuracy_decimals: 2}
-  - {platform: template, id: bus_main_eev, name: "Bus main EEV", unit_of_measurement: "steps", state_class: measurement, accuracy_decimals: 0}
-  - {platform: template, id: bus_aux_eev, name: "Bus assistant EEV", unit_of_measurement: "steps", state_class: measurement, accuracy_decimals: 0}
-  - {platform: template, id: bus_compressor_hz, name: "Bus compressor frequency", unit_of_measurement: "Hz", device_class: frequency, state_class: measurement, accuracy_decimals: 0}
-  - {platform: template, id: bus_target_hz, name: "Bus target frequency", unit_of_measurement: "Hz", device_class: frequency, state_class: measurement, accuracy_decimals: 0}
-  - {platform: template, id: bus_dc_bus, name: "Bus DC bus voltage", unit_of_measurement: "V", device_class: voltage, state_class: measurement, accuracy_decimals: 0}
-  - {platform: template, id: bus_compressor_current_raw, name: "Bus compressor current (raw)", state_class: measurement, accuracy_decimals: 0}
-  - {platform: template, id: bus_fan_1, name: "Bus fan 1", unit_of_measurement: "rpm", state_class: measurement, accuracy_decimals: 0}
-  - {platform: template, id: bus_pump_speed, name: "Bus pump speed", unit_of_measurement: "%", state_class: measurement, accuracy_decimals: 1}
-  - {platform: template, id: bus_water_flow, name: "Bus water flow", unit_of_measurement: "m³/h", state_class: measurement, accuracy_decimals: 2}
-  - {platform: template, id: bus_compressor_power_raw, name: "Bus compressor power (raw)", state_class: measurement, accuracy_decimals: 0}
-  - {platform: template, id: bus_unit_power, name: "Bus unit power", unit_of_measurement: "W", device_class: power, state_class: measurement, accuracy_decimals: 0}
-  - {platform: template, id: bus_operating_state, name: "Bus operating state bits", accuracy_decimals: 0}
+  - {platform: template, id: bus_water_inlet, name: "Bus water inlet", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{throttle_average: 30s}]}
+  - {platform: template, id: bus_water_outlet, name: "Bus water outlet", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{throttle_average: 30s}]}
+  - {platform: template, id: bus_water_tank, name: "Bus water tank", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{throttle_average: 30s}]}
+  - {platform: template, id: bus_ambient, name: "Bus ambient", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{throttle_average: 30s}]}
+  - {platform: template, id: bus_suction_gas, name: "Bus suction gas", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{throttle_average: 30s}]}
+  - {platform: template, id: bus_evaporator_coil, name: "Bus evaporator coil", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{throttle_average: 30s}]}
+  - {platform: template, id: bus_internal_coil, name: "Bus internal coil", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{throttle_average: 30s}]}
+  - {platform: template, id: bus_discharge, name: "Bus discharge", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 0, filters: [{throttle_average: 30s}]}
+  - {platform: template, id: bus_lp_saturation, name: "Bus low-pressure saturation", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{throttle_average: 30s}]}
+  - {platform: template, id: bus_suction_superheat, name: "Bus suction superheat", unit_of_measurement: "K", state_class: measurement, accuracy_decimals: 1, filters: [{throttle_average: 30s}]}
+  - {platform: template, id: bus_low_pressure, name: "Bus low pressure", unit_of_measurement: "bar", device_class: pressure, state_class: measurement, accuracy_decimals: 2, filters: [{throttle_average: 30s}]}
+  - {platform: template, id: bus_main_eev, name: "Bus main EEV", unit_of_measurement: "steps", state_class: measurement, accuracy_decimals: 0, filters: [{throttle: 30s}]}
+  - {platform: template, id: bus_aux_eev, name: "Bus assistant EEV", unit_of_measurement: "steps", state_class: measurement, accuracy_decimals: 0, filters: [{throttle: 30s}]}
+  - {platform: template, id: bus_compressor_hz, name: "Bus compressor frequency", unit_of_measurement: "Hz", device_class: frequency, state_class: measurement, accuracy_decimals: 0, filters: [{throttle: 30s}]}
+  - {platform: template, id: bus_target_hz, name: "Bus target frequency", unit_of_measurement: "Hz", device_class: frequency, state_class: measurement, accuracy_decimals: 0, filters: [{throttle: 30s}]}
+  - {platform: template, id: bus_dc_bus, name: "Bus DC bus voltage", unit_of_measurement: "V", device_class: voltage, state_class: measurement, accuracy_decimals: 0, filters: [{throttle_average: 30s}]}
+  - {platform: template, id: bus_compressor_current_raw, name: "Bus compressor current (raw)", state_class: measurement, accuracy_decimals: 0, filters: [{throttle_average: 30s}]}
+  - {platform: template, id: bus_fan_1, name: "Bus fan 1", unit_of_measurement: "rpm", state_class: measurement, accuracy_decimals: 0, filters: [{throttle_average: 30s}]}
+  - {platform: template, id: bus_pump_speed, name: "Bus pump speed", unit_of_measurement: "%", state_class: measurement, accuracy_decimals: 1, filters: [{throttle_average: 30s}]}
+  - {platform: template, id: bus_water_flow, name: "Bus water flow", unit_of_measurement: "m³/h", state_class: measurement, accuracy_decimals: 2, filters: [{throttle_average: 30s}]}
+  - {platform: template, id: bus_compressor_power_raw, name: "Bus compressor power (raw)", state_class: measurement, accuracy_decimals: 0, filters: [{throttle_average: 30s}]}
+  - {platform: template, id: bus_unit_power, name: "Bus unit power", unit_of_measurement: "W", device_class: power, state_class: measurement, accuracy_decimals: 0, filters: [{throttle_average: 30s}]}
+  - {platform: template, id: bus_operating_state, name: "Bus operating state bits", accuracy_decimals: 0, filters: [{throttle: 30s}]}
   - {platform: template, id: bus_fault_bits, name: "Bus fault bits set", accuracy_decimals: 0}
   - {platform: template, id: bus_inverter_fault, name: "Bus inverter fault words", accuracy_decimals: 0}
 

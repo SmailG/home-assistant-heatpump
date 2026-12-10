@@ -422,3 +422,13 @@ Read over the board's API at 13:13 (compressor running) against the Tuya side in
 
 The Tuya low pressure is the bus value truncated to whole bar (3.94 → 3, and 6.01 → 5 at 11:44 is still unexplained). The ESPHome device is not
 yet added to Home Assistant.
+
+### 2026-12-10 13:23: recorder load throttled
+
+Owner 13:16 (on a side agent's note): keep the database growth reasonable. Measured with the unthrottled build: 125 recorder rows in the board's
+first 0.7 min, about 180 a minute (about 260,000 a day) against 41,386 rows in the whole recorder over the previous 24 h (database 94 MB). The
+firmware now sends each measured value as a 30 s mean (`throttle_average: 30s`, 18 sensors) and each step value (EEV steps, Hz, target Hz,
+state bits) as its latest value at most every 30 s (`throttle: 30s`, 5 sensors); fault words and the two binary sensors stay immediate.
+Home Assistant already stores a row only when a state changes, so an unchanged value costs nothing. Flashed 13:17 over Wi-Fi. Measured
+13:19:30–13:22:56 with the compressor running: 74 rows, about 22 a minute (about 32,000 a day, at most 2 a minute per sensor). The 30 s step
+equals the analysis tool's grid; per-reply detail stays in the Mac capture while it runs.
