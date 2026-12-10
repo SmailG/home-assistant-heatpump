@@ -26,7 +26,9 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              Needs CoolProp (setup: uv venv .venv && uv pip install -p .venv -r tools/requirements.txt); without it exits with that command.
   tools/hp_analyse.py hydro FROM TO           hydraulics by phase (boost / descent / pinned / off, post-defrost 20 min excluded): medians of Hz, heat kW,
                                              W, COP (median heat / median W), water flow m3/h, pump target / actual %, outlet - inlet K (the split), fan 1 / 2 rpm,
-                                             probe, coil, Te, coil - Te and probe - Te (per-row differences), SH, discharge, outlet, return;
+                                             probe, coil, Te, coil - Te and probe - Te (per-row differences), SH, discharge, outlet, return,
+                                             and the RS485 bus columns (from 12-10 13:16): rows, superheat median and p10, Te, Tuya SH - bus SH
+                                             (bus suction gas in 0.5 K steps, saturation 0.1 K, 30 s means: finer steps, same sensors);
                                              grouped by settings period (floor, limit, opening, valve period, pump)
                                              (or --by day). 'off' = compressor 0 between two runs. Compares a Silent cycle, a capped start or a pump setting.
   tools/hp_analyse.py offperiods FROM TO      every off period between two runs: start, minutes, median probe, median W, share of samples >= 60 W, median
@@ -91,14 +93,15 @@ ENTITIES = ["compressor_frequency", "main_eev", "suction_superheat", "evaporator
             "heat_output", "electrical_power", "discharge_minus_outlet", "discharge_gas", "water_inlet", "curve_target", "fault_code"]
 BOOST_HZ, FLOOR_TOL, PIN_TOL, DEFROST_VALVE, COIL_JUMP, POST_DEFROST, NEW_ONSET_GAP = 60, 3, 2, 440, 15, 1200, 1200
 CYCLE_ENTITIES = list(hp_cycle.INPUTS) + ["low_pressure"]  # read by `window` and `cycle`
-HYDRO_ENTITIES = ["water_flow", "pump_target", "pump_actual", "water_outlet", "fan_1", "fan_2", "low_pressure_saturation"]
+BUS_HYDRO = ["bus_suction_superheat", "bus_low_pressure_saturation"]  # RS485 sniffer, 0.1 K, 30 s means; recorded since 12-10 13:16
+HYDRO_ENTITIES = ["water_flow", "pump_target", "pump_actual", "water_outlet", "fan_1", "fan_2", "low_pressure_saturation"] + BUS_HYDRO
 EXTRA_ENTITIES = {"window": CYCLE_ENTITIES, "cycle": CYCLE_ENTITIES, "offperiods": ["water_flow"], "aux": ["aux_eev"],
                   "alerts": ["suction_gas", "low_pressure_saturation", "water_outlet"],
                   "hydro": HYDRO_ENTITIES}
 TEMPERATURES = ("evaporator_coil", "ambient", "water_inlet", "water_outlet", "suction_gas", "cooling_coil_condenser_liquid",
                 "low_pressure_saturation")  # |value| > 150 is a corrupt sample
 AUX_MAX = 5000  # steps; real aux_eev readings are 5-549, the one corrupt row read 8410453 (findings 12-08 14:20)
-OPTIONAL = {"curve_target"}  # display only; missing before P22 was switched on (12-04 09:06)
+OPTIONAL = {"curve_target", *BUS_HYDRO}  # display only; missing before P22 was switched on (12-04 09:06)
 
 
 def ts(s):
@@ -128,14 +131,14 @@ def parse_states(text, entities):
         p = line.split("|")
         if len(p) != 3:
             continue
-        e = p[0].replace("sensor.heat_pump_", "")
+        e = p[0].replace("sensor.heat_pump_", "").replace("sensor.hp_rs485_sniffer_", "")
         if e not in S:
             continue  # the __last__ sentinel row of `pull`, or an id not asked for
         try:
             v = float(p[2])
         except ValueError:
             continue
-        if (e == "suction_superheat" and abs(v) > 50) or (e in TEMPERATURES and abs(v) > 150) or (e == "aux_eev" and abs(v) > AUX_MAX):
+        if (e in ("suction_superheat", "bus_suction_superheat") and abs(v) > 50) or (e in TEMPERATURES and abs(v) > 150) or (e == "aux_eev" and abs(v) > AUX_MAX):
             bad += 1
             continue
         S[e].append((float(p[1]), v))
@@ -154,6 +157,11 @@ def last_row(text):
     return None
 
 
+def entity_id(e):
+    """bus_* names are the RS485 sniffer's entities, the rest the Tuya integration's."""
+    return f"sensor.hp_rs485_sniffer_{e}" if e.startswith("bus_") else f"sensor.heat_pump_{e}"
+
+
 def pull(a, b, entities, cache=False):
     """(state changes for [a-1h, b], the recorder's newest valid row over `entities`) in ONE ssh query (one sqlite snapshot) and one cache file.
     The newest row has no upper bound, so a past window that ends in a quiet stretch (rows only on change) is not cut short. A cache file
@@ -162,7 +170,7 @@ def pull(a, b, entities, cache=False):
     CACHE.mkdir(parents=True, exist_ok=True)
     f = CACHE / f"{key}.txt"
     if not (cache and f.exists() and last_row(f.read_text()) is not None):
-        ids = ",".join(f'\\"sensor.heat_pump_{e}\\"' for e in entities)
+        ids = ",".join(f'\\"{entity_id(e)}\\"' for e in entities)
         q = (f'select m.entity_id, s.last_updated_ts, s.state from states s join states_meta m on m.metadata_id=s.metadata_id '
              f'where m.entity_id in ({ids}) and s.state not in (\\"unknown\\",\\"unavailable\\") '
              f'and s.last_updated_ts between {a - 3600} and {b} '
@@ -184,7 +192,7 @@ def pull(a, b, entities, cache=False):
         sys.exit(f"ERROR: no rows for {empty} in {cet(a)}..{cet(b)}; check the entity names (states_meta)")
     for e in OPTIONAL:
         if e in entities and not S[e]:
-            print(f"# note: no {e} rows in this window (the curve sensor exists since 12-04 09:06); shown as -")
+            print(f"# note: no {e} rows in this window (the curve sensor exists since 12-04 09:06, the bus_ sensors since 12-10 13:16); shown as -")
     print(f"# window {cet(a)}..{cet(b)} CET; rows: " + ", ".join(f"{e} {len(S[e])}" for e in entities) +
           f"; bad samples dropped {bad}; last data {cet(last, '%Y-%m-%d %H:%M:%S') if last else '-'}")
     return S, last
@@ -625,7 +633,8 @@ def aux_events(S, a, b):
 HYDRO_KEYS = (("hz", "compressor_frequency"), ("heat", "heat_output"), ("w", "electrical_power"), ("flow", "water_flow"),
               ("pt", "pump_target"), ("pa", "pump_actual"), ("split", None), ("fan1", "fan_1"), ("fan2", "fan_2"),
               ("probe", "ambient"), ("coil", "evaporator_coil"), ("te", "low_pressure_saturation"), ("sh", "suction_superheat"),
-              ("dis", "discharge_gas"), ("out", "water_outlet"), ("ret", "water_inlet"))
+              ("dis", "discharge_gas"), ("out", "water_outlet"), ("ret", "water_inlet"),
+              ("bsh", "bus_suction_superheat"), ("bte", "bus_low_pressure_saturation"))
 
 
 def hydro_label(r, hz_next, t, T, onsets):
@@ -649,7 +658,7 @@ def hydro_groups(rows, T, onsets, by):
             continue
         key = cet(t, "%m-%d") if by == "day" else (f"floor {param(T, 'floor', t):.0f} lim {eff_limit(T, t):.0f} "
                                                       f"open {param(T, 'opening', t):.0f} per {param(T, 'period', t):.0f} pump {param(T, 'pump', t)}")
-        g = groups.setdefault(key, {}).setdefault(lab, {k: [] for k in [k for k, _ in HYDRO_KEYS] + ["c_te", "p_te"]})
+        g = groups.setdefault(key, {}).setdefault(lab, {k: [] for k in [k for k, _ in HYDRO_KEYS] + ["c_te", "p_te", "dsh"]})
         for k, e in HYDRO_KEYS:
             if e is None:
                 if r.get("water_outlet") is not None and r.get("water_inlet") is not None:
@@ -661,13 +670,16 @@ def hydro_groups(rows, T, onsets, by):
             g["c_te"].append(r["evaporator_coil"] - te)
         if te is not None and r.get("ambient") is not None:
             g["p_te"].append(r["ambient"] - te)
+        if r.get("suction_superheat") is not None and r.get("bus_suction_superheat") is not None:
+            g["dsh"].append(r["suction_superheat"] - r["bus_suction_superheat"])
     return groups
 
 
 def cmd_hydro(rows, T, onsets, by):
     groups = hydro_groups(rows, T, onsets, by)
     print(f"{'group':53} {'phase':8} {'n':>5} {'Hz':>4} {'heat':>5} {'W':>5} {'COP':>4} {'flow':>5} {'pump t/a':>9} {'split K':>7} {'split p90':>9} "
-          f"{'fan1':>5} {'fan2':>5} {'probe':>5} {'coil':>5} {'Te':>5} {'c-Te':>4} {'p-Te':>4} {'SH':>3} {'dis':>4} {'out':>4} {'ret':>4}")
+          f"{'fan1':>5} {'fan2':>5} {'probe':>5} {'coil':>5} {'Te':>5} {'c-Te':>4} {'p-Te':>4} {'SH':>3} {'dis':>4} {'out':>4} {'ret':>4} "
+          f"{'nbus':>4} {'bSH':>4} {'bSHp10':>6} {'bTe':>5} {'SH-bSH':>6}")
     for key, labs in groups.items():
         for lab in ("boost", "descent", "pinned", "off"):
             g = labs.get(lab)
@@ -678,10 +690,20 @@ def cmd_hydro(rows, T, onsets, by):
             print(f"{key:53} {lab:8} {len(g['hz']):5} {q(g['hz'], '{:.0f}'):>4} {q(g['heat']):>5} {q(g['w'], '{:.0f}'):>5} {hydro_cop(g):>4} {q(g['flow'], '{:.2f}'):>5} "
                   f"{q(g['pt'], '{:.0f}'):>4}/{q(g['pa'], '{:.0f}'):<4} {q(g['split']):>7} {p90:9.1f} {q(g['fan1'], '{:.0f}'):>5} {q(g['fan2'], '{:.0f}'):>5} "
                   f"{q(g['probe'], '{:.0f}'):>5} {q(g['coil'], '{:.0f}'):>5} {q(g['te'], '{:.0f}'):>5} {q(g['c_te'], '{:.0f}'):>4} {q(g['p_te'], '{:.0f}'):>4} {q(g['sh'], '{:.0f}'):>3} {q(g['dis'], '{:.0f}'):>4} "
-                  f"{q(g['out'], '{:.0f}'):>4} {q(g['ret'], '{:.0f}'):>4}")
+                  f"{q(g['out'], '{:.0f}'):>4} {q(g['ret'], '{:.0f}'):>4} {len(g['bsh']):4} {q(g['bsh']):>4} {p10(g['bsh']):>6} {q(g['bte']):>5} {q(g['dsh']):>6}")
     print("# medians per phase; split = water outlet - inlet (integer sensors); pump t/a = pump target / actual %; Te = low-pressure saturation temperature; "
           "off = compressor 0 between runs; post-defrost 20 min excluded; the timeline's 'pump' value labels the group; "
-          "COP = median heat / median W (running phases); c-Te = coil - Te and p-Te = probe - Te, medians of the per-row differences")
+          "COP = median heat / median W (running phases); c-Te = coil - Te and p-Te = probe - Te, medians of the per-row differences; "
+          "nbus / bSH / bSHp10 / bTe = RS485 bus rows, superheat median and 10th percentile, Te (0.1 K, 30 s means, from 12-10 13:16); "
+          "SH-bSH = median per-row Tuya superheat minus bus superheat")
+
+
+def p10(v):
+    """10th percentile (nearest rank, one decimal), '-' when empty."""
+    if not v:
+        return "-"
+    s_ = sorted(v)
+    return f"{s_[int(len(s_) * 0.1)]:.1f}"
 
 
 def hydro_cop(g):
@@ -1163,6 +1185,24 @@ def selftest():
     i = brow.index("boost")
     chk("hydro printed row: COP after phase n Hz heat W; c-Te and p-Te under their headers",
         head[head.index("phase") + 5] == "COP" and brow[i + 5] == "2.50" and col("c-Te") == "4" and col("p-Te") == "7")
+    # bus columns: per-row Tuya - bus superheat, rows without a bus value skipped, p10 nearest rank, bus ids and names round-trip
+    Hb = [(t, dict(r, suction_superheat=2, bus_suction_superheat=(1.4 if j % 2 else None), bus_low_pressure_saturation=-4.6))
+          for j, (t, r) in enumerate(H)]
+    gb = next(iter(hydro_groups(Hb, Tt, [], "period").values()))
+    nb = sum(len(v["bsh"]) for v in gb.values())
+    chk("hydro bus: only rows with a bus value count, SH-bSH is per row", nb == sum(1 for j, _ in enumerate(H) if j % 2 and hydro_label(
+        H[j][1], H[j + 1][1].get("compressor_frequency") if j + 1 < len(H) else None, H[j][0], Tt, []) and j + 1 < len(H))
+        and all(abs(d - 0.6) < 1e-9 for v in gb.values() for d in v["dsh"]))
+    chk("hydro bTe reads the bus saturation, not the Tuya one", all(v["bte"] and set(v["bte"]) == {-4.6} for v in gb.values() if v["hz"] and v["bte"]) and any(v["bte"] for v in gb.values()))
+    chk("p10 nearest rank and empty", p10([5, 1, 3, 2, 4, 6, 7, 8, 9, 10]) == "2.0" and p10([]) == "-")
+    Sb, _ = parse_states("sensor.hp_rs485_sniffer_bus_suction_superheat|1.0|1.3\nsensor.hp_rs485_sniffer_bus_suction_superheat|2.0|99\n",
+                         ["bus_suction_superheat"])
+    chk("bus entity id maps both ways; a bus superheat over 50 is dropped", entity_id("bus_suction_superheat") == "sensor.hp_rs485_sniffer_bus_suction_superheat"
+        and entity_id("ambient") == "sensor.heat_pump_ambient" and Sb["bus_suction_superheat"] == [(1.0, 1.3)])
+    bout = captured(cmd_hydro, Hb, Tt, [], "period").splitlines()
+    bh, bb = bout[0].split(), next(l for l in bout if " pinned " in l).split()
+    chk("hydro printed row: bSH and SH-bSH under their headers", bb[len(bb) - len(bh) + bh.index("SH-bSH")] in ("0.6", "-")
+        and bh[-5:] == ["nbus", "bSH", "bSHp10", "bTe", "SH-bSH"])
     # FROM/TO with seconds; timeline codes map to roles; the grid stops at the last data
     chk("ts accepts seconds", ts("2026-12-10 07:16:45") - ts("2026-12-10 07:16") == 45)
     chk("timeline codes map to roles", timeline_key("A01") == "period" and timeline_key(" r12 ") == "floor" and timeline_key("0x0061") == "global_min"

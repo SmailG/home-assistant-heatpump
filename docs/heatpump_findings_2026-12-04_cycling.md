@@ -3202,3 +3202,45 @@ probe 9 and 13 °C. Both restarts came at return = curve target − 6 (P01 5): 1
 4 min at probe 1), and the probe rise lowered the curve target (P24 7: 0.7 K per kelvin), from 39 to 34–35 during the 11:16 period, so the restart
 point receded from 33 to about 29 while the return fell toward it. Room held 24.3 °C hourly through 10:00–11:00 (`room`), so the house lost
 nothing. Normal weather behaviour, nothing to change. Whether sun warmed the probe above the air at its shaded position is unchecked.
+
+### 2026-12-10 16:44 — The day's runs, the first bus superheat, and a correction to the A01 verdict (owner question 16:38)
+
+**Correction to 07:17 / 07:19.** The 30 s verdict ("both 30 s runs fall below every 25 s run, about 3 %, the floor lost to the slower descent")
+does not hold against the 25 s runs that followed at the same probe (1–2 °C), `cycle` 04:40–10:17:
+
+| Run | A01 | min | pinned min | of ideal |
+|---|---|---|---|---|
+| 04:42, 05:19 | 25 | 19 | 3.0 | 0.452, 0.453 |
+| 05:55 | 25 | 16 | 1.5 | 0.443 |
+| 06:27, 07:00 | 30 | 18, 16 | 0.5, 0.0 | 0.429, 0.428 |
+| 07:32 | 25 | 20 | 4.5 | 0.453 |
+| 08:09 | 25 | 17 | 0.5 | 0.443 |
+| 08:42, 09:13, 09:45 | 25 | 16, 16, 14 | 0.5, 0.5, 0.0 | 0.435, 0.435, 0.422 |
+
+At 25 s the runs also lost the floor and read 0.422–0.435 once they shortened to 14–16 min. The 30 s runs sit at the bottom of the 25 s range
+(n = 2): the effect of A01 is not shown either way. "Run length explains it" is a candidate, not a finding: at matched length (05:55, 08:09)
+25 s reads 0.443. A01 stays 25 s; nothing to write.
+
+**P23 34 (candidate, one morning).** `window` at probe about 2: P23 35, 00:03–05:18: ideal 5.20, of ideal 0.474, el/heat 0.420;
+P23 34 (mostly), 07:32–10:16: ideal 5.30, of ideal 0.463, el/heat 0.424. The lower curve bought lift and appears to give it back as shorter
+runs with less floor; el/heat is flat. Judged by tonight and the hourly room, not by this morning.
+
+**First RS485 superheat** (`hydro`, new bus columns, 13:16–16:40, probe 8–11, P23 34 / A01 25):
+
+| Phase | n bus | bus SH median | bus SH p10 | bus Te | Tuya SH |
+|---|---|---|---|---|---|
+| boost (49 Hz) | 44 | 5.9 K | 5.5 K | −1.8 °C | 5 K |
+| descent | 23 | 4.3 K | 3.9 K | 1.1 °C | 4 K |
+| pinned | 0 | – | – | – | – |
+
+- The bus superheat is the same sensors in finer steps (suction gas 0.5 K, saturation 0.1 K), 30 s means; not a more accurate sensor.
+  SH − bSH (−0.7 boost, +0.1 descent) pairs an instantaneous integer template with a trailing mean and may be lag: no offset is carried to the floor.
+- No afternoon run reached the floor (openings 245–258, stop in the descent), so the floor superheat, the thin margin, is unmeasured by the bus.
+- The afternoon boost reads COP 2.74 against descent 2.66, the reverse of the night, with probe − coil 6 K against 3 K at night: probe-binned
+  afternoon figures are not quoted until `raw` is read (probe position, sun).
+
+**Prediction for tonight (written before the data).** Floor superheat by the bus: pinned bSH p10 ≥ 1.0 K and Tuya's 0–1 K rows read ≥ 1 K on the bus.
+Settles it: `hydro "2026-12-10 18:00" "2026-12-11 07:00"` with pinned nbus ≥ 30 (at least 15 min of floor rows); if pinned nbus < 30,
+descent bSHp10 is the lower bound and the question stays open. If the floor p10 is under 0.5 K, the lever is the band lower limit (A33 80),
+which sets the pinned superheat; not the target superheat. The wet-suction notification stays on Tuya until that night is replayed with `alerts`.
+Off-period draw: 108 W at probe 1 (night) against 23 W at probe 11 (afternoon), consistent with the base-plate heater; its bus flag is the check tonight.
