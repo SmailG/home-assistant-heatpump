@@ -300,5 +300,24 @@ What this changes:
 - **Traffic alone does not stop the board.** Five minutes of the same traffic that preceded the 10:28 freeze passed cleanly, so "traffic on RO,
   failure within seconds" no longer holds. The 10:28 freeze came with a USB-C the owner then found loose, which fits a supply dip as well (unchecked).
   The 12-09 failures were on the power bank. A supply cause is back in front; the 5 V RO question stays open (meter RO to GND).
-- **GPIO17 does not control the receiver.** RO toggles the same with /RE driven high, which should disable the MAX13487E's output. Either GPIO17
-  is not wired to /RE on this board or /RE is tied low on the board (unchecked; LilyGO publishes no schematic).
+- **/RE high does not mute RO, as designed.** On the MAX13487E, /RE low forces the receiver on and /RE high hands it to the AutoDirection
+  state machine, which keeps it on while the driver is off (Analog Devices MAX13487E/MAX13488E datasheet Rev. 3, pin 2 and the receiving
+  function table). RO toggling in both states is expected (corrected 12-10 11:45).
+
+### 2026-12-10 11:42: frames decoded, the board runs
+
+`docs/heatpump_rs485_sniffer.yaml` (UART RX on GPIO21, 9600 8N1, no `modbus`, no `uart.write`) plus a `debug:` reset reporter, flashed over USB
+at 11:41 (owner go 11:40 "Proceed"), board on the Mac's USB, A/B on CN1 yellow/blue. Clean boot (power-on reset, 0 unsuccessful attempts, good-boot
+mark passed at 11:43:16); still logging frames at 11:45. Log `logs/sniffer/uart_run1_20261210_1142.log`: 541 hex lines, **268 frames with a valid
+Modbus CRC** from 11:42:17 to 11:44:25; the rest are long responses split across the 20 ms grouping timeout, not errors (unchecked one by one).
+
+| Display request (slave 1, function 03) | Times in 2 min 8 s |
+|---|---|
+| read 0x0000, 63 registers | 53 |
+| read 0x003F, 310 registers | 54 |
+| read 0x7FF0, 10 registers | 54 |
+
+So the display polls three blocks about every 2.4 s. The supply explanation now carries the failures: the same UART build that crashed on the
+power bank (12-09) runs on the Mac's USB with the bus traffic it crashed on (unchecked against the power bank itself). Next: decode the three
+blocks against `docs/heatpump_modbus_protocol_CC1010B_v1.0.pdf` (0x0028 is the low-pressure saturation the project wants), then a supply the
+board can run on unattended.

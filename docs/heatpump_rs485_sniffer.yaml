@@ -17,7 +17,7 @@
 # PINS — authoritative, from LilyGO pin_config.h (branch arduino-esp32-libs_v3.0.1):
 #   ME2107_EN      GPIO16  -> HIGH: powers the RS485/CAN boost (MANDATORY; else transceiver is dead)
 #   RS485_EN  =SHDN GPIO19 -> HIGH: transceiver awake (SHDN active-high; not a driver enable)
-#   RS485_CALLBACK=/RE GPIO17 -> LOW: receiver output ENABLED (HIGH would mute RX)
+#   RS485_CALLBACK=/RE GPIO17 -> LOW: receiver forced on; HIGH: AutoDirection (receiver on while the driver is off; MAX13487E datasheet pin 2)
 #   RS485_RX       GPIO21  (UART RX)
 #   RS485_TX       GPIO22  (UART TX; defined so it is held idle-high, never transmits)
 #   (README lists RS485_EN as IO9 — that is the outlier; the pin_config.h header says 19. Use 19.)
