@@ -215,3 +215,17 @@ not isolated. Candidates for the missing data, unchecked: the GND wire from the 
 Mac (no common reference), or the A/B wiring moved. Next: with the GND wire attached as on 12-09 and the console on USB, the diagnostic
 image gives the reset reason at the first frame. A GND wire from the pump's CN1 to a board on the Mac's USB ties the Mac's ground to the
 pump's low-voltage ground (CN1 is 12 V SELV): the owner's call.
+
+### 2026-12-10 09:35–09:41: GND connected, still no edge on RO and no crash
+
+The owner reconnected the GND from the CN1 white wire (09:35 "Try now gnd is connected"); the board stayed on the Mac's USB running
+`sniffer_diag.yaml` (log `logs/sniffer/usb_gnd_20261210_0935.log`). 60 five-second windows, 09:35:58 to 09:40:53, both /RE states: RO high in
+100 of 100 samples in every window, the hardware pulse counter 0 in every window; no reset, no boot line (the board ran on from 07:46).
+
+Reading: no data reaches RO with A/B on the display's bottom spare screw terminals and a common ground. The receiver's idle-high output is
+what a fail-safe receiver gives on an idle or open line, so this cannot tell a silent port from a missing connection. This file's own pinout
+note says the live display↔outdoor bus is CN1's captive cable, "NOT the display's spare screw terminals"; the spare terminals may be a
+separate, idle port. The 12-09 inference "the tap is live" rested on the crashes, not on observed frames, and the crashes on 12-09 came with
+the GND connected on the power bank; today the same GND on the Mac's USB gives no crash. Both the crash cause and the tap point are open.
+Next (owner at the unit): meter A−B at the spare terminals and at CN1 with the display on (an idle RS485 line reads a steady few hundred mV;
+polling makes it flicker), then move the tap to whichever carries the polling.
