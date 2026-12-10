@@ -2986,3 +2986,24 @@ hold the curve, read two more clean days; the owner decides.
 - **Mild-probe efficiency:** "unaffected" in 17:22 is too strong; `cycle` reads 0.40–0.43 of ideal at probe 4–9 against 0.42–0.46 at probe 0–1, not
   distinguishable in one day.
 - **Windows "to 17:35"** in 17:22 were pulled at 17:20 with last data 17:26: the span is 00:00 to 17:26.
+
+### 2026-12-10 04:52 — The night 12-09 17:00 to 12-10 05:00 at the standing settings (owner question 04:50)
+
+Settings unchanged all night (shadow snapshot 04:50: 0 indexes changed since 12-09 16:20): points 50 / 65, R12 35, P01 5, P23 35 / P24 7,
+opening 200, limit 80. Probe 0.6 to 5.5 °C, mostly 1 to 2.
+
+| Figure (tool) | Value |
+|---|---|
+| runs (`runs`) | 19 starts 17:00 to 04:42, 18 to 27 min on, 15 to 17 min off; 0 defrosts, 0 rises |
+| `window` 18:19 to 04:41 | 1.54 starts/h, boost 42 % of on time, el/heat 0.417 all-in, 0.425 running, of ideal 0.469 |
+| comparison `window` | 12-09 08:50 to 12:58 of ideal 0.441; 12-09 04:41 to 08:49 0.420 (one defrost); 12-08 18:00 to 23:59 0.462 |
+| `cycle` per run | of ideal 0.433 to 0.460, COP 2.28 to 2.42, Te −3 to −4, Tc 47 to 49 |
+| `hydro` boost / descent / pinned | 49 / 35 / 34 Hz; heat 8.2 / 6.7 / 6.7 kW; W 3638 / 2502 / 2486; Te −5 / −2 / −1; SH 5 / 2 / 1 K; discharge − outlet about 6 / 9 / 10 K |
+| `alerts` | wet suction 0 fires (30 short spans, all two-input re-render artefacts); discharge collapse 0; open valve 0 |
+| `room` hourly | 23.7 at 18:00, 23.9 from 20:00, 24.0 at 23:00, 24.1 to 24.2 from 00:00 to 03:00 (probe 0.6 to 1.7) |
+
+Reading: a clean, regular night; the of-ideal figure is the highest window on record but one window is not a verdict (spread rule).
+The pinned superheat sits at 1 to 2 K with the valve on its lower limit 80; discharge − outlet stays 9 to 11 K and no wet-suction
+span lasts past 31 s, so it is margin used, not floodback. The room climbed through the band to 24.1 to 24.2 at probe about 1 °C:
+P23 35 is about one step high at this probe (the owner's 34 → 35 at 02:30 on 12-09 is the step size). Neither curve-judge condition
+(night ≤ −5, clean day ≥ +3) was met; the curve stays the owner's call.
