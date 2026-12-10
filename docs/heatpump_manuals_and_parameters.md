@@ -766,4 +766,4 @@ Not settled yet (most need someone at the pump):
   done; the gauge check (subcooling, superheat at both speeds) by a technician is pending (tracker item 15).
 - Whether the curve saves electricity: kWh per degree-day with P22 alternating on/off on mild days (plan § Rollout 6). The
   metric's first valid day is 2026-12-05.
-- **Comfort at P01 = 3:** the curve is P24 7 / P23 35 since 12-09 about 02:30 (owner; 33 from 12-08 23:42) (room target 23.8–24.0 °C); the room, 24.2–24.4 and rising at P23 29, decides the next step: 27 if it keeps rising after two nights (tracker item 4).
+- **Comfort at P01 = 3:** the curve is P24 7 / P23 34 since 12-10 about 05:30 (owner; 35 from 12-09 02:30, 33 from 12-08 23:42) (room target 23.8–24.0 °C); the room, 24.2–24.4 and rising at P23 29, decides the next step: 27 if it keeps rising after two nights (tracker item 4).

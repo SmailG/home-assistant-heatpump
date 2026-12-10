@@ -3007,3 +3007,11 @@ The pinned superheat sits at 1 to 2 K with the valve on its lower limit 80; disc
 span lasts past 31 s, so it is margin used, not floodback. The room climbed through the band to 24.1 to 24.2 at probe about 1 °C:
 P23 35 is about one step high at this probe (the owner's 34 → 35 at 02:30 on 12-09 is the step size). Neither curve-judge condition
 (night ≤ −5, clean day ≥ +3) was met; the curve stays the owner's call.
+
+### 2026-12-10 05:41 — Ambient reference point of the heating curve (P23) 35 → 34 by the owner at the app
+
+Owner 05:40: "Changed to 34". Shadow snapshot 05:40 against 04:50: DP 118[12] 35 → 34, changed 1, nothing else moved. Reason: the
+04:52 entry (room 24.1 to 24.2 from 00:00 at probe 0.6 to 1.7 with 35). Prediction: at a probe of about +1 the hourly room settles
+in 23.8 to 24.0 within a night; counter-evidence written before the data: on 12-09 03:00 to 06:00 the room read 23.5 to 23.7 at probe
++1 to −0.3 with 35 set only since 02:33 (room still catching up), so a night at or below 0 could read under the band with 34.
+Judged by hourly `room` at matched probe; P23 35 is the undo.
