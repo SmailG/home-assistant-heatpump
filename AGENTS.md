@@ -43,6 +43,8 @@ not in this folder:
 | Before reporting a figure, a cause or a judgement; before any write to the pump | `.Codex/skills/hp-report/SKILL.md`, `.Codex/skills/hp-write/SKILL.md` |
 | The rules (what never to do, checklists), all loaded every session | `.Codex/rules/`: `pump-writes.md`, `figures-and-reports.md`, `mechanism-first.md` (name the losing side of the cycle with `hydro` before any step; a phase is judged by efficiency, not length), `watchers-arming.md`, `tuya-network-secrets.md`, `docs.md`, `odroid-sync-deploy.md`, `watchers.md` (editing a watcher script); the checklists `.Codex/skills/hp-write`, `hp-report`, `hp-watch` |
 | See the parameter values as first read | `docs/heatpump_params_snapshot_2026-12-03.json` |
+| The compressor's own limits (natural frequencies 15.3 / 20.4 / 29.1 / 33.3 Hz, discharge superheat ≥ 10 K, ≤ 6 starts/h, 900–6600 rpm) | `docs/heatpump_compressor_WHP32900VSKTQ9JK_spec_20221028.pdf`; summary in the reference doc's compressor entry |
+| The RS485 sniffer (receive-only ESPHome tap): board state, crash bisection, recovery (safe mode = OTA 3232 open, API 6053 closed) | `docs/heatpump_rs485_sniffer_handoff_2026-12-09.md` |
 
 `docs/heatpump_manual_params.md` is the older German-manual transcription, superseded (banner at its top).
 
@@ -79,6 +81,9 @@ tools/sync_from_odroid.sh
 # index against § Current state (`bash tools/shadow_snapshot.sh` does it against the last snapshot); a changed index with no timeline row gets one ("owner at the app or display") after asking. The recorder shows
 # such a change on number.heat_pump_* with no HA user context (context_user_id_bin empty) at the next shadow poll.
 ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 parameter_group_2 parameter_group_3 parameter_group_4 parameter_group_5 parameter_group_6 parameter_group_7 parameter_group_8' < tools/shadow_read.py
+# The pump's power switch (DP 1) in HA is `switch.stan_katanga_hvac_switch` (core tuya; the dashboard's "Heat pump" tile). A toggle at the app or the
+# device shows in the recorder with an empty context_user_id_bin; the pw_heatpump integration exposes no DP 1 entity (tools/power_write.py writes it).
+# A findings entry is stamped from `date +%H:%M` at the moment of writing (the Mac and the Odroid clocks agree to seconds, checked 12-09 17:22).
 # `config/heatpump_automations.yaml` and `config/heatpump_dashboard.yaml` are HA files, not documents: never glob `config/heatpump_*`;
 # documents are selected by extension (the sync script's exclude list is the pattern).
 
@@ -88,7 +93,8 @@ scp config/<file> odroid:/srv/nvme/docker-apps/homeassistant/config/<file>
 # Validate configuration (no errors printed after "Testing configuration" = valid)
 ssh odroid 'docker exec homeassistant python -m homeassistant --script check_config -c /config'
 
-# Apply a change to Python or configuration.yaml
+# Apply a change to Python, configuration.yaml or heatpump_automations.yaml (no API token path for automation.reload here); the restart writes a fresh
+# home-assistant.log whose first "attached to tuya MQ" line proves it, about 60 s after `docker ps` shows the container up
 ssh odroid 'docker restart homeassistant'
 ssh odroid 'tail -50 /srv/nvme/docker-apps/homeassistant/config/home-assistant.log'
 # expect "attached to tuya MQ" with today's timestamp, about 20–60 s after start. The previous run's log is .log.1.
@@ -98,9 +104,18 @@ ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < to
 
 # Every operating figure (runs, phases, defrosts, daily) comes from this tool; FROM/TO in CET. Run selftest first.
 python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "2026-12-07 12:00" "2026-12-07 18:00"
+# FROM/TO are "YYYY-MM-DD HH:MM" or "...:SS" (the header's `last data` stamp, the recorder's newest row, pastes as TO). The grid ends one step after
+# that row ("# grid ends at" line) and `alerts` at the row itself, so no subcommand forward-fills past the data (until 12-10 a 16 min run read
+# 29 min); a run reaching that end still carries `+` and is not final, and at the live edge a recorder stall reads like a steady state.
+# Timeline rows may use the code or the role: A01 = period, R12 = floor, A33 = limit, A17 = opening, A16 = opening_b02, 0x0061 = global_min (`timeline_key`).
+# Notification rules: a gate that must hold while the signature holds goes INSIDE the template trigger, never as a `conditions:` entry. A `for:` template
+# trigger fires once, at the end of the first hold, and does not re-arm while the template stays true, so an outside condition evaluated false there
+# silences the whole span (open-valve rule, 12-09 17:24). Replay the rule with `alerts` before and after.
+# `alerts` replays wet suction, discharge collapse and the open-valve rule (compound predicate, run-age gate) with HA `for:` semantics.
 # subcommands (flags go AFTER "FROM" "TO": phases FROM TO --by day): runs | phases [--by day|period] | defrosts | daily | window | raw | starts | boost | rises | cycle | offperiods | room | aux | alerts | hydro [--by day] | live-controls; --cache reuses a pull
 # A boost is compressor >= 60 Hz while frequency point 9 (R08) is 70 (the timeline decides); under a cap it is point 9 - 5 (59 reads under a 60 Hz cap), `boost` samples at point 9 - 2.
-# `hydro FROM TO` = medians per phase (boost / descent / pinned / off) of Hz, heat, W, water flow, pump target / actual, outlet - inlet split, fan rpm: compares a mode, a cap or a pump setting.
+# `hydro FROM TO` = medians per phase (boost / descent / pinned / off) of Hz, heat, W, COP, flow, pump, split, fan, probe, coil, Te, coil − Te, probe − Te, SH, discharge,
+#   outlet, return; grouped by floor / limit / opening / valve period / pump, so a period or setting change splits itself: compares a mode, a cap, a valve or pump setting.
 # heat_output is negated on defrost samples (the sensor is unsigned; the loop loses that heat): `window` and `cycle` count a defrost as negative heat since 12-09 07:40.
 # `alerts FROM TO` replays the HA notification rules (wet suction, discharge collapse and threshold variants) on the raw recorder rows with HA `for:` semantics: fires per rule and day.
 # `selftest` = predicate controls on synthetic data; `live-controls` = known real cases on the recorder (12-07 15:33 counts as a defrost, 17:35 does not).
@@ -127,11 +142,12 @@ ssh odroid 'docker exec -i homeassistant python3 - off' < tools/power_write.py
 # After a write made at the app or the display, the whole-set diff is mechanical: snapshot every group to logs/shadow/ and diff against the previous one
 bash tools/shadow_snapshot.sh            # (selftest: bash tools/shadow_snapshot.sh selftest); run it at session start and after every owner write
 ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <value>' < tools/param_write.py
+# parameter_group_N is DP 117+N (group_1 = 118 user parameters … group_7 = 124; group_8 = 126): A01 = parameter_group_4 index 4, R08 / R09 = parameter_group_2 18 / 19
 
 # Staged watcher for a parameter test (generic: GROUP INDEX REVERT_STORED HOURS; a18_watch.sh = parameter_group_5 1 with LABEL=A18), on the Odroid.
 # Rules and the checklist: .Codex/rules/watchers-arming.md, /hp-watch.
 ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 bash param_watch.sh parameter_group_5 1 100 selftest && (LOCAL=1 LABEL=A18 nohup bash param_watch.sh parameter_group_5 1 100 24 >/dev/null 2>&1 &)'
-# Wait for one recorder event (run-end | run-start | defrost (valve >= 440 with the compressor on; a shutdown stroke does not count) | ge SENSOR V | le SENSOR V | fault | data-after "YYYY-MM-DD HH:MM", the recorder has reached that instant; a `raw` window past the last data is forward-filled, so never wait on row counts), transition-based, read-only; `test` proves it on recorded instants:
+# Wait for one recorder event (run-end | run-start | defrost (valve >= 440 with the compressor on; a shutdown stroke does not count) | ge SENSOR V | le SENSOR V | fault | data-after "YYYY-MM-DD HH:MM", the recorder has reached that instant; wait on it, never on row counts), transition-based, read-only; `test` proves it on recorded instants:
 bash tools/hp_wait.sh test && SINCE="$(date +'%Y-%m-%d %H:%M')" TIMEOUT_MIN=240 bash tools/hp_wait.sh run-end
 
 # tools/f2_trial.sh, f2_hold.sh, f3_valve_floor_test.sh, f6_a01_test.sh, r12_floor_test.sh: past staged watchers; their logs are in logs/
@@ -149,19 +165,18 @@ One line per topic, replaced as it changes; measurements and history are in the 
 
 - **Live table:** R12 35 Hz (DP 120[2]; 40 factory), frequency points 30 … 85 in 5 Hz steps (DP 119[10]–120[1]; **points 9 / 10 at 50 / 65 since 12-09 04:4x** (owner go 04:23; 55 / 70 from 03:33, one run; 60 / 65 from 02:22, two runs; all on prediction A at probe +1; 70 / 75 before), the boost's lever, plan § 5a, judged by `window` kWh integration at matched probe, `hydro` boost Te and pinned minutes; point 10 at 65 serves starts at or below about −3 and relies on the 7 K band targets to close the valve in modulation (12-08 06:30),
   A33 80 (band 03 lower limit, 122[16]), bands 02 / 04 limits 80 (122[15], [17]), minimum opening 0x0061 70 (123[3], labelled hot-water, floors
-  heating too), A01 25 s (121[4]), heating opening ladder 350, 300, 260, 200, 160, 190, 120, 100 (121[17]–122[4]; A18 140 → 160 at 12-08 17:31, owner go 17:30, never started at 140), band target superheat
-  7, 6, 6, 7, 7, 4, 4, 4 K (121[5–12]; A05 / A06 5 / 4 → 7 K standing since 12-08 16:46, owner go 16:44, judged by `phases --by period`), D06 70, in/out compensation −0.6 K, P22 on, **P23 35** (owner at the app, 34 at 12-09 01:59 and 35 at 02:33, "the temperature started falling"; 33 from the 23:42 curve step) and P24 7 (curve step 12-08 23:42, owner go 23:41, for a room of 23.8–24.0; P23 had read 29 since 16:29, set by the owner at the app or display (confirmed 12-09 00:01)), P01 5 (owner at the app 12-09 08:55 on my recommendation; 4 from 03:29 to 08:55, 3 from about 02:50 for faster analysis cycles; judged by starts/h and run length at matched probe, findings 08:55), P14 6, circulation pump Manual 80 %
+  heating too), A01 25 s (121[4]; 30 factory; 30 again 12-10 06:13–07:18 as the dry-tail test: two cycles about 3 % lower, the floor phase lost to the slower descent, reverted on owner go 07:18, findings 12-10 07:17 / 07:20), heating opening ladder 350, 300, 260, 200, 160, 190, 120, 100 (121[17]–122[4]; A18 140 → 160 at 12-08 17:31, owner go 17:30, never started at 140), band target superheat
+  7, 6, 6, 7, 7, 4, 4, 4 K (121[5–12]; A05 / A06 5 / 4 → 7 K standing since 12-08 16:46, owner go 16:44, judged by `phases --by period`), D06 70, in/out compensation −0.6 K, P22 on, **P23 34** (owner at the app 12-10 between 04:50 and 05:40, on the 04:52 recommendation: room 24.1–24.2 at probe about 1 with 35; 35 from 12-09 02:33, 34 at 01:59, 33 from the 12-08 23:42 curve step) and P24 7 (curve step 12-08 23:42, owner go 23:41, for a room of 23.8–24.0; P23 had read 29 since 16:29, set by the owner at the app or display (confirmed 12-09 00:01)), P01 5 (owner at the app 12-09 08:55 on my recommendation; 4 from 03:29 to 08:55, 3 from about 02:50 for faster analysis cycles; judged by starts/h and run length at matched probe: day one `window` 08:50–12:59 1.44 starts/h at probe 2–9, prediction met on the window figure, matched-probe pair not yet on record, findings 17:30), P14 6, circulation pump Manual 80 %
   (1.82 m³/h), mode Smart. The ambient probe sits on the shaded intake side since 12-08 12:54; the owner reseated it about 18:25 (handling rows 18:21 to 18:35, probe 1 → 14 → 1 °C with the compressor off, findings 18:42; drop probe-binned figures in that span).
-- **Watcher:** `param_watch.sh` v4 (via `a18_watch.sh`) runs on the Odroid since 12-08 11:45, log `tools/logs/param_watch_A18_20261208_1145.log`
+- **Watcher:** `param_watch.sh` v4 (via `a18_watch.sh`) runs on the Odroid since 12-09 17:28 (24 h; the 12-08 11:45 run ended 12-09 11:45), log `tools/logs/param_watch_A18_20261209_1728.log`
   there; it reverts A18 to 200 on fault, discharge ≥ 85, superheat ≥ 15 twice, 3 onsets in 4 h at probe ≤ 0. Its history proof passed over
   four days (0 revert episodes, 5 warn minutes, `logs/history_a18_v4_20261204_20261208.log`). HA automations notify on the open-valve
   signature (`heat_pump_open_valve_modulation`), a running superheat below 1 K for 2 min (`heat_pump_wet_suction`) and a discharge − outlet
-  below 3 K for 3 min in a run ≥ 15 min old (`heat_pump_discharge_collapse`); both replayed 12-02..12-08 with 0 fires (`alerts`, findings 12-08 16:58).
+  below 3 K for 3 min in a run ≥ 15 min old (`heat_pump_discharge_collapse`); both replayed 12-02..12-08 with 0 fires (`alerts`, findings 12-08 16:58). The open-valve rule is 38–68 Hz, valve > 120, superheat ≥ 4 K and run age ≥ 15 min (inside the template, so the hold starts once the run is old enough) for 15 min, since 12-09 17:27 (every boost sits in the band since points 50 / 65; `alerts` replays it: fires only on the 12-08 branch, findings 12-09 17:22 and 17:30).
 - **Pending owner decisions** (design `docs/heatpump_band_design_2026-12-08.md` § 7, tracker `docs/heatpump_potential_optimisations.md`):
   a forced DP 1 off / on at probe ≤ −5 for the first band 04 start at 160; whether `DMO_REVERT=1`; band 04 target superheat (A06) 6 K as a later
   single-night step if the defrost rate or the descent figures ask for it; band 03 A17 → 160 after a start at 160;
-  P14 7 after two nights; A01 20 s and the opening steps on alternating nights; the curve P24 7 / P23 35 (owner 02:30) is judged by hourly `room` against 23.8–24.0 at the next night ≤ −5 (above 24.0 → P23 lower)
-  and the next day ≥ +3 (below 23.8 → P24 6 with P23 38); the cycling plan `docs/heatpump_cycling_plan_2026-12-09.md` § 6 order (P01 5 first, then R12 32 / 30 with
+  P14 7 after two nights; A01 20 s and the opening steps on alternating nights; the curve P24 7 / P23 34 (owner 12-10 about 05:30; target = 20 + P24/10 × (P23 − ambient), so P23 alone is a parallel shift of 0.7 K per step) is judged by hourly `room` binned by probe at constant curve; owner 12-10 05:47: a miss on one side only is corrected by the slope, rotated about +1 °C (P24 8 / P23 30 steeper, P24 6 / P23 39–40 flatter), not by moving P23 up and down; findings 12-10 05:55; the cycling plan `docs/heatpump_cycling_plan_2026-12-09.md` § 6 order (P01 5 first, then R12 32 / 30 with
   the gauge and resonance gates the owner would have to drop, Silent above −2 by automation, the pause after its room count).
 
 How the pump behaves (the two valve states, the poor branch, run logic, the "looks broken, isn't" table):

@@ -76,7 +76,7 @@ Ideal cycle (`cycle`, and `ideal` / `of ideal` in `window`; maths and assumption
   aux row        a non-zero sensor.heat_pump_aux_eev recorder row, classified by the last compressor_frequency row at or before it (not by the 30 s grid)
   room           hourly mean of the recorder's long-term statistics (statistics joined to statistics_meta on statistic_id), the hour in progress has no row
 """
-import bisect, contextlib, csv, datetime as dt, io, hashlib, os, pathlib, statistics as st, subprocess, sys
+import bisect, contextlib, csv, datetime as dt, io, hashlib, math, os, pathlib, statistics as st, subprocess, sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # python3 -I leaves the script's own directory off sys.path
 import hp_cycle
@@ -129,6 +129,8 @@ def parse_states(text, entities):
         if len(p) != 3:
             continue
         e = p[0].replace("sensor.heat_pump_", "")
+        if e not in S:
+            continue  # the __last__ sentinel row of `pull`, or an id not asked for
         try:
             v = float(p[2])
         except ValueError:
@@ -140,12 +142,26 @@ def parse_states(text, entities):
     return S, bad
 
 
+LAST = "__last__"
+
+
+def last_row(text):
+    """The `__last__|ts|0` sentinel `pull` appends: the recorder's newest valid row over the entities, with no upper bound. None if absent."""
+    for line in text.splitlines():
+        p = line.split("|")
+        if len(p) == 3 and p[0] == LAST and p[1]:
+            return float(p[1])
+    return None
+
+
 def pull(a, b, entities, cache=False):
-    """Recorder state changes for [a-1h, b] over ssh (read-only). Errors if any entity returns no rows."""
+    """(state changes for [a-1h, b], the recorder's newest valid row over `entities`) in ONE ssh query (one sqlite snapshot) and one cache file.
+    The newest row has no upper bound, so a past window that ends in a quiet stretch (rows only on change) is not cut short. A cache file
+    without the sentinel (written before 12-10) is pulled again. Errors if any entity returns no rows."""
     key = hashlib.sha1(f"{a}|{b}|{','.join(entities)}".encode()).hexdigest()[:12]
     CACHE.mkdir(parents=True, exist_ok=True)
     f = CACHE / f"{key}.txt"
-    if not (cache and f.exists()):
+    if not (cache and f.exists() and last_row(f.read_text()) is not None):
         ids = ",".join(f'\\"sensor.heat_pump_{e}\\"' for e in entities)
         q = (f'select m.entity_id, s.last_updated_ts, s.state from states s join states_meta m on m.metadata_id=s.metadata_id '
              f'where m.entity_id in ({ids}) and s.state not in (\\"unknown\\",\\"unavailable\\") '
@@ -154,9 +170,15 @@ def pull(a, b, entities, cache=False):
              f'union all select m.entity_id, s.last_updated_ts, s.state from states_meta m join states s on s.state_id = '
              f'(select s2.state_id from states s2 where s2.metadata_id = m.metadata_id and s2.last_updated_ts < {a - 3600} '
              f'and s2.state not in (\\"unknown\\",\\"unavailable\\") order by s2.last_updated_ts desc limit 1) '
-             f'where m.entity_id in ({ids}) order by 2')
+             f'where m.entity_id in ({ids}) '
+             # plus the newest valid row over the entities, unbounded, as a sentinel row (same filter as the rows above)
+             f'union all select \\"{LAST}\\", max((select s3.last_updated_ts from states s3 where s3.metadata_id = m.metadata_id '
+             f'and s3.state not in (\\"unknown\\",\\"unavailable\\") order by s3.last_updated_ts desc limit 1)), \\"0\\" '
+             f'from states_meta m where m.entity_id in ({ids}) order by 2')
         f.write_text(recorder(q))
-    S, bad = parse_states(f.read_text(), entities)
+    text = f.read_text()
+    S, bad = parse_states(text, entities)
+    last = last_row(text)
     empty = [e for e in entities if not S[e] and e not in OPTIONAL]
     if empty:
         sys.exit(f"ERROR: no rows for {empty} in {cet(a)}..{cet(b)}; check the entity names (states_meta)")
@@ -164,20 +186,8 @@ def pull(a, b, entities, cache=False):
         if e in entities and not S[e]:
             print(f"# note: no {e} rows in this window (the curve sensor exists since 12-04 09:06); shown as -")
     print(f"# window {cet(a)}..{cet(b)} CET; rows: " + ", ".join(f"{e} {len(S[e])}" for e in entities) +
-          f"; bad samples dropped {bad}; last data {cet(max(S[e][-1][0] for e in entities if S[e]), '%m-%d %H:%M:%S')}")
-    return S
-
-
-def recorder_last(entities, a, b, cache=False):
-    """The recorder's newest row over `entities`, with no upper bound: a past window that ends in a quiet stretch (rows only on change) is not
-    cut short, only a window reaching past the recorder's end is."""
-    f = CACHE / (hashlib.sha1(f"last|{a}|{b}|{','.join(entities)}".encode()).hexdigest()[:12] + ".txt")
-    if not (cache and f.exists()):
-        ids = ",".join(f'\\"sensor.heat_pump_{e}\\"' for e in entities)
-        f.write_text(recorder(f'select max((select max(s.last_updated_ts) from states s where s.metadata_id = m.metadata_id)) '
-                              f'from states_meta m where m.entity_id in ({ids})'))
-    txt = f.read_text().strip()
-    return float(txt) if txt else None
+          f"; bad samples dropped {bad}; last data {cet(last, '%Y-%m-%d %H:%M:%S') if last else '-'}")
+    return S, last
 
 
 def data_end(b, last):
@@ -188,7 +198,7 @@ def data_end(b, last):
 def grid(S, a, b):
     """30 s grid of all series, last value carried forward."""
     idx, cur, rows = {k: 0 for k in S}, {k: None for k in S}, []
-    for t in range(int(a), int(b), GRID):
+    for t in range(int(a), math.ceil(b), GRID):
         for k in S:
             while idx[k] < len(S[k]) and S[k][idx[k]][0] <= t:
                 cur[k] = S[k][idx[k]][1]
@@ -199,7 +209,7 @@ def grid(S, a, b):
 
 # ---------- parameter timeline ----------
 # A timeline row may name a parameter by its code; the phase logic reads it by role (12-10: two A01 rows were invisible to `period`).
-TIMELINE_ALIASES = {"a01": "period", "r12": "floor", "a33": "limit", "0x0061": "global_min", "a17": "opening", "a16": "opening_b02"}
+TIMELINE_ALIASES = {"a01": "period", "r12": "floor", "a33": "limit", "0x0061": "global_min", "a17": "opening"}
 
 
 def timeline_key(name):
@@ -1142,15 +1152,29 @@ def selftest():
     ge = next(iter(hydro_groups(He, Tt, [], "period").values()))
     chk("hydro c-Te and p-Te are per-row differences, a row missing the coil is skipped",
         ge["boost"]["c_te"] == [4] and ge["boost"]["p_te"] == [7] and ge["pinned"]["c_te"] == [] and ge["pinned"]["p_te"] == [7])
+    Hn = [(t, dict(r, low_pressure_saturation=None, evaporator_coil=-1, ambient=2)) for t, r in H]
+    gn = next(iter(hydro_groups(Hn, Tt, [], "period").values()))
+    chk("hydro: a row without Te adds no gap and does not crash", gn["boost"]["c_te"] == [] and gn["boost"]["p_te"] == [])
+    chk("hydro COP '-' with heat but no W rows", hydro_cop({"heat": [6.0], "w": []}) == "-")
+    hout = captured(cmd_hydro, He, Tt, [], "period").splitlines()
+    head = hout[0].split()
+    brow = next(l for l in hout if " boost " in l).split()
+    col = lambda name: brow[len(brow) - len(head) + head.index(name)]   # right-aligned: valid for the columns after the two-word headers
+    i = brow.index("boost")
+    chk("hydro printed row: COP after phase n Hz heat W; c-Te and p-Te under their headers",
+        head[head.index("phase") + 5] == "COP" and brow[i + 5] == "2.50" and col("c-Te") == "4" and col("p-Te") == "7")
     # FROM/TO with seconds; timeline codes map to roles; the grid stops at the last data
     chk("ts accepts seconds", ts("2026-12-10 07:16:45") - ts("2026-12-10 07:16") == 45)
     chk("timeline codes map to roles", timeline_key("A01") == "period" and timeline_key(" r12 ") == "floor" and timeline_key("0x0061") == "global_min"
-        and timeline_key("A33") == "limit" and timeline_key("A17") == "opening" and timeline_key("P23") == "p23" and timeline_key("A18") == "a18")
+        and timeline_key("A33") == "limit" and timeline_key("A17") == "opening" and timeline_key("P23") == "p23" and timeline_key("A18") == "a18"
+        and timeline_key("A16") == "a16")
     Sd = {"x": [(0, 1.0), (100, 2.0)], "y": [(50, 1.0)], "z": []}
     chk("data_end = the recorder's last row + one grid step, never past the window", data_end(1000, 100) == 100 + GRID and data_end(60, 100) == 60)
     chk("a past window whose last in-window row is early is not cut (the recorder holds later rows)", data_end(1000, 5000) == 1000)
     chk("no recorder answer leaves the window as asked", data_end(1000, None) == 1000)
     chk("grid clipped at data_end has no row past the last data", grid(Sd, 0, data_end(1000, 100))[-1][0] <= 100 + GRID - 1)
+    Sf = {"x": [(0, 1.0), (90.5, 2.0)]}
+    chk("grid keeps a newest row 0-1 s after a grid point (last 90.5: the 120 row carries it)", grid(Sf, 0, data_end(1000, 90.5))[-1] == (120, {"x": 2.0}))
     hg2 = hydro_groups(H, Tt, [100], "period")
     chk("hydro post-defrost excludes running rows, keeps off", "pinned" not in next(iter(hg2.values())) and len(next(iter(hg2.values()))["off"]["hz"]) == 2)
     # runs
@@ -1190,6 +1214,7 @@ def selftest():
             skipped_cycle.append(name)
     selftest_offperiods(chk)
     selftest_aux_hourly(chk)
+    selftest_main(chk)
     selftest_alerts(chk)
     selftest_no_coolprop(chk)
     selftest_cycle(chk, cchk)
@@ -1302,6 +1327,74 @@ def selftest_aux_hourly(chk):
         recorder = real
 
 
+def stub_recorder_text(a, n, last):
+    """Recorder text for `pull`: every ENTITIES + window entity at a + 30 s * i for i < n (compressor at 35 Hz), plus the sentinel row."""
+    ents = ENTITIES + CYCLE_ENTITIES + HYDRO_ENTITIES + ["water_flow", "aux_eev"]
+    vals = {"compressor_frequency": 35, "main_eev": 80, "fault_code": 0, "electrical_power": 2400, "heat_output": 6}
+    rows = "".join(f"sensor.heat_pump_{e}|{a + 30 * i}|{vals.get(e, 5)}\n" for i in range(n) for e in dict.fromkeys(ents))
+    return rows + ("" if last is None else f"{LAST}|{last}|0\n")
+
+
+def run_main(argv):
+    """main() with argv; (stdout, SystemExit message or None)."""
+    old, sys.argv = sys.argv, ["hp_analyse.py"] + argv
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            main()
+        return buf.getvalue(), None
+    except SystemExit as e:
+        return buf.getvalue(), str(e.code)
+    finally:
+        sys.argv = old
+
+
+def selftest_main(chk):
+    """main() end to end on a stubbed recorder: the grid stops one step after the recorder's newest row, never earlier for a past quiet
+    window, `alerts` gets no padding, a window after the data exits, and a cache file without the sentinel is pulled again."""
+    global recorder, cmd_alerts, CACHE
+    real_rec, real_alerts, real_cache = recorder, cmd_alerts, CACHE
+    import tempfile
+    a, b = ts("2026-12-03 00:00"), ts("2026-12-03 00:10")
+    calls, seen = [], {}
+    try:
+        CACHE = pathlib.Path(tempfile.mkdtemp())
+        recorder = lambda q_: calls.append(q_) or stub_recorder_text(a, 6, a + 150.5)   # rows to 00:02:30, newest row 00:02:30.5
+        out, err = run_main(["raw", "2026-12-03 00:00", "2026-12-03 00:10"])
+        times = [l.split()[0] for l in out.splitlines() if l[:2].isdigit()]
+        chk("main: one recorder query per command (rows and the newest row in one snapshot)", len(calls) == 1 and LAST in calls[0])
+        chk("pull query: the newest row is the latest valid one (desc, same state filter as the rows)",
+            "s3.state not in" in calls[0] and "order by s3.last_updated_ts desc limit 1" in calls[0])
+        chk("last_row: an empty sentinel (no rows at all) reads None, a missing one too", last_row(f"{LAST}||0\n") is None and last_row("x|1|2\n") is None
+            and last_row(f"a|1|2\n{LAST}|99.5|0\n") == 99.5)
+        chk("main: the grid ends one step after the newest row, keeping the row at the fractional last (00:03:00 present, 00:03:30 absent)",
+            err is None and "# grid ends at" in out and times[-1] == "00:02:30" and len(times) == 6)
+        recorder = lambda q_: stub_recorder_text(a, 6, b + 3600)    # past quiet window: the recorder holds rows after TO
+        out, err = run_main(["raw", "2026-12-03 00:00", "2026-12-03 00:10"])
+        chk("main: a past window ending in a quiet stretch runs to TO, no notice", err is None and "grid ends" not in out
+            and [l.split()[0] for l in out.splitlines() if l[:2].isdigit()][-1] == "00:09:00")
+        recorder = lambda q_: stub_recorder_text(a - 7200, 3, a - 7140)
+        out, err = run_main(["raw", "2026-12-03 00:00", "2026-12-03 00:10"])
+        chk("main: a window after the recorder's newest row exits with that row named", err is not None and "no data in the window" in err)
+        cmd_alerts = lambda S_, a_, b_: seen.update(end=b_)
+        recorder = lambda q_: stub_recorder_text(a, 6, a + 150.5)
+        run_main(["alerts", "2026-12-03 00:00", "2026-12-03 00:10"])
+        chk("main: alerts ends at the newest row itself, no grid padding", seen.get("end") == a + 150.5)
+        key = hashlib.sha1(f"{a}|{b}|{','.join(ENTITIES)}".encode()).hexdigest()[:12]
+        (CACHE / f"{key}.txt").write_text(stub_recorder_text(a, 6, None))   # a cache file written before the sentinel existed
+        calls.clear()
+        recorder = lambda q_: calls.append(q_) or stub_recorder_text(a, 6, a + 150.5)
+        run_main(["raw", "2026-12-03 00:00", "2026-12-03 00:10", "--cache"])
+        chk("main: --cache pulls again when the cached file has no newest-row sentinel", len(calls) == 1)
+        run_main(["raw", "2026-12-03 00:00", "2026-12-03 00:10", "--cache"])
+        chk("main: --cache reuses a file that has the sentinel", len(calls) == 1)
+    finally:
+        recorder, cmd_alerts, CACHE = real_rec, real_alerts, real_cache
+    T = timeline()
+    chk("timeline(): the A01 rows reach the period role (30 at 12-10 06:30, 25 at 07:30)",
+        param(T, "period", ts("2026-12-10 06:30")) == 30.0 and param(T, "period", ts("2026-12-10 07:30")) == 25.0)
+
+
 def selftest_no_coolprop(chk):
     # CoolProp missing: the window columns read "needs .venv", also when every sample would be skipped before CoolProp is touched
     real_load = hp_cycle.load
@@ -1404,7 +1497,7 @@ def selftest_cycle(chk, cchk):
 def live_controls(cache):
     """Known real cases from the recorder."""
     a, b = ts("2026-12-07 15:00"), ts("2026-12-07 17:45")
-    S = pull(a, b, ENTITIES, cache)
+    S, _ = pull(a, b, ENTITIES, cache)
     rows = grid(S, a, b)
     on = [cet(o, "%H:%M") for o in defrost_onsets(rows)]
     ok1 = "15:33" in on
@@ -1431,10 +1524,13 @@ def main():
     if cmd == "cycle":
         need_cycle(" ".join([cmd] + [f'"{x}"' for x in args[1:3]]))
     T = timeline()
-    S = pull(a, b, ENTITIES + EXTRA_ENTITIES.get(cmd, []), cache)
-    end = data_end(b, recorder_last(ENTITIES + EXTRA_ENTITIES.get(cmd, []), a, b, cache))
+    S, last = pull(a, b, ENTITIES + EXTRA_ENTITIES.get(cmd, []), cache)
+    end = data_end(b, last)
+    if end <= a:
+        sys.exit(f"no data in the window: the recorder's newest row is {cet(last, '%Y-%m-%d %H:%M:%S')}")
     if end < b:
-        print(f"# grid ends at the last data {cet(end, '%m-%d %H:%M:%S')} (window asked to {cet(b)})")
+        print(f"# grid ends at {cet(end, '%m-%d %H:%M:%S')}, one step after the last data {cet(last, '%Y-%m-%d %H:%M:%S')} (window asked to {cet(b)}); "
+              f"at the live edge a recorder stall reads like a steady state")
     rows = grid(S, a, end)
     neg = sign_defrost_heat(rows)
     if neg:
@@ -1467,7 +1563,7 @@ def main():
     elif cmd == "aux":
         cmd_aux(S, a, b)
     elif cmd == "alerts":
-        cmd_alerts(S, a, end)
+        cmd_alerts(S, a, b if last is None else min(b, last))  # no padding: a `for:` hold is never completed by time past the data
     else:
         sys.exit(f"unknown command {cmd}")
 

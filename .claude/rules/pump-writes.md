@@ -14,9 +14,11 @@ Applies to every session: a write goes out through `ssh`, not through a file edi
 
 ## Never
 
-- **Never hold the compressor on or within 1 Hz of its natural frequencies 15.3 / 20.4 / 29.1 / 33.3 Hz** (maker's spec,
-  `docs/heatpump_compressor_WHP32900VSKTQ9JK_spec_20221028.pdf`: "try to avoid or pass quickly"): the floor (R12) and the boost points (R08 / R09) are
-  held speeds; R12 30 is out, 32 sits 1.3 Hz under 33.3 and is the owner's call with that stated.
+- **Never set a held speed whose held frequency sits on or within 1 Hz of the compressor's natural frequencies 15.3 / 20.4 / 29.1 / 33.3 Hz**
+  (maker's spec, `docs/heatpump_compressor_WHP32900VSKTQ9JK_spec_20221028.pdf`: "try to avoid or pass quickly"; the 1 Hz margin is ours, the
+  spec gives none). Judge the held frequency from `hydro` (pinned Hz median), not the setting: R12 35 holds at 34 Hz, 0.7 Hz above 33.3, inside
+  that margin (an open owner decision, `TODO.md`). R12 30 is out (0.9 Hz above 29.1); 32 sits 1.3 Hz under 33.3 as a setting and is the owner's
+  call with that stated. The boost points (R08 / R09) are held speeds too.
 
 - **Never expose or write DP 125** (`reset`, factory defaults), never press "Reset" in the app's Factory Parameters nor "Factory data reset"
   on the display (the "data reset" button on the R pages).

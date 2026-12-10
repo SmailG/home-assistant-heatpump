@@ -11,8 +11,8 @@ Applies to every session: a report is written in the chat, not in a file, so thi
 - **A per-row or per-boost COP carries about ± 5 % because the heat sensor is an integer** (8.7 kW is a median of 8 and 9); a boost-to-floor
   transition shows one row at COP 2.7 to 3.0 (power drops a row before heat). Three boost speeds (69, 59, 54 Hz) read 2.09 to 2.17 on 12-09 in
   no order: a speed or valve step worth 2 to 4 % is judged only by `window` kWh integration over many runs at matched probe, never by one run.
-- **The grid ends at the last data** (since 12-10; before, a window past it was forward-filled and a 16 min run read 29 min): read the header's
-  `last data` and the "grid ends" line, never wait on row counts; wait with `hp_wait.sh data-after` (12-09 02:45).
+- **The grid ends one step after the recorder's newest row** (since 12-10; before, a window past it was forward-filled and a 16 min run read
+  29 min): read the header's `last data` (that row) and the "grid ends" line, never wait on row counts; wait with `hp_wait.sh data-after` (12-09 02:45).
 - **A derived figure (a phase COP, coil − Te, probe − Te) comes from `hydro`'s columns, not from dividing or subtracting medians by hand** (12-10).
 - **The pump's heat sensor is unsigned: a defrost's heat extraction read as +21 to +25 kW** until 12-09 07:40 (`sign_defrost_heat` negates it now). Every `window` or `cycle` figure quoted before then that contains a defrost is inflated by about 1 kWh heat per defrost (all-time el/heat 0.495 → 0.512); defrost-free windows stand. Re-run before quoting an old figure from a window with defrosts.
 - **Read the header's `last data` and the `+` marker.** A run that reaches the end of the data is not final.

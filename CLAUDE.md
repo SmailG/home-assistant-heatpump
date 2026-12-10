@@ -104,8 +104,9 @@ ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < to
 
 # Every operating figure (runs, phases, defrosts, daily) comes from this tool; FROM/TO in CET. Run selftest first.
 python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "2026-12-07 12:00" "2026-12-07 18:00"
-# FROM/TO are "YYYY-MM-DD HH:MM" or "...:SS" (the `last data` stamp pastes as TO). The grid ends at the last data ("# grid ends at the last data" line), so no
-# subcommand forward-fills past it any more (until 12-10 a 16 min run read 29 min); a run reaching that end still carries `+` and is not final.
+# FROM/TO are "YYYY-MM-DD HH:MM" or "...:SS" (the header's `last data` stamp, the recorder's newest row, pastes as TO). The grid ends one step after
+# that row ("# grid ends at" line) and `alerts` at the row itself, so no subcommand forward-fills past the data (until 12-10 a 16 min run read
+# 29 min); a run reaching that end still carries `+` and is not final, and at the live edge a recorder stall reads like a steady state.
 # Timeline rows may use the code or the role: A01 = period, R12 = floor, A33 = limit, A17 = opening, A16 = opening_b02, 0x0061 = global_min (`timeline_key`).
 # Notification rules: a gate that must hold while the signature holds goes INSIDE the template trigger, never as a `conditions:` entry. A `for:` template
 # trigger fires once, at the end of the first hold, and does not re-arm while the template stays true, so an outside condition evaluated false there

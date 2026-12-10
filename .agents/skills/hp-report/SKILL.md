@@ -9,7 +9,7 @@ Each line is a mistake made and corrected in this project (findings 12-07 17:58 
 
 ## Figures
 
-- **Only `tools/hp_analyse.py` produces a figure** (`runs`, `phases [--by day|period]`, `defrosts`, `daily`, `window`, `raw`, `starts`, `boost`, `rises`, `cycle`, `offperiods`, `room`, `aux`, `alerts`). Run `selftest` first; `live-controls` checks the predicates on known real cases.
+- **Only `tools/hp_analyse.py` produces a figure** (`runs`, `phases [--by day|period]`, `defrosts`, `daily`, `window`, `raw`, `starts`, `boost`, `rises`, `cycle`, `offperiods`, `room`, `aux`, `alerts`, `hydro`). Run `selftest` first; `live-controls` checks the predicates on known real cases.
   No ad-hoc analysis script; a throwaway check that becomes an argument gets a subcommand.
 - **Read the header's `last data` and the `+` marker.** A run that reaches the end of the data is not finished and its length is not final:
   a "60-minute run" reported on 12-07 was 32 minutes when the pull caught up.
@@ -22,6 +22,9 @@ Each line is a mistake made and corrected in this project (findings 12-07 17:58 
   settings. A judgement needs alternating nights, and read a sunny day with the probe in mind (at its old position, until 12-08 12:54, it read 8–13 K high with the fan off; the shaded position is not yet characterised; the owner reseated the probe about 18:25 on 12-08).
 
 ## Causes and mechanisms
+
+- **Before saying why a setting has its value, read its rows in `docs/heatpump_param_timeline.csv` and the findings entry they cite.** 12-10:
+  the main valve action period (A01) 25 s was explained as the open-valve fix; findings 12-05 16:20 and 17:25 say it was set to reach the floor sooner (a 19 % faster descent).
 
 - **Every "so", "because", "means" names what was read**, with the command or file, or says "unchecked". A derivation inherits its premise:
   "a lower opening raises the margin" was a derivation until `boost` printed the margin by valve bucket (6 K at 200, 16 K at the limit).

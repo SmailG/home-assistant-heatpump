@@ -186,3 +186,21 @@ powering the transceiver now crashes the board (supply or RO into the pad); the 
 Board state at 22:31: running `sniffer_min.yaml`, transceiver unpowered, nothing on the bus from the board. The next discriminating
 step needs the owner at the board: USB serial (the console prints the crash and its reset reason) or a meter on RO / GPIO21 against
 GND with the transceiver powered.
+
+## 2026-12-10 07:37–07:53: on the Mac's USB, both images that crashed run stable
+
+The owner plugged the board into the Mac (bridge "USB Single Serial", `/dev/cu.usbserial-58880033821`). Both images were flashed over serial with
+the console recorded (`/private/tmp/claude-501/s/963725693843/scratchpad/usb_base.log`, `usb_diag.log`).
+
+| Image | 12-09 on the power bank | 12-10 on Mac USB |
+|---|---|---|
+| `sniffer_base_debug.yaml` (transceiver powered, GPIO21 untouched) | safe mode within about 11 s | 07:37:57 to 07:45, no reset; good-boot mark at 60 s, Wi-Fi −47 dBm, API 6053 open |
+| `sniffer_diag.yaml` (GPIO21 input: pulse counter and level sampler, /RE toggled every 20 s) | reset within seconds | 07:46:22 to 07:53, no reset; good-boot mark 07:47:22 |
+| Reset reason at boot | never read | power-on event (the flash); no panic, watchdog or brownout line in either capture |
+| RO (GPIO21) | never read | high in 81 of 81 five-second windows (100 of 100 samples), 0 pulses/min, both /RE states |
+
+Reading: the supply differs between the two nights, and a sagging supply when the transceiver and the ME2107 boost power up fits both
+crashes (the power bank's loose cable is on record above). The GPIO21 5 V hypothesis is not supported by this run. Not settled: RO idles high
+with no edges at all, so either the bus was silent or the board is not on the bus now (owner asked, 12-10 07:48). Board left running
+`sniffer_diag.yaml` on Mac USB at 07:53. Next: the same image on the original supply with the console attached, or a meter on the power
+bank's 5 V under load.
