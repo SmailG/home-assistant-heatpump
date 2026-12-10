@@ -232,8 +232,9 @@ Live-value notes:
   conditions 1–4 only; condition 5 is what keeps it off in normal cycling: the return is below target − P01 only
   in the last 2 min of an off period and the first minutes of a run, never after 30 min of running unless the
   compressor cannot lift it. So it fires in the undersized case (about −13 °C and colder), as intended. ? Whether "target" is
-  P05 or the curve target with P22 on is unchecked. ? Whether it ever drew power is unknown: no heater status
-  bit is known in `heatpump_dp_map.md`, and the pump's meter would not see an externally fed heater.
+  P05 or the curve target with P22 on is unchecked. ? Whether it ever drew power is unknown: Tuya carries no heater status bit (`heatpump_dp_map.md`), and the pump's meter would not see an
+  externally fed heater. The RS485 bus does: register 0x0005 bit 5 ("electric heating of heating/cooling"), in Home Assistant as "Bus heating
+  electric heater" since 2026-12-10 14:31; it read off throughout the first scan (ambient 8.5–13 °C, above P26).
 - Home Assistant's target controls allow P03 and P05 up to 70 °C (technical manual ranges).
 
 ## Where settings sit in Tuya
@@ -683,7 +684,7 @@ known (the coil at settled 40 Hz read −4.2 °C at ambient −1.7, 12-03 to 12-
 maximum and the response to D06 pointing at entry 4); D09, D10 = 60 ✔
 Silent maxima heating / cooling (124[3], [4]); D17, D18 = 20, 20 (the protocol's breakpoints 7 and 8, 0x00A5/0x00A6, odd values);
 D19 30 s fan regulation cycle; D20 10 rpm per cycle; D21–D24 = 40, 60, 75, 85 and D25–D28 = 18, 5, −10, −20 °C hot-water
-fan speeds 1–4 and breakpoints (unused, no tank); D29–D32 = 80, 70, 60, 50 cooling maxima; D33 = 85, D34 = 60, D35 = 70
+fan speeds 1–4 and breakpoints (? used only with a DHW tank; whether one is installed is asked 2026-12-10); D29–D32 = 80, 70, 60, 50 cooling maxima; D33 = 85, D34 = 60, D35 = 70
 unnamed in the protocol (the guess that D34/D35 are the Silent / Smart heating maxima is withdrawn: group D is fan only, findings 12-07 22:55). **Nothing in group D is a
 compressor frequency.** The protocol's D11–D18 (0x009F–0x00A6) are the breakpoints, in °C, and match the display's
 numbering; no shift. The fan also
