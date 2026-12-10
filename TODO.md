@@ -24,7 +24,6 @@ One line per open item with where it is tracked; the detail, verdicts and eviden
 ## Repo and tooling
 
 - Sniffer: the unidentified bus registers 0x0036 / 0x0037 (and 0x0032's meaning) against heat output and COP over a longer capture, and a supply for unattended use (the board was on the Mac's USB with the Mac's capture through 14:05; tracker item 23).
-- `tools/hp_wait.sh` lines 10–11: the `data-after` comment still says a `raw` window past the last data is forward-filled; `hp_analyse.py` ends its grid there since 12-10. Edit it once no waiter runs the script (bash reads a script as it executes; the defrost waiter started 12-09 17:27 ran until about 11:27 on 12-10: whether it still runs was not checked, read `ps` on the Odroid first).
 - Old-position probe lines still to update after the move: tracker 127/147, plan 97/242, band design 20, reference 386/706, skills hp-report, hp-watch (handoff 12-08).
 - Post-defrost starts read the probe warm (defrost heat on the intake side) and may pick a wider band (06:29: +2 → band 02, opening 260, of ideal 0.407). Count the band and the run figure at the next five post-defrost starts before judging (findings 12-09 07:05).
 - Historical `window` / `cycle` figures that contain a defrost were inflated by about 1 kWh heat per defrost until 12-09 07:40 (heat sensor unsigned; all-time el/heat 0.495 → 0.512). Re-derive before reusing any of them: the 12-07 night comparisons, the spread figure 0.47–0.51, the daily table in the tracker (findings 12-09 07:40).

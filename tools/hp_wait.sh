@@ -7,8 +7,8 @@
 #   defrost      first main_eev row >= 440 after SINCE whose latest compressor_frequency row at or before it is > 0 (a shutdown stroke, valve >= 400 with the compressor off, does not count)
 #   le SENSOR V  first row with value <= V after SINCE                                     (e.g. le main_eev 85)
 #   fault        first fault_code row != 0 after SINCE
-#   data-after "YYYY-MM-DD HH:MM"  the recorder holds an electrical_power row at or after that instant (a `raw` window past the last data is
-#                forward-filled, so a wait on row COUNTS fires early; wait on this instead, then pull)
+#   data-after "YYYY-MM-DD HH:MM"  the recorder holds an electrical_power row at or after that instant (rows land late and only on change,
+#                so a wait on row COUNTS misleads; wait on this instead, then pull; hp_analyse.py ends its grid at the last data since 12-10)
 # Usage: SINCE="YYYY-MM-DD HH:MM" [TIMEOUT_MIN=240] [LOCAL=1] hp_wait.sh EVENT [ARGS]      SINCE defaults to now.
 #        hp_wait.sh test            proves the detectors on recorded instants (must find the 12-08 10:59 stop and 11:11 start, must NOT find a stop
 #                                   in a span with none); run it before trusting a wait on a new kind of event.

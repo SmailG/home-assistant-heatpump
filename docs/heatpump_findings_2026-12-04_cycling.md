@@ -3278,3 +3278,22 @@ superheat and lower Te. Candidates for the gap, unchecked: fixed loads and compr
 rises faster than the real one at low lift), no floor phase, the start ramp's larger share in 10–18 min runs, the probe reading high in
 daylight (probe − Te 9 against 6 at night). A narrower band 01 opening (A15 300 → 250) would be a test of the floor-reach candidate only,
 gain bounded by pinned against descent at night (2.69 against 2.61, about 3 % for about 5 min a run, about 1 %); not proposed.
+
+### 2026-12-10 19:24 — Heating curve check at P24 7 / P23 34 (owner request 19:16); decision: hold tonight
+
+`room` 12-09 03:00 to 12-10 18:00 (hourly means; band wanted 23.8–24.0):
+
+| Period | Curve | Probe | Room |
+|---|---|---|---|
+| 12-09 03–09 | 7 / 35 (first night) | 0–1.6 | 23.5–23.8 |
+| 12-09 20 to 12-10 05 | 7 / 35 | 0.6–3.2 | 23.9 → 24.3 |
+| 12-10 06–09 | 7 / 34 (since about 05:30) | 1.3–1.8 | 24.1–24.3 |
+| 12-10 10–15 (sun) | 7 / 34 | 6.7–11.2 | 24.0–24.3 |
+| 12-10 16–18 | 7 / 34 | 8.0–8.4 | 23.9–24.0 |
+
+The morning hours carry the house's lag from P23 35 (24.3 at 05:00, before the change); the midday excess came on a sunny day. The cold side
+at P23 34 is unseen. Hold tonight. Decision rule for 12-11 morning (`room "2026-12-10 20:00" "2026-12-11 08:00"`): probe ≤ 3 and room
+23.8–24.1 → hold; ≥ 24.2 → P23 33; ≤ 23.7 → P23 35; in band at night but ≥ 24.2 on a cloudy mild day → steeper, P24 8 / P23 30.
+Correction to my 12-10 reply on the backup heater: the curve target at probe 1 is 43–44 °C (recorder; 20 + 0.7 × 33 = 43.1), not 37–40;
+the conclusion stands (return 40–42 °C is above target − 5).
+Watcher `param_watch A18` ended 12-10 17:28 "24 h elapsed without a revert"; no watcher or waiter runs (ps on the Odroid and the Mac, 19:25).
