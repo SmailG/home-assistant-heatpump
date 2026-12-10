@@ -3193,3 +3193,12 @@ Written 07:18 by `param_write.py` (parameter_group_4 index 4): before 30, after 
 snapshot DP 121[4] 30 → 25 only. Pump off since about 07:16:30. Rule kept for later: the period acts on the valve's closing, which decides
 whether a run reaches the floor (the best phase) before it stops; under the restart differential 5 and P23 34 the runs are 16–20 min,
 so a slower valve costs the floor minutes.
+
+### 2026-12-10 12:25 — The 37 and 56 min off periods at midday (owner question 12:24)
+
+`runs` / `offperiods` / `raw` 07:00–12:24: off periods were 15–17 min at probe 1 °C (07:17–10:00), then 37 min (10:26) and 56 min (11:16) at
+probe 9 and 13 °C. Both restarts came at return = curve target − 6 (P01 5): 10:26 period restarted at return 32 against target 38, 11:16 period at
+29 against 35. Two things lengthened them, both read off the rows: the return fell more slowly (about 0.5–1 K per 4 min against about 1.5 K per
+4 min at probe 1), and the probe rise lowered the curve target (P24 7: 0.7 K per kelvin), from 39 to 34–35 during the 11:16 period, so the restart
+point receded from 33 to about 29 while the return fell toward it. Room held 24.3 °C hourly through 10:00–11:00 (`room`), so the house lost
+nothing. Normal weather behaviour, nothing to change. Whether sun warmed the probe above the air at its shaded position is unchecked.
