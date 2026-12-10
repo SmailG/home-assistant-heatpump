@@ -168,7 +168,7 @@ automations did, and the plan that replaced them: `heatpump_findings_2026-12-04_
 | P23 | Heating curve: ambient reference point | 0–40 | 23 | 20 | **35 since 2026-12-09 02:33** (owner at the app, 34 at 01:59, "the temperature started falling"; 33 from 2026-12-08 23:42, owner go, with P24 7: pivot at +1 °C; 29 from about 16:29 that day, set by the owner at the app or display (confirmed 12-09 00:01); 28 from 08:48, 29 from 12-06 15:46, 30 from 12-04 09:10; the write stopped the compressor 27 s later: the curve target fell under a return that stood at target + 2) | 118[12] ✔ (change test 2026-12-04; HA: `number.heat_pump_curve_ambient_point_p23`) |
 | P24 | Heating curve slope (×0.1) | 1–30 | 6 | 1 | **7 since 2026-12-08 23:42** (owner go, with P23 33, 35 since 12-09 about 02:30 by the owner; 8 from 12-04 09:10, 6 in the 12-03 snapshot) | 118[13] ✔ (HA: `number.heat_pump_curve_slope_p24`) |
 | P25 | Frequency after reaching target (app: "Frequency operating mode after constant temperature"): 0 = reduce frequency and keep running, 1 = no reduction, run at the target frequency until the water reaches target, then stop (technical manual p. 141) | 0/1 | 0 | 0 | 0 ("Decreased frequency", app screenshot `heatpump_app_P25_frequency_after_constant_temp.jpg`) | 118[14] ✔ |
-| P26 | Space-heating backup heater allowed below ambient (manual § 11.10: see Live-value notes) | −20–20 °C | 0 | 0 | ? (default 0 °C assumed, ≈; not read) | not found |
+| P26 | Space-heating backup heater allowed below ambient (manual § 11.10: see Live-value notes) | −20–20 °C | 0 | 0 | **4 °C** ✔ (bus 0x00CF = 4, 2026-12-10; the owner reads 4 in the app) | 118[15]? (reads 4; F01 was guessed at the same index, value alone cannot tell them apart) |
 | P27 | Compressor run time before an electric heater may start: the tank heater (§ 11.9) and, per the technical manual's § on the space-heating heater (condition 5, PW030-070-E technical manual p. 54 region; the operating manuals omit it), the space-heating heater too | 0–60 min | 30 | 30 | ? | |
 | F01 | Function: 1 heat, 2 heat+cool, 3 heat+DHW, 4 all | 1–4 | 4 | 4 | 4? | 118[15]? |
 | F02 | Pump at target: 0 intermittent, 1 always, 2 stop | 0–2 | 0 | 1 | ? | |
@@ -226,7 +226,7 @@ Live-value notes:
   frequency has no parameter either (§ Open).
 - **A backup heater is wired** (owner, 2026-12-04). Start conditions, all required (technical manual
   `heatpump_manual_EN_technical_PW030-070-E.pdf`, "Auxiliary electric heater for space heating", enable
-  conditions 1–5): heating mode; ambient < P26 (0 °C) or ambient sensor fault; heating demand and **return ≤
+  conditions 1–5): heating mode; ambient < P26 (**4 °C** live, bus 0x00CF) or ambient sensor fault; heating demand and **return ≤
   target (P05) − P01**; pump running; **and the compressor has run for P27 (30) min**. Stops at ambient >
   P26 + 1, no demand or constant-temperature control, or a flow or sensor fault. The operating manuals print
   conditions 1–4 only; condition 5 is what keeps it off in normal cycling: the return is below target − P01 only
@@ -684,7 +684,8 @@ known (the coil at settled 40 Hz read −4.2 °C at ambient −1.7, 12-03 to 12-
 maximum and the response to D06 pointing at entry 4); D09, D10 = 60 ✔
 Silent maxima heating / cooling (124[3], [4]); D17, D18 = 20, 20 (the protocol's breakpoints 7 and 8, 0x00A5/0x00A6, odd values);
 D19 30 s fan regulation cycle; D20 10 rpm per cycle; D21–D24 = 40, 60, 75, 85 and D25–D28 = 18, 5, −10, −20 °C hot-water
-fan speeds 1–4 and breakpoints (? used only with a DHW tank; whether one is installed is asked 2026-12-10); D29–D32 = 80, 70, 60, 50 cooling maxima; D33 = 85, D34 = 60, D35 = 70
+fan speeds 1–4 and breakpoints (used only with a DHW tank. The tank probe T2 read 20.8–22.6 °C on 12-10 13:00–14:56, about 11 K above the
+ambient probe and following it (r 0.75), never a heated tank's temperature: consistent with the loose probe lying inside the unit's casing, location unchecked); D29–D32 = 80, 70, 60, 50 cooling maxima; D33 = 85, D34 = 60, D35 = 70
 unnamed in the protocol (the guess that D34/D35 are the Silent / Smart heating maxima is withdrawn: group D is fan only, findings 12-07 22:55). **Nothing in group D is a
 compressor frequency.** The protocol's D11–D18 (0x009F–0x00A6) are the breakpoints, in °C, and match the display's
 numbering; no shift. The fan also
