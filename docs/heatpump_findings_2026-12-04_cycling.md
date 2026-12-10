@@ -3096,3 +3096,20 @@ only. Second write of the day after the owner's P23 34 (about 05:30), widened by
 (the 05:55 run: boost 49–50 Hz, superheat 4–5 K, valve 200 → 151 over the boost, pinned at 80 by 06:10). The predictions are the 06:06
 table; judged on the next natural run (a DP 1 off / on would start from a stagnant return and spoil the comparison), then on the night
 by `hydro` boost coil − Te and superheat against the 12-09/10 night. Undo: parameter_group_4 4 25.
+
+### 2026-12-10 06:46 — First run at the main valve action period (A01) 30 s: 06:27 to 06:45
+
+One run, integer sensors (± 1 K); against the 06:13 predictions (findings 06:06):
+
+| observable | last 25 s run 05:55 | 25 s night median | 30 s run 06:27 | predicted H2 / H1 |
+|---|---|---|---|---|
+| valve over the boost (`raw`) | 183 → 151 in 4.5 min (about 7 a minute) | | 192 → 167 in 5 min (about 5 a minute) | slower, both |
+| boost superheat (`hydro` median) | 5 | 5 | 4 (rows 4–6) | 3–4, both |
+| boost Te / coil / coil − Te | −5 / 0 / 5 | −5 / −1 / 4 | −4 / 0 / 4 | Te −4 and coil − Te ≤ 3 (H2); Te −5 and coil − Te 4 (H1) |
+| boost heat / W / COP | 8.4 / 3658 / 2.30 | 8.2 / 3638 / 2.25 | 8.4 / 3692 / 2.28 | up under H2 |
+| descent (`runs`) | 4.0 min, pinned 1.5 | 3–4.5 | 6.0 min, pinned 0.5 (stopped in the descent, valve 86) | 1–2 min longer, both |
+| run of ideal (`cycle`) | 0.443 | 0.433–0.460 | 0.429 | |
+
+Reading: the period acts as designed (slower closing, superheat one step lower, longer descent). The H1 / H2 question is not
+settled: Te rose one step (H2) while coil − Te stayed at 4 (H1), both inside the sensors' one-kelvin step. The efficiency is inside
+the 25 s night's spread. Judged on the night's `hydro` boost medians (about 15 runs) against the 12-09/10 night.
