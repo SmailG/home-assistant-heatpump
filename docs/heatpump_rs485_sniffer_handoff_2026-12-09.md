@@ -242,3 +242,14 @@ is); (2) the receive path is dead (transceiver, boost, or the GPIO21 pad after t
 A−B at CN1 and at the spare terminals (a polled line flickers, an idle one sits steady); RO (MAX13487E pin 1) to GND with the board powered.
 
 10:09–10:11 (owner "Check again"): 24 windows, both /RE states, RO high 100 of 100 and 0 pulses in every one; no boot or crash line (`logs/sniffer/usb_chk3_20261210_1009.log`).
+
+### 2026-12-10 10:25: CN1 pin order, what the manuals say
+
+The owner reads the two signal wires of the captive cable as **yellow and blue** (12 V red, GND white as above). No manual in `docs/` gives the
+display cable's pin order or wire colours. The PW055/060 wiring diagram (technical manual PW030-070-E, PDF page 66, printed 56) draws the wired
+controller as a 4-pin box on one line to the CC1010B main board's 4-pin `CN2` ("Controller"), with no pin names; the A/B pair beside it goes to the
+driver board's `CN485` (main board to driver, not the display). The "Circuit Board Connect Procedure" photo (PDF page 61) shows the controller's
+4-core cable in a green terminal, too small to read. The Modbus protocol states RS485 at 9600 8N1 only. The only "yellow / blue" in the manuals
+is the 230 V terminal example (manual line "yellow to neutral wire port, blue wire to 3-way valve"), unrelated. So which of yellow / blue is A
+is unknown: meter each against the white GND with the display on; on an idle bus A sits above B. A swapped pair on this receive-only tap only
+inverts the signal (RO idles low and edges appear), it harms nothing.
