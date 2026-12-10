@@ -3148,3 +3148,22 @@ showed the downside of low targets (5 / 4 K: valve open, COP 1.2–1.5, discharg
 the start of the closing ramp; (4) the lower limit (A32–A34, 0x0061), which sets the floor superheat; (5) the heat flux (compressor
 speed), which raises the superheat at a given opening; (6) fixed: refrigerant charge, circuit distribution, the suction line.
 Not recommended: band 03 target below 7 K, or a lower floor limit. The boost's remaining loss is pressure drop: only speed moves it.
+
+### 2026-12-10 07:06 — The compressor's own specification against how the pump runs (owner supplied the Highly WHP32900VSKTQ9JK spec)
+
+Spec in `docs/heatpump_compressor_WHP32900VSKTQ9JK_spec_20221028.pdf`; limits in the reference doc's compressor entry. Against the
+12-09/10 night (`runs`, `hydro`, `cycle`):
+
+| spec limit | how the pump runs | reading |
+|---|---|---|
+| natural frequencies 15.3 / 20.4 / 29.1 / 33.3 Hz, avoid or pass quickly | floor 34–35 Hz (pinned median 34), boost 49–50, cold point 65 | the floor sits 0.7–1.7 Hz above 33.3; R12 30 (0.9 Hz above 29.1) is out, 32 is the only step between |
+| ≤ 6 starts/h, ≥ 3 min on, ≥ 3 min off | 1.54 starts/h, 18–27 min on, 15–17 min off | inside |
+| 900–6600 rpm (15–110 Hz) | 34–65 Hz | inside |
+| discharge superheat ≥ 10 K (steady; within 15 min after a start) | sensor 8 K over the assumed condensing (outlet + 2) at the floor, 4 K in the boost; `cycle`: the sensor reads a median 4.5 K below the isentropic discharge, so the real discharge is at least sensor + 4.5 | lower bound about 12 K at the floor (met), about 8.5 K in the boost; the boost is the first 7–10 min of a run, inside the 15 min start allowance; not confirmable without a soldered pipe thermocouple |
+| no liquid return; superheated gas in normal running (no numeric minimum) | floor 1–2 K, boost 4–5 K | superheated; the Danfoss 5 K of 06:51 is another maker's rule, not this compressor's |
+| discharge pipe < 110 °C (< 100 at 900–1800 rpm) | 50–58 °C | inside |
+| case bottom ≥ condensing + 6 K, oil superheat ≥ 6 K | not measured | unchecked |
+
+Consequence for the dry tail (06:51): this compressor's binding limit is the discharge superheat (10 K), not a suction figure. A lower
+boost superheat (A01 30 s) lowers the discharge superheat in the one phase where its lower bound is already under 10 K; the start
+allowance covers it while the boost stays inside 15 min of the start.

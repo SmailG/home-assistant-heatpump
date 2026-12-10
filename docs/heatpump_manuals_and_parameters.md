@@ -82,7 +82,15 @@ Photo: `heatpump_nameplate_2026-12-03.jpg`. The serial label above it is partly 
   series, Highly's heat-pump-dedicated line; this model a main one for 15 kW-class R290 monoblocks; heating down to −25 °C ambient; water
   to 70 °C (78 °C short peak); oil passages optimised for oil return at low speed and high water temperature; the controller must provide
   discharge-temperature, high / low pressure and oil-return protection. It gives **no** minimum suction or discharge superheat, speed range
-  or resonance figure: those limits stay unrecorded for this compressor (the 33.5 Hz resonance is the owner's compressor document).
+  or resonance figure.
+  ✔ **Maker's specification** `heatpump_compressor_WHP32900VSKTQ9JK_spec_20221028.pdf` (Highly, 30 p., owner 2026-12-10): R290 column rated 19.06 kW
+  heating, 4.26 kW input, COP 4.47 at 3600 rpm, evaporating 7.2 / condensing 54.4 °C; oil HAF68D1U 2000 ml; running range 900–6600 rpm;
+  **natural frequencies 15.3 / 20.4 / 29.1 / 33.3 Hz, "try to avoid or pass quickly"** (the owner's "33.5 Hz"); steady state: case bottom
+  below 99 °C and at least 6 K above condensing, **discharge superheat 10 K or more** (reached within 15 min of a start or a defrost); no liquid
+  return in any condition, superheated gas in normal running (no numeric minimum suction superheat); suction 0.139–0.95 MPa abs for R290;
+  discharge pressure at most 3.13 MPa abs at 2000–5400 rpm (1.71 at 900, 2.34 at 6600); pressure ratio 1.5–8 below 2000 rpm, 2.0–8 above;
+  discharge pipe below 110 °C (below 100 °C at 900–1800 rpm, measured 300 mm from the shell, soldered and foam-covered thermocouple);
+  at most 6 starts an hour, at least 3 min running and 3 min stopped; speed change at most 133 rpm/s; oil temperature superheat 6 K or more.
 - BOM code: the Cleanlife Plus manual (below) lists PW060-DKZLRS-E(ODU) as `CP-RW0600058`; this unit's label
   reads `CP-R…0600069-02`, the same numbering, so presumably another PW060 build (inferred).
 - Controller: a Power World catalog file is titled "R290 简版（智科电控）", i.e. "R290, Chico electronic control"

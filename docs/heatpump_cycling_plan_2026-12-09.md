@@ -38,15 +38,14 @@ controller cannot close further. The instrument: an integer suction temperature 
 with 0 K real and it cannot show a margin (findings 12-08 16:50); ≤ 1 K is normal at 35 Hz (pinned phases at 100 % ≤ 1 K on 12-07, `runs`), while
 ≤ 0 K while running has read 0 % in every `phases` row and the wet-suction rule replayed 0 fires since 12-02. Signatures to bound on: running superheat
 ≤ 0 K sustained, discharge − outlet under 3 K in a run ≥ 15 min old (10 K normal pinned), a low-pressure fault. The tracker (F5) gates 30 Hz on a
-suction gauge for the first run and on the compressor's resonance point, **33.5 Hz per the compressor's documentation (owner 12-09 00:50; the document
-is not in the repo yet)**: the floor must not sit on it, so 33 and 34 are out, and 32 is 1.5 Hz under it with the band's width unknown. The gauge gate
+suction gauge for the first run and on the compressor's resonance point, **33.3 Hz per the maker's specification (owner 12-09 00:50 said 33.5; the spec, in `docs/` since 12-10, lists 15.3 / 20.4 / 29.1 / 33.3 Hz, "avoid or pass quickly"; so R12 30 sits 0.9 Hz above the 29.1 Hz one and is out on the same rule)**: the floor must not sit on it, so 33 and 34 are out, and 32 is 1.5 Hz under it with the band's width unknown. The gauge gate
 stays the owner's decision to drop (without it the recorder's integer superheat is the only instrument).
 
 **What can be moved against it, in order, each its own night:**
 
 | step | what | why it should help | what argues against it | how it is judged |
 |---|---|---|---|---|
-| 0a | R12 35 → 32 alone, limits unchanged (the softer step, the owner's rule: 160 before 140) | tests "R12 alone" with a small step | 32 is 1.5 Hz under the 33.5 Hz resonance point with the band's width unknown; 3 Hz is a 9 % change, near the noise of one window; a second night to reach 30. 30 directly is the alternative if the owner judges 32 too close | `phases` pinned row: superheat median, share ≤ 0 K, discharge − outlet; `window` of ideal; `runs` starts/h |
+| 0a | R12 35 → 32 alone, limits unchanged (the softer step, the owner's rule: 160 before 140) | tests "R12 alone" with a small step | 32 is 1.3 Hz under the 33.3 Hz and 2.9 Hz over the 29.1 Hz natural frequency (spec), the band's width unknown; 3 Hz is a 9 % change, near the noise of one window; a second night to reach 30. 30 directly is the alternative if the owner judges 32 too close | `phases` pinned row: superheat median, share ≤ 0 K, discharge − outlet; `window` of ideal; `runs` starts/h |
 | 0b | R12 → 30 (from 32, or directly if the owner prefers) | the full effect | the superheat may fall and the watcher reverts: that is the test's answer, not a loss | same |
 | 1 | band 03 lower limit A33 80 → 70 (DP 122[16], stored 40 → 35; 70 is the global minimum 0x0061, DP 123[3], stored 35, so lower needs it too) | lets the valve close 10 more steps when the controller asks | the one period with a lower limit (76, 12-05/06) read worse, 53 % of pinned samples ≤ 1 K against 12–33 % at 80 (findings 12-08 16:50 table); unexplained, 390 samples, at 35 Hz | the same pinned row at 30 Hz with 70 against 80 |
 | 2 | fan speed at the floor (D06 70 → 80, display only, owner at the unit) | more air raises the evaporating temperature and the superheat at a given opening | effect size unmeasured here; fan power rises; D06 was reverted once (F4, no effect on COP) | pinned superheat and coil temperature by period |
