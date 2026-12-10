@@ -31,3 +31,6 @@ xtend_tuya-*.json
 # ESPHome Wi-Fi secrets for the RS485 sniffer (docs/heatpump_rs485_sniffer.yaml)
 docs/secrets.yaml
 secrets.yaml
+
+# Continuous sniffer stream (about 4 MB an hour raw, gzipped per hour); decode with tools/sniffer_frames.py
+logs/sniffer/stream/

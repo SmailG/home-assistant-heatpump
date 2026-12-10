@@ -341,3 +341,17 @@ manual speed 80. So the decode and the Tuya index map agree.
 doc § Modbus protocol, live-values row. The gain over Tuya: low-pressure saturation 0x0028 at 0.1 K (13.4 against HA's integer 13), suction 0x0015
 at 0.5 K, low pressure 0x002B at 0.01 bar. Outlet 0x0012 and tank 0x000F are ×0.1, not the protocol's ×0.5; 0x002B is ×0.01 bar gauge, not ×0.1.
 Still open: a capture with the compressor running (frequency, current, fan and compressor-power scales read 0 here), and a supply for unattended use.
+
+### 2026-12-10 12:28: continuous capture on the Mac
+
+Owner 12:27: record continuously, not in 3 h windows. `tools/sniffer_capture.py` (ESPHome venv python, pyserial) runs under `caffeinate -i -s` and
+writes the console with Mac-clock stamps to `logs/sniffer/stream/YYYYMMDD_HH.log`, gzips each closed hour, reopens the port after any error, and never
+writes to it. The stream is git-ignored (about 4 MB an hour raw). Starting it reset the board once (power-on boot at 12:28:10, clean). Limits: it lives
+as long as the Mac is awake and on AC power with the board on its USB; the 3.5 min of the stopped 3 h capture is `uart_run2_20261210_1225.log`.
+Start: `(nohup caffeinate -i -s ~/.local/pipx/venvs/esphome/bin/python -I tools/sniffer_capture.py /dev/cu.usbserial-58880033821 "$PWD/logs/sniffer/stream" >/dev/null 2>&1 &)`.
+
+Remote path (owner asked for ZeroTier on the ESP or the Deco; looked up 12:30): no ZeroTier client exists for ESPHome; the only ESP32 port
+(github.com/Boilerplate4u/zerotier-esp32) is experimental and verified in QEMU only. Deco routers have no ZeroTier; select models offer a WireGuard
+VPN server (TP-Link FAQ 3988), client-to-server only. Routes that work: a home ZeroTier bridge (any always-on Linux device or a router with ZeroTier,
+plus a managed route for 192.168.68.0/24, option B in `heatpump_tuya_device_and_hosting.md`), or the Odroid as a WireGuard client of the Deco's
+server (needs a public IPv4 at home, unchecked, and departs from "ZeroTier only"). Owner decision.
