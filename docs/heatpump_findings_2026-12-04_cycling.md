@@ -3087,3 +3087,12 @@ branch; that branch ran on 12-08 with A01 already at 25 s and was fixed by the 7
 | descent | 1–2 min longer (about 5.5 against 7 steps a minute) | the same |
 
 Guards: the wet-suction, discharge-collapse and open-valve notifications. Confound: P23 34 since about 05:30 lowers the water by 0.7 K.
+
+### 2026-12-10 06:13 — Main valve action period (A01) 25 → 30 s (owner go 06:12)
+
+Owner 06:12: "Move a01 to 30 s and do a controlled next run, it should show the change". Written 06:13 by `param_write.py`
+(parameter_group_4 index 4): before 25, after 30, changed indexes [4], other groups no change; shadow snapshot confirms DP 121[4] 25 → 30
+only. Second write of the day after the owner's P23 34 (about 05:30), widened by the owner. Pump state at the write: off since 06:12
+(the 05:55 run: boost 49–50 Hz, superheat 4–5 K, valve 200 → 151 over the boost, pinned at 80 by 06:10). The predictions are the 06:06
+table; judged on the next natural run (a DP 1 off / on would start from a stagnant return and spoil the comparison), then on the night
+by `hydro` boost coil − Te and superheat against the 12-09/10 night. Undo: parameter_group_4 4 25.
