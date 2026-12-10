@@ -3071,3 +3071,19 @@ its limit (80) and the period does nothing. The 188 / 251 / 290 opening comparis
 every arm, so the superheat's own effect on Te is untested; H2 is the open question and the period (or the band 03 target) is its
 test. Size bound: under H2 at most the 4 K coil − Te of the boost; under H1 nothing. Slower closing is the direction that kept the
 valve open into modulation on 12-08 (open-valve branch, COP 1.2–1.5), which A01 25 s and the 7 K targets were set against.
+
+### 2026-12-10 06:06 — Correction to 05:56: why the main valve action period (A01) is 25 s
+
+Owner 06:02: A01 was shortened (30 → 25 s, 12-05) to reach the efficient working state (the floor) sooner, not against the open-valve
+branch; that branch ran on 12-08 with A01 already at 25 s and was fixed by the 7 K band targets. The strategy has since changed
+(12-09 02:06, mechanism-first): a boost that is itself efficient makes the time to the floor matter less. So A01 back to 30 s
+(factory) now fits the strategy, and at a held boost speed it is the discriminating test of 05:56 (pressure drop H1 against a dry tail H2):
+
+| observable (`hydro` boost, `cycle` per run, against the 12-09/10 night at 49 Hz and A01 25 s) | H2 dry tail | H1 pressure drop |
+|---|---|---|
+| boost superheat | 5 → 3–4 K | 5 → 3–4 K |
+| coil − Te in the boost | 4 → 3 K or less | stays 4 K |
+| boost Te | −5 → −4 | stays −5 |
+| descent | 1–2 min longer (about 5.5 against 7 steps a minute) | the same |
+
+Guards: the wet-suction, discharge-collapse and open-valve notifications. Confound: P23 34 since about 05:30 lowers the water by 0.7 K.
