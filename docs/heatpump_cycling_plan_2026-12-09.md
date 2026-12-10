@@ -130,7 +130,7 @@ same probe ± 1 K and return ± 2 K, and `window`. A ceiling rewritten by demand
 ## 5a. The boost made efficient before it is made slower (revised 12-09 02:45; **60 / 65 written 02:22, owner go 02:17; 55 / 70 written 03:33, owner go 03:05 / 03:07**, findings 02:25, 03:10, 03:30)
 
 The boost loses on the evaporator: Te about 10 K under the air against 4 K at the floor, at every initial opening on record (188, 251, 290 held)
-and unchanged by the fan (D06 70 → 80, reference doc line 480). The heat flux through a fixed evaporator sets it, so the only lever is the
+and unchanged by the fan (D06 70 → 80, reference doc § Display factory menu, fan paragraph). The heat flux through a fixed evaporator sets it, so the only lever is the
 compressor speed: the frequency points R08 / R09 (70 / 75 → 60 / 65 first, then 55 / 70 if the first reads well), the fan held by the cap at
 about 700 rpm (Silent is not usable: it lowers the fan). The 70 / 75 Hz boost at any setting, factory included, is no reference; the judge is the
 boost's lift-normalised efficiency against the floor's at the same probe (`cycle` per run, `boost` pairs, `hydro` boost Te against pinned Te),

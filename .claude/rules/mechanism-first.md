@@ -17,7 +17,7 @@ Applies to every session: a setting is proposed in chat, so this rule has no `pa
   when every other side is held (`hydro` shows whether it was).
 - **The floor's lower limit sets the pinned superheat; the boost's evaporator temperature is set by the heat flux, not by the valve.** Raising
   the band target adds no floor margin (findings 12-08 16:50); the initial opening (188 to 290 held) and the fan (D06 70 → 80) do not move the
-  boost's Te (findings 12-09 02:45, reference doc line 480). The boost's lever is the compressor speed (R08 / R09).
+  boost's Te (findings 12-09 02:45, reference doc § Display factory menu, fan paragraph). The boost's lever is the compressor speed (R08 / R09).
 - **A reference must itself be efficient.** The 70 / 75 Hz boost is inefficient by construction at every setting including factory; compare a
   boost change against the floor's lift-normalised efficiency at the same probe, not against another 70 Hz boost.
 
