@@ -253,3 +253,20 @@ driver board's `CN485` (main board to driver, not the display). The "Circuit Boa
 is the 230 V terminal example (manual line "yellow to neutral wire port, blue wire to 3-way valve"), unrelated. So which of yellow / blue is A
 is unknown: meter each against the white GND with the display on; on an idle bus A sits above B. A swapped pair on this receive-only tap only
 inverts the signal (RO idles low and edges appear), it harms nothing.
+
+### 2026-12-10 10:28: on CN1 yellow/blue, data reaches RO, then the board freezes
+
+The owner moved A/B onto CN1's yellow and blue wires (10:28 "Try now reading"; board on the Mac's USB, `sniffer_diag.yaml`, log
+`logs/sniffer/usb_cn1_20261210_1028.log`). Three five-second windows, /RE low: RO high in 79, 74 and 75 of 100 samples, the pulse counter 31,980 to
+33,528 pulses/min (about 530 edges a second). **The tap is on the polled bus, and the receive path works.** That settles 10:00–10:11: the spare
+A/B terminals carry nothing, and the board's receiver is not dead.
+
+After 10:28:59 the console went silent: no further line, no ROM boot output, no reset reason, Wi-Fi gone; a second 30 s listen at about 10:32
+heard nothing. The /RE toggle due at about 10:29:04 never logged. A reset (brownout, panic, watchdog) prints boot lines on this console, so this
+is a freeze, not a reset. One hypothesis fits the freeze and the 12-09 boot loops on the weaker power bank, unchecked: RO is a 5 V output of
+the MAX13487E (powered from the ME2107 boost) driving GPIO21, a 3.3 V input; a toggling 5 V signal on a 3.3 V pad can latch the chip up (hang,
+high current) or, with less supply headroom, brown it out. The meter test that settles it: RO (pin 1) to GND with the bus idle; above about
+3.6 V confirms. The remedy would be a divider or series resistor on RO, or a 3.3 V transceiver.
+
+The pump was not disturbed: its 10:26 stop was a normal run end (return 40 = curve target 40, 10 min run), flow 1.82 m³/h and the circulation
+pump ran on, no fault-code row since 12-09 17:28, no power-switch change.

@@ -1,0 +1,7 @@
+INFO Starting log output from /dev/cu.usbserial-58880033821 with baud rate 115200
+[10:28:49.020][I][probe:080]: RE=LOW  RO high 79 of 100 samples  pulses/min 31980
+[10:28:49.294][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 31980.00 pulses/min
+[10:28:54.020][I][probe:080]: RE=LOW  RO high 74 of 100 samples  pulses/min 31980
+[10:28:54.294][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 31980.00 pulses/min
+[10:28:59.020][I][probe:080]: RE=LOW  RO high 75 of 100 samples  pulses/min 31980
+[10:28:59.294][D][pulse_counter:242]: 'RO pulses': Retrieved counter: 33528.00 pulses/min
