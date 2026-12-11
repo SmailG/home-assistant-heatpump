@@ -164,8 +164,8 @@ template:
           {{ (states('sensor.heat_pump_electricity_today')|float(0) / (dh / 24))|round(3) if dh > 12 else none }}
       # One stream per reading (owner 2026-12-11): the bus value while the bus is live, else the Tuya value of the same board reading
       # (macros in custom_templates/hp_best.jinja; attribute `source` = bus | tuya). Only pairs that `tools/hp_analyse.py pairs` shows agree
-      # (12-11 01:10: |median Tuya - bus| <= one Tuya step, p90 <= two). Not merged: heatsink vs 0x002D (2 K apart); fan 1, pump speed and
-      # electrical power wait for a pairs run on the on-change firmware (12-11 01:13). The Tuya history before each twin existed is merged in
+      # (12-11 01:10: |median Tuya - bus| <= one Tuya step, p90 <= two; fan 1, pump speed and electrical power by hourly means, 12-11 02:20).
+      # Not merged: heatsink vs 0x002D (hourly means 1.65 K apart, max 4.5 K): different readings. The Tuya history before each twin existed is merged in
       # (tools/ha_merge_best_history.sql). The raw Tuya and bus entities stay recorded as the inputs.
       - name: "Heat pump suction superheat best"
         unique_id: pw_hp_best_suction_superheat
@@ -326,9 +326,34 @@ template:
         attributes:
           source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_reg_0x0032_unmapped_current_like') }}"
 
+      - name: "Heat pump fan 1 best"
+        unique_id: pw_hp_best_fan_1
+        unit_of_measurement: "rpm"
+        state_class: measurement
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_fan_1', 'sensor.heat_pump_fan_1', 0) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_fan_1', 'sensor.heat_pump_fan_1') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_fan_1') }}"
+      - name: "Heat pump pump actual best"
+        unique_id: pw_hp_best_pump_actual
+        unit_of_measurement: "%"
+        state_class: measurement
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_pump_speed', 'sensor.heat_pump_pump_actual', 1) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_pump_speed', 'sensor.heat_pump_pump_actual') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_pump_speed') }}"
+      - name: "Heat pump electrical power best"
+        unique_id: pw_hp_best_electrical_power
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_unit_power', 'sensor.heat_pump_electrical_power', 0) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_unit_power', 'sensor.heat_pump_electrical_power') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_unit_power') }}"
 sensor:
   - platform: integration
-    source: sensor.heat_pump_electrical_power
+    source: sensor.heat_pump_electrical_power_best
     name: Heat pump electricity total
     unique_id: pw_hp_elec_total
     unit_prefix: k
@@ -395,7 +420,7 @@ lovelace:
   resource_mode: yaml
   resources:
     # Bump ?v= after editing the card so browsers fetch the new file.
-    - url: /local/hp-compare/hp-compare-card.js?v=15
+    - url: /local/hp-compare/hp-compare-card.js?v=16
       type: module
   dashboards:
     heat-pump:

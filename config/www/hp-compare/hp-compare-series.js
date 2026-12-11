@@ -5,7 +5,7 @@ export const GROUPS = [
   { name: 'Performance', series: [
     ['sensor.heat_pump_cop', 'COP'],
     ['sensor.heat_pump_heat_output', 'Heat output'],
-    ['sensor.heat_pump_electrical_power', 'Power in'],
+    ['sensor.heat_pump_electrical_power_best', 'Power in'],
   ] },
   { name: 'Temperatures', series: [
     ['sensor.heat_pump_water_outlet_best', 'Flow'],
@@ -38,11 +38,11 @@ export const GROUPS = [
   ] },
   { name: 'Water circuit & fan', series: [
     ['sensor.heat_pump_water_flow_best', 'Water flow'],
-    ['sensor.heat_pump_pump_actual', 'Pump actual'],
+    ['sensor.heat_pump_pump_actual_best', 'Pump actual'],
     ['sensor.heat_pump_pump_target', 'Pump target'],
     ['sensor.heat_pump_main_eev_best', 'Main EEV'],
     ['sensor.heat_pump_aux_eev_best', 'Aux EEV'],
-    ['sensor.heat_pump_fan_1', 'Fan 1'],
+    ['sensor.heat_pump_fan_1_best', 'Fan 1'],
     ['sensor.heat_pump_fan_2', 'Fan 2'],
   ] },
 ];
@@ -52,7 +52,7 @@ export const DEFAULT_ON = [
   'sensor.heat_pump_water_inlet_best',
   'sensor.heat_pump_ambient_best',
   'sensor.heat_pump_compressor_frequency_best',
-  'sensor.heat_pump_electrical_power',
+  'sensor.heat_pump_electrical_power_best',
 ];
 
 // ms; `stats` ranges read 5-minute recorder statistics instead of raw history.

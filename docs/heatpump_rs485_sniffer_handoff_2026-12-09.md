@@ -15,7 +15,7 @@ with ESPHome, listening on the display↔outdoor-board Modbus bus (9600 8N1).
   Reflash over Wi-Fi (OTA 3232) or the Mac's USB.
 - **Where it runs:** the board was on the Mac's USB through 14:05 with the continuous capture `tools/sniffer_capture.py` (`logs/sniffer/stream/`, git-ignored). Home Assistant reaches it over
   COMEX WireGuard (peer `hp-rs485-sniffer` 10.88.0.10; the Odroid is peer `odroid-comex` 10.88.0.11, routing only 10.88.0.10/32; `tools/wg-comex-setup.sh`).
-  Eighteen `*_best` sensors (one stream per reading, 12-11) take the bus while it reports ≥ 10 replies a minute, else Tuya, with the Tuya history merged in; every consumer reads them. Merged and not-merged pairs: reference doc § Modbus protocol; `hp_analyse.py pairs` decides, `hydro` prints the bus superheat.
+  Twenty-one `*_best` sensors (one stream per reading, 12-11) take the bus while it reports ≥ 10 replies a minute, else Tuya, with the Tuya history merged in; every consumer reads them. Merged and not-merged pairs: reference doc § Modbus protocol; `hp_analyse.py pairs` decides, `hydro` prints the bus superheat.
 - **The crashes:** the 12-09 boot loops were on the power bank; the same UART build runs on the Mac's USB with the same traffic. A supply cause is the best fit (unchecked against
   the power bank itself); the 10:28 freeze came with a USB-C the owner then found loose. The 5 V-RO latch-up hypothesis was never settled and RO to GND was never measured here.
   /RE high does not mute RO (the MAX13487E AutoDirection keeps the receiver on).

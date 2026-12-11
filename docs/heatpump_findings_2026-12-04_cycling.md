@@ -3384,3 +3384,33 @@ Temperatures in 0.1 K read about 0.5 K above Tuya (median d −0.4 to −0.5): T
 Owner 02:05 (the session transcript stamps 01:05 UTC; on the 01:20 summary): the raw Tuya and bus entities of a merged reading duplicate the `_best` stream and should stop being stored once the merged data is confirmed working. Plan agreed in chat, not built: after the 02:15 check (rows an hour on the on-change firmware against about 3,700 before, and `pairs` re-run for fan 1, pump speed and electrical power, merging those that agree), the recorder stops recording the raw entities of the 18 merged readings; the raw entities still exist and feed the `_best` templates, so the Tuya fallback is unaffected; heatsink, fan 1, pump speed and electrical power stay recorded until merged. Cost named before the step: `pairs` and `raw_<name>` read the recorded raw Tuya entity, so a merged pair cannot be re-compared later without recording its raw entities again for a few hours. Read afterwards, a second reader: the staged watcher and the waiter query the recorder for the raw Tuya ids of merged readings (`tools/param_watch.sh` lines 38–49, 94–98, 121: compressor_frequency, main_eev, suction_superheat, discharge_gas, ambient; `tools/hp_wait.sh` line 30: compressor_frequency, main_eev), so an exclude would blind the guard of a pump write unless they read `_best` first. Tracked as item 24 of `docs/heatpump_potential_optimisations.md` and in `TODO.md`.
 
 Correction to 23:43: "12-09 16:00–22:00 offset 1.8 → 1.4 K" understates the 21:00 table's own rows (probe minus weather 1.8, 2.9, 3.2, 2.1, 1.4 at 16:00, 17:00, 18:00, 20:00, 22:00): the offset peaked at 3.2 K at 18:00 and fell to 1.4 K by 22:00. The reference doc's "looks broken, isn't" table and tracker item 17 carry the corrected range.
+
+### 2026-12-11 02:28 — Fan, pump speed and electrical power merged; recorder rows an hour on the on-change firmware
+
+**`pairs` on the on-change firmware** (12-11 01:15–02:17, 124 grid rows, bus share 100 %): every pair merged at 01:20 still agrees. Fan 1 (p90 5 rpm, 81 % within a step), pump speed (p90 0.3 %) and electrical power (p90 16 W, 60 %) still fail the 30 s grid test, with median difference 0 each. The grid pairs each side's last value at an instant, and the two sides update at different instants (Tuya on change, the bus at most every 30 s for these three), so a changing value differs on the grid without the readings differing. The hourly means settle it (recorder statistics, 12 hours 12-10 13:00 to 12-11 01:00, Tuya − bus):
+
+| Pair | Mean difference | Largest hour | Level |
+|---|---|---|---|
+| fan 1 | −0.28 rpm | 6.5 rpm | 245 rpm |
+| pump speed | 0.00 % | 0.03 % | 32.4 % |
+| electrical power | +2.2 W | 19.5 W | 1,095 W |
+| machine current | −0.06 A | 0.73 A | 2.4 A |
+| DC bus | −0.04 V | 0.15 V | 536 V |
+| heatsink vs 0x002D | +1.65 K | 4.5 K | 40 °C |
+
+Fan 1, pump speed and electrical power are one reading each and are now merged (21 `_best` sensors, 02:22; dashboard, compare card v16, the electricity integral and `hp_analyse.py` read them). Heatsink against 0x002D stays separate: different readings.
+
+**History:** states merged at 02:23 (back to 12-02, backup `home-assistant_v2.db.pre-merge3-20261211`). The statistics did not merge in that run: a new sensor gets its statistics entry only at its first 5-min compile, and the script bounded the statistics by the twin's first state row, which the states merge had just moved to 12-02. Fixed: the bound is now the twin's first 5-min statistics period. Tested on a copy (+645 hourly, +7,740 5-min periods, a rerun adds 0, the older twins unchanged), then run live at 02:26 (backup `...pre-merge4-20261211`, integrity ok, 2,581 5-min periods each).
+
+**Controls:** both selftests and `live-controls` pass; `window 12-09 18:19 .. 12-10 04:41` (Tuya era) still reads 0.417 / of ideal 0.469.
+
+**Recorder rows, 12-11 01:15–02:15 (on-change firmware):** 7,037 in the hour, against about 3,700 before the bus.
+
+| Stream | Rows |
+|---|---|
+| raw bus entities (all, flags and the replies counter included) | 2,424 |
+| `_best` | 2,065 |
+| raw Tuya entities of the 21 merged readings | 805 |
+| everything else (templates, binary sensors, unmerged Tuya) | 1,743 |
+
+Stopping the raw Tuya and raw bus entities of the merged readings (tracker item 24) would remove about 3,000 of them and bring the recorder back near its pre-bus rate. The bus replies counter (`bus_block_0x0000_replies_per_minute`, the bus share in every figure), the flags and the unmapped registers stay recorded.
