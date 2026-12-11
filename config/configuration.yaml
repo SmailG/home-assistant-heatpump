@@ -3,6 +3,55 @@ default_config:
 recorder:
   purge_keep_days: 60
   commit_interval: 30
+  # One stream per reading (owner 12-11 02:05, after the 07:30 check): the 21 merged readings are recorded only as their
+  # sensor.heat_pump_<name>_best twin. Their raw Tuya and bus entities still exist and feed the twins live (the fallback);
+  # their history up to 12-11 stays. Not excluded: heatsink and bus 0x002D (different readings), the bus replies counter
+  # (the bus share), the flags and the unmapped registers. tools/hp_analyse.py `pairs` and raw_<name> read these: to
+  # re-compare a pair, take its two entities out of this list for a few hours (tracker item 24).
+  exclude:
+    entities:
+      - sensor.heat_pump_ambient
+      - sensor.heat_pump_water_inlet
+      - sensor.heat_pump_water_outlet
+      - sensor.heat_pump_water_tank
+      - sensor.heat_pump_suction_gas
+      - sensor.heat_pump_evaporator_coil
+      - sensor.heat_pump_cooling_coil_condenser_liquid
+      - sensor.heat_pump_discharge_gas
+      - sensor.heat_pump_low_pressure_saturation
+      - sensor.heat_pump_suction_superheat
+      - sensor.heat_pump_low_pressure
+      - sensor.heat_pump_main_eev
+      - sensor.heat_pump_aux_eev
+      - sensor.heat_pump_compressor_frequency
+      - sensor.heat_pump_fan_1
+      - sensor.heat_pump_pump_actual
+      - sensor.heat_pump_water_flow
+      - sensor.heat_pump_dc_bus
+      - sensor.heat_pump_electrical_power
+      - sensor.heat_pump_compressor_current
+      - sensor.heat_pump_machine_current
+      - sensor.hp_rs485_sniffer_bus_ambient
+      - sensor.hp_rs485_sniffer_bus_water_inlet
+      - sensor.hp_rs485_sniffer_bus_water_outlet
+      - sensor.hp_rs485_sniffer_bus_water_tank
+      - sensor.hp_rs485_sniffer_bus_suction_gas
+      - sensor.hp_rs485_sniffer_bus_evaporator_coil
+      - sensor.hp_rs485_sniffer_bus_internal_coil
+      - sensor.hp_rs485_sniffer_bus_discharge
+      - sensor.hp_rs485_sniffer_bus_low_pressure_saturation
+      - sensor.hp_rs485_sniffer_bus_suction_superheat
+      - sensor.hp_rs485_sniffer_bus_low_pressure
+      - sensor.hp_rs485_sniffer_bus_main_eev
+      - sensor.hp_rs485_sniffer_bus_assistant_eev
+      - sensor.hp_rs485_sniffer_bus_compressor_frequency
+      - sensor.hp_rs485_sniffer_bus_fan_1
+      - sensor.hp_rs485_sniffer_bus_pump_speed
+      - sensor.hp_rs485_sniffer_bus_water_flow
+      - sensor.hp_rs485_sniffer_bus_dc_bus_voltage
+      - sensor.hp_rs485_sniffer_bus_unit_power
+      - sensor.hp_rs485_sniffer_bus_compressor_current_raw
+      - sensor.hp_rs485_sniffer_bus_reg_0x0032_unmapped_current_like
 
 
 logger:

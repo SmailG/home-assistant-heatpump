@@ -59,7 +59,7 @@ Definitions (all figures in the findings log cite this tool and these):
   bad sample     |superheat| > 50, |temperature| > 150, aux_eev > 5000 steps, dropped and counted
 
 Ideal cycle (`cycle`, and `ideal` / `of ideal` in `window`; maths and assumptions in hp_cycle.py, R290 properties from CoolProp):
-  Te             evaporating temperature = sensor.heat_pump_low_pressure_saturation (integer degC)
+  Te             evaporating temperature = low_pressure_saturation (its *_best twin: whole degC from Tuya, 0.1 K from the bus)
   Tc             condensing temperature = water outlet + 2 K. ASSUMED: the pump has no high-pressure sensor (hp_cycle.CONDENSING_APPROACH_K)
   ideal COP      (h2s - h3) / (h2s - h1): isentropic compression from the suction state to Pc(Tc), liquid at the condenser liquid sensor (at most Tc - 0.2 K)
   ideal          electricity-weighted mean ideal COP over the compressor-on samples (sum of W * ideal COP / sum of W)
@@ -77,7 +77,7 @@ Ideal cycle (`cycle`, and `ideal` / `of ideal` in `window`; maths and assumption
   off period     the samples between a run's stop and the next run's start (compressor frequency 0); a defrost is compressor-on and never inside one;
                  time before the first and after the last run is not a period. Heater sample: >= 60 W (the base-plate heater is about 85 W, standby 20-25 W).
                  A period whose median water flow is below 0.1 m3/h has the circulation pump stopped (DP 1 off): listed, left out of the probe buckets.
-  aux row        a non-zero sensor.heat_pump_aux_eev recorder row, classified by the last compressor_frequency row at or before it (not by the 30 s grid)
+  aux row        a non-zero aux_eev (*_best) recorder row, classified by the last compressor_frequency row at or before it (not by the 30 s grid)
   room           hourly mean of the recorder's long-term statistics (statistics joined to statistics_meta on statistic_id), the hour in progress has no row
 """
 import bisect, contextlib, csv, datetime as dt, io, hashlib, math, os, pathlib, statistics as st, subprocess, sys
@@ -110,7 +110,7 @@ PAIRS = [("ambient", "bus_ambient", 1), ("water_inlet", "bus_water_inlet", 1), (
          ("machine_current", "bus_reg_0x0032_unmapped_current_like", 0.1)]
 PAIR_ENTITIES = [x for t, b, _ in PAIRS for x in ("raw_" + t, b)]
 # Readings merged into one stream (owner 12-11): HA's sensor.heat_pump_<name>_best holds the bus value while the bus is live, else Tuya's, with the
-# Tuya history before 12-10 13:25 / 12-11 01:14 merged in. Every figure reads these; raw_<name> still reads the Tuya entity (`pairs`).
+# Tuya history before 12-10 13:25 / 12-11 01:14 merged in. Every figure reads these; raw_<name> reads the Tuya entity (`pairs`), which the recorder excludes from 12-11 08:29.
 MERGED = ("suction_superheat", "low_pressure_saturation", "water_outlet", "water_inlet", "ambient", "water_tank", "suction_gas", "evaporator_coil",
           "cooling_coil_condenser_liquid", "discharge_gas", "low_pressure", "main_eev", "aux_eev", "compressor_frequency", "water_flow", "dc_bus",
           "compressor_current", "machine_current", "fan_1", "pump_actual", "electrical_power")
@@ -758,7 +758,7 @@ def hydro_cop(g):
 
 def cmd_aux(S, a, b):
     ev = aux_events(S, a, b)
-    print(f"sensor.heat_pump_aux_eev non-zero recorder rows in the window: {len(ev)}")
+    print(f"{entity_id('aux_eev')} non-zero recorder rows in the window: {len(ev)}")
     for label, X in (("compressor on ", [e for e in ev if e[2]]), ("compressor off", [e for e in ev if not e[2]])):
         if not X:
             print(f"{label}: 0 rows")
@@ -769,8 +769,8 @@ def cmd_aux(S, a, b):
     print("# each row is classified by the last compressor_frequency row at or before it; corrupt rows (> %d) are dropped and counted in the header" % AUX_MAX)
 
 
-ROOM_STATS = (("room", "sensor.wifi_t_h_temperature"), ("ambient", "sensor.heat_pump_ambient"),
-              ("curve target", "sensor.heat_pump_curve_target"), ("water inlet", "sensor.heat_pump_water_inlet"))
+ROOM_STATS = (("room", "sensor.wifi_t_h_temperature"), ("ambient", entity_id("ambient")),   # merged twins: their statistics carry the Tuya
+              ("curve target", "sensor.heat_pump_curve_target"), ("water inlet", entity_id("water_inlet")))  # ones back to 12-02 (12-11)
 
 
 def hourly_rows(text, ids):

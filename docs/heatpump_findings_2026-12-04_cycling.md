@@ -3435,3 +3435,29 @@ The 02:28 entry said every pair merged at 01:20 still agreed on the on-change fi
 | 01:45–02:20 (run 01:52–02:11) | 0.787 kWh | 0.79 kWh | Tuya, before 02:22 |
 
 The integral (`sensor.heat_pump_electricity_total`, method left) agrees with the tool's grid integration within its rounding on both sources; it kept its value over the 02:22–02:26 restarts. A first comparison read 1.24 kWh because `window` ended at the then newest row (02:59), before the stop.
+
+### 2026-12-11 07:40 — Overnight check of the merged stream (owner 07:33 "Check now, then proceed if all ok?")
+
+`pairs 02:30 .. 07:30` (bus share 100 % of grid rows): `same` = yes for 20 of the 21 merged readings, heatsink against 0x002D NO (as before). The 21st, the assistant valve, reads NO (near-row median 59 steps) and is the same reading: it moves only in strokes of about 24 s at run stops (bus 70 → 381 → 0 at 03:02:24–:48), the bus samples them every 12 s and Tuya every 30 s, so the paired rows sit at different points of one stroke; rows a few seconds apart match (04:30:39 bus 356, 04:30:41 Tuya 356). The test cannot judge a reading that only changes in strokes shorter than its sampling; the bus catches every stroke (7 overnight), Tuya 4 of them.
+
+| Event | When | What the merged sensors did |
+|---|---|---|
+| Odroid reboot (not ours; uptime since 05:00:30) and HA start | 05:01:53 | bus unavailable 1 s (05:02:40); no `_best` row unavailable or unknown overnight |
+| Board without power: the MacBook that powers it over USB ran out of battery (owner 08:11); console silent from 06:42:38, USB back 07:09:27 with a power-on reset at 07:09:33 | 06:44:51–07:10:06 bus unavailable | all 191 `_best` rows in the span from Tuya, back to bus at 07:10:36 (water outlet 36.0 tuya at 07:10:10, 36.3 bus at 07:10:36) |
+
+The fallback works. The 06:42 stop was a power loss, not a hang of the board: the Mac ran out of battery, and the capture process kept its PID, so the Mac slept rather than shut down. The board's supply is the open item (tracker item 23): on the Mac it lasts only as long as the Mac's battery or charger.
+
+Room 24.0–24.1 °C every hour 01:00–06:00 (`room`, now on the merged statistics).
+
+### 2026-12-11 08:39 — The raw duplicates of the 21 merged readings are no longer recorded (tracker item 24 done)
+
+Done on the owner's 07:33 "proceed if all ok", after the overnight check above.
+
+| Step | Result |
+|---|---|
+| `tools/param_watch.sh`, `tools/hp_wait.sh` read the merged readings' `*_best` twins (`eid()`, one list per script) | waiter `test` passes, and fails with `eid()` pointed at a missing entity; watcher `selftest` passes; dry replays: 12-07 15:34 defrost and 12-11 02:34 start "decision: none", the 12-05 00:05 control REVERT |
+| watcher `history` on the Odroid, 12-02 12:00 to 12-11 07:30, every minute on the twins | 0 revert episodes, 11 warn minutes (log `tools/logs/history_best_20261211.log` on the Odroid) |
+| `hp_analyse.py room` reads the twins' statistics (back to 12-02) | 12-11 01:00–06:00 room 24.0–24.1 |
+| recorder `exclude: entities:` the 21 raw Tuya and 21 bus entities, deployed 08:28 (config check clean, restart, MQ attached 08:29:07) | since 08:29:30: 0 rows for 8 sampled raw Tuya and 8 bus duplicates, 195 `_best` rows in 9 min; heatsink, 0x002D and the bus replies counter wrote their startup rows (still recorded) |
+
+Per the HA docs (recorder, long-term statistics) an excluded sensor keeps its history and statistics to date and gets no new ones; the entities still exist and feed the twins live, so the fallback is unchanged. Cost: `pairs` and `raw_<name>` have no new raw data from 08:29; to re-compare a pair, take its two entities out of the exclude list for a few hours. The rows an hour after the change are to be read over a full hour with the pump running (6,820 before, 2,906 of them the duplicates).

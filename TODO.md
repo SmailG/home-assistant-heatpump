@@ -24,7 +24,6 @@ One line per open item with where it is tracked; the detail, verdicts and eviden
 ## Repo and tooling
 
 - Sniffer: the unidentified bus registers 0x0036 / 0x0037 against heat output and COP over a longer capture, and a supply for unattended use (the board was on the Mac's USB with the Mac's capture through 14:05; tracker item 23).
-- Stop recording the raw Tuya and bus entities of the 21 merged readings (owner 12-11 about 02:05, once the merged data is confirmed; 6,820 rows an hour against about 3,700 before the bus, 2,906 of them the raw duplicates, findings 12-11 02:33). Not built; `pairs` and `raw_<name>` then lose the recorded raw side, and `tools/param_watch.sh` and `tools/hp_wait.sh` query the raw Tuya ids of merged readings, so they switch to `_best` and are re-proven first (tracker item 24).
 - Old-position probe lines still to update after the move: tracker 127/147, plan 97/242, band design 20, reference 386/706, skills hp-report, hp-watch (handoff 12-08).
 - Post-defrost starts read the probe warm (defrost heat on the intake side) and may pick a wider band (06:29: +2 → band 02, opening 260, of ideal 0.407). Count the band and the run figure at the next five post-defrost starts before judging (findings 12-09 07:05).
 - Historical `window` / `cycle` figures that contain a defrost were inflated by about 1 kWh heat per defrost until 12-09 07:40 (heat sensor unsigned; all-time el/heat 0.495 → 0.512). Re-derive before reusing any of them: the 12-07 night comparisons, the spread figure 0.47–0.51, the daily table in the tracker (findings 12-09 07:40).

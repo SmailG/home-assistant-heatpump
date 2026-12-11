@@ -17,8 +17,11 @@ DB='file:/srv/nvme/docker-apps/homeassistant/config/home-assistant_v2.db?mode=ro
 if [ "${LOCAL:-0}" = 1 ]; then Q() { sqlite3 "$DB" "$1" 2>/dev/null; }; else Q() { ssh -o ConnectTimeout=20 odroid "sqlite3 '$DB' \"$1\"" 2>/dev/null; }; fi
 epoch() { date -j -f "%Y-%m-%d %H:%M:%S" "$1:00" +%s 2>/dev/null || date -d "$1" +%s; }  # macOS date -j fills unspecified seconds from the clock: give them as :00 (tests with a -60 s bound were flaky, 12-09 07:40)
 cet() { date -r "$1" +%m-%d\ %H:%M:%S 2>/dev/null || date -d @"$1" +%m-%d\ %H:%M:%S; }
+# recorder entity of a reading: the 21 merged readings are read from their *_best twin (one stream, bus where live, Tuya before and as
+# fallback, the Tuya history merged in; their raw entities are not recorded from 12-11), the rest from the Tuya entity
+eid() { case "$1" in suction_superheat|low_pressure_saturation|water_outlet|water_inlet|ambient|water_tank|suction_gas|evaporator_coil|cooling_coil_condenser_liquid|discharge_gas|low_pressure|main_eev|aux_eev|compressor_frequency|water_flow|dc_bus|compressor_current|machine_current|fan_1|pump_actual|electrical_power) echo "sensor.heat_pump_$1_best";; *) echo "sensor.heat_pump_$1";; esac; }
 rows() { # SENSOR SINCE -> "t|v" rows with the previous value: t|v|pv
-  Q "select t, v, pv from (select s.last_updated_ts t, cast(s.state as real) v, lag(cast(s.state as real)) over (order by s.last_updated_ts) pv from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='sensor.heat_pump_$1' and s.state not in ('unknown','unavailable') and s.last_updated_ts >= $2 - 7200) where t > $2 order by t"; }
+  Q "select t, v, pv from (select s.last_updated_ts t, cast(s.state as real) v, lag(cast(s.state as real)) over (order by s.last_updated_ts) pv from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='$(eid $1)' and s.state not in ('unknown','unavailable') and s.last_updated_ts >= $2 - 7200) where t > $2 order by t"; }
 # detect EVENT ARGS SINCE -> first matching "t|v" or nothing
 detect() {
   case "$1" in
@@ -27,8 +30,8 @@ detect() {
     ge)        rows "$3" "$2" | awk -F'|' -v x="$4" '$2>=x {print $1"|"$2; exit}';;
     le)        rows "$3" "$2" | awk -F'|' -v x="$4" '$2<=x {print $1"|"$2; exit}';;
     fault)     rows fault_code "$2" | awk -F'|' '$2!=0 {print $1"|"$2; exit}';;
-    defrost)   Q "select e.t, e.v from (select s.last_updated_ts t, cast(s.state as real) v from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='sensor.heat_pump_main_eev' and s.state not in ('unknown','unavailable') and s.last_updated_ts > $2 and cast(s.state as real) >= 440) e where (select cast(c.state as real) from states c join states_meta mc on mc.metadata_id=c.metadata_id where mc.entity_id='sensor.heat_pump_compressor_frequency' and c.state not in ('unknown','unavailable') and c.last_updated_ts <= e.t order by c.last_updated_ts desc limit 1) > 0 order by e.t limit 1";;
-    data-after) Q "select s.last_updated_ts, cast(s.state as real) from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='sensor.heat_pump_electrical_power' and s.last_updated_ts >= $(epoch "$3") order by s.last_updated_ts limit 1";;
+    defrost)   Q "select e.t, e.v from (select s.last_updated_ts t, cast(s.state as real) v from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='sensor.heat_pump_main_eev_best' and s.state not in ('unknown','unavailable') and s.last_updated_ts > $2 and cast(s.state as real) >= 440) e where (select cast(c.state as real) from states c join states_meta mc on mc.metadata_id=c.metadata_id where mc.entity_id='sensor.heat_pump_compressor_frequency_best' and c.state not in ('unknown','unavailable') and c.last_updated_ts <= e.t order by c.last_updated_ts desc limit 1) > 0 order by e.t limit 1";;
+    data-after) Q "select s.last_updated_ts, cast(s.state as real) from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='sensor.heat_pump_electrical_power_best' and s.last_updated_ts >= $(epoch "$3") order by s.last_updated_ts limit 1";;
     *) echo "unknown event $1" >&2; exit 2;;
   esac; }
 if [ "$1" = test ]; then
