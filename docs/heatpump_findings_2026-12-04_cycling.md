@@ -3426,3 +3426,12 @@ The 02:28 entry said every pair merged at 01:20 still agreed on the on-change fi
 **Recorder rows, 12-11 01:15–02:15:** 6,820 in the hour, read before the 02:23 merge (the 7,037 of 02:28 included 217 rows the merge copied into the three new sensors). Of them, 2,101 are the bus twins of the 21 merged readings and 805 their raw Tuya entities: 2,906 rows an hour that stopping the duplicates (tracker item 24) would remove, about 3,900 left against about 3,700 before the bus.
 
 **Open:** the electricity integral now reads `electrical_power_best`; with the pump off at 23 W it stayed at 484.772 kWh across the 02:22–02:26 restarts, which does not show it counting. Check at the next run that it rises by the run's `window` electricity.
+
+### 2026-12-11 03:01 — The electricity integral counts on the merged power (closes the open item of 02:33)
+
+| Span | Integral rise | `window` electricity | Source |
+|---|---|---|---|
+| run 02:33–03:01 (integral 02:33:21 → 03:00:58) | 1.272 kWh | 1.28 kWh | `electrical_power_best` (bus) |
+| 01:45–02:20 (run 01:52–02:11) | 0.787 kWh | 0.79 kWh | Tuya, before 02:22 |
+
+The integral (`sensor.heat_pump_electricity_total`, method left) agrees with the tool's grid integration within its rounding on both sources; it kept its value over the 02:22–02:26 restarts. A first comparison read 1.24 kWh because `window` ended at the then newest row (02:59), before the stop.
