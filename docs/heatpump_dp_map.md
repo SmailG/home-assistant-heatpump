@@ -18,6 +18,7 @@ Read-only: 15 fault (bitmap), 101 status group, 180 products_id, 199 custom_faul
   writes DP 118 too). Write = read DP 118, change one index, send the whole array.
 - DP 2 mode writes apply directly (tested mute->smart->mute). DP 5 work_mode writes untested.
 - DP 140 arrives with 20 values; [17]-[19] seen 0.
+- Bus twins (reference doc § Modbus protocol): DP 140[2] machine current = bus register 0x0032 (12-11, `hp_analyse.py pairs`); DP 101[16] low pressure is whole bar, floored (bus 0x002B is ×0.01 bar g); DP 101[11] heatsink is not bus 0x002D.
 - DP 140[0..7] = status values 25-32 of the English technical manual (p. 80); [2] = current of the whole machine:
   power = 2.8 x ([2]/10) x V while running (three-phase, PF ~0.93). Details: heatpump_manuals_and_parameters.md
 - Manuals, settings, Tuya positions of P-parameters: heatpump_manuals_and_parameters.md

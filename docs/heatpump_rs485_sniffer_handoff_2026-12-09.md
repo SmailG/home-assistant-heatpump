@@ -6,20 +6,21 @@ real suction-superheat margin (register `0x0028`, low-pressure saturation ×0.1)
 whole degrees. Hardware: **LilyGO T-CAN485** (ESP32 + MAX13487E auto-direction transceiver) flashed
 with ESPHome, listening on the display↔outdoor-board Modbus bus (9600 8N1).
 
-## State now (2026-12-10 14:35): read this first; everything from "Current board state" down to the 12-10 entries is the 12-09 log
+## State now (2026-12-11 02:10): read this first; everything from "Current board state" down to the 12-10 entries is the 12-09 log
 
 - **The tap works.** A/B sit on CN1's captive cable, yellow / blue wires, GND on the white wire; the display's spare screw terminals carry nothing (10:00–10:11,
   RO idle); on CN1 RO shows about 530 edges a second (10:28). The display polls slave 1 with three blocks (0x0000 × 63, 0x003F × 310, 0x7FF0 × 10) about every 2.4 s.
 - **Firmware:** `docs/heatpump_rs485_sniffer.yaml` with `docs/heatpump_rs485_decode.h` decodes every CRC-valid block 0x0000 reply into Home Assistant entities and flags;
-  since 12-11 01:11 each value is sent as its latest reading when it changes, at most every 10 s (30 s for pump speed, powers, currents, fan, DC bus, unmapped registers; `hp::due`); 30 s means before. Receive-only: no `modbus`, no `uart.write`.
+  each value is sent as its latest reading when it differs from the last sent one and at least 10 s after it (30 s for pump speed, powers, currents, fan, DC bus, unmapped registers; `hp::due`), an instant sample like Tuya's (OTA 12-11 01:11; the 12-10 13:23 and 13:35 entries below describe the 30 s-mean build it replaced). Receive-only: no `modbus`, no `uart.write`.
   Reflash over Wi-Fi (OTA 3232) or the Mac's USB.
 - **Where it runs:** the board was on the Mac's USB through 14:05 with the continuous capture `tools/sniffer_capture.py` (`logs/sniffer/stream/`, git-ignored). Home Assistant reaches it over
   COMEX WireGuard (peer `hp-rs485-sniffer` 10.88.0.10; the Odroid is peer `odroid-comex` 10.88.0.11, routing only 10.88.0.10/32; `tools/wg-comex-setup.sh`).
-  Four `*_best` sensors take the bus while it reports ≥ 10 replies a minute, else Tuya (13:35); `hp_analyse.py hydro` prints the bus superheat (13:16).
+  Eighteen `*_best` sensors (one stream per reading, 12-11) take the bus while it reports ≥ 10 replies a minute, else Tuya, with the Tuya history merged in; every consumer reads them. Merged and not-merged pairs: reference doc § Modbus protocol; `hp_analyse.py pairs` decides, `hydro` prints the bus superheat.
 - **The crashes:** the 12-09 boot loops were on the power bank; the same UART build runs on the Mac's USB with the same traffic. A supply cause is the best fit (unchecked against
   the power bank itself); the 10:28 freeze came with a USB-C the owner then found loose. The 5 V-RO latch-up hypothesis was never settled and RO to GND was never measured here.
   /RE high does not mute RO (the MAX13487E AutoDirection keeps the receiver on).
-- **Open:** a supply for unattended use; registers 0x0036 / 0x0037 unidentified; the heater flags on the first cold night; the floor superheat by bus (tracker items 22, 23).
+- **Registers identified since:** 0x0032 is the machine current ×0.1 A (equals Tuya DP 140[2]); 0x002D is not the Tuya heatsink (2 K apart).
+- **Open:** a supply for unattended use; registers 0x0036 / 0x0037 unidentified; the heater flags on the first cold night; the floor superheat by bus (tracker items 22, 23); stopping the duplicate recording of the merged readings' raw entities (tracker item 24).
   What is built and how to read it: reference doc § Modbus protocol.
 
 ## SAFETY — do not break this
@@ -501,3 +502,7 @@ crankcase heater, heating and tank electric heaters, from 0x0004 bits 5 / 6, 0x0
 identify (0x002D, 0x002F, 0x0032 ×0.1 A, 0x0036, 0x0037), each 30 s throttled. Flashed 14:31; read over the API at 14:33 with the compressor
 at 39 Hz: fan on, every heater and valve off, 0x002D 36, 0x002F 100, 0x0032 3.0, 0x0036 433 and 0x0037 4 (30 s means over a start ramp).
 Home Assistant created the entities. To read on the first cold night: whether the chassis heater flag explains the off-period draw.
+
+### 2026-12-11 02:07: later changes (the entries above stay as written; State now is current)
+
+Supersedes three lines above: (1) the 13:23 / 13:35 30 s-mean and throttle policy was replaced by on-change publishing at 01:11 (`hp::due`, 10 s floor, 30 s for the noisy registers); (2) "Low pressure is left out (Tuya 5 bar against the bus's 6.01, unexplained)": Tuya floors low pressure to whole bar, median −0.56 bar over 1401 rows, so the readings agree and low pressure is merged; the 11:44 single instant is not read as a disagreement; (3) 0x0032 is the machine current, no longer a candidate. The 12-10 "Four `*_best`" are now eighteen. Detail and tables: findings 12-11 01:20.
