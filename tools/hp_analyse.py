@@ -815,16 +815,78 @@ def pair_stats(rows, t, b, step):
     return len(d), med, st.median(ad), p90, sum(1 for x in ad if x <= step + 1e-9) / len(ad), abs(med) <= step + 1e-9 and p90 <= 2 * step + 1e-9
 
 
-def cmd_pairs(rows):
-    print(f"{'tuya':30s} {'bus':42s} {'step':>5s} {'n':>6s} {'med d':>8s} {'med|d|':>8s} {'p90|d|':>8s} {'<=step':>7s}  agree")
+PAIR_WINDOW_S = 600  # mean comparison window: long against both sides' update intervals (Tuya on change, the bus at most every 10 / 30 s)
+PAIR_NEAR_S = 10  # a bus row and a Tuya row recorded this close are one reading sampled twice (both refresh about every 30 s, at different phases)
+
+
+def pair_near_stats(S, t, b, step, a, z, tol=PAIR_NEAR_S):
+    """The same test on recorded rows, not the grid: each bus row in [a, z] against the Tuya row recorded nearest to it, if within tol s.
+    Both sources refresh about every 30 s at different phases, so on a ramp the grid compares values up to 30 s apart; this compares
+    values sampled within seconds, so only a real difference between the readings remains."""
+    ts_ = [x for x, _ in S.get("raw_" + t, [])]
+    d = []
+    for tb, vb in S.get(b, []):
+        if not a <= tb <= z:
+            continue
+        i = bisect.bisect_left(ts_, tb)
+        near = [j for j in (i - 1, i) if 0 <= j < len(ts_) and abs(ts_[j] - tb) <= tol]
+        if near:
+            j = min(near, key=lambda j: abs(ts_[j] - tb))
+            d.append(S["raw_" + t][j][1] - vb)
+    if not d:
+        return None
+    ad = sorted(abs(x) for x in d)
+    p90 = ad[min(len(ad) - 1, math.ceil(0.9 * len(ad)) - 1)]
+    med = st.median(d)
+    return len(d), med, p90, abs(med) <= step + 1e-9 and p90 <= 2 * step + 1e-9
+
+
+def pair_window_stats(rows, t, b, step, w=PAIR_WINDOW_S):
+    """The same test on per-window means: for each w-second window, the mean of each side over the grid rows where both have a value;
+    d = Tuya mean - bus mean per window. Two sides that update at different instants differ row by row on a changing value but not in
+    the mean; a different reading (an offset) differs in both. Windows with fewer than half their grid rows paired are skipped."""
+    win = {}
+    for tt, r in rows:
+        a, c = r.get("raw_" + t), r.get(b)
+        if a is not None and c is not None:
+            win.setdefault(int(tt // w), []).append((a, c))
+    need = max(1, w // GRID // 2)
+    d = [st.mean(a for a, _ in v) - st.mean(c for _, c in v) for v in win.values() if len(v) >= need]
+    if not d:
+        return None
+    ad = sorted(abs(x) for x in d)
+    p90 = ad[min(len(ad) - 1, math.ceil(0.9 * len(ad)) - 1)]
+    med = st.median(d)
+    return len(d), med, p90, abs(med) <= step + 1e-9 and p90 <= 2 * step + 1e-9
+
+
+def same_reading(nr, gr, step):
+    """The merge verdict (12-11 02:50): the two sides are one reading when the median of the near-row differences (the grid's when no rows
+    pair) is within one Tuya step. The p90 is not part of it: on a ramp every comparison, near rows included, differs by the change between
+    the two sampling instants (power 3212 against 3234 one second apart, 12-11 01:56), while an offset moves the median (heatsink +2 K)."""
+    r = nr if nr else gr
+    if not r:
+        return "-"
+    return "yes" if abs(r[1]) <= step + 1e-9 else "NO"
+
+
+def cmd_pairs(rows, S=None):
+    a, z = (rows[0][0], rows[-1][0]) if rows else (0, 0)
+    print(f"{'tuya':30s} {'bus':42s} {'step':>5s} {'n':>6s} {'med d':>8s} {'med|d|':>8s} {'p90|d|':>8s} {'<=step':>7s}  {'agree':5s} | "
+          f"{'win':>4s} {'med d':>7s} {'p90|d|':>7s}  {'agree':5s} | {'near':>5s} {'med d':>7s} {'p90|d|':>7s}  {'agree':5s} | same")
+    blk = lambda r, w: (f"{r[0]:{w}d} {r[1]:7.2f} {r[2]:7.2f}  {'yes' if r[3] else 'NO':5s}" if r else f"{0:{w}d}       -       -  -    ")
     for t, b, step in PAIRS:
-        r = pair_stats(rows, t, b, step)
+        r, wr = pair_stats(rows, t, b, step), pair_window_stats(rows, t, b, step)
+        nr = pair_near_stats(S, t, b, step, a, z) if S is not None else None
+        sm = same_reading(nr, r, step)
         if r is None:
-            print(f"{t:30s} {b:42s} {step:5g}      0        -        -        -       -  -")
+            print(f"{t:30s} {b:42s} {step:5g}      0        -        -        -       -  -     |    0       -       -  -     | {blk(nr, 5)} | {sm}")
             continue
         n, med, mad, p90, share, ok = r
-        print(f"{t:30s} {b:42s} {step:5g} {n:6d} {med:8.2f} {mad:8.2f} {p90:8.2f} {share:6.0%}  {'yes' if ok else 'NO'}")
-    print("# d = Tuya - bus on the 30 s grid (last value carried); bus values are 30 s means until the on-change firmware, so start/stop rows widen p90")
+        print(f"{t:30s} {b:42s} {step:5g} {n:6d} {med:8.2f} {mad:8.2f} {p90:8.2f} {share:6.0%}  {'yes' if ok else 'NO':5s} | {blk(wr, 4)} | {blk(nr, 5)} | {sm}")
+    print("# d = Tuya - bus on the 30 s grid (last value carried); right block: the same test on 10-min means (win = windows), which smooths the"
+          " update-phase difference but not across a start or stop; near = each bus row against the Tuya row recorded within"
+          f" {PAIR_NEAR_S} s of it (the test of one reading: the same value sampled twice); bus values are 30 s means until 12-11 01:11")
 
 
 def cmd_raw(rows, T, onsets):
@@ -1258,6 +1320,9 @@ def selftest():
     chk("hydro bus: only bus-live rows count, bSH is the merged superheat on them", nb == sum(1 for j, _ in enumerate(H) if j % 2 and hydro_label(
         H[j][1], H[j + 1][1].get("compressor_frequency") if j + 1 < len(H) else None, H[j][0], Tt, []) and j + 1 < len(H))
         and all(d == 1.4 for v in gb.values() for d in v["bsh"]))
+    Hk = [(t, dict(r, suction_superheat=1.4, **{BUS_LIVE: (10 if j % 2 else 9)})) for j, (t, r) in enumerate(H)]
+    gk = next(iter(hydro_groups(Hk, Tt, [], "period").values()))
+    chk("hydro bus-live gate: 10 replies a minute counts, 9 does not", sum(len(v["bsh"]) for v in gk.values()) == nb)
     chk("hydro bTe reads the merged saturation on bus-live rows only", all(v["bte"] and set(v["bte"]) == {-4.6} for v in gb.values() if v["hz"] and v["bte"]) and any(v["bte"] for v in gb.values()))
     PR = [(0, {"raw_ambient": 2.0, "bus_ambient": 1.6}), (30, {"raw_ambient": 2.0, "bus_ambient": 2.4}), (60, {"raw_ambient": 3.0, "bus_ambient": None}),
           (90, {"raw_ambient": 5.0, "bus_ambient": 1.0})]
@@ -1266,6 +1331,30 @@ def selftest():
         and abs(ps[4] - 2 / 3) < 1e-9 and ps[5] is False and pair_stats(PR[:2], "ambient", "bus_ambient", 1)[5] is True
         and pair_stats([(0, {"raw_ambient": 1.0})], "ambient", "bus_ambient", 1) is None
         and pair_stats([(0, {"raw_ambient": 3.5, "bus_ambient": 2.0})] * 3, "ambient", "bus_ambient", 1)[5] is False)  # constant offset 1.5: p90 passes, median fails
+    # window means: a lagged copy of a ramp fails row by row and agrees in the mean; a constant offset fails both; a thin window is skipped
+    ramp = [(k * GRID, {"raw_fan_1": float(k % 20) * 3, "bus_fan_1": float((k - 1) % 20) * 3 if k % 20 else 57.0}) for k in range(80)]
+    pw = pair_window_stats(ramp, "fan_1", "bus_fan_1", 1)
+    chk("pairs window: a lagged copy fails on the grid, agrees on 10-min means", pair_stats(ramp, "fan_1", "bus_fan_1", 1)[5] is False
+        and pw[0] == 4 and abs(pw[1]) < 1e-9 and pw[3] is True)
+    off = [(k * GRID, {"raw_fan_1": 11.6, "bus_fan_1": 10.0}) for k in range(40)]
+    chk("pairs window: a constant offset of 1.6 steps fails on means too, 0.4 passes", pair_window_stats(off, "fan_1", "bus_fan_1", 1)[3] is False
+        and pair_window_stats([(k * GRID, {"raw_fan_1": 10.4, "bus_fan_1": 10.0}) for k in range(40)], "fan_1", "bus_fan_1", 1)[3] is True)
+    # near rows: a 30 s phase lag on a ramp vanishes when rows within 10 s are paired; a real offset stays; a row with no Tuya row near is skipped
+    SN = {"raw_fan_1": [(k * 30.0 + 22, k * 10.0) for k in range(10)], "bus_fan_1": [(k * 30.0 + 18, k * 10.0) for k in range(10)]
+          + [(400.0, 7.0)]}
+    nr = pair_near_stats(SN, "fan_1", "bus_fan_1", 1, 0, 1000)
+    chk("pairs near: rows 4 s apart pair, equal values agree, a bus row with no Tuya row within 10 s is skipped",
+        nr[0] == 10 and nr[1] == 0 and nr[3] is True and pair_near_stats(SN, "fan_1", "bus_fan_1", 1, 0, 1000, tol=3) is None)
+    SO = {"raw_fan_1": [(k * 30.0, k * 10.0 + 2) for k in range(10)], "bus_fan_1": [(k * 30.0 + 5, k * 10.0) for k in range(10)]}
+    chk("pairs near: an offset of 2 steps fails; rows outside [a, z] are not read", pair_near_stats(SO, "fan_1", "bus_fan_1", 1, 0, 1000)[3] is False
+        and pair_near_stats(SO, "fan_1", "bus_fan_1", 1, 100, 200)[0] == 3)
+    chk("pairs same: a median within one step is the same reading whatever the p90; an offset is not; near rows first, grid when none pair",
+        same_reading((40, 0.0, 26.0, False), None, 1) == "yes" and same_reading((40, 2.0, 2.0, False), (9, 0.0, 0, 0, 1, True), 1) == "NO"
+        and same_reading(None, (9, -0.5, 0.5, 0.8, 1.0, True), 1) == "yes" and same_reading(None, None, 1) == "-"
+        and same_reading((5, 0.15, 0.2, True), None, 0.1) == "NO")
+    half = lambda m: [(k * GRID, {"raw_fan_1": 1.0, "bus_fan_1": 1.0 if k < m else None}) for k in range(20)]
+    chk("pairs window: a window needs half its rows paired (10 of 20 counts, 9 is skipped)",
+        pair_window_stats(half(10), "fan_1", "bus_fan_1", 1)[0] == 1 and pair_window_stats(half(9), "fan_1", "bus_fan_1", 1) is None)
     Sr, _ = parse_states("sensor.heat_pump_ambient|1.0|4\nsensor.heat_pump_ambient_best|1.0|9\n", ["raw_ambient"])
     S2, _ = parse_states("sensor.heat_pump_heat_output|1.0|4\n", ["heat_output", "raw_heat_output"])
     chk("raw_ names read the Tuya entity, never a _best twin; one entity under two names fills both", entity_id("raw_water_outlet") == "sensor.heat_pump_water_outlet"
@@ -1694,7 +1783,7 @@ def main():
     elif cmd == "offperiods":
         cmd_offperiods(rows)
     elif cmd == "pairs":
-        cmd_pairs(rows)
+        cmd_pairs(rows, S)
     elif cmd == "hydro":
         cmd_hydro(rows, T, onsets, args[args.index("--by") + 1] if "--by" in args else "period")
     elif cmd == "aux":

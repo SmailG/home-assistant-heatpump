@@ -3414,3 +3414,15 @@ Fan 1, pump speed and electrical power are one reading each and are now merged (
 | everything else (templates, binary sensors, unmerged Tuya) | 1,743 |
 
 Stopping the raw Tuya and raw bus entities of the merged readings (tracker item 24) would remove about 3,000 of them and bring the recorder back near its pre-bus rate. The bus replies counter (`bus_block_0x0000_replies_per_minute`, the bus share in every figure), the flags and the unmapped registers stay recorded.
+
+### 2026-12-11 02:33 — Correction to 02:28: what `pairs` showed, the merge criterion, and the row count
+
+The 02:28 entry said every pair merged at 01:20 still agreed on the on-change firmware. The `pairs` run it cited said otherwise: DC bus (p90 3 V) and machine current (p90 0.4 A) read NO, and heatsink against 0x002D read yes. Its hourly-means table was a hand query over the 30 s-means firmware (12-10 13:00 to 12-11 01:00), not a tool figure and not the firmware it was cited for. Withdrawn; replaced by the following.
+
+**What the recorded rows show** (fan 1, electrical power and frequency, 12-11 01:52–02:02): both sources carry the same numbers and each refreshes about every 30 s at its own phase (Tuya at :23 / :53, the bus about every 31 s). Rows a few seconds apart match exactly (01:54:19 bus fan 595, 01:54:23 Tuya 595; 01:54:50 / :53 power 2,396 both). On a ramp they differ by the change between the two instants, even one second apart (01:56:23 Tuya 3,212 W, 01:56:24 bus 3,234 W).
+
+**`pairs` now has three comparisons and a verdict** (`hp_analyse.py`, selftest cases, 10 mutants killed): the 30 s grid, 10-min means, and near rows (each bus row against the Tuya row recorded within 10 s of it). On 12-11 01:15–02:31 the p90 fails on every fast-moving reading in all three (fan p90 2–27 rpm, power 13–15 W, Hz 1–3, main EEV 1–3), because of the ramp timing above; the medians are 0, or −0.5 where Tuya truncates. The verdict column `same` is therefore the median test on near rows (|median| within one Tuya step); the p90 is printed as timing information. This criterion is set now, after the 01:20 merge and the 02:22 merge of fan 1, pump speed and electrical power were made on the grid and hourly-mean figures. By it all 21 merged readings are one reading each, and heatsink against 0x002D is not (median +2 K in all three comparisons).
+
+**Recorder rows, 12-11 01:15–02:15:** 6,820 in the hour, read before the 02:23 merge (the 7,037 of 02:28 included 217 rows the merge copied into the three new sensors). Of them, 2,101 are the bus twins of the 21 merged readings and 805 their raw Tuya entities: 2,906 rows an hour that stopping the duplicates (tracker item 24) would remove, about 3,900 left against about 3,700 before the bus.
+
+**Open:** the electricity integral now reads `electrical_power_best`; with the pump off at 23 W it stayed at 484.772 kWh across the 02:22–02:26 restarts, which does not show it counting. Check at the next run that it rises by the run's `window` electricity.
