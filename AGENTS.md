@@ -168,7 +168,7 @@ bash tools/hp_wait.sh test && SINCE="$(date +'%Y-%m-%d %H:%M')" TIMEOUT_MIN=240 
 - `weather.home` in the recorder holds current conditions only (no forecast attributes): "will tonight reach −5" is judged from the probe trend and the owner.
 - There are no tests or linters. A change is verified on the live system: config check, restart, log, then the entity state or a shadow read.
 
-## Current state, 2026-12-11 02:10
+## Current state, 2026-12-11 02:11
 
 One line per topic, replaced as it changes; measurements and history are in the findings log by timestamp, the plan and the tracker.
 

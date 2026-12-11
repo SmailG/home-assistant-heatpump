@@ -6,7 +6,7 @@ real suction-superheat margin (register `0x0028`, low-pressure saturation ×0.1)
 whole degrees. Hardware: **LilyGO T-CAN485** (ESP32 + MAX13487E auto-direction transceiver) flashed
 with ESPHome, listening on the display↔outdoor-board Modbus bus (9600 8N1).
 
-## State now (2026-12-11 02:10): read this first; everything from "Current board state" down to the 12-10 entries is the 12-09 log
+## State now (2026-12-11 02:11): read this first; everything from "Current board state" down to the 12-10 entries is the 12-09 log
 
 - **The tap works.** A/B sit on CN1's captive cable, yellow / blue wires, GND on the white wire; the display's spare screw terminals carry nothing (10:00–10:11,
   RO idle); on CN1 RO shows about 530 edges a second (10:28). The display polls slave 1 with three blocks (0x0000 × 63, 0x003F × 310, 0x7FF0 × 10) about every 2.4 s.
