@@ -11,7 +11,7 @@ with ESPHome, listening on the display↔outdoor-board Modbus bus (9600 8N1).
 - **The tap works.** A/B sit on CN1's captive cable, yellow / blue wires, GND on the white wire; the display's spare screw terminals carry nothing (10:00–10:11,
   RO idle); on CN1 RO shows about 530 edges a second (10:28). The display polls slave 1 with three blocks (0x0000 × 63, 0x003F × 310, 0x7FF0 × 10) about every 2.4 s.
 - **Firmware:** `docs/heatpump_rs485_sniffer.yaml` with `docs/heatpump_rs485_decode.h` decodes every CRC-valid block 0x0000 reply into Home Assistant entities and flags;
-  measured values are 30 s means (`throttle_average`) rounded to the sensor's resolution, step values throttled to 30 s. Receive-only: no `modbus`, no `uart.write`.
+  since 12-11 01:11 each value is sent as its latest reading when it changes, at most every 10 s (30 s for pump speed, powers, currents, fan, DC bus, unmapped registers; `hp::due`); 30 s means before. Receive-only: no `modbus`, no `uart.write`.
   Reflash over Wi-Fi (OTA 3232) or the Mac's USB.
 - **Where it runs:** the board was on the Mac's USB through 14:05 with the continuous capture `tools/sniffer_capture.py` (`logs/sniffer/stream/`, git-ignored). Home Assistant reaches it over
   COMEX WireGuard (peer `hp-rs485-sniffer` 10.88.0.10; the Odroid is peer `odroid-comex` 10.88.0.11, routing only 10.88.0.10/32; `tools/wg-comex-setup.sh`).

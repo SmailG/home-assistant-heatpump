@@ -45,4 +45,14 @@ inline int bits_set(int16_t w) {
   return n;
 }
 
+// Publish policy (12-11): the latest value, sent when it differs from the last sent one and at least min_ms after it.
+// Replaces 30 s means: an instant sample like Tuya's, at most one row per min_ms, never stale longer than min_ms + one reply (2.4 s).
+inline bool due(float x, float &last, uint32_t &t, uint32_t now, uint32_t min_ms) {
+  if (x == last) return false;            // NaN != NaN, so the first value always passes
+  if (last == last && now - t < min_ms) return false;
+  last = x;
+  t = now;
+  return true;
+}
+
 }  // namespace hp

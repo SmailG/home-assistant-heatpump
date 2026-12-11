@@ -1,0 +1,3 @@
+SELECT 'states', m.entity_id, count(*), datetime(min(s.last_updated_ts),'unixepoch') FROM states s JOIN states_meta m ON m.metadata_id=s.metadata_id WHERE m.entity_id LIKE 'sensor.heat_pump_%_best' GROUP BY 2;
+SELECT 'stats', sm.statistic_id, count(*), datetime(min(x.start_ts),'unixepoch') FROM statistics x JOIN statistics_meta sm ON sm.id=x.metadata_id WHERE sm.statistic_id LIKE 'sensor.heat_pump_%_best' GROUP BY 2;
+SELECT 'short', sm.statistic_id, count(*), datetime(min(x.start_ts),'unixepoch') FROM statistics_short_term x JOIN statistics_meta sm ON sm.id=x.metadata_id WHERE sm.statistic_id LIKE 'sensor.heat_pump_%_best' GROUP BY 2;

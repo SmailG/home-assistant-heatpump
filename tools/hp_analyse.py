@@ -20,6 +20,8 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
   tools/hp_analyse.py rises    FROM TO        mid-run rises (>= 55 Hz after the run first reached the floor) and what followed within 15 min
                                              (defrost onset / stop / continues), then every defrost onset classed by what preceded it
   tools/hp_analyse.py raw      FROM TO        the 30 s grid, for reading a run by eye before reporting a surprise
+  tools/hp_analyse.py pairs    FROM TO        each Tuya sensor against its RS485 bus twin on the 30 s grid: rows, median Tuya - bus, median and p90 |Tuya - bus|,
+                                             share within one Tuya step, and `agree` (|median| <= 1 step and p90 <= 2 steps): which pairs carry the same reading
   .venv/bin/python -I tools/hp_analyse.py cycle FROM TO
                                              per run and total: median evaporating temperature (Te), assumed condensing temperature (Tc), ideal-cycle COP,
                                              measured COP, `of ideal`, skipped samples; then the low-pressure sensor check and the discharge check.
@@ -90,18 +92,36 @@ DB = "/srv/nvme/docker-apps/homeassistant/config/home-assistant_v2.db"
 CET = dt.timezone(dt.timedelta(hours=1))
 GRID = 30
 ENTITIES = ["compressor_frequency", "main_eev", "suction_superheat", "evaporator_coil", "ambient",
-            "heat_output", "electrical_power", "discharge_minus_outlet", "discharge_gas", "water_inlet", "curve_target", "fault_code"]
+            "heat_output", "electrical_power", "discharge_minus_outlet", "discharge_gas", "water_inlet", "curve_target", "fault_code",
+            "bus_block_0x0000_replies_per_minute"]
 BOOST_HZ, FLOOR_TOL, PIN_TOL, DEFROST_VALVE, COIL_JUMP, POST_DEFROST, NEW_ONSET_GAP = 60, 3, 2, 440, 15, 1200, 1200
 CYCLE_ENTITIES = list(hp_cycle.INPUTS) + ["low_pressure"]  # read by `window` and `cycle`
 BUS_HYDRO = ["bus_suction_superheat", "bus_low_pressure_saturation"]  # RS485 sniffer, 0.1 K, 30 s means; recorded since 12-10 13:16
 HYDRO_ENTITIES = ["water_flow", "pump_target", "pump_actual", "water_outlet", "fan_1", "fan_2", "low_pressure_saturation"] + BUS_HYDRO
+# (Tuya name, bus name, Tuya step): the same board reading sent both ways; `pairs` decides which carry the same value.
+PAIRS = [("ambient", "bus_ambient", 1), ("water_inlet", "bus_water_inlet", 1), ("water_outlet", "bus_water_outlet", 1),
+         ("water_tank", "bus_water_tank", 1), ("suction_gas", "bus_suction_gas", 1), ("evaporator_coil", "bus_evaporator_coil", 1),
+         ("cooling_coil_condenser_liquid", "bus_internal_coil", 1), ("discharge_gas", "bus_discharge", 1),
+         ("low_pressure_saturation", "bus_low_pressure_saturation", 1), ("suction_superheat", "bus_suction_superheat", 1),
+         ("low_pressure", "bus_low_pressure", 1), ("main_eev", "bus_main_eev", 1), ("aux_eev", "bus_assistant_eev", 1),
+         ("compressor_frequency", "bus_compressor_frequency", 1), ("fan_1", "bus_fan_1", 1), ("pump_actual", "bus_pump_speed", 0.1),
+         ("water_flow", "bus_water_flow", 0.01), ("dc_bus", "bus_dc_bus_voltage", 1), ("electrical_power", "bus_unit_power", 1),
+         ("compressor_current", "bus_compressor_current_raw", 0.1), ("heatsink", "bus_reg_0x002d_reserved_temperature_like", 1),
+         ("machine_current", "bus_reg_0x0032_unmapped_current_like", 0.1)]
+PAIR_ENTITIES = [x for t, b, _ in PAIRS for x in ("raw_" + t, b)]
+# Readings merged into one stream (owner 12-11): HA's sensor.heat_pump_<name>_best holds the bus value while the bus is live, else Tuya's, with the
+# Tuya history before 12-10 13:25 / 12-11 01:14 merged in. Every figure reads these; raw_<name> still reads the Tuya entity (`pairs`).
+MERGED = ("suction_superheat", "low_pressure_saturation", "water_outlet", "water_inlet", "ambient", "water_tank", "suction_gas", "evaporator_coil",
+          "cooling_coil_condenser_liquid", "discharge_gas", "low_pressure", "main_eev", "aux_eev", "compressor_frequency", "water_flow", "dc_bus",
+          "compressor_current", "machine_current")
+BUS_LIVE = "bus_block_0x0000_replies_per_minute"  # >= 10: the merged sensors read the bus
 EXTRA_ENTITIES = {"window": CYCLE_ENTITIES, "cycle": CYCLE_ENTITIES, "offperiods": ["water_flow"], "aux": ["aux_eev"],
                   "alerts": ["suction_gas", "low_pressure_saturation", "water_outlet"],
-                  "hydro": HYDRO_ENTITIES}
+                  "hydro": HYDRO_ENTITIES, "pairs": PAIR_ENTITIES}
 TEMPERATURES = ("evaporator_coil", "ambient", "water_inlet", "water_outlet", "suction_gas", "cooling_coil_condenser_liquid",
                 "low_pressure_saturation")  # |value| > 150 is a corrupt sample
 AUX_MAX = 5000  # steps; real aux_eev readings are 5-549, the one corrupt row read 8410453 (findings 12-08 14:20)
-OPTIONAL = {"curve_target", *BUS_HYDRO}  # display only; missing before P22 was switched on (12-04 09:06)
+OPTIONAL = {"curve_target", BUS_LIVE, *BUS_HYDRO}  # display only; missing before P22 was switched on (12-04 09:06)
 
 
 def ts(s):
@@ -127,21 +147,27 @@ def recorder(q):
 def parse_states(text, entities):
     """'entity_id|ts|state' lines -> ({entity: [(ts, value)]}, bad samples dropped). Non-numeric states are skipped, corrupt ones dropped and counted."""
     S, bad = {e: [] for e in entities}, 0
+    ids = {}
+    for e in entities:
+        ids.setdefault(entity_id(e), []).append(e)  # one entity may be asked for under two names (ambient and raw_ambient)
     for line in text.splitlines():
         p = line.split("|")
         if len(p) != 3:
             continue
-        e = p[0].replace("sensor.heat_pump_", "").replace("sensor.hp_rs485_sniffer_", "")
-        if e not in S:
+        names = ids.get(p[0])
+        if names is None:
             continue  # the __last__ sentinel row of `pull`, or an id not asked for
         try:
             v = float(p[2])
         except ValueError:
             continue
-        if (e in ("suction_superheat", "bus_suction_superheat") and abs(v) > 50) or (e in TEMPERATURES and abs(v) > 150) or (e == "aux_eev" and abs(v) > AUX_MAX):
+        e = names[0]
+        base = e[4:] if e.startswith("raw_") else e
+        if (base in ("suction_superheat", "bus_suction_superheat") and abs(v) > 50) or (base in TEMPERATURES and abs(v) > 150) or (base == "aux_eev" and abs(v) > AUX_MAX):
             bad += 1
             continue
-        S[e].append((float(p[1]), v))
+        for e in names:
+            S[e].append((float(p[1]), v))
     return S, bad
 
 
@@ -158,15 +184,24 @@ def last_row(text):
 
 
 def entity_id(e):
-    """bus_* names are the RS485 sniffer's entities, the rest the Tuya integration's."""
-    return f"sensor.hp_rs485_sniffer_{e}" if e.startswith("bus_") else f"sensor.heat_pump_{e}"
+    """bus_* names are the RS485 sniffer's entities; raw_* the Tuya integration's own entity even where a merged *_best exists; the rest the Tuya integration's."""
+    if e.startswith("bus_"):
+        return f"sensor.hp_rs485_sniffer_{e}"
+    if e.startswith("raw_"):
+        return f"sensor.heat_pump_{e[4:]}"
+    return f"sensor.heat_pump_{e}_best" if e in MERGED else f"sensor.heat_pump_{e}"
+
+
+def cache_key(a, b, entities):
+    """Keyed by entity ids, not names: a cache file written before a name was remapped to its *_best twin (12-11) is pulled again."""
+    return hashlib.sha1(f"{a}|{b}|{','.join(entity_id(e) for e in entities)}".encode()).hexdigest()[:12]
 
 
 def pull(a, b, entities, cache=False):
     """(state changes for [a-1h, b], the recorder's newest valid row over `entities`) in ONE ssh query (one sqlite snapshot) and one cache file.
     The newest row has no upper bound, so a past window that ends in a quiet stretch (rows only on change) is not cut short. A cache file
     without the sentinel (written before 12-10) is pulled again. Errors if any entity returns no rows."""
-    key = hashlib.sha1(f"{a}|{b}|{','.join(entities)}".encode()).hexdigest()[:12]
+    key = cache_key(a, b, entities)
     CACHE.mkdir(parents=True, exist_ok=True)
     f = CACHE / f"{key}.txt"
     if not (cache and f.exists() and last_row(f.read_text()) is not None):
@@ -196,6 +231,11 @@ def pull(a, b, entities, cache=False):
     print(f"# window {cet(a)}..{cet(b)} CET; rows: " + ", ".join(f"{e} {len(S[e])}" for e in entities) +
           f"; bad samples dropped {bad}; last data {cet(last, '%Y-%m-%d %H:%M:%S') if last else '-'}")
     return S, last
+
+
+def bus_share(rows):
+    """Share of grid rows with the bus live (>= 10 block-0x0000 replies a minute), the same rule as the HA *_best templates."""
+    return sum(1 for _, r in rows if (r.get(BUS_LIVE) or 0) >= 10) / len(rows) if rows else 0.0
 
 
 def data_end(b, last):
@@ -762,6 +802,29 @@ def cmd_room(a, b):
         print(f"{cet(t)}   " + "  ".join(f"{H[t][i]:12.1f}" if i in H[t] else f"{'-':>12}" for i in ids))
 
 
+def pair_stats(rows, t, b, step):
+    """Per pair over grid rows where both sides have a value: n, median d, median |d|, p90 |d|, share |d| <= step, agree (d = Tuya - bus)."""
+    d = [r["raw_" + t] - r[b] for _, r in rows if r.get("raw_" + t) is not None and r.get(b) is not None]
+    if not d:
+        return None
+    ad = sorted(abs(x) for x in d)
+    p90 = ad[min(len(ad) - 1, math.ceil(0.9 * len(ad)) - 1)]
+    med = st.median(d)
+    return len(d), med, st.median(ad), p90, sum(1 for x in ad if x <= step + 1e-9) / len(ad), abs(med) <= step + 1e-9 and p90 <= 2 * step + 1e-9
+
+
+def cmd_pairs(rows):
+    print(f"{'tuya':30s} {'bus':42s} {'step':>5s} {'n':>6s} {'med d':>8s} {'med|d|':>8s} {'p90|d|':>8s} {'<=step':>7s}  agree")
+    for t, b, step in PAIRS:
+        r = pair_stats(rows, t, b, step)
+        if r is None:
+            print(f"{t:30s} {b:42s} {step:5g}      0        -        -        -       -  -")
+            continue
+        n, med, mad, p90, share, ok = r
+        print(f"{t:30s} {b:42s} {step:5g} {n:6d} {med:8.2f} {mad:8.2f} {p90:8.2f} {share:6.0%}  {'yes' if ok else 'NO'}")
+    print("# d = Tuya - bus on the 30 s grid (last value carried); bus values are 30 s means until the on-change firmware, so start/stop rows widen p90")
+
+
 def cmd_raw(rows, T, onsets):
     print("time      hz  valve  SH  coil  probe  heat  W   DmO  return target  phase")
     for i in range(len(rows) - 1):
@@ -1194,11 +1257,30 @@ def selftest():
         H[j][1], H[j + 1][1].get("compressor_frequency") if j + 1 < len(H) else None, H[j][0], Tt, []) and j + 1 < len(H))
         and all(abs(d - 0.6) < 1e-9 for v in gb.values() for d in v["dsh"]))
     chk("hydro bTe reads the bus saturation, not the Tuya one", all(v["bte"] and set(v["bte"]) == {-4.6} for v in gb.values() if v["hz"] and v["bte"]) and any(v["bte"] for v in gb.values()))
+    PR = [(0, {"raw_ambient": 2.0, "bus_ambient": 1.6}), (30, {"raw_ambient": 2.0, "bus_ambient": 2.4}), (60, {"raw_ambient": 3.0, "bus_ambient": None}),
+          (90, {"raw_ambient": 5.0, "bus_ambient": 1.0})]
+    ps = pair_stats(PR, "ambient", "bus_ambient", 1)
+    chk("pairs: only rows with both sides, d = Tuya - bus, p90 and agree", ps[0] == 3 and abs(ps[1] - 0.4) < 1e-9 and abs(ps[3] - 4.0) < 1e-9
+        and abs(ps[4] - 2 / 3) < 1e-9 and ps[5] is False and pair_stats(PR[:2], "ambient", "bus_ambient", 1)[5] is True
+        and pair_stats([(0, {"raw_ambient": 1.0})], "ambient", "bus_ambient", 1) is None
+        and pair_stats([(0, {"raw_ambient": 3.5, "bus_ambient": 2.0})] * 3, "ambient", "bus_ambient", 1)[5] is False)  # constant offset 1.5: p90 passes, median fails
+    Sr, _ = parse_states("sensor.heat_pump_ambient|1.0|4\nsensor.heat_pump_ambient_best|1.0|9\n", ["raw_ambient"])
+    S2, _ = parse_states("sensor.heat_pump_heat_output|1.0|4\n", ["heat_output", "raw_heat_output"])
+    chk("raw_ names read the Tuya entity, never a _best twin; one entity under two names fills both", entity_id("raw_water_outlet") == "sensor.heat_pump_water_outlet"
+        and Sr["raw_ambient"] == [(1.0, 4.0)] and S2["heat_output"] == S2["raw_heat_output"] == [(1.0, 4.0)])
+    chk("merged names read the *_best twin, others and raw_ the Tuya entity", entity_id("water_outlet") == "sensor.heat_pump_water_outlet_best"
+        and entity_id("heat_output") == "sensor.heat_pump_heat_output" and entity_id("raw_water_outlet") == "sensor.heat_pump_water_outlet"
+        and entity_id("bus_ambient") == "sensor.hp_rs485_sniffer_bus_ambient")
+    chk("cache key follows the entity ids, so a remapped name misses an old cache file",
+        cache_key(0, 1, ["water_outlet"]) != hashlib.sha1("0|1|water_outlet".encode()).hexdigest()[:12]
+        and cache_key(0, 1, ["water_outlet"]) != cache_key(0, 1, ["raw_water_outlet"]))
+    chk("bus share counts rows at >= 10 replies a minute", bus_share([(0, {BUS_LIVE: 25}), (30, {BUS_LIVE: 9}), (60, {BUS_LIVE: None}), (90, {BUS_LIVE: 10})]) == 0.5
+        and bus_share([]) == 0.0)
     chk("p10 nearest rank and empty", p10([5, 1, 3, 2, 4, 6, 7, 8, 9, 10]) == "2.0" and p10([]) == "-")
     Sb, _ = parse_states("sensor.hp_rs485_sniffer_bus_suction_superheat|1.0|1.3\nsensor.hp_rs485_sniffer_bus_suction_superheat|2.0|99\n",
                          ["bus_suction_superheat"])
     chk("bus entity id maps both ways; a bus superheat over 50 is dropped", entity_id("bus_suction_superheat") == "sensor.hp_rs485_sniffer_bus_suction_superheat"
-        and entity_id("ambient") == "sensor.heat_pump_ambient" and Sb["bus_suction_superheat"] == [(1.0, 1.3)])
+        and entity_id("ambient") == "sensor.heat_pump_ambient_best" and Sb["bus_suction_superheat"] == [(1.0, 1.3)])
     bout = captured(cmd_hydro, Hb, Tt, [], "period").splitlines()
     bh, bb = bout[0].split(), next(l for l in bout if " pinned " in l).split()
     chk("hydro printed row: bSH and SH-bSH under their headers", bb[len(bb) - len(bh) + bh.index("SH-bSH")] in ("0.6", "-")
@@ -1337,9 +1419,9 @@ def selftest_aux_hourly(chk):
         and "discharge_gas at the rows 60..60 C" in out and "aux_eev 3..35" in out)
     chk("aux report: no discharge reading says '-'", "discharge_gas at the rows -" in captured(cmd_aux, {**SA, "discharge_gas": []}, 95, 300))
     chk("aux report: an empty side says 0 rows", "compressor on : 0 rows" in captured(cmd_aux, {**SA, "compressor_frequency": [(0, 0)]}, 95, 300))
-    SP, bad = parse_states("sensor.heat_pump_aux_eev|1.0|35.0\nsensor.heat_pump_aux_eev|2.0|8410453\nsensor.heat_pump_aux_eev|3.0|-9000\n"
-                           "sensor.heat_pump_ambient|1.0|-4\nsensor.heat_pump_ambient|2.0|900\nsensor.heat_pump_ambient|3.0|oops\nshort|1", ["aux_eev", "ambient"])
-    SC, bad_c = parse_states("".join(f"sensor.heat_pump_{e}|1.0|900\n" for e in hp_cycle.INPUTS), list(hp_cycle.INPUTS))
+    SP, bad = parse_states("sensor.heat_pump_aux_eev_best|1.0|35.0\nsensor.heat_pump_aux_eev_best|2.0|8410453\nsensor.heat_pump_aux_eev_best|3.0|-9000\n"
+                           "sensor.heat_pump_ambient_best|1.0|-4\nsensor.heat_pump_ambient_best|2.0|900\nsensor.heat_pump_ambient_best|3.0|oops\nshort|1", ["aux_eev", "ambient"])
+    SC, bad_c = parse_states("".join(f"{entity_id(e)}|1.0|900\n" for e in hp_cycle.INPUTS), list(hp_cycle.INPUTS))
     chk("parse: a corrupt reading of every cycle input temperature is dropped", bad_c == len(hp_cycle.INPUTS) and not any(SC.values()))
     chk("parse: corrupt aux and temperature rows dropped and counted, non-numeric skipped", SP == {"aux_eev": [(1.0, 35.0)], "ambient": [(1.0, -4.0)]} and bad == 3)
     # hourly statistics rows (statistics joined to statistics_meta on statistic_id)
@@ -1371,7 +1453,7 @@ def stub_recorder_text(a, n, last):
     """Recorder text for `pull`: every ENTITIES + window entity at a + 30 s * i for i < n (compressor at 35 Hz), plus the sentinel row."""
     ents = ENTITIES + CYCLE_ENTITIES + HYDRO_ENTITIES + ["water_flow", "aux_eev"]
     vals = {"compressor_frequency": 35, "main_eev": 80, "fault_code": 0, "electrical_power": 2400, "heat_output": 6}
-    rows = "".join(f"sensor.heat_pump_{e}|{a + 30 * i}|{vals.get(e, 5)}\n" for i in range(n) for e in dict.fromkeys(ents))
+    rows = "".join(f"{entity_id(e)}|{a + 30 * i}|{vals.get(e, 5)}\n" for i in range(n) for e in dict.fromkeys(ents))
     return rows + ("" if last is None else f"{LAST}|{last}|0\n")
 
 
@@ -1427,7 +1509,7 @@ def selftest_main(chk):
         recorder = lambda q_: stub_recorder_text(a, 6, a + 150.5)
         run_main(["alerts", "2026-12-03 00:00", "2026-12-03 00:10"])
         chk("main: alerts ends at the newest row itself, no grid padding", seen.get("end") == a + 150.5)
-        key = hashlib.sha1(f"{a}|{b}|{','.join(ENTITIES)}".encode()).hexdigest()[:12]
+        key = cache_key(a, b, ENTITIES)
         (CACHE / f"{key}.txt").write_text(stub_recorder_text(a, 6, None))   # a cache file written before the sentinel existed
         calls.clear()
         recorder = lambda q_: calls.append(q_) or stub_recorder_text(a, 6, a + 150.5)
@@ -1582,6 +1664,7 @@ def main():
         print(f"# grid ends at {cet(end, '%m-%d %H:%M:%S')}, one step after the last data {cet(last, '%Y-%m-%d %H:%M:%S')} (window asked to {cet(b)}); "
               f"at the live edge a recorder stall reads like a steady state")
     rows = grid(S, a, end)
+    print(f"# bus share {bus_share(rows):.0%} of grid rows: there the merged *_best readings are the RS485 bus values, elsewhere Tuya's")
     neg = sign_defrost_heat(rows)
     if neg:
         print(f"# heat_output negated on {neg} defrost samples (the sensor is unsigned; the loop loses that heat during a defrost)")
@@ -1608,6 +1691,8 @@ def main():
         cmd_cycle(rows)
     elif cmd == "offperiods":
         cmd_offperiods(rows)
+    elif cmd == "pairs":
+        cmd_pairs(rows)
     elif cmd == "hydro":
         cmd_hydro(rows, T, onsets, args[args.index("--by") + 1] if "--by" in args else "period")
     elif cmd == "aux":

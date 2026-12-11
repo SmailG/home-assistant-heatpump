@@ -16,6 +16,8 @@ Applies to every session: a report is written in the chat, not in a file, so thi
 - **A derived figure (a phase COP, coil − Te, probe − Te) comes from `hydro`'s columns, not from dividing or subtracting medians by hand** (12-10).
 - **The pump's heat sensor is unsigned: a defrost's heat extraction read as +21 to +25 kW** until 12-09 07:40 (`sign_defrost_heat` negates it now). Every `window` or `cycle` figure quoted before then that contains a defrost is inflated by about 1 kWh heat per defrost (all-time el/heat 0.495 → 0.512); defrost-free windows stand. Re-run before quoting an old figure from a window with defrosts.
 - **Read the header's `last data` and the `+` marker.** A run that reaches the end of the data is not final.
+- **One stream per reading (12-11): figures read the `*_best` sensors, bus where live, Tuya elsewhere.** Read the header's bus share before comparing a
+  threshold share (rows at or below 1 K, a p10) across 12-10 13:25: whole degrees before, 0.1 / 0.5 K after.
 - **Compare settings with `window`** (kWh electricity per kWh heat over whole runs, aligned to run starts), never with phase medians: the
   phases' shares differ by setting.
 - **`of ideal` (`window`, `cycle`) is the lift-normalised efficiency: compare settings across different weather with it.** The condensing temperature is

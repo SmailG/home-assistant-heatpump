@@ -11,12 +11,12 @@
   mode: single
   triggers:
     - trigger: numeric_state
-      entity_id: sensor.heat_pump_ambient
+      entity_id: sensor.heat_pump_ambient_best
       below: -9
       for: {minutes: 30}
       id: cold
     - trigger: numeric_state
-      entity_id: sensor.heat_pump_ambient
+      entity_id: sensor.heat_pump_ambient_best
       above: -6
       for: {minutes: 30}
       id: mild
@@ -69,7 +69,7 @@
         message: >
           {% if trigger.id == 'fault' %}{{ states('sensor.heat_pump_faults') }}
           {% else %}{{ states('sensor.heat_pump_starts_last_hour') }} compressor starts in the last hour
-          (outdoor {{ states('sensor.heat_pump_ambient') }} °C, curve target {{ states('sensor.heat_pump_curve_target') }} °C).{% endif %}
+          (outdoor {{ states('sensor.heat_pump_ambient_best') }} °C, curve target {{ states('sensor.heat_pump_curve_target') }} °C).{% endif %}
 
 - id: heat_pump_open_valve_modulation
   alias: "Heat pump: notify when the valve stays open under modulation (poor branch)"
@@ -88,9 +88,9 @@
   triggers:
     - trigger: template
       value_template: >
-        {{ 38 <= states('sensor.heat_pump_compressor_frequency') | int(0) <= 68
-           and states('sensor.heat_pump_main_eev') | int(0) > 120
-           and states('sensor.heat_pump_suction_superheat') | float(0) >= 4
+        {{ 38 <= states('sensor.heat_pump_compressor_frequency_best') | int(0) <= 68
+           and states('sensor.heat_pump_main_eev_best') | int(0) > 120
+           and states('sensor.heat_pump_suction_superheat_best') | float(0) >= 4
            and states('sensor.heat_pump_current_cycle') | float(0) >= 15 }}
       for: {minutes: 15}
   actions:
@@ -99,9 +99,9 @@
         notification_id: "heat_pump_open_valve"
         title: "Heat pump: valve open under modulation"
         message: >
-          {{ states('sensor.heat_pump_compressor_frequency') }} Hz with the main valve at
-          {{ states('sensor.heat_pump_main_eev') }} steps and superheat {{ states('sensor.heat_pump_suction_superheat') }} K
-          for 15 min (outdoor {{ states('sensor.heat_pump_ambient') }} °C, return {{ states('sensor.heat_pump_water_inlet') }} °C,
+          {{ states('sensor.heat_pump_compressor_frequency_best') }} Hz with the main valve at
+          {{ states('sensor.heat_pump_main_eev_best') }} steps and superheat {{ states('sensor.heat_pump_suction_superheat_best') }} K
+          for 15 min (outdoor {{ states('sensor.heat_pump_ambient_best') }} °C, return {{ states('sensor.heat_pump_water_inlet_best') }} °C,
           COP {{ states('sensor.heat_pump_cop') }}). Poor branch: see the findings log 12-08 05:20–05:59.
 
 - id: heat_pump_wet_suction
@@ -117,20 +117,20 @@
   triggers:
     - trigger: template
       value_template: >
-        {{ states('sensor.heat_pump_compressor_frequency') | float(0) > 0
-           and states('sensor.heat_pump_main_eev') | float(999) < 440
-           and is_number(states('sensor.heat_pump_suction_superheat'))
-           and states('sensor.heat_pump_suction_superheat') | float < 1 }}
+        {{ states('sensor.heat_pump_compressor_frequency_best') | float(0) > 0
+           and states('sensor.heat_pump_main_eev_best') | float(999) < 440
+           and is_number(states('sensor.heat_pump_suction_superheat_best'))
+           and states('sensor.heat_pump_suction_superheat_best') | float < 1 }}
       for: {minutes: 2}
   actions:
     - action: persistent_notification.create
       data:
         notification_id: "heat_pump_wet_suction"
-        title: "Heat pump: superheat {{ states('sensor.heat_pump_suction_superheat') }} K while running"
+        title: "Heat pump: superheat {{ states('sensor.heat_pump_suction_superheat_best') }} K while running"
         message: >
-          Suction superheat below 1 K for 2 min at {{ states('sensor.heat_pump_compressor_frequency') }} Hz, main valve
-          {{ states('sensor.heat_pump_main_eev') }} steps, discharge − outlet {{ states('sensor.heat_pump_discharge_minus_outlet') }} K,
-          outdoor {{ states('sensor.heat_pump_ambient') }} °C. Never read with the compressor on since 12-02: check for liquid return
+          Suction superheat below 1 K for 2 min at {{ states('sensor.heat_pump_compressor_frequency_best') }} Hz, main valve
+          {{ states('sensor.heat_pump_main_eev_best') }} steps, discharge − outlet {{ states('sensor.heat_pump_discharge_minus_outlet') }} K,
+          outdoor {{ states('sensor.heat_pump_ambient_best') }} °C. Never read with the compressor on since 12-02: check for liquid return
           (discharge margin, frost on the suction line at the unit) or a sensor fault; consider reverting the last parameter change.
 
 - id: heat_pump_discharge_collapse
@@ -146,8 +146,8 @@
   triggers:
     - trigger: template
       value_template: >
-        {{ states('sensor.heat_pump_compressor_frequency') | float(0) > 0
-           and states('sensor.heat_pump_main_eev') | float(999) < 440
+        {{ states('sensor.heat_pump_compressor_frequency_best') | float(0) > 0
+           and states('sensor.heat_pump_main_eev_best') | float(999) < 440
            and is_number(states('sensor.heat_pump_discharge_minus_outlet'))
            and states('sensor.heat_pump_discharge_minus_outlet') | float < 3 }}
       for: {minutes: 3}
@@ -163,7 +163,7 @@
         title: "Heat pump: discharge − outlet {{ states('sensor.heat_pump_discharge_minus_outlet') }} K in a settled run"
         message: >
           Discharge gas within 3 K of the water outlet for 3 min, compressor on for over 15 min at
-          {{ states('sensor.heat_pump_compressor_frequency') }} Hz, main valve {{ states('sensor.heat_pump_main_eev') }} steps, superheat
-          {{ states('sensor.heat_pump_suction_superheat') }} K, discharge {{ states('sensor.heat_pump_discharge_gas') }} °C, outlet
-          {{ states('sensor.heat_pump_water_outlet') }} °C. Never read since 12-02 outside start ramps and defrosts: wet compression or a
+          {{ states('sensor.heat_pump_compressor_frequency_best') }} Hz, main valve {{ states('sensor.heat_pump_main_eev_best') }} steps, superheat
+          {{ states('sensor.heat_pump_suction_superheat_best') }} K, discharge {{ states('sensor.heat_pump_discharge_gas_best') }} °C, outlet
+          {{ states('sensor.heat_pump_water_outlet_best') }} °C. Never read since 12-02 outside start ramps and defrosts: wet compression or a
           sensor fault; consider reverting the last parameter change.

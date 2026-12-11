@@ -20,15 +20,15 @@ template:
   - binary_sensor:
       - name: "Heat pump compressor running"
         unique_id: pw_hp_comp_running
-        state: "{{ states('sensor.heat_pump_compressor_frequency')|float(0) > 0 }}"
+        state: "{{ states('sensor.heat_pump_compressor_frequency_best')|float(0) > 0 }}"
         # Unavailable, not off, until the frequency has a value: at startup it read off for 14 s (12-11 00:27:05), a false stop.
-        availability: "{{ has_value('sensor.heat_pump_compressor_frequency') }}"
+        availability: "{{ has_value('sensor.heat_pump_compressor_frequency_best') }}"
       # A defrost: the main valve at its defrost stroke (450 steps) with the compressor running. The same stroke with the
       # compressor off is the shutdown stroke and is not a defrost (findings 12-09 07:40).
       - name: "Heat pump defrosting"
         unique_id: pw_hp_defrosting
         icon: mdi:snowflake-melt
-        state: "{{ states('sensor.heat_pump_main_eev')|float(0) >= 440 and is_state('binary_sensor.heat_pump_compressor_running', 'on') }}"
+        state: "{{ states('sensor.heat_pump_main_eev_best')|float(0) >= 440 and is_state('binary_sensor.heat_pump_compressor_running', 'on') }}"
   # Trigger-based, so the state and attributes are restored at an HA restart (a restart used to reset last_changed and the
   # running and last-cycle minutes with it, 12-10 23:56). Fires on every on/off of the compressor, including the
   # unknown -> on/off at startup: a startup that finds the same state as stored keeps the stored instant.
@@ -88,14 +88,14 @@ template:
         unique_id: pw_hp_evap_approach
         unit_of_measurement: "K"
         state_class: measurement
-        state: "{{ states('sensor.heat_pump_ambient')|float - states('sensor.heat_pump_low_pressure_saturation')|float }}"
-        availability: "{{ has_value('sensor.heat_pump_ambient') and has_value('sensor.heat_pump_low_pressure_saturation') }}"
+        state: "{{ (states('sensor.heat_pump_ambient_best')|float - states('sensor.heat_pump_low_pressure_saturation_best')|float)|round(1) }}"
+        availability: "{{ has_value('sensor.heat_pump_ambient_best') and has_value('sensor.heat_pump_low_pressure_saturation_best') }}"
       - name: "Heat pump discharge minus outlet"
         unique_id: pw_hp_dis_minus_out
         unit_of_measurement: "K"
         state_class: measurement
-        state: "{{ states('sensor.heat_pump_discharge_gas')|float - states('sensor.heat_pump_water_outlet')|float }}"
-        availability: "{{ has_value('sensor.heat_pump_discharge_gas') and has_value('sensor.heat_pump_water_outlet') }}"
+        state: "{{ (states('sensor.heat_pump_discharge_gas_best')|float - states('sensor.heat_pump_water_outlet_best')|float)|round(1) }}"
+        availability: "{{ has_value('sensor.heat_pump_discharge_gas_best') and has_value('sensor.heat_pump_water_outlet_best') }}"
       # The pump's heat sensor is unsigned (|outlet - inlet| x flow): during a defrost the loop LOSES that heat. This is the
       # source of the heat integral below, so heat today and COP today count a defrost at its sign (findings 12-09 07:40).
       - name: "Heat pump heat output signed"
@@ -140,18 +140,18 @@ template:
         state: >
           {% set p23 = states('number.heat_pump_curve_ambient_point_p23')|float %}
           {% set p24 = states('number.heat_pump_curve_slope_p24')|float %}
-          {% set amb = states('sensor.heat_pump_ambient')|float %}
+          {% set amb = states('sensor.heat_pump_ambient_best')|float %}
           {{ ([20, ([70, 20 + p24 / 10 * (p23 - amb)]|min)]|max)|round(1) }}
         availability: >
           {{ has_value('number.heat_pump_curve_ambient_point_p23') and has_value('number.heat_pump_curve_slope_p24')
-             and has_value('sensor.heat_pump_ambient') }}
+             and has_value('sensor.heat_pump_ambient_best') }}
       # Indoor minus outdoor: integrated below into degree-hours, the denominator of the consumption metric.
       - name: "Heat pump indoor outdoor difference"
         unique_id: pw_hp_in_out_diff
         unit_of_measurement: "K"
         state_class: measurement
-        state: "{{ (states('sensor.wifi_t_h_temperature')|float - states('sensor.heat_pump_ambient')|float)|round(1) }}"
-        availability: "{{ has_value('sensor.wifi_t_h_temperature') and has_value('sensor.heat_pump_ambient') }}"
+        state: "{{ (states('sensor.wifi_t_h_temperature')|float - states('sensor.heat_pump_ambient_best')|float)|round(1) }}"
+        availability: "{{ has_value('sensor.wifi_t_h_temperature') and has_value('sensor.heat_pump_ambient_best') }}"
       # kWh of electricity per degree-day so far today (the metric that judges a settings change; the pump's
       # heat and COP figures are not used). Meaningful once the day holds more than half a degree-day.
       - name: "Heat pump electricity per degree day"
@@ -162,40 +162,169 @@ template:
         state: >
           {% set dh = states('sensor.heat_pump_degree_hours_today')|float(0) %}
           {{ (states('sensor.heat_pump_electricity_today')|float(0) / (dh / 24))|round(3) if dh > 12 else none }}
-      # Best of two streams (owner 2026-12-10): the RS485 sniffer's value (0.1-0.5 K steps) while the bus is live (its entity has a
-      # value and the board decodes >= 10 replies a minute; 25 is normal), else the Tuya value. Both streams stay recorded on their own.
-      # Low pressure is left out: Tuya read 5 bar against the bus's 6.01 at 11:44 (unexplained), a fallback would jump by a bar.
+      # One stream per reading (owner 2026-12-11): the bus value while the bus is live, else the Tuya value of the same board reading
+      # (macros in custom_templates/hp_best.jinja; attribute `source` = bus | tuya). Only pairs that `tools/hp_analyse.py pairs` shows agree
+      # (12-11 01:10: |median Tuya - bus| <= one Tuya step, p90 <= two). Not merged: heatsink vs 0x002D (2 K apart); fan 1, pump speed and
+      # electrical power wait for a pairs run on the on-change firmware (12-11 01:13). The Tuya history before each twin existed is merged in
+      # (tools/ha_merge_best_history.sql). The raw Tuya and bus entities stay recorded as the inputs.
       - name: "Heat pump suction superheat best"
         unique_id: pw_hp_best_suction_superheat
         unit_of_measurement: "K"
         state_class: measurement
-        state: >
-          {{ (states('sensor.hp_rs485_sniffer_bus_suction_superheat')|float if has_value('sensor.hp_rs485_sniffer_bus_suction_superheat') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10 else states('sensor.heat_pump_suction_superheat')|float) | round(1) }}
-        availability: "{{ (has_value('sensor.hp_rs485_sniffer_bus_suction_superheat') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10) or has_value('sensor.heat_pump_suction_superheat') }}"
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_suction_superheat', 'sensor.heat_pump_suction_superheat', 1) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_suction_superheat', 'sensor.heat_pump_suction_superheat') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_suction_superheat') }}"
       - name: "Heat pump low-pressure saturation best"
         unique_id: pw_hp_best_low_pressure_saturation
         unit_of_measurement: "°C"
         device_class: temperature
         state_class: measurement
-        state: >
-          {{ (states('sensor.hp_rs485_sniffer_bus_low_pressure_saturation')|float if has_value('sensor.hp_rs485_sniffer_bus_low_pressure_saturation') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10 else states('sensor.heat_pump_low_pressure_saturation')|float) | round(1) }}
-        availability: "{{ (has_value('sensor.hp_rs485_sniffer_bus_low_pressure_saturation') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10) or has_value('sensor.heat_pump_low_pressure_saturation') }}"
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_low_pressure_saturation', 'sensor.heat_pump_low_pressure_saturation', 1) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_low_pressure_saturation', 'sensor.heat_pump_low_pressure_saturation') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_low_pressure_saturation') }}"
       - name: "Heat pump water outlet best"
         unique_id: pw_hp_best_water_outlet
         unit_of_measurement: "°C"
         device_class: temperature
         state_class: measurement
-        state: >
-          {{ (states('sensor.hp_rs485_sniffer_bus_water_outlet')|float if has_value('sensor.hp_rs485_sniffer_bus_water_outlet') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10 else states('sensor.heat_pump_water_outlet')|float) | round(1) }}
-        availability: "{{ (has_value('sensor.hp_rs485_sniffer_bus_water_outlet') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10) or has_value('sensor.heat_pump_water_outlet') }}"
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_water_outlet', 'sensor.heat_pump_water_outlet', 1) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_water_outlet', 'sensor.heat_pump_water_outlet') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_water_outlet') }}"
       - name: "Heat pump water inlet best"
         unique_id: pw_hp_best_water_inlet
         unit_of_measurement: "°C"
         device_class: temperature
         state_class: measurement
-        state: >
-          {{ (states('sensor.hp_rs485_sniffer_bus_water_inlet')|float if has_value('sensor.hp_rs485_sniffer_bus_water_inlet') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10 else states('sensor.heat_pump_water_inlet')|float) | round(1) }}
-        availability: "{{ (has_value('sensor.hp_rs485_sniffer_bus_water_inlet') and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10) or has_value('sensor.heat_pump_water_inlet') }}"
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_water_inlet', 'sensor.heat_pump_water_inlet', 1) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_water_inlet', 'sensor.heat_pump_water_inlet') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_water_inlet') }}"
+      - name: "Heat pump ambient best"
+        unique_id: pw_hp_best_ambient
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_ambient', 'sensor.heat_pump_ambient', 1) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_ambient', 'sensor.heat_pump_ambient') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_ambient') }}"
+      - name: "Heat pump water tank best"
+        unique_id: pw_hp_best_water_tank
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_water_tank', 'sensor.heat_pump_water_tank', 1) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_water_tank', 'sensor.heat_pump_water_tank') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_water_tank') }}"
+      - name: "Heat pump suction gas best"
+        unique_id: pw_hp_best_suction_gas
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_suction_gas', 'sensor.heat_pump_suction_gas', 1) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_suction_gas', 'sensor.heat_pump_suction_gas') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_suction_gas') }}"
+      - name: "Heat pump evaporator coil best"
+        unique_id: pw_hp_best_evaporator_coil
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_evaporator_coil', 'sensor.heat_pump_evaporator_coil', 1) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_evaporator_coil', 'sensor.heat_pump_evaporator_coil') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_evaporator_coil') }}"
+      - name: "Heat pump cooling coil condenser liquid best"
+        unique_id: pw_hp_best_cooling_coil_condenser_liquid
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_internal_coil', 'sensor.heat_pump_cooling_coil_condenser_liquid', 1) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_internal_coil', 'sensor.heat_pump_cooling_coil_condenser_liquid') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_internal_coil') }}"
+      - name: "Heat pump discharge gas best"
+        unique_id: pw_hp_best_discharge_gas
+        unit_of_measurement: "°C"
+        device_class: temperature
+        state_class: measurement
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_discharge', 'sensor.heat_pump_discharge_gas', 0) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_discharge', 'sensor.heat_pump_discharge_gas') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_discharge') }}"
+      - name: "Heat pump low pressure best"
+        unique_id: pw_hp_best_low_pressure
+        unit_of_measurement: "bar"
+        device_class: pressure
+        state_class: measurement
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_low_pressure', 'sensor.heat_pump_low_pressure', 2) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_low_pressure', 'sensor.heat_pump_low_pressure') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_low_pressure') }}"
+      - name: "Heat pump main EEV best"
+        unique_id: pw_hp_best_main_eev
+        unit_of_measurement: "steps"
+        state_class: measurement
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_main_eev', 'sensor.heat_pump_main_eev', 0) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_main_eev', 'sensor.heat_pump_main_eev') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_main_eev') }}"
+      - name: "Heat pump aux EEV best"
+        unique_id: pw_hp_best_aux_eev
+        unit_of_measurement: "steps"
+        state_class: measurement
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_assistant_eev', 'sensor.heat_pump_aux_eev', 0) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_assistant_eev', 'sensor.heat_pump_aux_eev') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_assistant_eev') }}"
+      - name: "Heat pump compressor frequency best"
+        unique_id: pw_hp_best_compressor_frequency
+        unit_of_measurement: "Hz"
+        device_class: frequency
+        state_class: measurement
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_compressor_frequency', 'sensor.heat_pump_compressor_frequency', 0) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_compressor_frequency', 'sensor.heat_pump_compressor_frequency') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_compressor_frequency') }}"
+      - name: "Heat pump water flow best"
+        unique_id: pw_hp_best_water_flow
+        unit_of_measurement: "m³/h"
+        state_class: measurement
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_water_flow', 'sensor.heat_pump_water_flow', 2) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_water_flow', 'sensor.heat_pump_water_flow') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_water_flow') }}"
+      - name: "Heat pump DC bus best"
+        unique_id: pw_hp_best_dc_bus
+        unit_of_measurement: "V"
+        device_class: voltage
+        state_class: measurement
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_dc_bus_voltage', 'sensor.heat_pump_dc_bus', 0) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_dc_bus_voltage', 'sensor.heat_pump_dc_bus') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_dc_bus_voltage') }}"
+      - name: "Heat pump compressor current best"
+        unique_id: pw_hp_best_compressor_current
+        unit_of_measurement: "A"
+        device_class: current
+        state_class: measurement
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_compressor_current_raw', 'sensor.heat_pump_compressor_current', 1) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_compressor_current_raw', 'sensor.heat_pump_compressor_current') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_compressor_current_raw') }}"
+      - name: "Heat pump machine current best"
+        unique_id: pw_hp_best_machine_current
+        unit_of_measurement: "A"
+        device_class: current
+        state_class: measurement
+        state: "{% from 'hp_best.jinja' import value %}{{ value('sensor.hp_rs485_sniffer_bus_reg_0x0032_unmapped_current_like', 'sensor.heat_pump_machine_current', 1) }}"
+        availability: "{% from 'hp_best.jinja' import available %}{{ available('sensor.hp_rs485_sniffer_bus_reg_0x0032_unmapped_current_like', 'sensor.heat_pump_machine_current') }}"
+        attributes:
+          source: "{% from 'hp_best.jinja' import source %}{{ source('sensor.hp_rs485_sniffer_bus_reg_0x0032_unmapped_current_like') }}"
 
 sensor:
   - platform: integration
@@ -266,7 +395,7 @@ lovelace:
   resource_mode: yaml
   resources:
     # Bump ?v= after editing the card so browsers fetch the new file.
-    - url: /local/hp-compare/hp-compare-card.js?v=14
+    - url: /local/hp-compare/hp-compare-card.js?v=15
       type: module
   dashboards:
     heat-pump:

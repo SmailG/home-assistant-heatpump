@@ -1,0 +1,16 @@
+{#- One stream per reading (owner 2026-12-11): the RS485 sniffer's value while the bus is live (its entity has a value and the board
+    decodes >= 10 block-0x0000 replies a minute; 25 is normal), else the Tuya value of the same board reading. `tools/hp_analyse.py pairs`
+    decides which pairs carry the same reading. Used by the *_best template sensors in configuration.yaml. -#}
+{%- macro live(bus) -%}
+{{ has_value(bus) and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10 }}
+{%- endmacro -%}
+{%- macro value(bus, tuya, digits) -%}
+{%- set b = has_value(bus) and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10 -%}
+{{ ((states(bus)|float) if b else (states(tuya)|float))|round(digits) }}
+{%- endmacro -%}
+{%- macro available(bus, tuya) -%}
+{{ (has_value(bus) and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10) or has_value(tuya) }}
+{%- endmacro -%}
+{%- macro source(bus) -%}
+{{ 'bus' if has_value(bus) and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute')|float(0) >= 10 else 'tuya' }}
+{%- endmacro -%}

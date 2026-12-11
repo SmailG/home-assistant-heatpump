@@ -15,12 +15,12 @@ views:
             heading: Now
             icon: mdi:heat-pump-outline
           - {type: tile, entity: sensor.heat_pump_cop, name: COP, icon: mdi:gauge}
-          - {type: tile, entity: sensor.heat_pump_compressor_frequency, name: Compressor, icon: mdi:sine-wave}
+          - {type: tile, entity: sensor.heat_pump_compressor_frequency_best, name: Compressor, icon: mdi:sine-wave}
           - {type: tile, entity: sensor.heat_pump_heat_output, name: Heat output, icon: mdi:fire}
           - {type: tile, entity: sensor.heat_pump_electrical_power, name: Power in, icon: mdi:flash}
           - {type: tile, entity: sensor.heat_pump_water_outlet_best, name: Flow temp, icon: mdi:thermometer-chevron-up}
           - {type: tile, entity: sensor.heat_pump_water_inlet_best, name: Return temp, icon: mdi:thermometer-chevron-down}
-          - {type: tile, entity: sensor.heat_pump_ambient, name: Outdoor, icon: mdi:sun-thermometer-outline}
+          - {type: tile, entity: sensor.heat_pump_ambient_best, name: Outdoor, icon: mdi:sun-thermometer-outline}
           - {type: tile, entity: sensor.wifi_t_h_temperature, name: Indoor, icon: mdi:home-thermometer-outline}
 
           - type: heading
@@ -143,17 +143,17 @@ views:
             entities:
               - {entity: sensor.heat_pump_water_outlet_best, name: Flow}
               - {entity: sensor.heat_pump_water_inlet_best, name: Return}
-              - {entity: sensor.heat_pump_ambient, name: Outdoor}
+              - {entity: sensor.heat_pump_ambient_best, name: Outdoor}
               - {entity: sensor.wifi_t_h_temperature, name: Indoor}
             grid_options: {columns: full}
           - type: history-graph
             title: Refrigerant circuit
             hours_to_show: 24
             entities:
-              - {entity: sensor.heat_pump_discharge_gas, name: Discharge}
-              - {entity: sensor.heat_pump_cooling_coil_condenser_liquid, name: Condenser liquid}
-              - {entity: sensor.heat_pump_suction_gas, name: Suction}
-              - {entity: sensor.heat_pump_evaporator_coil, name: Evaporator coil}
+              - {entity: sensor.heat_pump_discharge_gas_best, name: Discharge}
+              - {entity: sensor.heat_pump_cooling_coil_condenser_liquid_best, name: Condenser liquid}
+              - {entity: sensor.heat_pump_suction_gas_best, name: Suction}
+              - {entity: sensor.heat_pump_evaporator_coil_best, name: Evaporator coil}
               - {entity: sensor.heat_pump_low_pressure_saturation_best, name: LP saturation}
             grid_options: {columns: full}
           - type: history-graph
@@ -180,19 +180,19 @@ views:
             title: Frequency
             hours_to_show: 24
             entities:
-              - {entity: sensor.heat_pump_compressor_frequency, name: Compressor}
+              - {entity: sensor.heat_pump_compressor_frequency_best, name: Compressor}
               - {entity: sensor.hp_rs485_sniffer_bus_target_frequency, name: Target}
             grid_options: {columns: full}
           - type: history-graph
             title: Current
             hours_to_show: 24
-            entities: [{entity: sensor.heat_pump_compressor_current, name: Compressor current}]
+            entities: [{entity: sensor.heat_pump_compressor_current_best, name: Compressor current}]
             grid_options: {columns: full}
           - type: history-graph
             title: Expansion valve and fan
             hours_to_show: 24
             entities:
-              - {entity: sensor.heat_pump_main_eev, name: Main EEV steps}
+              - {entity: sensor.heat_pump_main_eev_best, name: Main EEV steps}
             grid_options: {columns: full}
           - type: history-graph
             hours_to_show: 24
@@ -208,7 +208,7 @@ views:
           - type: history-graph
             title: Water flow
             hours_to_show: 24
-            entities: [{entity: sensor.heat_pump_water_flow, name: Flow}]
+            entities: [{entity: sensor.heat_pump_water_flow_best, name: Flow}]
             grid_options: {columns: full}
           - type: history-graph
             title: Circulation pump
