@@ -98,7 +98,8 @@ ENTITIES = ["compressor_frequency", "main_eev", "suction_superheat", "evaporator
 BOOST_HZ, FLOOR_TOL, PIN_TOL, DEFROST_VALVE, COIL_JUMP, POST_DEFROST, NEW_ONSET_GAP = 60, 3, 2, 440, 15, 1200, 1200
 CYCLE_ENTITIES = list(hp_cycle.INPUTS) + ["low_pressure"]  # read by `window` and `cycle`
 BUS_HYDRO = []  # until 12-11 the raw bus superheat and saturation; since the merge the bus columns are the merged readings on bus-live rows
-HYDRO_ENTITIES = ["water_flow", "pump_target", "pump_actual", "water_outlet", "fan_1", "fan_2", "low_pressure_saturation"] + BUS_HYDRO
+HYDRO_ENTITIES = ["water_flow", "pump_target", "pump_actual", "water_outlet", "fan_1", "fan_2", "low_pressure_saturation",
+                  "compressor_current", "machine_current", "dc_bus"] + BUS_HYDRO
 # (Tuya name, bus name, Tuya step): the same board reading sent both ways; `pairs` decides which carry the same value.
 PAIRS = [("ambient", "bus_ambient", 1), ("water_inlet", "bus_water_inlet", 1), ("water_outlet", "bus_water_outlet", 1),
          ("water_tank", "bus_water_tank", 1), ("suction_gas", "bus_suction_gas", 1), ("evaporator_coil", "bus_evaporator_coil", 1),
@@ -729,7 +730,8 @@ def aux_events(S, a, b):
             for t, v in S["aux_eev"] if a <= t < b and v]
 
 
-HYDRO_KEYS = (("hz", "compressor_frequency"), ("heat", "heat_output"), ("w", "electrical_power"), ("flow", "water_flow"),
+HYDRO_KEYS = (("hz", "compressor_frequency"), ("heat", "heat_output"), ("w", "electrical_power"), ("ia", "compressor_current"),
+              ("im", "machine_current"), ("vdc", "dc_bus"), ("flow", "water_flow"),
               ("pt", "pump_target"), ("pa", "pump_actual"), ("split", None), ("fan1", "fan_1"), ("fan2", "fan_2"),
               ("probe", "ambient"), ("coil", "evaporator_coil"), ("te", "low_pressure_saturation"), ("sh", "suction_superheat"),
               ("dis", "discharge_gas"), ("out", "water_outlet"), ("ret", "water_inlet"))
@@ -778,7 +780,7 @@ def hydro_groups(rows, T, onsets, by):
 
 def cmd_hydro(rows, T, onsets, by):
     groups = hydro_groups(rows, T, onsets, by)
-    print(f"{'group':53} {'phase':8} {'n':>5} {'Hz':>4} {'heat':>5} {'W':>5} {'COP':>4} {'flow':>5} {'pump t/a':>9} {'split K':>7} {'split p90':>9} "
+    print(f"{'group':53} {'phase':8} {'n':>5} {'Hz':>4} {'heat':>5} {'W':>5} {'Ic':>4} {'Im':>4} {'Vdc':>4} {'COP':>4} {'flow':>5} {'pump t/a':>9} {'split K':>7} {'split p90':>9} "
           f"{'fan1':>5} {'fan2':>5} {'probe':>5} {'coil':>5} {'Te':>5} {'c-Te':>4} {'p-Te':>4} {'SH':>3} {'dis':>4} {'out':>4} {'ret':>4} "
           f"{'nbus':>4} {'bSH':>4} {'bSHp10':>6} {'bTe':>5}")
     for key, labs in groups.items():
@@ -788,13 +790,14 @@ def cmd_hydro(rows, T, onsets, by):
                 continue
             sp = sorted(g["split"])
             p90 = sp[min(len(sp) - 1, int(len(sp) * 0.9))] if sp else 0
-            print(f"{key:53} {lab:8} {len(g['hz']):5} {q(g['hz'], '{:.0f}'):>4} {q(g['heat']):>5} {q(g['w'], '{:.0f}'):>5} {hydro_cop(g):>4} {q(g['flow'], '{:.2f}'):>5} "
+            print(f"{key:53} {lab:8} {len(g['hz']):5} {q(g['hz'], '{:.0f}'):>4} {q(g['heat']):>5} {q(g['w'], '{:.0f}'):>5} {q(g['ia']):>4} {q(g['im']):>4} "
+                  f"{q(g['vdc'], '{:.0f}'):>4} {hydro_cop(g):>4} {q(g['flow'], '{:.2f}'):>5} "
                   f"{q(g['pt'], '{:.0f}'):>4}/{q(g['pa'], '{:.0f}'):<4} {q(g['split']):>7} {p90:9.1f} {q(g['fan1'], '{:.0f}'):>5} {q(g['fan2'], '{:.0f}'):>5} "
                   f"{q(g['probe'], '{:.0f}'):>5} {q(g['coil'], '{:.0f}'):>5} {q(g['te'], '{:.0f}'):>5} {q(g['c_te'], '{:.0f}'):>4} {q(g['p_te'], '{:.0f}'):>4} {q(g['sh'], '{:.0f}'):>3} {q(g['dis'], '{:.0f}'):>4} "
                   f"{q(g['out'], '{:.0f}'):>4} {q(g['ret'], '{:.0f}'):>4} {len(g['bsh']):4} {q(g['bsh']):>4} {p10(g['bsh']):>6} {q(g['bte']):>5}")
     print("# medians per phase; split = water outlet - inlet (integer sensors); pump t/a = pump target / actual %; Te = low-pressure saturation temperature; "
           "off = compressor 0 between runs; post-defrost 20 min excluded; the timeline's 'pump' value labels the group; "
-          "COP = median heat / median W (running phases); c-Te = coil - Te and p-Te = probe - Te, medians of the per-row differences; "
+          "Ic / Im / Vdc = compressor current A, machine current A, DC bus V (medians); COP = median heat / median W (running phases); c-Te = coil - Te and p-Te = probe - Te, medians of the per-row differences; "
           "nbus / bSH / bSHp10 / bTe = bus-live rows (from 12-10 13:16) and the merged superheat median and 10th percentile and Te on them "
           "(0.5 / 0.1 K steps; whole degrees elsewhere)")
 
@@ -1423,8 +1426,8 @@ def selftest():
     brow = next(l for l in hout if " boost " in l).split()
     col = lambda name: brow[len(brow) - len(head) + head.index(name)]   # right-aligned: valid for the columns after the two-word headers
     i = brow.index("boost")
-    chk("hydro printed row: COP after phase n Hz heat W; c-Te and p-Te under their headers",
-        head[head.index("phase") + 5] == "COP" and brow[i + 5] == "2.50" and col("c-Te") == "4" and col("p-Te") == "7")
+    chk("hydro printed row: COP after phase n Hz heat W Ic Im Vdc; c-Te and p-Te under their headers",
+        head[head.index("phase") + 8] == "COP" and brow[i + 8] == "2.50" and col("c-Te") == "4" and col("p-Te") == "7")
     # bus columns: per-row Tuya - bus superheat, rows without a bus value skipped, p10 nearest rank, bus ids and names round-trip
     Hb = [(t, dict(r, suction_superheat=(1.4 if j % 2 else 2), low_pressure_saturation=(-4.6 if j % 2 else -5), **{BUS_LIVE: (25 if j % 2 else 0)}))
           for j, (t, r) in enumerate(H)]
