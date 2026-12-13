@@ -3584,3 +3584,22 @@ A full defrost takes about 0.65 kWh of heat from the loop and uses about 0.12 kW
 - **The cost is a lower bound:** each defrost last night was followed by a stop, about 3.5 min off at 108 W and a restart through a 49 Hz boost (`raw` 12-13 00:29–00:39), none of it in the column. Read "at least 3.8 %". The per-defrost figure depends on the window's reference el/heat (12-08 01:20 / 09:46: 0.45 / 0.52 in the 12-07/08 window, 0.42 / 0.49 in the whole record).
 - **Pinned confirmed absent in the bus window:** `runs 12-10 13:20 .. 12-11 13:05`, all 33 runs 0.0 pinned minutes; control `runs 12-12 23:30 .. 12-13 02:30` reads 18.5, 14.5, 3.5 pinned minutes.
 - **The 64 Hz start peak:** the next start (21:55, probe 4, return − target −6) peaked at 50 Hz (`starts`); one-off so far. `live-controls` passes with the new column.
+
+### 2026-12-13 22:36 — The bus window ran more efficiently than 12-12 and 12-13 by day (owner 22:34)
+
+`window` (whole runs, 0 defrosts in every span) and `hydro`:
+
+| Span | Probe | el/heat | ideal COP | of ideal |
+|---|---|---|---|---|
+| 12-10 13:50–19:44 (bus) | 7–10 | 0.376 | 6.30 | 0.436 |
+| 12-10 20:10–12-11 06:40 (bus) | 5–8 | 0.402 | 5.76 | 0.442 |
+| 12-11 07:09–13:03 (bus) | 8–9 | 0.368 | 6.27 | 0.451 |
+| 12-12 10:00–17:29 | 0–6 | 0.420 | 5.72 | 0.426 |
+| 12-13 10:04–20:49 | 2–8 | 0.420 | 5.82 | 0.420 |
+
+| Phase | Bus window COP / Te / outlet | 12-13 day COP / Te / outlet |
+|---|---|---|
+| boost 49 Hz | 2.48 / −3 / 42 | 2.32 / −4 / 42 |
+| descent 35 Hz | 2.77 / 0 / 43 | 2.46 / −1 / 45 |
+
+The owner's reading is right: about 8–12 % less electricity per unit of heat in the bus window. Most of it is lift (the ideal COP 6.3 against 5.8: air about 1 K warmer at the evaporator, water 1–2 K cooler in the descent); 4–7 % is left on the lift-normalised figure (of ideal 0.436–0.451 against 0.420–0.426). Not the settings: the same table, openings 260 (300 on the mildest starts) in both, boost peak 49–50 Hz, return − target −5 to −7 at every start (`starts`); electrical power is one reading in both (`pairs` 12-10 14:00 .. 12-11 08:25: 10-min means median difference 0 W). The heat sensor is Tuya's integer in both. The residual is unexplained (candidates unchecked: humidity and frost load on the coil, sun on the unit, the probe's warm offset moving the target); it is not attributed to the board. Settling it needs the board powered on days matched by probe.
