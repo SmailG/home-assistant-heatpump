@@ -21,6 +21,9 @@ Applies to every session: a report is written in the chat, not in a file, so thi
 - **Compare settings with `window`** (kWh electricity per kWh heat over whole runs, aligned to run starts), never with phase medians: the
   phases' shares differ by setting.
 - **`of ideal` (`window`, `cycle`) is the lift-normalised efficiency: compare settings across different weather with it.** The condensing temperature is
+- **Of ideal is not flat against lift: compare like regimes.** 0.40–0.44 at ideal COP ≥ 5.8 (mild), 0.43–0.47 at 4.8–5.4 (cold), 12-09 to 12-13. Bin the `cycle` rows by ideal COP
+  before comparing days or settings; a whole-day figure mixes regimes and hid a 4 % daytime difference behind equal nights (findings 12-14 00:05). `weather` gives the hour's
+  humidity, dew point and wind for the weather side; a within-day A/B (the same day split at the change) beats any between-day comparison.
   assumed (water outlet + 2 K, no high-pressure sensor), so quote it with that. Never quote a compressor efficiency from the discharge sensor: it reads at or
   below the isentropic discharge temperature (`cycle` prints the check).
 - **One window is not a verdict.** The spread within one setting (0.47-0.51) equals the spread between settings; judge by alternating nights.

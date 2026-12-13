@@ -14,6 +14,7 @@ One line per open item with where it is tracked; the detail, verdicts and eviden
 
 ## Judgements waiting for data
 
+- Mild-regime efficiency difference 12-12/13 against 12-09 to 12-11 (about 4 % of ideal, cause unknown, the board excluded): the RS485 board powered on a dry mild day, then `cycle` at matched ideal COP against the 12-10/11 bus hours; `docs/heatpump_potential_optimisations.md` item 25.
 - Curve P24 7 / P23 34 (12-10 about 05:30): hourly `room` against 23.8–24.0 on the next night ≤ −5 and the next day ≥ +3; the P23 34 effect on efficiency (of ideal 0.463 against 0.474 at 35, one morning) is a candidate, judged tonight and by the hourly room, not by that morning (findings 12-10 16:44); `docs/heatpump_potential_optimisations.md` items 3, 4.
 - Floor superheat by the bus: `hydro "2026-12-10 18:00" "2026-12-11 07:00"` with pinned nbus ≥ 30 and pinned bus superheat p10 ≥ 1.0 K (written before the data, findings 12-10 16:44); under 0.5 K the lever is A33 80; with nbus < 30 the question stays open. The notifications read the merged `*_best` stream since 12-11 01:30 (`alerts` replay 12-10 13:30 – 12-11 01:25: 0 fires).
 - Bus flags on a cold night: the chassis (base-plate) heater flag against the off-period draw (108 W at probe 1 against 23 W at probe 11), and the backup heater flag (0x0005 bit 5) at ambient under P26 4 °C (reference doc § Modbus protocol, output flags; tracker item 23).

@@ -9,7 +9,7 @@ Each line is a mistake made and corrected in this project (findings 12-07 17:58 
 
 ## Figures
 
-- **Only `tools/hp_analyse.py` produces a figure** (`runs`, `pairs`, `phases [--by day|period]`, `defrosts`, `daily`, `window`, `raw`, `starts`, `boost`, `rises`, `cycle`, `offperiods`, `room`, `aux`, `alerts`, `hydro`). Run `selftest` first; `live-controls` checks the predicates on known real cases.
+- **Only `tools/hp_analyse.py` produces a figure** (`runs`, `pairs`, `phases [--by day|period]`, `defrosts`, `daily`, `window`, `raw`, `starts`, `boost`, `rises`, `cycle`, `offperiods`, `room`, `weather`, `aux`, `alerts`, `hydro`). Run `selftest` first; `live-controls` checks the predicates on known real cases.
   No ad-hoc analysis script; a throwaway check that becomes an argument gets a subcommand.
 - **Read the header's `last data` and the `+` marker.** A run that reaches the end of the data is not finished and its length is not final:
   a "60-minute run" reported on 12-07 was 32 minutes when the pull caught up.
@@ -17,6 +17,8 @@ Each line is a mistake made and corrected in this project (findings 12-07 17:58 
 - **The right figure for a setting is `window` (kWh electricity per kWh heat over whole runs)**, start-aligned. Phase medians cannot compare
   settings because the phases' shares differ by setting. Boosts compare by `boost` at the same probe ± 1 K and return ± 2 K.
 - **Settings across different weather: `of ideal`** (`window` column, `cycle` per run; run `cycle` under `.venv/bin/python -I`). It divides out the lift; the
+  Of ideal is not flat against lift (0.40–0.44 mild, 0.43–0.47 cold): bin the `cycle` rows by ideal COP and compare like regimes; a whole-day figure mixes them
+  (findings 12-14 00:05). Prefer a within-day A/B, the same day split at the change, to any between-day comparison.
   condensing temperature is assumed, and no compressor efficiency is ever quoted from the discharge sensor.
 - **One window is not a verdict.** Every pinned setting tried read 0.46–0.51 and the spread within one setting equals the spread between
   settings. A judgement needs alternating nights, and read a sunny day with the probe in mind (at its old position, until 12-08 12:54, it read 8–13 K high with the fan off; the shaded position is not yet characterised; the owner reseated the probe about 18:25 on 12-08).

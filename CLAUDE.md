@@ -118,7 +118,7 @@ python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "
 # `pairs FROM TO` = each Tuya sensor against its bus twin on the grid, 10-min means and near rows; verdict `same` (near-row median within one Tuya step): run it before merging a new pair.
 # subcommands (flags go AFTER "FROM" "TO": phases FROM TO --by day): runs | pairs | phases [--by day|period] | defrosts | daily | window | raw | starts | boost | rises | cycle | offperiods | room | weather | aux | alerts | hydro [--by day] | live-controls; --cache reuses a pull
 # A boost is compressor >= 60 Hz while frequency point 9 (R08) is 70 (the timeline decides); under a cap it is point 9 - 5 (59 reads under a 60 Hz cap), `boost` samples at point 9 - 2.
-# `hydro FROM TO` = medians per phase (boost / descent / pinned / off) of Hz, heat, W, COP, flow, pump, split, fan, probe, coil, Te, coil − Te, probe − Te, SH, discharge,
+# `hydro FROM TO` = medians per phase (boost / descent / pinned / off) of Hz, heat, W, compressor and machine current, DC bus V, COP, flow, pump, split, fan, probe, coil, Te, coil − Te, probe − Te, SH, discharge,
 #   outlet, return, plus RS485 bus superheat median / p10 and Te (from 12-10 13:16; 0.5 K suction-gas steps); grouped by floor / limit / opening / valve period / pump, so a period or setting change splits itself.
 # heat_output is negated on defrost samples (the sensor is unsigned; the loop loses that heat): `window` and `cycle` count a defrost as negative heat since 12-09 07:40.
 # `alerts FROM TO` replays the HA notification rules (wet suction, discharge collapse and threshold variants) on the raw recorder rows with HA `for:` semantics: fires per rule and day.
