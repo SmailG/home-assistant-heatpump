@@ -3515,3 +3515,18 @@ No earlier cold night ran a better COP over its runs: the best single run was 12
 | target now (6/38) | 38.0 | 41.0 | 42.8 | 44.6 | 47.6 |
 
 Prediction: the room by probe flattens. Bins ≤ 1 °C read 0.1–0.3 K lower than the 24.24 / 24.37 above, > 6 °C stays about 24.0. Judged by `room` binned by probe over at least three nights including one ≤ −1 °C. Efficiency: about 2–2.5 % COP per kelvin less water at the cold end, read with `window` / `cycle` of ideal against 12-12/13 at matched probe.
+
+### 2026-12-13 21:09 — Every stretch at probe −1 to −3 °C compared (owner 21:08)
+
+Stretches of ≥ 5 hourly probe means in −1 … −3.4 °C (`room`), each through `cycle` (totals) and `window`:
+
+| Stretch | h | floor/lim/open/per | defrosts | COP (runs) | of ideal | el/heat |
+|---|---|---|---|---|---|---|
+| 12-02 22:00 – 12-03 06:00 | 8 | 40/90/250/30 | 0 | 1.78 | 0.407 | 0.527 |
+| 12-03 07:00 – 13:00 (daytime, sunny-side probe) | 6 | 40/90/250/30 | 0 | 1.75 | 0.406 | 0.536 |
+| 12-03 14:00 – 12-04 10:00 | 20 | 40/90/250/30 | 1 | 1.88 | 0.428 | 0.500 |
+| 12-04 16:00 – 12-05 10:00 | 18 | 40/80/250/30 | 5 | 1.81 | 0.387 | 0.543 |
+| 12-07 18:00 – 23:00 | 5 | 35/80/200/25 | 0 | 2.08 | 0.457 | 0.472 |
+| 12-13 01:00 – 09:00 | 8 | 35/80/200/25 | 2 | 2.04 | 0.436 | 0.484 |
+
+Last night is 9–16 % above the four pre-tuning stretches in COP. Against 12-07 evening (runs 0.43–0.47, no defrost; boost points 70/75, Silent 21:14–22:27) it matches once the defrost runs are set aside: last night's defrost-free runs read 0.442–0.467. The defrosts move a window more than any setting change (12-04/05: 5 defrosts, 0.387). No change since 12-07 has made the −1 to −3 °C range worse.
