@@ -3461,3 +3461,32 @@ Done on the owner's 07:33 "proceed if all ok", after the overnight check above.
 | recorder `exclude: entities:` the 21 raw Tuya and 21 bus entities, deployed 08:28 (config check clean, restart, MQ attached 08:29:07) | since 08:29:30: 0 rows for 8 sampled raw Tuya and 8 bus duplicates, 195 `_best` rows in 9 min; heatsink, 0x002D and the bus replies counter wrote their startup rows (still recorded) |
 
 Per the HA docs (recorder, long-term statistics) an excluded sensor keeps its history and statistics to date and gets no new ones; the entities still exist and feed the twins live, so the fallback is unchanged. Cost: `pairs` and `raw_<name>` have no new raw data from 08:29; to re-compare a pair, take its two entities out of the exclude list for a few hours. The rows an hour after the change are to be read over a full hour with the pump running (6,820 before, 2,906 of them the duplicates).
+
+### 2026-12-13 20:38 — The night 12-12/13 at probe −1 to −3 °C: COP about 2.1 is the lift, not the machine; the curve is steep at the cold end
+
+Owner 20:35: "the cop went down to about 2.1 at -1 C ambients". Settings unchanged since 12-10 (shadow snapshot 20:35: 0 changes). Bus share 100 % since 12-11 09:00 (outages 12-11 13:06 and 12-13 05:02, the Odroid's 05:00 reboot).
+
+**Per run** (`cycle 12-12 17:30 .. 12-13 10:00`; condensing assumed outlet + 2 K):
+
+| | Evening 17:34–20:34 | Night 03:47–08:20 |
+|---|---|---|
+| Te / Tc | −3 to −4 / 47–49 °C | −6 to −7 / 50–51 °C |
+| ideal COP (el-weighted) | 5.0–5.4 | 4.6 |
+| measured COP | 2.27–2.47 | 1.85–2.14 |
+| of ideal | 0.43–0.47 | 0.40–0.46 |
+
+Whole night 0.435 of ideal, the level of every earlier night (0.43–0.47). The runs with a defrost read lower (23:48 run 0.334 with the 00:27 defrost, 06:14 run 0.400 with the 07:35 one). The COP fell with the ideal COP (both by a factor 0.89): the air side colder (Te −7) and the curve's water warmer (target 45.5–45.8 at probe −2.4 to −2.9).
+
+**Runs:** from 23:00 the runs lengthened to 34, 42, 130 and 84 min; in the long runs the compressor sat at the 35 Hz floor for over an hour with the return at the curve target (45–46 °C): the floor's 5–6 kW met the house's demand, no cycling. Frost built slowly (coil −5 → −7 °C and heat 6 → 5 kW over 50 min before 07:35). Defrosts 3 in 11.4 compressor-hours (00:27, 04:39, 07:35), each at probe − coil 6–8 K (P14 6).
+
+**Room by probe since P23 34** (`room 12-10 06:00 .. 12-13 20:00`, hourly, binned):
+
+| probe | hours | room mean | range |
+|---|---|---|---|
+| > 6 | 32 | 24.01 | 23.7–24.3 |
+| 3–6 | 24 | 24.07 | 23.7–24.3 |
+| 1–3 | 9 | 24.17 | 23.9–24.3 |
+| −1–1 | 14 | 24.24 | 24.0–24.6 |
+| ≤ −1 | 7 | 24.37 | 24.2–24.5 |
+
+The miss is on the cold side (0.35 K warmer at ≤ −1 than at > 6, against the band 23.8–24.0): per the owner's rule (12-10 05:47) a one-sided miss is corrected by the slope (P24), not by P23. The coldest bin is one night (Saturday evening, 24.6 at 20:00 at probe 0): a candidate. Each kelvin less water at the cold end is worth about 2–2.5 % COP (tracker); recommendation only, the owner decides.
