@@ -3603,3 +3603,17 @@ A full defrost takes about 0.65 kWh of heat from the loop and uses about 0.12 kW
 | descent 35 Hz | 2.77 / 0 / 43 | 2.46 / −1 / 45 |
 
 The owner's reading is right: about 8–12 % less electricity per unit of heat in the bus window. Most of it is lift (the ideal COP 6.3 against 5.8: air about 1 K warmer at the evaporator, water 1–2 K cooler in the descent); 4–7 % is left on the lift-normalised figure (of ideal 0.436–0.451 against 0.420–0.426). Not the settings: the same table, openings 260 (300 on the mildest starts) in both, boost peak 49–50 Hz, return − target −5 to −7 at every start (`starts`); electrical power is one reading in both (`pairs` 12-10 14:00 .. 12-11 08:25: 10-min means median difference 0 W). The heat sensor is Tuya's integer in both. The residual is unexplained (candidates unchecked: humidity and frost load on the coil, sun on the unit, the probe's warm offset moving the target); it is not attributed to the board. Settling it needs the board powered on days matched by probe.
+
+### 2026-12-13 22:37 — Whole days: the bus days' higher COP is the weather (owner 22:37: "the daily average was higher"); the residual above is withdrawn
+
+`window` per calendar day (12-13 to 22:30), `weather.home` daily mean of its state rows, probe daily mean from the statistics:
+
+| Day | weather.home mean | probe mean | el/heat | COP | ideal COP | of ideal | defrosts |
+|---|---|---|---|---|---|---|---|
+| 12-09 | 2.7 | 3.1 | 0.440 | 2.27 | 5.23 | 0.450 | 1 |
+| 12-10 (bus from 13:16) | 3.3 | 5.2 | 0.407 | 2.46 | 5.62 | 0.454 | 0 |
+| 12-11 (bus to 13:06) | 5.2 | 6.6 | 0.388 | 2.58 | 5.99 | 0.444 | 0 |
+| 12-12 | 1.2 | 2.4 | 0.431 | 2.32 | 5.31 | 0.453 | 1 |
+| 12-13 | 2.4 | 2.5 | 0.457 | 2.19 | 5.16 | 0.434 | 3 |
+
+The days with the board on were 1–4 K warmer, and their COP is higher by exactly what the lift allows: of ideal 0.444–0.454 on 12-09 to 12-12 alike. The 4–7 % residual in the entry above came from choosing daytime spans (12-12 10:00–17:29 read 0.426, the whole of 12-12 0.453); it is withdrawn. 12-13 sits about 4 % lower, the size of its three defrosts' cost (at least 3.8 % overnight, `defrosts`).
