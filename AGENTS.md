@@ -125,6 +125,7 @@ python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "
 # `selftest` = predicate controls on synthetic data; `live-controls` = known real cases on the recorder (12-07 15:33 counts as a defrost, 17:35 does not).
 # `starts FROM TO` = every run start with the probe and the opening 60 s after it (which band served it), also return - curve target at the start
 #   and the boost peak (first 30 min); `boost FROM TO` = boost COP by valve bucket and minutes since the last defrost onset.
+# `defrosts FROM TO` = every onset with the reversal span, kWh el, kWh heat taken (signed) and cost (el + heat x defrost-free el/heat), footer: share of the window's el.
 # `rises FROM TO` lists every mid-run rise ≥ 55 Hz with what followed (defrost / stop / continues) and classes every defrost by what preceded it.
 # `window FROM TO` (FROM/TO at run starts) = kWh electricity per kWh heat over whole runs, boost and off periods included, plus `ideal` (electricity-weighted
 #   ideal-cycle COP) and `of ideal` (heat / the heat the running electricity would buy in the ideal R290 cycle; condensing assumed at water outlet + 2 K).

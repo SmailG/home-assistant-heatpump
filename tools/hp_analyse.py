@@ -482,18 +482,68 @@ def cmd_phases(rows, T, onsets, by):
     print("# heat kW, W = unit power, COP = median heat / median power, DmO = discharge - outlet K; post-defrost 20 min excluded")
 
 
+def defrost_span(rows, o):
+    """The rows of one defrost: from the onset, consecutive rows with the compressor on and the valve >= DEFROST_VALVE (the reversal; 12-13
+    00:27:00-00:29:00, five rows). Ends at the first row failing that (00:29:30, valve 80). An onset found by the coil jump alone, with no valve
+    row at it, gives an empty span (counted in the footer)."""
+    out = []
+    for t, r in rows:
+        if t < o:
+            continue
+        if (r.get("compressor_frequency") or 0) > 0 and (r.get("main_eev") or 0) >= DEFROST_VALVE:
+            out.append((t, r))
+        else:
+            break
+    return out
+
+
+def defrost_costs(rows, onsets):
+    """Per onset: (onset, span minutes, kWh electricity during the reversal, kWh heat during it (negative: taken from the loop, signed by
+    sign_defrost_heat), cost in kWh electricity). Cost = the reversal's electricity + the heat it took re-bought at the window's defrost-free
+    running el/heat (compressor-on samples outside every span, is_on as in window). Returns (ref el/heat or None, list)."""
+    spans = [defrost_span(rows, o) for o in onsets]
+    in_span = {t for sp in spans for t, _ in sp}
+    el = heat = 0.0
+    for i in range(len(rows) - 1):
+        t, r = rows[i]
+        if t in in_span or not is_on(r.get("compressor_frequency"), rows[i + 1][1].get("compressor_frequency")):
+            continue
+        w, h = r.get("electrical_power"), r.get("heat_output")
+        if w is None or h is None:
+            continue
+        el += w
+        heat += h * 1000
+    ref = el / heat if heat > 0 else None
+    out = []
+    for o, sp in zip(onsets, spans):
+        e = sum(r.get("electrical_power") or 0 for _, r in sp) * GRID / 3600 / 1000
+        h = sum(r.get("heat_output") or 0 for _, r in sp) * GRID / 3600
+        out.append((o, len(sp) * GRID / 60, e, h, e + (-h * ref if ref is not None and h < 0 else 0)))
+    return ref, out
+
+
 def cmd_defrosts(rows, onsets):
     on_h = sum(1 for i in range(len(rows) - 1) if is_on(rows[i][1].get("compressor_frequency"), rows[i + 1][1].get("compressor_frequency"))) * GRID / 3600
     print(f"onsets {len(onsets)} in {on_h:.1f} compressor-hours = {len(onsets) / on_h if on_h else 0:.2f} per compressor-hour")
-    print("onset      coil_min(8 min before) probe  probe-coil  min since previous")
+    ref, costs = defrost_costs(rows, onsets)
+    cost_at = {c[0]: c for c in costs}
+    print("onset      coil_min(8 min before) probe  probe-coil  min since previous | span min  kWh el  kWh heat  cost kWh el")
     prev = None
     for o in onsets:
         coil = [r.get("evaporator_coil") for t, r in rows if o - 480 <= t < o and r.get("evaporator_coil") is not None]
         probe = next((r.get("ambient") for t, r in rows if t >= o), None)
         cm = min(coil) if coil else None
         print(f"{cet(o)}  {cm if cm is not None else '-':>6}  {probe if probe is not None else '-':>5}  "
-              f"{(probe - cm) if (probe is not None and cm is not None) else '-':>5}  {((o - prev) / 60) if prev else '-':>6}")
+              f"{(probe - cm) if (probe is not None and cm is not None) else '-':>5}  {((o - prev) / 60) if prev else '-':>6} | "
+              f"{cost_at[o][1]:8.1f}  {cost_at[o][2]:6.2f}  {cost_at[o][3]:8.2f}  {cost_at[o][4]:11.2f}")
         prev = o
+    e_all = integrate_kwh(rows, "electrical_power", unit_w=1.0)
+    tot = sum(c[4] for c in costs)
+    print(f"# defrost cost {tot:.2f} kWh el = {100 * tot / e_all if e_all else 0:.1f} % of the window's {e_all:.2f} kWh el; "
+          f"defrost-free running el/heat {ref if ref is None else round(ref, 3)}; empty spans (coil-jump onset, no valve row): "
+          f"{sum(1 for c in costs if c[1] == 0)}")
+    print("# cost = electricity during the reversal (compressor on, valve >= 440) + the heat it took from the loop re-bought at the "
+          "defrost-free el/heat; NOT included: the stop and restart boost that may follow, and a lower COP while the coil warms")
     strokes = sum(1 for i in range(1, len(rows)) if (rows[i][1].get("main_eev") or 0) >= 400 and not (rows[i][1].get("compressor_frequency") or 0) > 0
                   and (rows[i - 1][1].get("main_eev") or 0) < 400)
     print(f"# shutdown strokes (valve >= 400 with compressor off), NOT counted: {strokes}")
@@ -1278,6 +1328,18 @@ def selftest():
     sg = [(0, {"compressor_frequency": 60, "main_eev": 450, "heat_output": 20.0}), (30, {"compressor_frequency": 0, "main_eev": 450, "heat_output": 1.0}),
           (60, {"compressor_frequency": 35, "main_eev": 80, "heat_output": 6.0}), (90, {"compressor_frequency": 60, "main_eev": 450, "heat_output": None})]
     chk("defrost heat negated, stroke and normal rows untouched", sign_defrost_heat(sg) == 1 and [r["heat_output"] for _, r in sg] == [-20.0, 1.0, 6.0, None])
+    def drow(t, hz, eev, w, h):
+        return (t, {"compressor_frequency": hz, "main_eev": eev, "electrical_power": w, "heat_output": h})
+    dc = ([drow(t, 35, 80, 2400, 6.0) for t in range(0, 600, 30)] + [drow(600 + 30 * k, 60, 450, 3000, -20.0) for k in range(4)]
+          + [drow(720, 0, 450, 100, 0.0), drow(750, 0, 80, 100, 0.0)]
+          + [drow(t, 35, 80, 2400, 6.0) for t in range(780, 1200, 30)] + [drow(1200, 60, 450, 3000, -20.0), drow(1230, 35, 80, 2400, 6.0)])
+    dref, dcs = defrost_costs(dc, [600, 1200])
+    chk("defrost span 4 reversal rows, ends at the valve drop, stroke not counted", [t for t, _ in defrost_span(dc, 600)] == [600, 630, 660, 690])
+    chk("defrost ref el/heat from defrost-free running only", abs(dref - 2400 / 6000) < 1e-9)
+    chk("defrost cost = el during + heat taken x ref", len(dcs) == 2 and abs(dcs[0][1] - 2.0) < 1e-9 and abs(dcs[0][2] - 0.1) < 1e-9
+        and abs(dcs[0][3] + 80 / 120) < 1e-9 and abs(dcs[0][4] - (0.1 + 80 / 120 * 0.4)) < 1e-9)
+    chk("a later reversal is not part of this span", len(defrost_span(dc, 600)) == 4 and [t for t, _ in defrost_span(dc, 1200)] == [1200])
+    chk("coil-jump onset with no valve row gives an empty span", defrost_span(dc, 300) == [] and defrost_costs(dc, [300])[1][0][4] == 0)
     # ramp samples labelled descent must not bridge the boost (12-08 10:26: one descent sample read as 10.5 min)
     ramp_run = [(0, None), (30, "descent"), (60, "descent"), (90, "boost"), (120, "boost"), (150, "boost"), (180, "boost"),
                 (210, "descent"), (240, "descent"), (270, "descent"), (300, "descent"), (330, "pinned"), (360, "pinned")]

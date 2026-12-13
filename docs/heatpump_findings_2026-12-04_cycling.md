@@ -3551,3 +3551,29 @@ Last night is 9–16 % above the four pre-tuning stretches in COP. Against 12-07
 ### 2026-12-13 21:22 — The first start after the curve change peaked at 64 Hz (owner 21:21: "COP 1.7 at 3 C")
 
 Run from 21:15 (probe 3, opening 260, return 34 against target 41): 39–40 Hz for three minutes, then 48 → 58 → 64 Hz at 21:19:30 (4,526 W, heat 8 kW in whole kW: COP 1.77, the owner's 1.7), back to 49–50 Hz from 21:20 (`sensor.heat_pump_cop` 2.1–2.2 at 21:20:40–21:21:10). `starts 12-11 12:00 .. 12-13 21:25`: every start peaked at 49–50 Hz (probe −2 to 9, return − target −5 to −8); 21:15 is the only 64. It is also the first start after P24 6 / P23 38 (20:53 / 20:54). One start: candidates are the curve change (if the board picks the boost point partly from the curve target), a first start after a write, or a short rise like 07:33 (62 Hz). Next: `starts` over the next starts; if they stay at 50 it was a one-off.
+
+### 2026-12-13 22:19 — The floor's refrigerant state on the bus, and the defrost cost column (owner 22:16)
+
+**Bus window 12-10 13:20 .. 12-11 13:05 (`hydro`, bus share 99–100 %):** no run reached the pinned phase (valve on its 80 limit) while the board was on: the runs were short in mild weather with the probe reading warm (probe 5–8 °C). The 35 Hz rows are all descent (valve above the limit):
+
+| Span | Phase | Hz | COP | bus SH median | bus SH p10 | bus Te |
+|---|---|---|---|---|---|---|
+| 12-10 13:20–20:00 | boost | 49 | 2.64 | 5.8 | 5.5 | −2.0 |
+| | descent | 35 | 2.73 | 4.1 | 3.9 | 0.8 |
+| 12-10 20:00–12-11 06:40 | boost | 49 | 2.38 | 5.5 | 5.1 | −4.0 |
+| | descent | 35 | 2.74 | 3.7 | 3.0 | −0.9 |
+| 12-11 07:10–13:05 | boost | 49 | 2.69 | 5.8 | 5.5 | −1.8 |
+| | descent | 35 | 2.85 | 4.1 | 3.8 | 1.2 |
+
+The pinned floor (Tuya superheat 1–2 K, 12-13 night) has no bus reading; the prediction of 12-10 16:44 stays open and needs a cold night with the board powered. The heater flags (chassis, crankcase, heating and tank heaters) read off in every recorded row of the bus window.
+
+**Defrost cost column (`defrosts`, new):** per onset, the reversal span (compressor on, valve ≥ 440, consecutive from the onset), its kWh electricity, the heat it took from the loop (signed), and cost = electricity + that heat re-bought at the window's defrost-free running el/heat. Not included: the stop and restart boost that may follow, and a lower COP while the coil warms. Selftest cases and 5 mutants killed.
+
+| Window | Defrosts | Cost per full defrost kWh el | Total kWh el | Share of window el |
+|---|---|---|---|---|
+| 12-12 17:30 .. 12-13 10:00 | 3 | 0.41–0.43 | 1.26 | 3.8 % |
+| 12-04 16:00 .. 12-05 10:00 | 5 | 0.43–0.48 | 2.24 | 4.4 % |
+| 12-07 12:00 .. 12-08 12:00 | 5 (three short sun-probe ones 0.04–0.11) | 0.45–0.52 | 1.22 | 1.9 % |
+| 12-02 12:00 .. 12-13 22:00 | all | 0.21–0.59 | 11.23 | 2.0 % |
+
+A full defrost takes about 0.65 kWh of heat from the loop and uses about 0.12 kWh electricity: about 0.43 kWh electricity in all, the equivalent of roughly 10 minutes of floor running. The 07:35 defrost after the mid-run rise to 62 Hz cost the same as the others (0.43), so avoiding it would have saved about 1.3 % of last night's electricity.
