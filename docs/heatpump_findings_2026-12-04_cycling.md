@@ -3530,3 +3530,20 @@ Stretches of ≥ 5 hourly probe means in −1 … −3.4 °C (`room`), each thro
 | 12-13 01:00 – 09:00 | 8 | 35/80/200/25 | 2 | 2.04 | 0.436 | 0.484 |
 
 Last night is 9–16 % above the four pre-tuning stretches in COP. Against 12-07 evening (runs 0.43–0.47, no defrost; boost points 70/75, Silent 21:14–22:27) it matches once the defrost runs are set aside: last night's defrost-free runs read 0.442–0.467. The defrosts move a window more than any setting change (12-04/05: 5 defrosts, 0.387). No change since 12-07 has made the −1 to −3 °C range worse.
+
+### 2026-12-13 21:21 — How to make −1 to −3 °C run better: review (owner 21:17, advisor consulted) and the defrost trigger check
+
+**Review verdict:** in this band the pump already runs in its best regime (long continuous runs at the 35 Hz floor, few boosts). No setting left is worth more than a few percent. Ranked:
+
+| # | Lever | Size | State |
+|---|---|---|---|
+| 1 | water temperature (curve) | about 2–2.5 % per K | tonight's P24 6 / P23 38 (−1.3 K at −3 °C); further only by a lower room target or more emitter area |
+| 2 | defrosts | last night about 3–4 % (whole window 0.436 against 0.44–0.47 defrost-free runs); 12-04/05 about 10 % (5 defrosts) | P14 not to be moved before a defrost cost column in `defrosts` (electricity, extracted heat, recovery against the pinned drift between defrosts) |
+| 3 | floor refrigerant state | unknown: valve on its limit, superheat 1–2 K in whole degrees, discharge below the isentropic temperature in 1,081 of 1,341 samples | needs the bus (board off since 12-11 13:06); also settles the base-plate heater flag on a cold night |
+| 4 | boost speed R08 50 → 45 Hz | small where runs are long | queued |
+
+**Defrost trigger** (`rises` 12-12 17:00 – 12-13 10:00): 00:27 and 04:39 followed floor running (max 35 Hz): frost. 07:35 followed a mid-run rise to 62 Hz at 07:33 (coil −11 °C, probe − coil 8 K): the rise's coil dip tripped the P14 rule. 12-04/05: all 5 onsets after floor or modulation, none after a rise. One case: a candidate for "the mid-run rises trip some defrosts".
+
+**Curve judgement, refined:** the return sits about 3 K under the target while the pump cycles (12-12 20:00: 40.5 against 43.8) and on the target when it runs continuously (12-13 05:00: 45.9 against 45.8). Read the new curve on the room and on the mean return by regime: if the lower target puts −2 °C nights back into cycling, the room falls more than the 0.1–0.3 K predicted at 20:5x.
+
+**Caveats on the 21:0x stretch table:** every stretch before 12-08 12:54 was selected by the probe at its old position (the of-ideal figures do not depend on it, the binning does); "no change since 12-07 has made it worse" is one 5 h window against one 8 h window: no difference shown, not a proof; the absolute COP at the floor (5.5 kW at 1.82 m³/h is a 2.6 K split, heat read in whole kW) carries about ± 10 %, comparisons between nights less.
