@@ -3617,3 +3617,71 @@ The owner's reading is right: about 8–12 % less electricity per unit of heat i
 | 12-13 | 2.4 | 2.5 | 0.457 | 2.19 | 5.16 | 0.434 | 3 |
 
 The days with the board on were 1–4 K warmer, and their COP is higher by exactly what the lift allows: of ideal 0.444–0.454 on 12-09 to 12-12 alike. The 4–7 % residual in the entry above came from choosing daytime spans (12-12 10:00–17:29 read 0.426, the whole of 12-12 0.453); it is withdrawn. 12-13 sits about 4 % lower, the size of its three defrosts' cost (at least 3.8 % overnight, `defrosts`).
+
+### 2026-12-14 00:05 — The bus days' per-phase COP (owner 23:51: "both boost and floor intervals running on higher COP at similar temperatures"): the board is excluded by a same-day A/B; the lift carries most of it, a daytime residual of about 4 % tracks humidity, and 22:37's withdrawal was too broad
+
+Instrument first (`pairs` 12-10 13:30 .. 12-11 13:00): electrical power Tuya − bus median 0 W on 2,820 grid rows, and the heat sensor is not merged, so the measured COP is one instrument with the board on or off. The of-ideal inputs differ by under 0.5 K in opposite directions (bus outlet 0.3–0.5 K above Tuya, bus Te 0.3 K above).
+
+**Same days, split where the board went on (12-10 13:16) and off (12-11 13:06)** (`hydro`, `window`):
+
+| Span | Board | Probe | Boost COP / Te / outlet | Descent COP / Te / outlet | el/heat | Ideal COP | of ideal |
+|---|---|---|---|---|---|---|---|
+| 12-10 00:10–13:16 | off | 2 | 2.30 / −5 / 45 | 2.67 / −2 / 47 | 0.415 | 5.39 | 0.466 |
+| 12-10 13:16–24:00 | on | 5 | 2.47 / −4 / 42 | 2.68 / 0 / 43 | 0.393 | 5.98 | 0.439 |
+| 12-11 00:00–13:06 | on | 7 | 2.51 / −3 / 42 | 2.78 / 1 / 43 | 0.382 | 6.02 | 0.449 |
+| 12-11 13:06–24:00 | off | 4 | 2.47 / −3 / 42 | 2.58 / 0 / 45 | 0.395 | 5.97 | 0.437 |
+
+12-10 afternoon with the board against 12-11 afternoon without it: the same ideal COP, the same el/heat, the same of ideal, the same boost at the same Te and outlet. The board is not the variable. The owner's observation stands as a fact about the days: 12-10 and 12-11 ran at outlet 42–43 against 45–47 before and after, because the curve target was lower at the warmer probe (`room`: targets 36–40 on 12-10/11 with the room at 24.0–24.1; 44–46 on the 12-12/13 nights with the room at 24.1–24.5). The probe also read 2–3 K above `weather.home` on 12-10 afternoon and 12-11 (hourly `room` against `weather`), so "similar probe" was not similar air.
+
+**Matched mild daytime, boost at 49 Hz** (`hydro`; descent in the text):
+
+| Span | Board | Heat kW | W | COP | Te | Outlet | Return | Probe | Coil |
+|---|---|---|---|---|---|---|---|---|---|
+| 12-10 10:00–13:16 | off | 8.9 | 3260 | 2.73 | −2 | 40 | 35 | 9 | 2 |
+| 12-10 13:16–19:30 | on | 8.8 | 3286 | 2.66 | −2 | 40 | 36 | 8 | 2 |
+| 12-11 07:00–13:06 | on | 8.9 | 3306 | 2.69 | −2 | 41 | 36 | 8 | 2 |
+| 12-11 13:06–17:00 | off | 9.2 | 3281 | 2.80 | 0 | 40 | 35 | 8 | 3 |
+| 12-12 13:30–15:30 | off | 8.2 | 3394 | 2.42 | −3 | 41 | 37 | 6 | 0 |
+| 12-13 12:00–16:30 | off | 8.4 | 3328 | 2.52 | −2 | 41 | 36 | 7 | 1 |
+
+Descent at 35 Hz in the same spans: 2.69–2.85 on 12-10/11 (Te 1–2, outlet 46–47) against 2.57–2.58 on 12-12/13 (Te 0, outlet 47–48). At the same compressor speed, the same Te and the same outlet, the 12-12/13 boosts delivered 6–9 % less heat for 1–3 % more power. That is a difference between the days, with the board on and off on both sides of it.
+
+**Per run, lift-normalised** (`cycle`, runs with ideal COP ≥ 5.7 and Te ≥ −2 = the mild regime):
+
+| Runs | n | of ideal |
+|---|---|---|
+| 12-09 | 4 | 0.402–0.420 |
+| 12-10 before the board | 4 | 0.407–0.420 |
+| 12-10 board on | 9 | 0.407–0.434 |
+| 12-11 board on | 14 | 0.400–0.444 |
+| 12-11 after the board | 11 | 0.403–0.438 |
+| 12-12 | 3 | 0.396–0.405 |
+| 12-13 | 8 | 0.395–0.406 |
+
+Cold runs (ideal COP 4.8–5.4, Te −3 to −5) read alike on every day that has them: 12-09 0.412–0.460 (23 runs), 12-10 morning 0.428–0.460 (16), 12-12 0.432–0.471 (22). Two things follow. Of ideal is not flat against lift here (0.40–0.44 in the mild regime, 0.43–0.47 in the cold one; candidate cause unchecked: the fan, pump and electronics weigh more against a smaller compressor power), so a comparison must match the regime, and the whole-day figures of 22:37 compared nights that were equal and hid the daytime difference. In the mild regime 12-12 and 12-13 sit about 4 % under 12-09/10/11: every 12-13 run at or below 0.406, 8 of the 11 runs of 12-11 afternoon at or above 0.409. The residual of 22:36 was real in that regime; its withdrawal at 22:37 was too broad, and its size is 4 %, not 4–7 %.
+
+**What separates the days** (`weather`, a new subcommand: `weather.home` current conditions as recorded, hourly; selftest cases, two mutants killed):
+
+| Day | Daytime 10–17 h: temp / RH / dew point / wind | Night: temp / RH / dew point / wind | Condition |
+|---|---|---|---|
+| 12-09 | 6.7 / 59 % / −0.9 / 7 km/h | 1.1 / 80 % / −2.0 / 5 | cloudy, sunny midday |
+| 12-10 | 7.3 / 76 % / +3.4 / 5 | 1.5 / 92 % / +0.4 / 11 | sleet to 06 h, sunny 13–14 h |
+| 12-11 | 6.2 / 91 % / +4.8 / 12 | 4.9 / 87 % / +2.8 / 15 | rain from 05 h |
+| 12-12 | 4.7 / 60 % / −2.6 / 10 | −0.3 / 90 % / −1.8 / 6 | sunny midday, clear night |
+| 12-13 | 7.7 / 44 % / −3.8 / 11 | 0.2 / 81 % / −2.9 / 11 | partly cloudy, clear night |
+
+The days with the higher mild-regime efficiency had a dew point of +3 to +5 °C by day (RH 70–98 %, rain on 12-11); 12-12 and 12-13 by day had a dew point of −2.6 to −4.6 °C (RH 37–60 %); 12-09 sits between on both (dew point −0.9, of ideal 0.40–0.42). Temperature and wind do not separate them (12-13 daytime was the warmest of the five). Settings are identical from 12-10 05:30 to 12-13 20:53 (timeline). Mechanism candidate, unchecked: with the coil surface at 0–3 °C (hydro coil column), a dew point of +3 to +5 puts the coil below the dew point, so it condenses water and takes latent heat as well as sensible; at −3 to −5 the coil runs dry. Why that reads as more heat at the same Te, Hz and outlet is not shown by these integer medians (c − Te 4 on every day; the Te resolution is 1 K on the Tuya days) and is not derived here. It is a candidate to be judged on more days: mild-regime of ideal per run against the hour's dew point, once the record holds dry and wet mild days at the same curve.
+
+What this changes: nothing in the settings. The bus window shows what a 3–4 K lower water temperature buys (7–10 % raw COP), which is the lever already pulled tonight at the cold end (P24 6 / P23 38). The 22:37 line "the bus days' higher COP is the weather" stands with "weather" meaning the lift and, by about 4 % in the mild regime, the humidity; "the board" was never a candidate and is now excluded by the A/B. Lesson for the method: compare at matched lift per run (`cycle` rows binned by ideal COP and Te) and name the regime; a whole-day figure is only as good as the regimes it mixes.
+
+### 2026-12-14 00:10 — Corrections to the 00:05 entry (advisor review): the humidity attribution is withdrawn, two misread columns, and what the 12-13 evening shows
+
+- **Humidity withdrawn.** The 00:05 entry's "residual tracks humidity" rested on the mild daytime bin alone. The `cycle` rows hold the counter-instances: 12-11 19:28–21:51 (dew point about +3, RH 90–98 %, `weather`) read of ideal 0.403–0.407 at ideal COP 5.5–5.6, the same level as 12-13's 0.400–0.407 at the same ideal COP and a dew point of −1.5; and 12-13's step up to 0.420–0.433 (21:55, 22:40, 23:25) came at the 20:53 curve change, with no humidity change (dew point −0.7 to −1.0 from 19 h to 23 h). A join of every run to its hour's dew point (an exploratory table, not a figure of the tool) separates wet from dry only in the bin ideal COP ≥ 5.8, where the dry runs are exactly 12-12's and 12-13's daytime runs, so humidity and "the day" cannot be told apart there; at ideal COP 5.0–5.8 the medians by dew-point class lie within 0.01 of each other. Status: the mild-regime difference between 12-12/13 and 12-09/10/11 (about 4 %) is unexplained; humidity is one candidate among the day's others (sun on the unit, the frost history of three defrosts, the probe's reading), none separable on this record. The `weather` subcommand stays as the instrument for the next such question.
+- **Column misread:** "descent ... outlet 46–47 against 47–48" quoted the discharge column; the descent outlet is 42–43 in all six mild spans (`hydro`). The boost outlets (40–41) were read correctly.
+- **"The same Te" holds for 12-13 only;** the 12-12 span ran at Te −3 (probe 6, coil 0), one integer step colder.
+- **The boost heat difference (8.2–8.4 against 8.8–9.2 kW) is a phase median of the integer heat sensor,** which the figures rule puts at ± 5 %; it is consistent with the per-run of-ideal difference but does not measure it on its own. The water flow read 1.80–1.81 m³/h on 12-12/13 against 1.83–1.84 on 12-10/11 (`hydro`), about 1.6 %, which the integer heat sensor cannot resolve either way.
+- **Settings read, not assumed:** the timeline holds no change between 12-10 10:17 (heating target (P05) 46, inert under P22) and 12-13 20:52; `shadow_snapshot.sh` at 00:09 against 20:53: 0 indexes changed.
+- **What the 12-13 evening shows** (`runs`, `starts` 17:00–23:55 against 12-11 17:00–24:00): the same openings (260 at every start, 240 at 17:00), return minus target −5 to −7 on both evenings, boost peak 50 on both, except two starts on the new curve: 21:15 peaked at 64 Hz and 23:25 at 60 Hz (12-11's evening: 49–50 at every start). After the curve change the valve settled lower at the floor start (157–178 against 191–218 steps) and the descent heat read 6.3–6.7 kW against 5.6–5.8. That is three runs: a candidate for the morning's judgement of the curve, not a finding.
+- **"Floor" on the bus days means the 35 Hz descent:** no run pinned while the board was on (22:19), so the per-phase comparison there is boost and descent only.
+
+The 00:05 conclusions that stand: the board is excluded by the same-day A/B; the bus days' higher raw COP is the lift (outlet 42–43 against 45–47 at a lower curve target, air warmer); a mild-regime of-ideal difference of about 4 % exists between 12-12/13 and the earlier days, cause not identified; and of ideal is not flat against lift (0.40–0.44 mild, 0.43–0.47 cold), so regimes are compared like with like.
