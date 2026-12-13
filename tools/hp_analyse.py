@@ -160,7 +160,9 @@ def parse_states(text, entities):
         try:
             v = float(p[2])
         except ValueError:
-            continue
+            if names[0] != BUS_LIVE:
+                continue
+            v = 0.0  # the counter unavailable: the bus is down, not carried forward at its last value
         e = names[0]
         base = e[4:] if e.startswith("raw_") else e
         if (base in ("suction_superheat", "bus_suction_superheat") and abs(v) > 50) or (base in TEMPERATURES and abs(v) > 150) or (base == "aux_eev" and abs(v) > AUX_MAX):
@@ -192,9 +194,12 @@ def entity_id(e):
     return f"sensor.heat_pump_{e}_best" if e in MERGED else f"sensor.heat_pump_{e}"
 
 
+PULL_VERSION = 2  # 2 (12-13): the bus replies counter keeps its unavailable rows (as 0); a cache file of an older query is pulled again
+
+
 def cache_key(a, b, entities):
     """Keyed by entity ids, not names: a cache file written before a name was remapped to its *_best twin (12-11) is pulled again."""
-    return hashlib.sha1(f"{a}|{b}|{','.join(entity_id(e) for e in entities)}".encode()).hexdigest()[:12]
+    return hashlib.sha1(f"{a}|{b}|{','.join(entity_id(e) for e in entities)}|{PULL_VERSION}".encode()).hexdigest()[:12]
 
 
 def pull(a, b, entities, cache=False):
@@ -206,13 +211,16 @@ def pull(a, b, entities, cache=False):
     f = CACHE / f"{key}.txt"
     if not (cache and f.exists() and last_row(f.read_text()) is not None):
         ids = ",".join(f'\\"{entity_id(e)}\\"' for e in entities)
+        # the bus replies counter keeps its unknown / unavailable rows: they mean the bus is down (12-11 13:06 to 12-13 read 100 % live
+        # while the board was off, because the last 24 was carried forward); parse_states reads them as 0 replies
+        keep = f'(s.state not in (\\"unknown\\",\\"unavailable\\") or m.entity_id = \\"{entity_id(BUS_LIVE)}\\")'
         q = (f'select m.entity_id, s.last_updated_ts, s.state from states s join states_meta m on m.metadata_id=s.metadata_id '
-             f'where m.entity_id in ({ids}) and s.state not in (\\"unknown\\",\\"unavailable\\") '
+             f'where m.entity_id in ({ids}) and {keep} '
              f'and s.last_updated_ts between {a - 3600} and {b} '
              # plus the last value before the window for each entity, so a slow-changing one (fault_code) is carried in
              f'union all select m.entity_id, s.last_updated_ts, s.state from states_meta m join states s on s.state_id = '
              f'(select s2.state_id from states s2 where s2.metadata_id = m.metadata_id and s2.last_updated_ts < {a - 3600} '
-             f'and s2.state not in (\\"unknown\\",\\"unavailable\\") order by s2.last_updated_ts desc limit 1) '
+             f'and {keep.replace("s.state", "s2.state")} order by s2.last_updated_ts desc limit 1) '
              f'where m.entity_id in ({ids}) '
              # plus the newest valid row over the entities, unbounded, as a sentinel row (same filter as the rows above)
              f'union all select \\"{LAST}\\", max((select s3.last_updated_ts from states s3 where s3.metadata_id = m.metadata_id '
@@ -1365,6 +1373,9 @@ def selftest():
     chk("cache key follows the entity ids, so a remapped name misses an old cache file",
         cache_key(0, 1, ["water_outlet"]) != hashlib.sha1("0|1|water_outlet".encode()).hexdigest()[:12]
         and cache_key(0, 1, ["water_outlet"]) != cache_key(0, 1, ["raw_water_outlet"]))
+    Su, _ = parse_states(f"{entity_id(BUS_LIVE)}|1.0|24\n{entity_id(BUS_LIVE)}|2.0|unavailable\n{entity_id('ambient')}|2.0|unavailable\n",
+                         [BUS_LIVE, "ambient"])
+    chk("the replies counter unavailable reads 0 (bus down); other entities skip it", Su[BUS_LIVE] == [(1.0, 24.0), (2.0, 0.0)] and Su["ambient"] == [])
     chk("bus share counts rows at >= 10 replies a minute", bus_share([(0, {BUS_LIVE: 25}), (30, {BUS_LIVE: 9}), (60, {BUS_LIVE: None}), (90, {BUS_LIVE: 10})]) == 0.5
         and bus_share([]) == 0.0)
     chk("p10 nearest rank and empty", p10([5, 1, 3, 2, 4, 6, 7, 8, 9, 10]) == "2.0" and p10([]) == "-")
@@ -1724,7 +1735,13 @@ def live_controls(cache):
     ok1 = "15:33" in on
     ok2 = "17:35" not in on and "17:34" not in on
     print(f"onsets 15:00-17:45: {on}; 15:33 counted: {ok1}; 17:35 stroke not counted: {ok2}")
-    print("live-controls: all passed" if ok1 and ok2 else "live-controls FAILED")
+    # the board went off at 12-11 13:06:19 (replies counter unavailable, never back): 12:00-15:00 is live for 66 of 180 min; carrying the
+    # last 24 forward (the bug until 12-13) reads 100 %
+    a, b = ts("2026-12-11 12:00"), ts("2026-12-11 15:00")
+    sh = bus_share(grid(pull(a, b, ENTITIES, cache)[0], a, b))
+    ok3 = 0.33 < sh < 0.41
+    print(f"bus share 12-11 12:00-15:00 (board off from 13:06): {sh:.0%} (expected about 37 %); {ok3}")
+    print("live-controls: all passed" if ok1 and ok2 and ok3 else "live-controls FAILED")
 
 
 def main():

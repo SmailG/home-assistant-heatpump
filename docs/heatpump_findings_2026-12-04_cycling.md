@@ -3490,3 +3490,28 @@ Whole night 0.435 of ideal, the level of every earlier night (0.43–0.47). The 
 | ≤ −1 | 7 | 24.37 | 24.2–24.5 |
 
 The miss is on the cold side (0.35 K warmer at ≤ −1 than at > 6, against the band 23.8–24.0): per the owner's rule (12-10 05:47) a one-sided miss is corrected by the slope (P24), not by P23. The coldest bin is one night (Saturday evening, 24.6 at 20:00 at probe 0): a candidate. Each kelvin less water at the cold end is worth about 2–2.5 % COP (tracker); recommendation only, the owner decides.
+
+### 2026-12-13 20:53 — Corrections to 20:4x, the colder nights compared, and the curve change P24 6 / P23 38 (owner 20:49)
+
+**Bus share was wrong.** The board's replies counter went unavailable at 12-11 13:06:19 and has not come back (owner 20:49: the board is unplugged; the owner placed it around 12-12 16:00, the recorder says 12-11 13:06). `hp_analyse.py` dropped unavailable rows in its query and carried the last 24 forward, so every header since then read "bus share 100 %" and `hydro`'s bus columns took Tuya rows for bus rows. The `*_best` sensors were right throughout (source tuya since 13:06). Fixed: the counter keeps its unavailable rows and parses them as 0 (`PULL_VERSION` 2 re-pulls old caches); selftest case, and a live control over 12-11 12:00–15:00 that reads 37 % (66 of 180 min) and 100 % with the old parser (mutant run). The 20:4x entry's "bus share 100 % since 12-11 09:00" is withdrawn: Tuya only since 12-11 13:06. Its other figures stand (they read the merged readings, which were Tuya).
+
+**The defrost rule (P14 6) was set by owner and assistant together** (20:4x called it the owner's in the report): it changes when the data gives a reason.
+
+**Colder nights compared** (owner 20:49: "at those and below those temperatures we had better COP readings in the previous runs"; `cycle` totals, `window` 22:00–09:30):
+
+| Night | Probe | Te | COP over the runs | of ideal | `window` el/heat |
+|---|---|---|---|---|---|
+| 12-02/03 15:00–08:00 (factory settings) | −3.5 to −4 | −8 | 1.82 | 0.413 | 0.513 (17 h) |
+| 12-07/08 | −4 to −6.4 | −9 | 1.69 | 0.410 | 0.589 |
+| 12-12/13 | −1 to −3 | −6 | 2.11 | 0.435 | 0.484 |
+
+No earlier cold night ran a better COP over its runs: the best single run was 12-07 22:00–22:19, COP 2.27 (20 min, integer heat sensor, about ± 5 %). 12-07/08 includes the 5 h open-valve run of 12-08 02:50 (COP 1.47) fixed by the 7 K band targets that day.
+
+**Curve change** (owner go 20:49 "Yes adjust the curve"; pump off since 20:51): heating curve slope (P24) 7 → 6 at 20:53, then reference point (P23) 34 → 38 at 20:54 (P24 first, so the interim curve 6/34 gave less water, not more), each read back, whole-set diff: DP 118[12], [13] only. target = 20 + 0.6 × (38 − probe):
+
+| probe | 8 | 3 | 0 | −3 | −8 |
+|---|---|---|---|---|---|
+| target before (7/34) | 38.2 | 41.7 | 43.8 | 45.9 | 49.4 |
+| target now (6/38) | 38.0 | 41.0 | 42.8 | 44.6 | 47.6 |
+
+Prediction: the room by probe flattens. Bins ≤ 1 °C read 0.1–0.3 K lower than the 24.24 / 24.37 above, > 6 °C stays about 24.0. Judged by `room` binned by probe over at least three nights including one ≤ −1 °C. Efficiency: about 2–2.5 % COP per kelvin less water at the cold end, read with `window` / `cycle` of ideal against 12-12/13 at matched probe.
