@@ -36,6 +36,7 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
   tools/hp_analyse.py offperiods FROM TO      every off period between two runs: start, minutes, median probe, median W, share of samples >= 60 W, median
                                              water flow; then a summary by probe bucket (<= +2 C and above)
   tools/hp_analyse.py room     FROM TO        hourly means (recorder statistics table) of the room, the ambient probe, the curve target and the water inlet
+  tools/hp_analyse.py weather  FROM TO        hourly means of weather.home's recorded conditions (temperature, humidity, dew point, wind; modal condition)
   tools/hp_analyse.py aux      FROM TO        non-zero aux_eev recorder rows split by compressor on / off: first and last time, range, discharge at the rows
   tools/hp_analyse.py alerts   FROM TO        replay of the proposed HA notification rules (wet suction: superheat below 1 K; discharge collapse: discharge
                                              - outlet below 3 K and variants) on the raw recorder rows with HA's `for:` semantics (continuous truth,
@@ -862,6 +863,48 @@ def cmd_room(a, b):
         print(f"{cet(t)}   " + "  ".join(f"{H[t][i]:12.1f}" if i in H[t] else f"{'-':>12}" for i in ids))
 
 
+WEATHER_ENTITY = "weather.home"   # current conditions only (no forecast attributes); a row is stored on change, about hourly
+WEATHER_ATTRS = ("temperature", "humidity", "dew_point", "wind_speed")
+
+
+def weather_hourly(text):
+    """Parse 'last_updated_ts|state|temperature|humidity|dew_point|wind_speed' lines into {hour_start_ts: {"n", "state" (the modal
+    condition), attr: mean}}; an empty or null attribute is skipped, a malformed line too. Hours with no row are absent (no carry)."""
+    H = {}
+    for line in text.splitlines():
+        p = line.split("|")
+        if len(p) != 2 + len(WEATHER_ATTRS) or not p[0]:
+            continue
+        t = float(p[0])
+        d = H.setdefault(t - t % 3600, {"n": 0, "_states": {}, **{k: [] for k in WEATHER_ATTRS}})
+        d["n"] += 1
+        d["_states"][p[1]] = d["_states"].get(p[1], 0) + 1
+        for k, v in zip(WEATHER_ATTRS, p[2:]):
+            if v not in ("", "null"):
+                d[k].append(float(v))
+    out = {}
+    for h, d in H.items():
+        out[h] = {"n": d["n"], "state": max(d["_states"], key=d["_states"].get)}
+        out[h].update({k: st.mean(d[k]) if d[k] else None for k in WEATHER_ATTRS})
+    return out
+
+
+def cmd_weather(a, b):
+    sel = ", ".join(f'json_extract(a.shared_attrs, \\"$.{k}\\")' for k in WEATHER_ATTRS)
+    text = recorder(f'select s.last_updated_ts, s.state, {sel} from states s join states_meta m on s.metadata_id=m.metadata_id '
+                    f'join state_attributes a on s.attributes_id=a.attributes_id where m.entity_id=\\"{WEATHER_ENTITY}\\" '
+                    f'and s.last_updated_ts >= {a} and s.last_updated_ts < {b} order by 1')
+    H = weather_hourly(text)
+    if not H:
+        sys.exit(f"ERROR: no {WEATHER_ENTITY} rows in {cet(a)}..{cet(b)}")
+    print(f"hour (CET)    condition       temp C    RH %  dew pt C  wind km/h  rows    ({WEATHER_ENTITY} current conditions as recorded, "
+          f"hourly means of the rows stored in that hour; an hour with no row is absent, not carried)")
+    for h in sorted(H):
+        d = H[h]
+        f = lambda k, w, nd: f"{d[k]:{w}.{nd}f}" if d[k] is not None else f"{'-':>{w}}"
+        print(f"{cet(h)}   {d['state']:<14} {f('temperature', 7, 1)}  {f('humidity', 6, 0)}  {f('dew_point', 8, 1)}  {f('wind_speed', 9, 1)}  {d['n']:4d}")
+
+
 def pair_stats(rows, t, b, step):
     """Per pair over grid rows where both sides have a value: n, median d, median |d|, p90 |d|, share |d| <= step, agree (d = Tuya - bus)."""
     d = [r["raw_" + t] - r[b] for _, r in rows if r.get("raw_" + t) is not None and r.get(b) is not None]
@@ -1500,6 +1543,7 @@ def selftest():
             skipped_cycle.append(name)
     selftest_offperiods(chk)
     selftest_aux_hourly(chk)
+    selftest_weather(chk)
     selftest_main(chk)
     selftest_alerts(chk)
     selftest_no_coolprop(chk)
@@ -1537,6 +1581,20 @@ def captured(fn, *args):
     with contextlib.redirect_stdout(buf):
         fn(*args)
     return buf.getvalue()
+
+
+def selftest_weather(chk):
+    """weather_hourly: hourly bucketing, the modal condition, a null attribute skipped, a malformed line skipped, no carry into an empty hour."""
+    h0 = 1765238400.0   # 2026-12-09 00:00 UTC, on the hour
+    text = (f"{h0 + 10}|cloudy|1.0|80|-2.0|5.0\n{h0 + 1800}|cloudy|2.0|null|-1.0|7.0\n{h0 + 3599}|rainy|3.0|90||6.0\n"
+            f"broken line\n{h0 + 7200}|sunny|8.0|50|-1.5|3.0\n")
+    H = weather_hourly(text)
+    chk("weather: three rows land in hour 0, one in hour 2, nothing in hour 1 (no carry), the malformed line is dropped",
+        sorted(H) == [h0, h0 + 7200] and H[h0]["n"] == 3 and H[h0 + 7200]["n"] == 1)
+    chk("weather: hour means skip a null and an empty attribute (RH mean of 80 and 90, dew point of -2 and -1)",
+        abs(H[h0]["humidity"] - 85) < 1e-9 and abs(H[h0]["dew_point"] + 1.5) < 1e-9 and abs(H[h0]["temperature"] - 2.0) < 1e-9)
+    chk("weather: the condition is the modal state of the hour", H[h0]["state"] == "cloudy" and H[h0 + 7200]["state"] == "sunny")
+    chk("weather: an attribute with no value in the hour reads None, not 0", weather_hourly(f"{h0}|cloudy|1.0|||\n")[h0]["humidity"] is None)
 
 
 def selftest_offperiods(chk):
@@ -1823,6 +1881,8 @@ def main():
         sys.exit(f"TO must be after FROM ({args[1]} .. {args[2]})")
     if cmd == "room":
         return cmd_room(a, b)
+    if cmd == "weather":
+        return cmd_weather(a, b)
     if cmd == "cycle":
         need_cycle(" ".join([cmd] + [f'"{x}"' for x in args[1:3]]))
     T = timeline()
