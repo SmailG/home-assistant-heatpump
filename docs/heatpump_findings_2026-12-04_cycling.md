@@ -3577,3 +3577,10 @@ The pinned floor (Tuya superheat 1–2 K, 12-13 night) has no bus reading; the p
 | 12-02 12:00 .. 12-13 22:00 | all | 0.21–0.59 | 11.23 | 2.0 % |
 
 A full defrost takes about 0.65 kWh of heat from the loop and uses about 0.12 kWh electricity: about 0.43 kWh electricity in all, the equivalent of roughly 10 minutes of floor running. The 07:35 defrost after the mid-run rise to 62 Hz cost the same as the others (0.43), so avoiding it would have saved about 1.3 % of last night's electricity.
+
+### 2026-12-13 22:21 — Corrections to the entry above
+
+- **Withdrawn: "avoiding the 07:35 defrost would have saved about 1.3 %".** A defrost ends when the coil reaches 15 °C (end temperature (P13) 15; duration (P12) 8 min cap, reference doc), so the span is a reading of the frost load. The 07:35 reversal took 2.5 min and 0.66 kWh, like 00:27 (2.5, 0.65) and 04:39 (3.0, 0.67), against 0.5–1.0 min and 0.05–0.15 kWh for the sun-probe defrosts of 12-07. The coil was loaded: the rise to 62 Hz may have set the moment, and skipping it would more likely have deferred the cost than saved it.
+- **The cost is a lower bound:** each defrost last night was followed by a stop, about 3.5 min off at 108 W and a restart through a 49 Hz boost (`raw` 12-13 00:29–00:39), none of it in the column. Read "at least 3.8 %". The per-defrost figure depends on the window's reference el/heat (12-08 01:20 / 09:46: 0.45 / 0.52 in the 12-07/08 window, 0.42 / 0.49 in the whole record).
+- **Pinned confirmed absent in the bus window:** `runs 12-10 13:20 .. 12-11 13:05`, all 33 runs 0.0 pinned minutes; control `runs 12-12 23:30 .. 12-13 02:30` reads 18.5, 14.5, 3.5 pinned minutes.
+- **The 64 Hz start peak:** the next start (21:55, probe 4, return − target −6) peaked at 50 Hz (`starts`); one-off so far. `live-controls` passes with the new column.
