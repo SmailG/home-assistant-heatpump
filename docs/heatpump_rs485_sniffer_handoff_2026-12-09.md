@@ -55,6 +55,13 @@ with ESPHome, listening on the display↔outdoor-board Modbus bus (9600 8N1).
 - Powered from a USB power bank; earlier instability was a **loose power cable** (owner fixed the
   board's position), not auto-cutoff. For stable unattended use, a plain 5 V wall charger is safer
   than the bank.
+- **Supply from the bus itself (looked up 12-14 00:58, owner's question):** the T-CAN485 has a 2-pin DC screw terminal rated 5–12 V
+  (LilyGO product page and GitHub README; Tinytronics lists 7 V minimum on the terminal, and the Battery-Emulator wiki notes boards that are
+  not stable at 5 V on it, so 12 V is the intended input). CN1's red (12 V) and white (GND) can feed that terminal directly, no converter;
+  the board's regulator makes its 5 V. Unchecked and the owner's to meter first: red against white reads about 12 V (never measured on record),
+  and the rail (sized for the display and the Tuya module) holds under the ESP32's Wi-Fi bursts without the display resetting. Red to the
+  terminal's +, white to −; USB-C unplugged while on the terminal (whether both at once is tolerated is not documented). The display's spare
+  screw terminals carry nothing, so power as well as A/B comes from the captive cable's conductors.
 
 ## Pins (authoritative, LilyGO pin_config.h, branch arduino-esp32-libs_v3.0.1)
 - `ME2107_EN GPIO16` → HIGH powers the RS485 boost (mandatory, else transceiver dead)
