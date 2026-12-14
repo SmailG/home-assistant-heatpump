@@ -3694,3 +3694,26 @@ Two more instruments tried on the 12-12/13 against 12-10/11 mild daytime differe
 - **Currents, new `hydro` columns (Ic, Im, Vdc):** the Tuya compressor current reads 9.0 A in every phase on every day (a coarse reading, no use at this resolution); the machine current (0.1 A) reads boost 5.1–5.2 A on 12-10/11 and 12-13, 5.4 A on 12-12; descent 3.8–4.0 against 4.2 on 12-12 and 3.9 on 12-13; DC bus 515–525 V everywhere. So 12-12 drew 4–6 % more current at the same 49 Hz (its W 3394 against 3260–3306), while 12-13 drew the same current as 12-10/11 and read 5–9 % less heat on the integer sensor. The two low days do not even agree on which side the difference sits.
 
 Verdict on the tools: the Tuya-side columns are at their resolution limit for a 4 % question. The heat sensor is an integer kW (± 5 % per row), the water temperatures 1 K, the compressor current coarse; `hydro`'s other columns (fan rpm, pump, flow, superheat, discharge, coil − Te) are equal across the days within that resolution; `weather` could not separate humidity from the day; the timeline and the shadow show no setting change; `offperiods` excludes the heater. What would settle it is the RS485 bus, which was unpowered on 12-12 and 12-13: water in and out at 0.1 K with the flow give the heat at about 0.1 kW, and the bus power and current at full resolution split the compressor from the rest. The next dry mild day with the board powered gives the comparison against the 12-10/11 bus hours, at matched ideal COP (`cycle` rows, bin 5.8 and above). Until then the difference is logged as unexplained (tracker item 25).
+
+### 2026-12-14 15:04 — The room is falling on the new curve (owner 14:54): the 1–6 °C band was never predicted, and 6/38 lowers it 0.4–0.9 K
+
+**Observed** (`room`, hourly means): 24.1 at 12-14 00:00–01:00 → 23.8 by 05:00–09:00 (probe 3.5–5.8) → 23.6 at 13:00 (probe 9.6), the lowest hourly mean on record since the 12-12 noon. Shadow snapshot 14:58: 0 changes since 00:09, so the curve is the only setting that moved since 12-13 20:53.
+
+**The curves cross at +10 °C, not at +1.** Old minus new target = 1.0 − 0.1 × probe. The 20:53 prediction covered ≤ 1 °C (0.1–0.3 K lower) and > 6 °C (about 24.0) and skipped the band the whole first night ran in:
+
+| probe | 10 | 8 | 6 | 4 | 2 | 0 | −3 |
+|---|---|---|---|---|---|---|---|
+| 7/34 (until 12-13 20:52) | 36.8 | 38.2 | 39.6 | 41.0 | 42.4 | 43.8 | 45.9 |
+| 6/38 (now) | 36.8 | 38.0 | 39.2 | 40.4 | 41.6 | 42.8 | 44.6 |
+| 6/39 | 37.4 | 38.6 | 39.8 | 41.0 | 42.2 | 43.4 | 45.2 |
+| 6/40 | 38.0 | 39.2 | 40.4 | 41.6 | 42.8 | 44.0 | 45.8 |
+
+The owner's rule (12-10 05:47, CLAUDE.md) names the flatter pair as 6/39–40 (pivot +4 / −2); 38 was chosen at 20:53 to hold probe 8 (38.2 → 38.0), which put the pivot at +10 and took 0.4–0.9 K off every hour between 1 and 6 °C.
+
+**Control, same probe band 3–6 °C under 7/34** (`room 12-10 06:00 .. 12-12 12:00`): 12-10 20:00 – 12-11 03:00 at probe 4.6–6.1 the room held 24.0–24.1 (target 39.5–40.6); 12-11 17:00 – 12-12 00:00 at probe 3.2–5.4 it rose 24.1 → 24.3 (target 40.0–41.6). **Under 6/38** at probe 3.5–5.8 (12-13 21:00 – 12-14 09:00, target 39.3–40.9) it fell 24.1 → 23.8. At equal probe 4.1 the target read 40.9 (12-13 20:00) against 40.3 (12-14 00:00–01:00). So the first night reads 0.2–0.4 K lower and trending down where the old curve held or rose: the change acting in the unpredicted band, with the weather not matched (12-11 evening wind 10–15 km/h, dry; last night cloudy, RH 77–96 %, `weather`).
+
+**The midday dip (10:00–13:00, 23.9 → 23.6) is not the curve:** at probe 9.6–10.3 both curves give 36.6–37.0. It is 1 K less target than yesterday's midday on either curve (probe 8.2–8.4 then, 37.9–38.0), on top of the night's deficit, and yesterday's midday itself drifted 24.2 → 23.7 by 17:00 on 7/34. Today is rainy / cloudy at RH 62–98 % against partly cloudy at RH 37–44 % yesterday and sunny on 12-12 (`weather`); as a cause of the daytime drift that is unchecked. The pump's inputs match yesterday's (`starts`: 5 starts in 3.5 h, return − target −6 at every start, peak 49–50 Hz).
+
+**Recommendation (owner decides; one write, DP 118[12], `tools/param_write.py`): reference point (P23) 38 → 39.** 6/39 crosses 7/34 at +4: the 3–6 band gets its old water back (0 to +0.2 K), the cold end keeps about half the reduction (−0.4 at 0, −0.7 at −3; the doc's note, 0.8 K water ≈ 0.5 K room, puts that at about 0.2–0.4 K of room, ≈ by the dashboard note, not measured), the mild end gains 0.4–0.6 K against the daytime drift. The cost: the three-night judgement restarts, and 6/39 gives up about half the cold-end COP gain (about 1–1.5 % at −3 instead of 2.5–3). 6/40 would be a parallel shift back up (−0.1 at −3) and undoes the change. The curve the house asks for (about 38 at +10 and 44.5 at −3, slope 0.5 through P23 46) is outside the controller's range (P23 0–40).
+
+**Lesson:** a curve prediction is written for every probe band the next night can run in, from the by-probe table of old against new; "pivot" is computed ((s1·P1 − s2·P2)/(s1 − s2)), never assumed from the rule's examples.
