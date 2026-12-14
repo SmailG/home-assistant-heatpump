@@ -59,7 +59,7 @@ figure on it matches the manuals' PW060-DKZLRS-E:
 volume the pump works against is only the radiator circuit's own, so there is little stored heat between
 starts; radiators also need higher flow temperatures than underfloor heating.
 
-**Firmware** (Machine Information screen on the LCD, photo 2026-12-08): main board (CC1010B controller) **V 2.1.8**, wired controller (LCD) **V 1.2**. ✔ display. Neither is the Wi-Fi module's firmware (the display talks to the main board, not the module), so this screen does not give the module chip or its Tuya SDK version. The Tuya Wi-Fi module is **inside the wired controller** (confirmed by RSSI 2026-12-09: -63 dBm, both mesh nodes in the apartment), not a dongle in the outdoor unit; the board reaches the display over the RS485 controller cable (12 V + A/B), so the Modbus bus is reachable at the display indoors. The wired controller is **PWS8410 / PW-H01057L** (built 2024-01-16); its own PCB is marked **CC1247 / C20231117** with a ~100-pin QFP MCU, distinct from the outdoor **CC1010B** main board. Photos `heatpump_display_*_2026-12-09.jpg`.
+**Firmware** (Machine Information screen on the LCD, photo 2026-12-08): main board (CC1010B controller) **V 2.2.0 since 2026-12-14 about 15:06** (owner-run MCU update from 2.1.8; it reset every parameter to the manual's defaults, user and factory groups alike, and left the pump off (DP 1): findings 12-14 16:01; restored from the last shadow snapshot the same hour; **after any firmware update: `bash tools/shadow_snapshot.sh` and diff before anything else**), V 2.1.8 before, wired controller (LCD) **V 1.2**. ✔ display. Neither is the Wi-Fi module's firmware (the display talks to the main board, not the module), so this screen does not give the module chip or its Tuya SDK version. The Tuya Wi-Fi module is **inside the wired controller** (confirmed by RSSI 2026-12-09: -63 dBm, both mesh nodes in the apartment), not a dongle in the outdoor unit; the board reaches the display over the RS485 controller cable (12 V + A/B), so the Modbus bus is reachable at the display indoors. The wired controller is **PWS8410 / PW-H01057L** (built 2024-01-16); its own PCB is marked **CC1247 / C20231117** with a ~100-pin QFP MCU, distinct from the outdoor **CC1010B** main board. Photos `heatpump_display_*_2026-12-09.jpg`.
 
 Photo: `heatpump_nameplate_2026-12-03.jpg`. The serial label above it is partly hidden (visible: `…AS00602401230258`, `CP-R…0600069-02`).
 
@@ -166,15 +166,15 @@ automations did, and the plan that replaced them: `heatpump_findings_2026-12-04_
 | P21 | Heat pump's own target during disinfection | 40–65 °C | 65 | 53 | 65 | 118[10] ✔ |
 | — | °C/°F | 0/1 | 0 | 0 | ? | |
 | P22 | Heating curve (weather compensation) on: target = 20 + P24/10 × (P23 − ambient), clamped 20–70. Takes effect at once and does not rewrite P05 (test 2026-12-04: compressor stopped within a minute of P22 = 1 with the return 2 K below P05; DP 118[4] unchanged) | 0/1 | 0 | 0 | **1 (on, since 2026-12-04 09:25)** | 118[11] ✔ (HA: `switch.heat_pump_heating_curve_p22`) |
-| P23 | Heating curve: ambient reference point | 0–40 | 23 | 20 | **35 since 2026-12-09 02:33** (owner at the app, 34 at 01:59, "the temperature started falling"; 33 from 2026-12-08 23:42, owner go, with P24 7: pivot at +1 °C; 29 from about 16:29 that day, set by the owner at the app or display (confirmed 12-09 00:01); 28 from 08:48, 29 from 12-06 15:46, 30 from 12-04 09:10; the write stopped the compressor 27 s later: the curve target fell under a return that stood at target + 2) | 118[12] ✔ (change test 2026-12-04; HA: `number.heat_pump_curve_ambient_point_p23`) |
+| P23 | Heating curve: ambient reference point | 0–40 | 23 | 20 | **39 since 2026-12-14 16:01** (owner go 15:15, written in the restore after the 2.2.0 reset, which had put 23; 38 from 12-13 20:54 with P24 6, owner go 20:49, the curves 7/34 and 6/38 crossing at +10 °C so the 1–6 °C band lost 0.4–0.9 K and the room fell 24.1 → 23.8 on the first night, findings 12-14 15:04; 34 from 12-10 about 05:30 (owner); 35 since 2026-12-09 02:33 (owner at the app, 34 at 01:59, "the temperature started falling"; 33 from 2026-12-08 23:42, owner go, with P24 7: pivot at +1 °C; 29 from about 16:29 that day, set by the owner at the app or display (confirmed 12-09 00:01); 28 from 08:48, 29 from 12-06 15:46, 30 from 12-04 09:10; the write stopped the compressor 27 s later: the curve target fell under a return that stood at target + 2) | 118[12] ✔ (change test 2026-12-04; HA: `number.heat_pump_curve_ambient_point_p23`) |
 | P24 | Heating curve slope (×0.1) | 1–30 | 6 | 1 | **7 since 2026-12-08 23:42** (owner go, with P23 33, 35 since 12-09 about 02:30 by the owner; 8 from 12-04 09:10, 6 in the 12-03 snapshot) | 118[13] ✔ (HA: `number.heat_pump_curve_slope_p24`) |
 | P25 | Frequency after reaching target (app: "Frequency operating mode after constant temperature"): 0 = reduce frequency and keep running, 1 = no reduction, run at the target frequency until the water reaches target, then stop (technical manual p. 141) | 0/1 | 0 | 0 | 0 ("Decreased frequency", app screenshot `heatpump_app_P25_frequency_after_constant_temp.jpg`) | 118[14] ✔ |
-| P26 | Space-heating backup heater allowed below ambient (manual § 11.10: see Live-value notes) | −20–20 °C | 0 | 0 | **4 °C** ✔ (bus 0x00CF = 4, 2026-12-10; the owner reads 4 in the app) | 118[15]? (reads 4; F01 was guessed at the same index, value alone cannot tell them apart) |
+| P26 | Space-heating backup heater allowed below ambient (manual § 11.10: see Live-value notes) | −20–20 °C | 0 | 0 | **4 °C** ✔ (bus 0x00CF = 4, 2026-12-10; the owner reads 4 in the app; 0 from the 2.2.0 reset 12-14 15:06 until the restore) | 118[15] ✔ (the 12-14 firmware reset moved it 4 → 0, P26's default; F01 cannot read 0) |
 | P27 | Compressor run time before an electric heater may start: the tank heater (§ 11.9) and, per the technical manual's § on the space-heating heater (condition 5, PW030-070-E technical manual p. 54 region; the operating manuals omit it), the space-heating heater too | 0–60 min | 30 | 30 | ? | |
-| F01 | Function: 1 heat, 2 heat+cool, 3 heat+DHW, 4 all | 1–4 | 4 | 4 | 4? | 118[15]? |
+| F01 | Function: 1 heat, 2 heat+cool, 3 heat+DHW, 4 all | 1–4 | 4 | 4 | **1 heat** ✔ (4 from the 2.2.0 reset 12-14 15:06 until the restore) | 118[17] ✔ (the 12-14 firmware reset moved it 1 → 4, F01's default) |
 | F02 | Pump at target: 0 intermittent, 1 always, 2 stop | 0–2 | 0 | 1 | ? | |
 | F03 | Intermittent pump: off N min, on 3 min | 1–120 min | 15 | 30 | ? | |
-| F04 | DC pump: 0 off, 1 auto, 2 manual | 0–2 | 1 | 1 | 2 manual (owner, 2026-12-04 00:52) | ? (not in DP 118/119) |
+| F04 | DC pump: 0 off, 1 auto, 2 manual | 0–2 | 1 | 1 | 2 manual (owner, 2026-12-04 00:52; 1 from the 2.2.0 reset 12-14 15:06 until the restore) | 119[0] ✔ (the 12-14 firmware reset moved it 2 → 1, F04's default) |
 | F05 | Pump adjustment cycle | 10–120 s | 60 | — | ? | |
 | F06 | Pump manual speed (F04 = 2) | 10–100 % | 50 | 50 | 80 % → 1.82 m³/h (since 2026-12-04 10:29; 75 % gave 1.53), held through the off periods. **The controller applies it in 10 % steps** (factory "DC circulation pump adjustment step" = 10, DP 121[2]): a setting of 75 ran the pump at target 70 | 119[1] ✔ |
 | F08 | Pump minimum speed (F04 = 1) | 10–100 % | 60 | 40 | ? | |
@@ -256,7 +256,7 @@ DP 118–124 (`parameter_group_1..7`) each hold 20 signed 32-bit values. Marks i
   HA records the setting as `sensor.heat_pump_circulation_pump_speed_setting` (from the 15-min shadow poll).
 - **Writable from HA** (`number.py`, `switch.py`, by read-modify-write of DP 118): indexes 0 (P01), 2–4 (P03–P05),
   11 (P22), 12 (P23), 13 (P24). Any other index: `tools/param_write.py`, one value with read-back.
-- Still unidentified: DP 118[5], [15–19]; DP 119[0] (2); DP 120[5] (0) and DP 124[12–13] (0, 180), which the
+- Still unidentified: DP 118[5], [16], [18–19]; DP 120[5] (0) and DP 124[12–13] (0, 180), which the
   app list does not show.
 
 To confirm a position: change one harmless setting on the display, re-read the shadow, see which index
@@ -748,6 +748,8 @@ What this changes:
 
 - ? DP 126 reads all zeros in the cloud while the display's C03–C06 show 42 / 36 / 0.3 / 1.5 bar: the cloud copy of
   DP 126 is not the controller's (another reason the display is the authority).
+- **In/out difference compensation (C10, 124[17]) reads 0 since the 2.2.0 firmware reset (12-14 15:06); it was −0.6 K.** Display only (every cloud write to DP 124 moves [1] 5 → 16): factory menu, password 4180, group C, C10 → −0.6. Until then the outlet − inlet split and the heat output read 0.6 K high... as far as the compensation reaches those sensors (unconfirmed which it touches, P08 row).
+- ? DP 126 [0], [1] read 300 and 8200 since the 2.2.0 update (0 before, every other index still 0): read the display's group C after the update (C01–C15) to see whether the layout moved or the firmware added fields; watched after the restart 12-14 (findings 16:xx).
 
 Not settled yet (most need someone at the pump):
 

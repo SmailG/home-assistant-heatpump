@@ -4,6 +4,8 @@ One line per open item with where it is tracked; the detail, verdicts and eviden
 
 ## Pending owner decisions (device changes)
 
+- **At the display (someone at the pump): in/out difference compensation (C10, 124[17]) back to −0.6 K** after the 2.2.0 firmware reset (12-14 15:06); cloud writes to DP 124 are forbidden (they move [1] 5 → 16). Then read group C (C01–C15) to name DP 126 [0], [1] = 300 / 8200: reference doc § Open; findings 12-14 16:01.
+
 - **Curve judge** (findings 12-10 04:52, 05:48): P23 34 since 12-10 about 05:30 (owner); hourly `room` at matched probe judges it, and a one-sided miss is corrected by rotating the slope about +1 °C, not by moving P23 up and down (owner 12-10 05:47). P01 5: `window` 1.44 starts/h on day one at probe 2–9 (predicted < 1.5), the matched-probe pair still to come.
 - Restart differential (P01): 5 since 12-09 08:55 (owner); judge starts/h and run length at matched probe against the P01 4 runs: `docs/heatpump_cycling_plan_2026-12-09.md` § 4.
 - Floor frequency (R12) 35 → 32 with the low-side watcher (30 is out: 0.9 Hz above the 29.1 Hz natural frequency); the suction-gauge gate and the 33.3 Hz natural frequency: same plan § 2.
