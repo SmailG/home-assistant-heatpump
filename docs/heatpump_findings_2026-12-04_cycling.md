@@ -3748,3 +3748,11 @@ Every value is a factory default: where the 12-03 first read differed from the m
 **Restore (owner go 15:57 "Restore all"):** parameters first while the pump is off, so the first start runs on the restored values; then DP 1 on; then DP 126 watched. Order: DP 118 (P22 1, P23 39, P01 5, P26 4, F01 1, P05 46), DP 119 (F04 2, F06 80, P14 6, R08 50, R09 65), DP 120 (R12 35), DP 121 (A01 25, A05 7, A06 7, A16 130), DP 122 (A17 100, A18 80, limits 40 x3), DP 123 (0x0061 35). 124[17] −6 only at the display (every cloud write to DP 124 moves [1] 5 → 16). P24 stayed 6, so the curve comes back as 6 / 39 (findings 15:04). Prediction: 22 writes, each read back equal, no side effect outside the target; the restart after DP 1 on reads as "after a power cut" (29 Hz on a stagnant return).
 
 **Lesson:** a firmware update writes the whole parameter table. After any update: shadow snapshot and diff before judging anything; the last snapshot before the update is the restore list.
+
+### 2026-12-14 16:22 — Restore complete, pump on 16:06, first run, DP 126 watched
+
+**Restore:** 22 writes 16:01:33–16:05:49 (`logs/restore_mcu220_20261214.log`), every one read back equal, "other groups: no change" each time. Shadow 16:06 against the pre-update 14:58: only 118[12] 39 (the 15:15 decision), 124[17] 0 (C10, display-only) and 126[0–1] differ. DP 1 on at 16:06 (`power_write.py`, read back True, no group change).
+
+**First run (`runs`, `raw`):** 16:07–16:18, 11 min. Compressor 36–40 Hz for four minutes on a return of 25–28 °C (the after-power-cut start), opening 260 (band 02 at probe 7–8), then 49 Hz (point 9 = 50 restored), stop at return 35 against target 39 (curve 6/39 at probe 8 reads 39: the curve is live). Heat read 10–11 kW at 49 Hz: with C10 at 0 the heat sensor reads about 1.3 kW high at this flow (12-04 12:15), so every heat and COP figure from 15:06 until C10 is back at −0.6 is inflated and not comparable.
+
+**DP 126 [0], [1] = 300, 8200** in all 15 shadow reads 16:06–16:21, off and running alike; DP 124 unchanged ([1] = 5). Static values, so not a live reading; a configuration or identity field of the new firmware (unchecked). The owner reads group C at the display (C01–C15) to name them; C10 → −0.6 at the same visit (instructions given 16:20), B63 confirmed 5.
