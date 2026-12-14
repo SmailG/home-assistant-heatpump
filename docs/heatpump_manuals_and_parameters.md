@@ -310,7 +310,7 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 124[14–17] | A-phase current, voltage, **water flow**, in/out temp difference compensation | 0 mA, 0 V, 0.0 m³/h, **−0.6 °C** (stored −6, tenths) | ✔ [17] set 2026-12-04 11:45 (owner's decision) to cancel a 0.6 K outlet-high sensor offset measured from the pump's own off-period heat figure (1.2–1.7 kW at 1.83 m³/h = 0.56–0.80 K). Took effect at once: the implied ΔT behind the heat figure fell from 5.1 to 4.7 K within 30 s of the write while running; the display shows C10 = −0.6; and in the 13:56–14:07 off period with the pump circulating (1.83 m³/h) the heat figure read 0.6 → 0.4 → 0.0 kW against 1.2–1.7 kW in every off period before the change. It feeds the heat/COP figure only; the displayed integer temperatures still differ by 1 at times, and the control uses the inlet alone. **Heat and COP figures before and after 11:45 are not comparable** (about 1.3 kW lower at the same flow) |
 | 124[18] | With expansion board or not | 1 | (Er73 = expansion board comms) |
 | 124[19] | **Power linear compensation coefficient** | 75 | feeds the pump's own power figure; meaning of 75 unchecked |
-| 126[0–17] | B/C-phase current comp., power comp., EEV initial opening hold time, max HW tank temp, compressor preheating (Disable), preheating power-down time, preheating times 1–5, low-pressure protection / recover, pressure switch (Invalid), DC fan 1/2 selection, DC pump type | all 0 | DP 126 is all zeros; DP 125 is not a parameter group |
+| 126[0–17] | **[0] = C13 B-phase current compensation, [1] = C14 C-phase current compensation, in mA ✔ (display 0.3 A / 8.2 A = cloud 300 / 8200, 12-14 after the 2.2.0 update; both 0 before)**, power comp., EEV initial opening hold time, max HW tank temp, compressor preheating (Disable), preheating power-down time, preheating times 1–5, low-pressure protection / recover, pressure switch (Invalid), DC fan 1/2 selection, DC pump type | all 0 | DP 126 is all zeros; DP 125 is not a parameter group |
 
 The list ends with a **Reset** button: do not press it (presumably the factory data reset, which restores every setting).
 
@@ -748,8 +748,7 @@ What this changes:
 
 - ? DP 126 reads all zeros in the cloud while the display's C03–C06 show 42 / 36 / 0.3 / 1.5 bar: the cloud copy of
   DP 126 is not the controller's (another reason the display is the authority).
-- **In/out difference compensation (C10, 124[17]) reads 0 since the 2.2.0 firmware reset (12-14 15:06); it was −0.6 K.** Display only (every cloud write to DP 124 moves [1] 5 → 16): factory menu, password 4180, group C, C10 → −0.6. Until then the outlet − inlet split and the heat output read 0.6 K high... as far as the compensation reaches those sensors (unconfirmed which it touches, P08 row).
-- ? DP 126 [0], [1] read 300 and 8200 since the 2.2.0 update (0 before, every other index still 0): read the display's group C after the update (C01–C15) to see whether the layout moved or the firmware added fields; watched after the restart 12-14 (findings 16:xx).
+- ? **C14 C-phase current compensation reads 8.2 A since the 2.2.0 update (C13 0.3 A; both 0.0 A on 12-04)**, DP 126[1] = 8200 (mA). Not seen in the reported machine current or power (one run, findings 12-14 16:2x); whether it compensates anything on this single-phase unit is unknown. Watch `hydro` Im / W at 49 Hz against 12-14 11:00–15:00 (5.2 A, 3212 W); setting it back to 0.0 at the display is the owner's call.
 
 Not settled yet (most need someone at the pump):
 
