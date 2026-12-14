@@ -3768,3 +3768,11 @@ Every value is a factory default: where the 12-03 first read differed from the m
 **Figures:** heat and COP are comparable again from 16:22; the span 15:06–16:22 (one run, 16:07) is not.
 
 **B63 confirmed at the display 16:24** (photo `docs/heatpump_display_factory_B57-64_2026-12-14.jpg`): B57–B60 60 °C, B61 10 s, B62 1, **B63 5 °C**, B64 30 °C; equals the cloud's DP 124[1] = 5 and the 12-04 group B photo. The update left B63 alone.
+
+### 2026-12-14 16:35 — State after the firmware episode, and what the session changed in the rules
+
+**State:** pump on since 16:06 on the restored table (shadow 16:22:51 equals the 14:58 pre-update snapshot except P23 39, decided 15:15, and C13 / C14 0.3 / 8.2 A written by the update). Curve 6 / 39 live (target 39 at probe 8). C10 −0.6 again at the display 16:22, B63 5 confirmed at the display 16:24. Figures comparable again from 16:22. The three-night curve judgement restarts tonight on 6 / 39: `room` binned by probe, the 1–6 °C band included this time, against the 7/34 control rows (12-10 20:00 – 12-11 03:00 held 24.0–24.1 at probe 4.6–6.1; 12-11 17:00 – 12-12 00:00 rose 24.1 → 24.3 at 3.2–5.4).
+
+**Open from today:** C13 / C14 current compensations (watch `hydro` Im / W at 49 Hz against 11:00–15:00: 5.2 A, 3212 W; a display reset to 0.0 is the owner's call); the mild-regime difference (item 25) still waits for the bus board; the daytime drift at probe ≥ 8 (−0.1 K/h on both curves, sunless days) is now a known property of the curve's mild end, 6/39 lifts it 0.6 K.
+
+**Rules written today (owner "Yes", 16:33):** CLAUDE.md § Commands, shadow snapshot after any firmware update and the restore pattern (`logs/restore_mcu220_20261214.log`); the A16 timeline alias corrected (no alias in `TIMELINE_ALIASES`); `.claude/rules/figures-and-reports.md`, a curve prediction covers every probe band with the crossing computed; the global CLAUDE.md, the environment-dump guard and the three-letter shell builtin it matches in prose.
