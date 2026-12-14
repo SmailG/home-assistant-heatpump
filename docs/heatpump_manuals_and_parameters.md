@@ -748,7 +748,7 @@ What this changes:
 
 - ? DP 126 reads all zeros in the cloud while the display's C03–C06 show 42 / 36 / 0.3 / 1.5 bar: the cloud copy of
   DP 126 is not the controller's (another reason the display is the authority).
-- ? **C14 C-phase current compensation reads 8.2 A since the 2.2.0 update (C13 0.3 A; both 0.0 A on 12-04)**, DP 126[1] = 8200 (mA). Not seen in the reported machine current or power (one run, findings 12-14 16:2x); whether it compensates anything on this single-phase unit is unknown. Watch `hydro` Im / W at 49 Hz against 12-14 11:00–15:00 (5.2 A, 3212 W); setting it back to 0.0 at the display is the owner's call.
+- ? **C14 C-phase current compensation reads 8.2 A since the 2.2.0 update (C13 0.3 A; both 0.0 A on 12-04)**, DP 126[1] = 8200 (mA). Not seen in the reported machine current or power (one run, findings 12-14 16:23); whether it compensates anything on this single-phase unit is unknown. Watch `hydro` Im / W at 49 Hz against 12-14 11:00–15:00 (5.2 A, 3212 W); setting it back to 0.0 at the display is the owner's call.
 
 Not settled yet (most need someone at the pump):
 

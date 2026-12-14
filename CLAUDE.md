@@ -173,7 +173,7 @@ bash tools/hp_wait.sh test && SINCE="$(date +'%Y-%m-%d %H:%M')" TIMEOUT_MIN=240 
 - `weather.home` in the recorder holds current conditions only (no forecast attributes): "will tonight reach −5" is judged from the probe trend and the owner.
 - There are no tests or linters. A change is verified on the live system: config check, restart, log, then the entity state or a shadow read.
 
-## Current state, 2026-12-14 16:07
+## Current state, 2026-12-14 16:38
 
 One line per topic, replaced as it changes; measurements and history are in the findings log by timestamp, the plan and the tracker.
 
@@ -194,7 +194,7 @@ One line per topic, replaced as it changes; measurements and history are in the 
 - **Pending owner decisions** (design `docs/heatpump_band_design_2026-12-08.md` § 7, tracker `docs/heatpump_potential_optimisations.md`):
   a forced DP 1 off / on at probe ≤ −5 for the first band 04 start at 160; whether `DMO_REVERT=1`; band 04 target superheat (A06) 6 K as a later
   single-night step if the defrost rate or the descent figures ask for it; band 03 A17 → 160 after a start at 160;
-  P14 7 after two nights; A01 20 s and the opening steps on alternating nights; the curve P24 7 / P23 34 (owner 12-10 about 05:30; target = 20 + P24/10 × (P23 − ambient), so P23 alone is a parallel shift of 0.7 K per step) is judged by hourly `room` binned by probe at constant curve (the P23 34 effect so far is a candidate from one morning, findings 12-10 16:44); owner 12-10 05:47: a miss on one side only is corrected by the slope, rotated about +1 °C (P24 8 / P23 30 steeper, P24 6 / P23 39–40 flatter), not by moving P23 up and down; findings 12-10 05:55; the cycling plan `docs/heatpump_cycling_plan_2026-12-09.md` § 6 order (P01 5 first, then R12 32 / 30 with
+  P14 7 after two nights; A01 20 s and the opening steps on alternating nights; the curve P24 6 / P23 39 (since 12-14 16:01; target = 20 + P24/10 × (P23 − ambient), so P23 alone is a parallel shift of 0.6 K per step at P24 6) is judged by hourly `room` binned by probe over three nights, the 1–6 °C band included, against the 7/34 control rows (findings 12-14 15:04, 16:35); owner 12-10 05:47: a miss on one side only is corrected by the slope, rotated about +1 °C (P24 8 / P23 30 steeper, P24 6 / P23 39–40 flatter), not by moving P23 up and down; findings 12-10 05:55; the cycling plan `docs/heatpump_cycling_plan_2026-12-09.md` § 6 order (P01 5 first, then R12 32 / 30 with
   the gauge and resonance gates the owner would have to drop, Silent above −2 by automation, the pause after its room count).
 
 How the pump behaves (the two valve states, the poor branch, run logic, the "looks broken, isn't" table):
