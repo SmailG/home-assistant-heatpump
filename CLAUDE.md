@@ -109,7 +109,7 @@ python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "
 # FROM/TO are "YYYY-MM-DD HH:MM" or "...:SS" (the header's `last data` stamp, the recorder's newest row, pastes as TO). The grid ends one step after
 # that row ("# grid ends at" line) and `alerts` at the row itself, so no subcommand forward-fills past the data (until 12-10 a 16 min run read
 # 29 min); a run reaching that end still carries `+` and is not final, and at the live edge a recorder stall reads like a steady state.
-# Timeline rows may use the code or the role: A01 = period, R12 = floor, A33 = limit, A17 = opening, A16 = opening_b02, 0x0061 = global_min (`timeline_key`).
+# Timeline rows may use the code or the role: A01 = period, R12 = floor, A33 = limit, A17 = opening, 0x0061 = global_min (`timeline_key`); A16 has no alias (rows exist as both A16 and opening_b02).
 # Notification rules: a gate that must hold while the signature holds goes INSIDE the template trigger, never as a `conditions:` entry. A `for:` template
 # trigger fires once, at the end of the first hold, and does not re-arm while the template stays true, so an outside condition evaluated false there
 # silences the whole span (open-valve rule, 12-09 17:24). Replay the rule with `alerts` before and after.
@@ -150,7 +150,10 @@ ssh odroid 'docker exec -i homeassistant python3 - off' < tools/power_write.py
 
 # Write ONE parameter value with read-back and a whole-set diff (prints before / sent / after, which index moved,
 # and "other groups: no change" or SIDE EFFECTS). Rules before any write: .claude/rules/pump-writes.md
-# After a write made at the app or the display, the whole-set diff is mechanical: snapshot every group to logs/shadow/ and diff against the previous one
+# After a write made at the app or the display, the whole-set diff is mechanical: snapshot every group to logs/shadow/ and diff against the previous one.
+# ALSO after any MCU / display firmware update: the 2.2.0 update (12-14 15:06) reset every group to the manual's defaults and switched DP 1 off.
+# The last snapshot before the update is the restore list; replay it as one param_write.py call per changed index (owner go first; DP 124 never by cloud),
+# then DP 1 on: the pattern and its log are logs/restore_mcu220_20261214.log.
 bash tools/shadow_snapshot.sh            # (selftest: bash tools/shadow_snapshot.sh selftest); run it at session start and after every owner write
 ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <value>' < tools/param_write.py
 # parameter_group_N is DP 117+N (group_1 = 118 user parameters … group_7 = 124; group_8 = 126): A01 = parameter_group_4 index 4, R08 / R09 = parameter_group_2 18 / 19
