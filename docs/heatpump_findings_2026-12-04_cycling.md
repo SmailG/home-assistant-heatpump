@@ -3717,3 +3717,34 @@ The owner's rule (12-10 05:47, CLAUDE.md) names the flatter pair as 6/39–40 (p
 **Recommendation (owner decides; one write, DP 118[12], `tools/param_write.py`): reference point (P23) 38 → 39.** 6/39 crosses 7/34 at +4: the 3–6 band gets its old water back (0 to +0.2 K), the cold end keeps about half the reduction (−0.4 at 0, −0.7 at −3; the doc's note, 0.8 K water ≈ 0.5 K room, puts that at about 0.2–0.4 K of room, ≈ by the dashboard note, not measured), the mild end gains 0.4–0.6 K against the daytime drift. The cost: the three-night judgement restarts, and 6/39 gives up about half the cold-end COP gain (about 1–1.5 % at −3 instead of 2.5–3). 6/40 would be a parallel shift back up (−0.1 at −3) and undoes the change. The curve the house asks for (about 38 at +10 and 44.5 at −3, slope 0.5 through P23 46) is outside the controller's range (P23 0–40).
 
 **Lesson:** a curve prediction is written for every probe band the next night can run in, from the by-probe table of old against new; "pivot" is computed ((s1·P1 − s2·P2)/(s1 − s2)), never assumed from the rule's examples.
+
+### 2026-12-14 16:01 — MCU firmware 2.1.8 → 2.2.0 (owner 15:15) reset every tuned parameter to factory and left the pump off
+
+**Observed.** Recorder: the power switch (DP 1, `switch.stan_katanga_hvac_switch`) went off at 15:06:23; at the 15:06:43 shadow poll the HA parameter entities read P05 35, P01 2, P23 23, P22 off. Shadow snapshot 15:16 against 14:58: 25 indexes changed; a second read at 15:18 showed 0 further changes. `raw` 15:13–15:15: compressor 0, valve 350, return 31 °C. The P23 39 write agreed at 15:15 was NOT made (a side effect is reported before anything else is written). Owner 15:57: "Document everything then Restore all, watch the new fields after you turn it on".
+
+| index | parameter | before | after update | 12-03 first read |
+|---|---|---|---|---|
+| 118[11] | heating curve on (P22) | 1 | 0 | 0 |
+| 118[12] | curve reference point (P23) | 38 | 23 | 23 |
+| 118[4] | heating setpoint (P05) | 46 | 35 | 45 |
+| 118[0] | restart differential (P01) | 5 | 2 | 5 |
+| 118[15] | backup heater below ambient (P26) | 4 | 0 | 4 |
+| 118[17] | function (F01) | 1 | 4 | 1 |
+| 119[0] | pump mode (F04) | 2 | 1 | 2 |
+| 119[1] | pump manual speed (F06) | 80 | 50 | 80 |
+| 119[7] | defrost ambient − coil (P14) | 6 | 5 | 5 |
+| 119[18] / [19] | frequency points 9 / 10 (R08 / R09) | 50 / 65 | 70 / 75 | 70 / 75 |
+| 120[2] | floor frequency (R12) | 35 | 40 | 40 |
+| 121[4] | main valve action period (A01) | 25 | 30 | 30 |
+| 121[8] / [9] | band 03 / 04 target superheat (A05 / A06) | 7 / 7 | 5 / 4 | 5 / 4 |
+| 121[19], 122[0], 122[1] | openings 02 / 03 / 04 (A16 / A17 / A18), stored half | 130 / 100 / 80 | 150 / 125 / 100 | 150 / 125 / 100 |
+| 122[15–17] | band 02 / 03 / 04 lower limits, stored half | 40 | 45 | 45 |
+| 123[3] | minimum opening (0x0061), stored half | 35 | 40 | 40 |
+| 124[17] | in/out difference compensation (C10) | −6 | 0 | 0 |
+| 126[0], [1] | group C, new fields | 0, 0 | 300, 8200 | 0, 0 |
+
+Every value is a factory default: where the 12-03 first read differed from the manual's default (the installer's P05 45, P01 5, P26 4, F01 1, F04 2, F06 80) the update took the manual's default, not the installer's. Three positions are confirmed by the reset, a change test by the firmware: 119[0] = pump mode (F04, default 1), 118[17] = function (F01, default 4), 118[15] = P26 (default 0; F01 cannot read 0). DP 126 [0], [1] read 300 and 8200 where every index was 0 before; the doc's group C reading (12-04 photos) has C12–C14 current compensation 0.0 A and C15 power compensation 0 W, so the new fields are either a new layout of group C or new firmware fields. Unknown until watched while running or read at the display.
+
+**Restore (owner go 15:57 "Restore all"):** parameters first while the pump is off, so the first start runs on the restored values; then DP 1 on; then DP 126 watched. Order: DP 118 (P22 1, P23 39, P01 5, P26 4, F01 1, P05 46), DP 119 (F04 2, F06 80, P14 6, R08 50, R09 65), DP 120 (R12 35), DP 121 (A01 25, A05 7, A06 7, A16 130), DP 122 (A17 100, A18 80, limits 40 x3), DP 123 (0x0061 35). 124[17] −6 only at the display (every cloud write to DP 124 moves [1] 5 → 16). P24 stayed 6, so the curve comes back as 6 / 39 (findings 15:04). Prediction: 22 writes, each read back equal, no side effect outside the target; the restart after DP 1 on reads as "after a power cut" (29 Hz on a stagnant return).
+
+**Lesson:** a firmware update writes the whole parameter table. After any update: shadow snapshot and diff before judging anything; the last snapshot before the update is the restore list.
