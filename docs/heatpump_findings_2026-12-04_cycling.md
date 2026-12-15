@@ -3808,3 +3808,40 @@ A schedule that moves the curve twice a day confounds every alternating-night co
 power-off that stops circulation (technical manual § Smart Grid; reference doc § Wiring facts). A relay from HA on the SG / EVU terminals would be
 the standard tariff block; whether the circulation pump keeps running in that state is unchecked. The "increased operation" state raises DHW
 only, not heating.
+
+### 2026-12-15 11:53 — Alerts, the weather denominator and the tariff schedule deployed (owner "do 2. and 4. now", 11:45)
+
+**Deployed** (`configuration.yaml`, `heatpump_automations.yaml`; config check clean, restart 12:0x, "attached to tuya MQ" 1, no error in the log;
+every new entity has a live state):
+
+- **Degree-days against `weather.home`:** `sensor.heat_pump_indoor_outdoor_difference_weather` (room − Met.no temperature), its integral
+  `heat_pump_degree_hours_weather_total`, the daily meter and `sensor.heat_pump_electricity_per_degree_day_weather`. This is the denominator
+  that judges a settings change from today; the probe-based twin stays for the series since 12-04 (the probe reads 1.4–3.2 K warm in the
+  evenings and moved on 12-08, so its degree-days are biased and the bias changed mid-series).
+- **One notify path:** `script.heat_pump_notify` = persistent notification + `notify.notify` (`continue_on_error`); the four existing rules
+  call it. **No companion app is registered** (`core.config_entries` holds no `mobile_app`), so the push step fails and is skipped until
+  the owner installs the Home Assistant app and logs in; the persistent notifications keep working meanwhile.
+- **Three new alerts:** power switch (DP 1) off for 10 min (the 12-14 firmware case); a parameter change with no Home Assistant write
+  stamped in the last 10 min (`input_datetime.heat_pump_last_ha_write`, set by `script.heat_pump_write_p23`; the integration reports every
+  change, ours included, without a user context, so a stamp is the only way to tell them apart); no change in power, compressor
+  frequency and return for 45 min (in an off period the return falls about 1 K per 3 min, raw 12-09 16:17–16:45, so 45 min of stillness is
+  a stalled link or recorder). **None of the three branches has fired yet: unverified until one does** (the external-change rule gets its
+  first test at the owner's next app or display write; the stamp path is exercised by the schedule's first write at 13:00).
+- **Tariff schedule** `heat_pump_tariff_p23_schedule`: at 07:00, 13:00, 16:00, 22:00 and on HA start it computes the desired curve ambient
+  point (P23): base (helper, 39) + raise (helper, 2) in the lower blocks that precede a higher one (22–07 Monday to Friday nights and Sunday
+  night, 13–16 Monday to Saturday), base otherwise (Saturday night and Sunday day: nothing to shift into), and skips the raise while the
+  room is above the ceiling helper (24.3 °C). It writes only when the live P23 differs. At P24 6 the raise is +1.2 K of water target. First
+  write: 12-15 13:00 (Tuesday, room 23.9 at 09:00). **Judge:** `tariff` per day (kWh high / low, cost) against the matched unshifted days
+  12-09 to 12-14, `room` hourly for the swing, `window` of ideal for the COP cost of the warmer night water. Prediction: the lower-block
+  share rises from 48–56 % toward 60 % on workdays; the room reads 0.2–0.4 K higher at 07:00 than at 22:00; of ideal in the raised blocks
+  reads 1–3 % lower. **The schedule ends every alternating-night efficiency comparison from today** (one programme at a time, item 26).
+- `config/CLAUDE.md`, a stale copy (P23 29, P01 3) that loaded for any agent touching `config/`, deleted on the Odroid and in the repo.
+
+**Base-plate heater, owner 11:45:** not the pump's own chassis heater but a self-regulating heating cable the owner added
+(podnogrijanje.ba SGK-1001: 25 W/m at 230 V, switching on at 25 °C and off at 65 °C cable temperature), fed from the pump, laid in a loop
+on the pan and about 10 cm into the ground so no ice forms under the unit. The pump switches it with its chassis-heater output: 108 W in
+100 % of off-period samples at probe ≤ 2 °C (`offperiods` 12-12 to 12-15); whether it also runs during compressor runs is not measurable from
+the Tuya power and the bus flag (0x0005 bit 0) has never been read on a cold night. Owner: "it probably doesn't have to run all the time".
+If it runs whenever the probe is ≤ 2 °C, that is about 2.6 kWh a cold day (108 W × 24 h, derived), 6–8 % of a cold day's electricity, more
+than any queued valve or speed step. Candidate (hardware, owner's call, tracker item 27): a relay switched by HA, on for 40 min after
+each defrost onset and during the defrost itself at probe ≤ 1 °C, off otherwise.
