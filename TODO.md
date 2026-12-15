@@ -14,6 +14,8 @@ One line per open item with where it is tracked; the detail, verdicts and eviden
 - Band 04: forced DP 1 off / on at probe ≤ −5 for the first start at 160; `DMO_REVERT=1`; A06 6 K later; band 03 A17 → 160 after a start at 160: `docs/heatpump_band_design_2026-12-08.md` § 7.
 - Defrost difference P14 7 after two nights; A01 20 s and the opening steps on alternating nights (A01 30 s showed no effect either way, findings 12-10 16:44, 17:06): `docs/heatpump_potential_optimisations.md` items 16, F6.
 
+- **Tariff schedule** (two-tariff EPBiH meter, owner 12-15): whether to shift heat into the lower block (P23 steps by HA, or the Smart Grid blocked state on the SG / EVU terminals) and the room-swing bound; not before the efficiency A/B is decided: `docs/heatpump_potential_optimisations.md` item 26.
+
 ## Judgements waiting for data
 
 - Mild-regime efficiency difference 12-12/13 against 12-09 to 12-11 (about 4 % of ideal, cause unknown, the board excluded): the RS485 board powered on a dry mild day, then `cycle` at matched ideal COP against the 12-10/11 bus hours; `docs/heatpump_potential_optimisations.md` item 25.

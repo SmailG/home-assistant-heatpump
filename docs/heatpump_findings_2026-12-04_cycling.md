@@ -3776,3 +3776,35 @@ Every value is a factory default: where the 12-03 first read differed from the m
 **Open from today:** C13 / C14 current compensations (watch `hydro` Im / W at 49 Hz against 11:00–15:00: 5.2 A, 3212 W; a display reset to 0.0 is the owner's call); the mild-regime difference (item 25) still waits for the bus board; the daytime drift at probe ≥ 8 (−0.1 K/h on both curves, sunless days) is now a known property of the curve's mild end, 6/39 lifts it 0.6 K.
 
 **Rules written today (owner "Yes", 16:33):** CLAUDE.md § Commands, shadow snapshot after any firmware update and the restore pattern (`logs/restore_mcu220_20261214.log`); the A16 timeline alias corrected (no alias in `TIMELINE_ALIASES`); `.claude/rules/figures-and-reports.md`, a curve prediction covers every probe band with the crossing computed; the global CLAUDE.md, the environment-dump guard and the three-letter shell builtin it matches in prose.
+
+### 2026-12-15 11:20 — Two-tariff meter confirmed; electricity by tariff block (`tariff`, new subcommand)
+
+**Owner facts (11:13–11:17):** the house is on a two-tariff meter, the utility is EPBiH, and the EV charges mostly in the lower block (after
+midnight, Monday to Friday). The plan's open question of 12-04 ("if the house is on a two-tariff meter, say so") is answered. The Smart Life app
+also shows the Smart Grid settings (S1 / S2); the SG and EVU signals are board terminals and DP 101 [8] / [9] report their state (dp map).
+
+**Tool:** `tools/hp_analyse.py tariff FROM TO` splits the pump's own electricity by EPBiH household block (lower 13–16 and 22–07 Monday to
+Saturday, all Sunday; winter clock only, the tool runs on fixed CET) and prices it at the 2025-09-01 green-block rates (19.88 / 9.94 feninga,
+single rate 15.90; excl. VAT and the renewables fee). Selftest: block boundaries, Saturday, Sunday, the kWh split at 07:00, a None row, the last
+row, midnight, the cost arithmetic; four mutants killed (boundary `<=`, Sunday → Saturday, last row integrated, high priced as low).
+
+**Read, 12-02 00:00 to 12-15 11:18:**
+
+| | kWh high | kWh low | low share | cost KM two-rate | cost KM single |
+|---|---|---|---|---|---|
+| whole record (13.5 days) | 255.9 | 368.4 | 59 % | 87.49 | 99.26 |
+| typical workday (12-09 to 12-12, 12-14) | 12.7–19.0 | 12.5–18.4 | 48–56 % | 3.81–5.53 | 4.03–5.83 |
+
+On a workday the pump takes about half its electricity in the lower block, which covers half the hours (12 of 24): no bias either way
+yet. The two-rate meter already saves about 12 % against the single rate over the record, most of it on the two Sundays.
+
+**What a shift could be worth (derived, not measured):** the lower rate is half the higher one, so each kWh moved saves 0.0994 KM. Moving a
+third of a workday's higher-block electricity (4–6 kWh) saves 0.4–0.6 KM a day, against a December pace of about 200 KM a month for the pump:
+a few percent, the same order as the efficiency items, not the "wide margin" stated in chat at 11:14 before the figures were read. The
+store is the building (radiators, no buffer); the cost is a warmer night-time water temperature (about 2–2.5 % COP per K) and a room swing.
+A schedule that moves the curve twice a day confounds every alternating-night comparison: one programme at a time.
+
+**Vendor-intended lever:** the Smart Grid "blocked" state (SG off, EVU off) stops heating after S2 minutes (0–600, factory 180) without the DP 1
+power-off that stops circulation (technical manual § Smart Grid; reference doc § Wiring facts). A relay from HA on the SG / EVU terminals would be
+the standard tariff block; whether the circulation pump keeps running in that state is unchecked. The "increased operation" state raises DHW
+only, not heating.

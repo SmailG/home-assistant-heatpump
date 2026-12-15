@@ -11,7 +11,7 @@ live parameter reads and two change-and-restore tests on 2026-12-04 08:49–08:5
 - **Optimise for electricity per unit of heating need** (kWh per degree-day), at the comfort the house has
   now (indoor 23.1–23.8 °C, one sensor `sensor.wifi_t_h_temperature`), with compressor starts kept well
   under the manual's 4 per hour. Nothing else is known to constrain the schedule: **if the house is on a
-  two-tariff meter or has quiet hours, say so**. The Smart Life target automations reacted to outdoor
+  two-tariff meter or has quiet hours, say so** (answered 2026-12-15: two-tariff EPBiH meter; `hp_analyse.py tariff`; findings 12-15). The Smart Life target automations reacted to outdoor
   temperature, one automation per step (owner, screenshot 2026-12-04 09:44); the 48 h could not show it, because
   outdoor stayed within −4 to 0 °C and peaked at about 13:00, exactly when the 43 °C target appears.
 - **The pump's own energy figures are the instrument** for every comparison here: heat, flow and COP come from the pump with
