@@ -552,6 +552,7 @@ Technical manual § 6.2 (p. 44–53).
   EVU must stay unconnected unless a tank electric heater is installed.
 - **Room thermostat**: linkage terminals 5–6 are bridged at the factory (unit always enabled). A thermostat
   contact goes there instead.
+- **Chassis (base-plate) heater output**: main-board spade terminal ⑳ (technical manual § 10.3.2, p. 100–101: the relay-output row on the board's right edge, ⑭ circulating pump … ⑲ crankcase heater, ⑳ chassis heater, ㉑–㉖ reserved; N from the common output ㉟ or the user block's 4). It is not on the user terminal block 1–6 (1 = tank heater L, 2 = pipe-line (backup) heater L, 3 = three-way valve L, 4 = N, 5–6 linkage switch). The owner's heating cable (item 27) is fed from it; a relay to switch the cable from Home Assistant goes in series with the live lead between ⑳ and the cable, never on terminal 2, which follows the backup-heater logic (P26 / P27).
 - **Cascade**: up to 8 units, addressed with main-board DIP switches SW1-2/3/4.
 - **Supply**: ±10 % of rated voltage. For three-phase, each phase to neutral should be within ±7 %
   (troubleshooting p. 104). Wrong phase order gives **Er 01**: swap any two phases with the power off.
