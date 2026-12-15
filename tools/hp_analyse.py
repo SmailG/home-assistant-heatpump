@@ -15,6 +15,10 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              only), kWh electricity per kWh heat, starts/h, boost share: the figure that compares two
                                              settings over whole runs, boost and off periods included. Align FROM and TO to run starts.
                                              Also `ideal` and `of ideal` (R290 ideal cycle, below); they read "needs .venv" without CoolProp.
+  tools/hp_analyse.py tariff   FROM TO        per calendar day: kWh electricity in the higher and the lower EPBiH tariff block (households, winter
+                                             clock time: lower 13-16 and 22-07 Monday to Saturday, all Sunday), the lower block's share, the cost at
+                                             the two rates and what the same kWh would cost on one rate; the window's totals. Summer clock time is
+                                             NOT handled (the tool runs on fixed CET): read heating-season windows only.
   tools/hp_analyse.py starts   FROM TO        band map: each run start with the probe reading, the valve's first opening (60 s in) and A17 in force
   tools/hp_analyse.py boost    FROM TO        boost samples (>= 64 Hz, valve < 440) by valve bucket x minutes since the last defrost onset: n, COP, SH, discharge
   tools/hp_analyse.py rises    FROM TO        mid-run rises (>= 55 Hz after the run first reached the floor) and what followed within 15 min
@@ -613,6 +617,58 @@ def cmd_window(rows, T, onsets):
     print("# ideal = electricity-weighted mean ideal-cycle COP over compressor-on samples; of ideal = kWh heat all / the heat the electricity used "
           "while running would have bought in the ideal cycle (off-period electricity is not in the denominator); condensing is assumed "
           f"(water outlet + {hp_cycle.CONDENSING_APPROACH_K:.0f} K); skipped compressor-on samples: {skipped}")
+
+
+# ---------- tariff ----------
+# EPBiH households, two-tariff meter, winter clock time (epbih.ba "Tarifni modeli", read 2026-12-15): the lower tariff runs 13-16 and 22-07
+# Monday to Saturday and all day Sunday. Prices: the 2025-09-01 price list's green block, 19.88 / 9.94 feninga per kWh, single rate 15.90
+# (znamjato.com reading of the list, 2026-03-30), all excluding VAT and the renewables fee. Owner confirmed the meter and the utility 2026-12-15.
+TARIFF_LOW_HOURS = ((13, 16), (22, 24), (0, 7))
+TARIFF_KM_PER_KWH = {"high": 0.1988, "low": 0.0994, "single": 0.1590}
+
+
+def tariff_block(t):
+    """'low' or 'high' for a CET timestamp: Sunday is low all day; otherwise low inside TARIFF_LOW_HOURS (hour start inclusive, end exclusive)."""
+    d = dt.datetime.fromtimestamp(t, CET)
+    if d.weekday() == 6:
+        return "low"
+    return "low" if any(a <= d.hour < b for a, b in TARIFF_LOW_HOURS) else "high"
+
+
+def tariff_kwh(rows):
+    """kWh of electrical_power per calendar day and block, from the 30 s grid: {day: {'high': kWh, 'low': kWh}}."""
+    days = {}
+    for t, r in rows[:-1]:
+        v = r.get("electrical_power")
+        if v is None:
+            continue
+        d = days.setdefault(cet(t, "%m-%d"), {"high": 0.0, "low": 0.0})
+        d[tariff_block(t)] += v * GRID / 3600 / 1000
+    return days
+
+
+def tariff_cost(d):
+    """(two-rate cost, single-rate cost) in KM for one day's {'high', 'low'} kWh."""
+    two = d["high"] * TARIFF_KM_PER_KWH["high"] + d["low"] * TARIFF_KM_PER_KWH["low"]
+    return two, (d["high"] + d["low"]) * TARIFF_KM_PER_KWH["single"]
+
+
+def cmd_tariff(rows):
+    days = tariff_kwh(rows)
+    print("day    weekday  kWh high  kWh low  low share  cost KM (two-rate)  cost KM (single)")
+    tot = {"high": 0.0, "low": 0.0}
+    for day, d in days.items():
+        two, one = tariff_cost(d)
+        wd = dt.datetime.fromtimestamp(ts(f"2026-{day} 12:00"), CET).strftime("%a")
+        e = d["high"] + d["low"]
+        print(f"{day}  {wd:>7}  {d['high']:8.2f}  {d['low']:7.2f}  {d['low'] / e if e else 0:9.0%}  {two:18.2f}  {one:16.2f}")
+        tot["high"] += d["high"]; tot["low"] += d["low"]
+    two, one = tariff_cost(tot)
+    e = tot["high"] + tot["low"]
+    print(f"total           {tot['high']:8.2f}  {tot['low']:7.2f}  {tot['low'] / e if e else 0:9.0%}  {two:18.2f}  {one:16.2f}")
+    print("# electricity from the pump's own W reading on the 30 s grid (standby and the base-plate heater included; an externally fed backup heater is not);"
+          " blocks by the EPBiH household winter clock (lower 13-16, 22-07 Mon-Sat, all Sunday); prices excl. VAT and the renewables fee;"
+          " the first and last day cover only the window's part of them")
 
 
 def on_samples(rows):
@@ -1544,6 +1600,7 @@ def selftest():
             chk(name, fn())
         else:
             skipped_cycle.append(name)
+    selftest_tariff(chk)
     selftest_offperiods(chk)
     selftest_aux_hourly(chk)
     selftest_weather(chk)
@@ -1556,6 +1613,30 @@ def selftest():
         fails.append(note[1])
     print(f"selftest FAILED: {fails}" if fails else "selftest: all passed" + (f" ({note[1]})" if note else ""))
     return not fails
+
+
+def selftest_tariff(chk):
+    # 2026-12-14 is a Monday, 12-12 a Saturday, 12-13 a Sunday (calendar)
+    def blk(s):
+        return tariff_block(ts(s))
+    chk("tariff: Monday 06:59 low, 07:00 high", blk("2026-12-14 06:59") == "low" and blk("2026-12-14 07:00") == "high")
+    chk("tariff: Monday 12:59 high, 13:00 low, 15:59 low, 16:00 high",
+        blk("2026-12-14 12:59") == "high" and blk("2026-12-14 13:00") == "low" and blk("2026-12-14 15:59") == "low" and blk("2026-12-14 16:00") == "high")
+    chk("tariff: Monday 21:59 high, 22:00 low, 23:59 low", blk("2026-12-14 21:59") == "high" and blk("2026-12-14 22:00") == "low" and blk("2026-12-14 23:59") == "low")
+    chk("tariff: Saturday follows the weekday clock", blk("2026-12-12 10:00") == "high" and blk("2026-12-12 14:00") == "low")
+    chk("tariff: Sunday low all day", blk("2026-12-13 10:00") == "low" and blk("2026-12-13 19:00") == "low")
+    # integration: 2000 W from 06:58 to 07:02 Monday = 2 min high + 2 min low = 0.0667 kWh each; a None row is skipped; the last row is not counted
+    a = ts("2026-12-14 06:58")
+    rows = [(a + 30 * k, {"electrical_power": 2000.0}) for k in range(8)] + [(a + 240, {"electrical_power": None}), (a + 270, {"electrical_power": 9999.0})]
+    d = tariff_kwh(rows)
+    chk("tariff: kWh split at 07:00, None skipped, last row not integrated",
+        list(d) == ["12-14"] and abs(d["12-14"]["low"] - 4 * 2000 * 30 / 3.6e6) < 1e-9 and abs(d["12-14"]["high"] - 4 * 2000 * 30 / 3.6e6) < 1e-9)
+    two, one = tariff_cost({"high": 10.0, "low": 10.0})
+    chk("tariff: cost arithmetic", abs(two - (1.988 + 0.994)) < 1e-9 and abs(one - 3.18) < 1e-9)
+    # a day split across midnight lands in two day keys
+    b = ts("2026-12-14 23:59")
+    d2 = tariff_kwh([(b, {"electrical_power": 1200.0}), (b + 30, {"electrical_power": 1200.0}), (b + 60, {"electrical_power": 1200.0}), (b + 90, {"electrical_power": 0.0})])
+    chk("tariff: midnight splits the day keys", sorted(d2) == ["12-14", "12-15"] and abs(d2["12-14"]["low"] - 2 * 1200 * 30 / 3.6e6) < 1e-9 and abs(d2["12-15"]["low"] - 1200 * 30 / 3.6e6) < 1e-9)
 
 
 def in_repo_venv(prefix=None):
@@ -1914,6 +1995,8 @@ def main():
         cmd_raw(rows, T, onsets)
     elif cmd == "window":
         cmd_window(rows, T, onsets)
+    elif cmd == "tariff":
+        cmd_tariff(rows)
     elif cmd == "starts":
         cmd_starts(rows, T, onsets)
     elif cmd == "boost":
