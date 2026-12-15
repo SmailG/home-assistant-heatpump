@@ -62,7 +62,7 @@
       above: 3
       id: cycling
   actions:
-    - action: persistent_notification.create
+    - action: script.heat_pump_notify
       data:
         notification_id: "heat_pump_{{ trigger.id }}"
         title: "Heat pump: {{ 'fault' if trigger.id == 'fault' else 'short cycling' }}"
@@ -94,7 +94,7 @@
            and states('sensor.heat_pump_current_cycle') | float(0) >= 15 }}
       for: {minutes: 15}
   actions:
-    - action: persistent_notification.create
+    - action: script.heat_pump_notify
       data:
         notification_id: "heat_pump_open_valve"
         title: "Heat pump: valve open under modulation"
@@ -123,7 +123,7 @@
            and states('sensor.heat_pump_suction_superheat_best') | float < 1 }}
       for: {minutes: 2}
   actions:
-    - action: persistent_notification.create
+    - action: script.heat_pump_notify
       data:
         notification_id: "heat_pump_wet_suction"
         title: "Heat pump: superheat {{ states('sensor.heat_pump_suction_superheat_best') }} K while running"
@@ -157,7 +157,7 @@
       state: "on"
       for: {minutes: 15}
   actions:
-    - action: persistent_notification.create
+    - action: script.heat_pump_notify
       data:
         notification_id: "heat_pump_discharge_collapse"
         title: "Heat pump: discharge − outlet {{ states('sensor.heat_pump_discharge_minus_outlet') }} K in a settled run"
@@ -167,3 +167,125 @@
           {{ states('sensor.heat_pump_suction_superheat_best') }} K, discharge {{ states('sensor.heat_pump_discharge_gas_best') }} °C, outlet
           {{ states('sensor.heat_pump_water_outlet_best') }} °C. Never read since 12-02 outside start ramps and defrosts: wet compression or a
           sensor fault; consider reverting the last parameter change.
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# Tariff schedule and alerts, 2026-12-15 (owner "do 2. and 4. now", 11:45; review of 12-15). The EPBiH household two-tariff clock
+# (winter time): lower 13-16 and 22-07 Monday to Saturday, all Sunday. The curve ambient point (P23) is raised by
+# input_number.heat_pump_tariff_p23_raise above input_number.heat_pump_tariff_p23_base in the lower blocks that precede a higher one
+# (weeknights 22-07, Sunday night, 13-16 Monday to Saturday) and set back to the base otherwise. Saturday night and Sunday stay at the
+# base: nothing follows them to shift into. The raise is skipped while the room is above input_number.heat_pump_tariff_room_max.
+# Writes only when the desired value differs from the live one, through script.heat_pump_write_p23 (stamps the write for the alert
+# below). A Home Assistant start re-evaluates, so a restart over a boundary does not leave the raise in place.
+# Change the base helper, never P23 directly, while this runs; an owner write at the app is overwritten at the next boundary.
+- id: heat_pump_tariff_p23_schedule
+  alias: "Heat pump: curve ambient point (P23) by tariff block"
+  initial_state: true
+  mode: single
+  triggers:
+    - trigger: time
+      at: ["07:00:00", "13:00:00", "16:00:00", "22:00:00"]
+    - trigger: homeassistant
+      event: start
+  variables:
+    h: "{{ now().hour }}"
+    wd: "{{ now().weekday() }}"
+    base: "{{ states('input_number.heat_pump_tariff_p23_base') | int }}"
+    raise_by: "{{ states('input_number.heat_pump_tariff_p23_raise') | int }}"
+    room_ok: "{{ states('sensor.wifi_t_h_temperature') | float(99) <= states('input_number.heat_pump_tariff_room_max') | float(0) }}"
+    in_preload: >
+      {{ (h >= 22 and (wd <= 4 or wd == 6)) or (h < 7 and wd <= 4) or (13 <= h < 16 and wd <= 5) }}
+    desired: "{{ base + raise_by if (in_preload and room_ok) else base }}"
+  conditions:
+    - condition: template
+      value_template: "{{ has_value('number.heat_pump_curve_ambient_point_p23') and states('number.heat_pump_curve_ambient_point_p23') | int != desired }}"
+  actions:
+    - action: script.heat_pump_write_p23
+      data: {value: "{{ desired }}"}
+    - action: logbook.log
+      data:
+        name: Heat pump tariff schedule
+        entity_id: number.heat_pump_curve_ambient_point_p23
+        message: "P23 -> {{ desired }} ({{ 'preload' if in_preload else 'base' }}{{ '' if room_ok else ', room above ceiling' }})"
+
+- id: heat_pump_alert_power_off
+  alias: "Heat pump: notify when the power switch is off for 10 min"
+  description: >
+    The 2.2.0 firmware update switched DP 1 off at 15:06 on 12-14 and nobody was told. A deliberate off (cleaning) also fires: that is fine.
+  initial_state: true
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: switch.stan_katanga_hvac_switch
+      to: "off"
+      for: {minutes: 10}
+  actions:
+    - action: script.heat_pump_notify
+      data:
+        notification_id: "heat_pump_power_off"
+        title: "Heat pump: power switch off for 10 min"
+        message: >
+          DP 1 has been off since {{ states.switch.stan_katanga_hvac_switch.last_changed.astimezone().strftime('%H:%M') }}
+          (outdoor {{ states('sensor.heat_pump_ambient_best') }} °C, return {{ states('sensor.heat_pump_water_inlet_best') }} °C).
+          The circulation pump is stopped too. If nobody switched it off: a firmware update or a reset (findings 12-14 16:01).
+
+- id: heat_pump_alert_external_change
+  alias: "Heat pump: notify on a parameter change not made from Home Assistant"
+  description: >
+    The integration reports every change without a user context, ours included, so a change counts as external when no Home Assistant
+    write was stamped (input_datetime.heat_pump_last_ha_write, set by script.heat_pump_write_p23) in the last 10 min. A write made in
+    the HA UI by hand also fires once: it names the value, which is what the owner wants to see.
+  initial_state: true
+  mode: queued
+  triggers:
+    - trigger: state
+      entity_id:
+        - number.heat_pump_curve_ambient_point_p23
+        - number.heat_pump_curve_slope_p24
+        - number.heat_pump_restart_differential_p01
+        - number.heat_pump_heating_target
+        - select.heat_pump_frequency_mode
+        - select.heat_pump_operating_mode
+        - switch.heat_pump_heating_curve_p22
+  conditions:
+    - condition: template
+      value_template: >
+        {{ trigger.from_state is not none and trigger.to_state is not none
+           and trigger.from_state.state not in ['unknown', 'unavailable'] and trigger.to_state.state not in ['unknown', 'unavailable']
+           and trigger.from_state.state != trigger.to_state.state
+           and (not has_value('input_datetime.heat_pump_last_ha_write')
+                or (now() - states.input_datetime.heat_pump_last_ha_write.last_changed).total_seconds() > 600) }}
+  actions:
+    - action: script.heat_pump_notify
+      data:
+        notification_id: "heat_pump_external_change_{{ trigger.entity_id }}"
+        title: "Heat pump: {{ trigger.to_state.name }} changed outside Home Assistant"
+        message: >
+          {{ trigger.to_state.name }}: {{ trigger.from_state.state }} -> {{ trigger.to_state.state }} at
+          {{ trigger.to_state.last_changed.astimezone().strftime('%H:%M:%S') }}, with no Home Assistant write in the last 10 min.
+          The app, the display, or a firmware reset (12-14 15:06 reset 25 indexes). Run bash tools/shadow_snapshot.sh and add a timeline row.
+
+- id: heat_pump_alert_stale_data
+  alias: "Heat pump: notify when no reading has changed for 45 min"
+  description: >
+    Power, compressor frequency and the return temperature all unchanged for 45 min: the Tuya MQ link or the recorder is stalled
+    (at the live edge a stall reads like a steady state). In a normal off period the return falls about 1 K every 3 min, so 45 min of
+    no change does not happen while the pump is alive. Evaluated every minute by the now() in the template.
+  initial_state: true
+  mode: single
+  triggers:
+    - trigger: template
+      value_template: >
+        {% set ids = ['sensor.heat_pump_electrical_power_best', 'sensor.heat_pump_compressor_frequency_best', 'sensor.heat_pump_water_inlet_best'] %}
+        {% set ns = namespace(newest=as_datetime('2000-01-01T00:00:00+00:00')) %}
+        {% for i in ids if states[i] is not none and states[i].last_changed > ns.newest %}{% set ns.newest = states[i].last_changed %}{% endfor %}
+        {{ (now() - ns.newest).total_seconds() > 2700 }}
+  actions:
+    - action: script.heat_pump_notify
+      data:
+        notification_id: "heat_pump_stale_data"
+        title: "Heat pump: no reading has changed for 45 min"
+        message: >
+          Power {{ states('sensor.heat_pump_electrical_power_best') }} W, {{ states('sensor.heat_pump_compressor_frequency_best') }} Hz,
+          return {{ states('sensor.heat_pump_water_inlet_best') }} °C, all unchanged since
+          {{ states.sensor.heat_pump_water_inlet_best.last_changed.astimezone().strftime('%H:%M') }}. Check the log for "attached to tuya MQ"
+          and the recorder; the figures at the live edge are not final.

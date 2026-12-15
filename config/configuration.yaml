@@ -201,8 +201,25 @@ template:
         state_class: measurement
         state: "{{ (states('sensor.wifi_t_h_temperature')|float - states('sensor.heat_pump_ambient_best')|float)|round(1) }}"
         availability: "{{ has_value('sensor.wifi_t_h_temperature') and has_value('sensor.heat_pump_ambient_best') }}"
+      # The same difference against weather.home (Met.no, the station, not the pump's probe): the probe reads 1.4-3.2 K warm in the
+      # evenings and moved on 12-08, so this is the denominator that judges a settings change since 12-15 (review 12-15; the probe-based
+      # twin above stays for continuity of the series since 12-04).
+      - name: "Heat pump indoor outdoor difference weather"
+        unique_id: pw_hp_in_out_diff_weather
+        unit_of_measurement: "K"
+        state_class: measurement
+        state: "{{ (states('sensor.wifi_t_h_temperature')|float - state_attr('weather.home', 'temperature')|float)|round(1) }}"
+        availability: "{{ has_value('sensor.wifi_t_h_temperature') and is_number(state_attr('weather.home', 'temperature')) }}"
       # kWh of electricity per degree-day so far today (the metric that judges a settings change; the pump's
       # heat and COP figures are not used). Meaningful once the day holds more than half a degree-day.
+      - name: "Heat pump electricity per degree day weather"
+        unique_id: pw_hp_kwh_per_degree_day_weather
+        unit_of_measurement: "kWh/Kd"
+        state_class: measurement
+        icon: mdi:scale-balance
+        state: >
+          {% set dh = states('sensor.heat_pump_degree_hours_weather_today')|float(0) %}
+          {{ (states('sensor.heat_pump_electricity_today')|float(0) / (dh / 24))|round(3) if dh > 12 else none }}
       - name: "Heat pump electricity per degree day"
         unique_id: pw_hp_kwh_per_degree_day
         unit_of_measurement: "kWh/Kd"
@@ -427,6 +444,15 @@ sensor:
     unit_time: h
     max_sub_interval:
       minutes: 5
+  - platform: integration
+    source: sensor.heat_pump_indoor_outdoor_difference_weather
+    name: Heat pump degree hours weather total
+    unique_id: pw_hp_degree_hours_weather_total
+    round: 2
+    method: left
+    unit_time: h
+    max_sub_interval:
+      minutes: 5
   - platform: history_stats
     name: Heat pump starts last hour
     unique_id: pw_hp_starts_1h
@@ -462,6 +488,75 @@ utility_meter:
   heat_pump_degree_hours_today:
     source: sensor.heat_pump_degree_hours_total
     cycle: daily
+  heat_pump_degree_hours_weather_today:
+    source: sensor.heat_pump_degree_hours_weather_total
+    cycle: daily
+
+# Helpers for the tariff schedule and the alerts (heatpump_automations.yaml). Owner 2026-12-15 "do 2. and 4. now".
+input_number:
+  heat_pump_tariff_p23_base:
+    name: Heat pump tariff schedule base P23
+    min: 20
+    max: 40
+    step: 1
+    initial: 39
+    icon: mdi:chart-bell-curve
+  heat_pump_tariff_p23_raise:
+    name: Heat pump tariff schedule P23 raise
+    min: 0
+    max: 5
+    step: 1
+    initial: 2
+    icon: mdi:arrow-up-bold
+  heat_pump_tariff_room_max:
+    name: Heat pump tariff schedule room ceiling
+    min: 23
+    max: 26
+    step: 0.1
+    initial: 24.3
+    unit_of_measurement: "°C"
+    icon: mdi:home-thermometer
+input_datetime:
+  heat_pump_last_ha_write:
+    name: Heat pump last parameter write from Home Assistant
+    has_date: true
+    has_time: true
+
+script:
+  heat_pump_notify:
+    alias: "Heat pump: notify (persistent + push)"
+    description: >
+      One place for every heat-pump alert: a persistent notification in the UI and a push through notify.notify, which exists once
+      the Home Assistant companion app is registered (none was on 12-15; the push step then fails and is skipped).
+    fields:
+      notification_id: {description: "persistent_notification id", example: "heat_pump_fault"}
+      title: {description: "title", example: "Heat pump: fault"}
+      message: {description: "body", example: "..."}
+    sequence:
+      - action: persistent_notification.create
+        data:
+          notification_id: "{{ notification_id }}"
+          title: "{{ title }}"
+          message: "{{ message }}"
+      - action: notify.notify
+        continue_on_error: true
+        data:
+          title: "{{ title }}"
+          message: "{{ message }}"
+  heat_pump_write_p23:
+    alias: "Heat pump: write the curve ambient point (P23) and stamp the write"
+    description: >
+      Every P23 write from Home Assistant goes through here so the external-change alert can tell our writes (stamped) from a
+      change made at the app, the display or by a firmware reset (the integration reports every change without a user context).
+    fields:
+      value: {description: "P23 to write (integer)", example: "39"}
+    sequence:
+      - action: input_datetime.set_datetime
+        target: {entity_id: input_datetime.heat_pump_last_ha_write}
+        data: {datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"}
+      - action: number.set_value
+        target: {entity_id: number.heat_pump_curve_ambient_point_p23}
+        data: {value: "{{ value | int }}"}
 
 automation heatpump: !include heatpump_automations.yaml
 
