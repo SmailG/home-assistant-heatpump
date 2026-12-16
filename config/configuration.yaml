@@ -508,28 +508,25 @@ input_number:
     step: 1
     initial: 1
     icon: mdi:arrow-up-bold
-  # Room trim (owner 12-16 07:10 "Do it"): the curve cannot be flattened further inside P23's range 0-40, and the room climbs about 0.3 K
-  # from mild to cold on 6/39, so P23 goes one step down while the room is at or above trim_on and comes back under trim_off.
-  heat_pump_room_trim_on:
-    name: Heat pump room trim on at
+  # Room band (owner 12-16 07:10 "Do it", 07:14): the curve cannot be flattened further inside P23's range 0-40, and the room climbs about
+  # 0.3 K from mild to cold on 6/39. At the four block boundaries the room is read: at or above room_high, P23 one step down; under room_low,
+  # the compensation goes into the lower-tariff blocks only.
+  heat_pump_room_high:
+    name: Heat pump room high (P23 one step down)
     min: 23
     max: 26
     step: 0.1
     initial: 24.2
     unit_of_measurement: "°C"
     icon: mdi:home-thermometer
-  heat_pump_room_trim_off:
-    name: Heat pump room trim off below
+  heat_pump_room_low:
+    name: Heat pump room low (compensate in the lower tariff)
     min: 23
     max: 26
     step: 0.1
     initial: 23.9
     unit_of_measurement: "°C"
     icon: mdi:home-thermometer-outline
-input_boolean:
-  heat_pump_room_trim:
-    name: Heat pump room trim active (P23 one step down)
-    icon: mdi:thermometer-minus
 input_datetime:
   heat_pump_last_ha_write:
     name: Heat pump last parameter write from Home Assistant

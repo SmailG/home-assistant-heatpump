@@ -169,52 +169,23 @@
           sensor fault; consider reverting the last parameter change.
 
 # ---------------------------------------------------------------------------------------------------------------------------------
-# Tariff schedule, room trim and alerts, 2026-12-15 / 12-16 (owner "do 2. and 4. now" 12-15 11:45; "Do it" 12-16 07:10; review of 12-15).
-# The curve ambient point (P23) is computed in one place: base (input_number.heat_pump_tariff_p23_base) + raise
-# (input_number.heat_pump_tariff_p23_raise) in the EPBiH lower blocks that precede a higher one (winter clock: 22-07 Monday to Friday nights
-# and Sunday night, 13-16 Monday to Saturday; Saturday night and Sunday day stay at the base, nothing follows them to shift into), minus one
-# step while input_boolean.heat_pump_room_trim is on (the room reached input_number.heat_pump_room_trim_on; it clears under
-# heat_pump_room_trim_off). The result is clamped to the entity's own min / max (P23 is 0-40: a 41 failed on 12-15, findings 12-16).
-# Writes only when the desired value differs from the live one, through script.heat_pump_write_p23 (stamps the write for the
-# external-change alert). Re-evaluated at the block boundaries, on every trim change and on HA start.
-# Change the helpers, never P23 directly, while this runs; an owner write at the app is overwritten at the next evaluation.
-- id: heat_pump_room_trim
-  alias: "Heat pump: room trim flag (room at or above trim_on, off under trim_off)"
-  initial_state: true
-  mode: queued
-  triggers:
-    - trigger: state
-      entity_id: sensor.wifi_t_h_temperature
-    - trigger: homeassistant
-      event: start
-  variables:
-    room: "{{ states('sensor.wifi_t_h_temperature') | float(none) }}"
-    on_at: "{{ states('input_number.heat_pump_room_trim_on') | float }}"
-    off_below: "{{ states('input_number.heat_pump_room_trim_off') | float }}"
-  conditions:
-    - condition: template
-      value_template: "{{ room is not none }}"
-  actions:
-    - choose:
-        - conditions: "{{ room >= on_at and is_state('input_boolean.heat_pump_room_trim', 'off') }}"
-          sequence:
-            - action: input_boolean.turn_on
-              target: {entity_id: input_boolean.heat_pump_room_trim}
-        - conditions: "{{ room < off_below and is_state('input_boolean.heat_pump_room_trim', 'on') }}"
-          sequence:
-            - action: input_boolean.turn_off
-              target: {entity_id: input_boolean.heat_pump_room_trim}
-
+# P23 by tariff block and room, 2026-12-15 / 12-16 (owner "do 2. and 4. now" 12-15 11:45; "Do it" 12-16 07:10; 07:14: only the four
+# adjustment points, and compensation for a cold room goes into the cheap blocks). Evaluated at 07:00, 13:00, 16:00, 22:00 and on HA start,
+# never in between. EPBiH household winter clock: lower tariff 13-16 and 22-07 Monday to Saturday, all Sunday.
+#   room >= heat_pump_room_high              -> base - 1 in any block (the house is over its band)
+#   room <  heat_pump_room_low               -> base + raise in a lower-tariff block (compensate where it is cheap), base in a higher one
+#   otherwise                                -> base + raise in a lower-tariff block that precedes a higher one (22-07 weeknights and Sunday
+#                                               night, 13-16 Mon-Sat: preload), base otherwise (Saturday night and Sunday day: nothing follows)
+# Clamped to the entity's own min / max (P23 is 0-40: a 41 failed on 12-15, findings 12-16). Writes only when the desired value differs from
+# the live one, through script.heat_pump_write_p23 (stamps the write for the external-change alert).
+# Change the helpers, never P23 directly, while this runs; an owner write at the app is overwritten at the next boundary.
 - id: heat_pump_tariff_p23_schedule
-  alias: "Heat pump: curve ambient point (P23) by tariff block and room trim"
+  alias: "Heat pump: curve ambient point (P23) by tariff block and room, at the four boundaries"
   initial_state: true
-  mode: queued
+  mode: single
   triggers:
     - trigger: time
       at: ["07:00:00", "13:00:00", "16:00:00", "22:00:00"]
-    - trigger: state
-      entity_id: input_boolean.heat_pump_room_trim
-      to: ["on", "off"]
     - trigger: homeassistant
       event: start
   variables:
@@ -222,12 +193,17 @@
     wd: "{{ now().weekday() }}"
     base: "{{ states('input_number.heat_pump_tariff_p23_base') | int }}"
     raise_by: "{{ states('input_number.heat_pump_tariff_p23_raise') | int }}"
-    trim: "{{ is_state('input_boolean.heat_pump_room_trim', 'on') }}"
+    room: "{{ states('sensor.wifi_t_h_temperature') | float(none) }}"
+    room_high: "{{ room is not none and room >= states('input_number.heat_pump_room_high') | float }}"
+    room_low: "{{ room is not none and room < states('input_number.heat_pump_room_low') | float }}"
+    low_tariff: "{{ wd == 6 or (wd <= 5 and (h >= 22 or h < 7 or 13 <= h < 16)) }}"
     in_preload: >
       {{ (h >= 22 and (wd <= 4 or wd == 6)) or (h < 7 and wd <= 4) or (13 <= h < 16 and wd <= 5) }}
+    step: >
+      {{ -1 if room_high else (raise_by if (low_tariff and (room_low or in_preload)) else 0) }}
     pmin: "{{ state_attr('number.heat_pump_curve_ambient_point_p23', 'min') | int(0) }}"
     pmax: "{{ state_attr('number.heat_pump_curve_ambient_point_p23', 'max') | int(40) }}"
-    desired: "{{ [[base + (raise_by if in_preload else 0) - (1 if trim else 0), pmax] | min, pmin] | max }}"
+    desired: "{{ [[base + step, pmax] | min, pmin] | max }}"
   conditions:
     - condition: template
       value_template: "{{ has_value('number.heat_pump_curve_ambient_point_p23') and states('number.heat_pump_curve_ambient_point_p23') | int != desired }}"
@@ -238,7 +214,7 @@
       data:
         name: Heat pump P23 schedule
         entity_id: number.heat_pump_curve_ambient_point_p23
-        message: "P23 -> {{ desired }} ({{ 'preload' if in_preload else 'base' }}{{ ', room trim' if trim else '' }})"
+        message: "P23 -> {{ desired }} (room {{ room }}: {{ 'high' if room_high else ('low' if room_low else 'in band') }}; {{ 'lower tariff' if low_tariff else 'higher tariff' }}{{ ', preload' if in_preload else '' }})"
 
 - id: heat_pump_alert_power_off
   alias: "Heat pump: notify when the power switch is off for 10 min"
