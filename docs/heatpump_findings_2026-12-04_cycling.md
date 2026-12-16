@@ -4286,3 +4286,9 @@ the restart differential (P01) 4 (it shortens the floor phase that tomorrow's ba
 ### 2026-12-16 23:0x — 22:00 boundary read back: P23 40 (preload)
 
 Logbook 22:00:08: "P23 -> 40 (room 24.0 read 30 min ago: in band; block to 07:00 ambient 2.3 C by forecast 9 h, trim allowed; lower tariff, preload)". Recorder: P23 39 from 16:00:08, 40 from 22:00:08, no other write. Room 23.9 at 18:30, 24.0 at 21:30, 24.1 at 22:30. The forecast path served a 9-row block. The 07:00 boundary decides the trim: the night's forecast mean 2.3 C is under the 3 C gate, so a room at or above 24.2 at 07:00 gives 38 for the 07–13 block only if that block's own forecast is also at or under 3 C.
+
+### 2026-12-16 23:4x — bus board powered from the display's 12 V; pump off 23:04–23:34
+
+Owner wired the T-CAN485 to CN1 red / white permanently (23:36 "bus is now attached directly to the display permanently"). DP 1 off 23:04:23, unavailable 23:07:28–23:29:43, on 23:34:36 (recorder). Bus replies 25 / min on the dashboard at 23:36: the board is live and the `*_best` sensors read the bus again from here. The restart after 23:34 is an "after a power cut" start (29 Hz on a stagnant return); `room` flags 23:00 OFF. The power-off alert should have fired about 23:14 (10 min off-or-unavailable): checked below.
+
+Dashboard: the six P23-rule tiles were `columns: full` (the whole 48-unit section on desktop, one line of text and a 2 m slider); now `columns: 12`, one section column, which is still the full width on a phone.

@@ -78,37 +78,37 @@ views:
             name: Base P23, higher-tariff blocks
             icon: mdi:chart-bell-curve
             features: [{type: numeric-input, style: slider}]
-            grid_options: {columns: full}
+            grid_options: {columns: 12}
           - type: tile
             entity: input_number.heat_pump_tariff_p23_raise
             name: Raise in the lower tariff (P23 steps, 0.6 K each)
             icon: mdi:arrow-up-bold
             features: [{type: numeric-input, style: buttons}]
-            grid_options: {columns: full}
+            grid_options: {columns: 12}
           - type: tile
             entity: input_number.heat_pump_room_high
             name: Room at or above → one step down (cold blocks)
             icon: mdi:home-thermometer
             features: [{type: numeric-input, style: slider}]
-            grid_options: {columns: full}
+            grid_options: {columns: 12}
           - type: tile
             entity: input_number.heat_pump_trim_ambient_max
             name: … only when the block's forecast ambient is at or under
             icon: mdi:thermometer-chevron-down
             features: [{type: numeric-input, style: slider}]
-            grid_options: {columns: full}
+            grid_options: {columns: 12}
           - type: tile
             entity: input_number.heat_pump_room_low
             name: Room below → raise in the lower tariff
             icon: mdi:home-thermometer-outline
             features: [{type: numeric-input, style: slider}]
-            grid_options: {columns: full}
+            grid_options: {columns: 12}
           - type: tile
             entity: input_datetime.heat_pump_last_ha_write
             name: Last write from Home Assistant
             icon: mdi:calendar-check
             tap_action: {action: more-info}
-            grid_options: {columns: full}
+            grid_options: {columns: 12}
 
           - type: heading
             heading: Heating curve and cycling
