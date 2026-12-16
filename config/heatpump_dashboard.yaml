@@ -71,7 +71,7 @@ views:
             icon: mdi:home-thermometer
             features: [{type: numeric-input, style: buttons}]
           - type: heading
-            heading: P23 rule: change these, not P23 (applied at 07 / 13 / 16 / 22)
+            heading: "P23 rule: change these, not P23 (applied at 07 / 13 / 16 / 22)"
             icon: mdi:calendar-clock
           - type: tile
             entity: input_number.heat_pump_tariff_p23_base
