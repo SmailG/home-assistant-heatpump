@@ -24,6 +24,13 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              (needs .venv for the three cycle columns), and a flag for a defrost inside the run or a peak more than 5 Hz
                                              over point 9 (a mid-run rise); then the table probe x opening of the clean runs: n, median and range of
                                              of ideal, median Te. The band-edge comparison (260 against 200 at the same probe) reads off it.
+  tools/hp_analyse.py gap      FROM TO        the evaporator gaps by state, on every running row outside the post-defrost 20 min: table A by Hz bin x suction
+                                             superheat (n, coil - Te, probe - Te, duty medians): a gap that organises by SH at fixed Hz is the feed state, one that
+                                             grows with Hz at fixed SH is the mass flow; table B by Hz bin x run age (n, ofid, coil - Te, probe - Te, SH):
+                                             the warm-up (ofid rising with age at fixed Hz). Spec: docs/heatpump_boost_loss_hypotheses_2026-12-16.md
+  tools/hp_analyse.py heatcheck FROM TO       heat_output against flow x (outlet - inlet) x 1.163 kW per phase, bus-live rows (0.5 K water temperatures)
+                                             and Tuya rows apart: n, median difference kW, share of rows reading under / over the computed value. A
+                                             one-sided share on the bus rows is a bias of the board's heat reading (candidate G); Tuya rows are the control
   tools/hp_analyse.py boost    FROM TO        boost samples (>= 64 Hz, valve < 440) by valve bucket x minutes since the last defrost onset: n, COP, SH, discharge
   tools/hp_analyse.py rises    FROM TO        mid-run rises (>= 55 Hz after the run first reached the floor) and what followed within 15 min
                                              (defrost onset / stop / continues), then every defrost onset classed by what preceded it
@@ -34,8 +41,11 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              per run and total: median evaporating temperature (Te), assumed condensing temperature (Tc), ideal-cycle COP,
                                              measured COP, `of ideal`, skipped samples; then the low-pressure sensor check and the discharge check.
                                              Needs CoolProp (setup: uv venv .venv && uv pip install -p .venv -r tools/requirements.txt); without it exits with that command.
-  tools/hp_analyse.py hydro FROM TO           hydraulics by phase (boost / ramp / descent / pinned / off, post-defrost 20 min excluded; ramp = running rows in
-                                             no phase: the start ramp and the 38-43 Hz step-down between the boost and the floor band): medians of Hz, heat kW,
+  tools/hp_analyse.py hydro FROM TO           hydraulics by phase (boost / rise / ramp-up / step-down / descent / pinned / off, post-defrost 20 min excluded;
+                                             ramp-up = running rows in no phase before the run's first boost (the start ramp at the opening, and a floor-band
+                                             row the ramp passes through when a boost follows within 15 min), step-down = such rows after it (38-43 Hz between
+                                             the boost and the floor band), rise = a boost-threshold row after the run has already run a floor phase (the
+                                             mid-run rise from a warm floor)): medians of Hz, heat kW, W, duty (heat - W, the evaporator's kW),
                                              ideal (electricity-weighted ideal-cycle COP, hp_cycle) and ofid (phase heat / the heat its electricity buys in the
                                              ideal cycle: the lift-normalised phase efficiency; both read "needs .venv" under plain python3),
                                              W, COP (median heat / median W), water flow m3/h, pump target / actual %, outlet - inlet K (the split), fan 1 / 2 rpm,
@@ -132,7 +142,7 @@ MERGED = ("suction_superheat", "low_pressure_saturation", "water_outlet", "water
 BUS_LIVE = "bus_block_0x0000_replies_per_minute"  # >= 10: the merged sensors read the bus
 EXTRA_ENTITIES = {"window": CYCLE_ENTITIES, "cycle": CYCLE_ENTITIES, "bands": CYCLE_ENTITIES, "offperiods": ["water_flow"], "aux": ["aux_eev"],
                   "alerts": ["suction_gas", "low_pressure_saturation", "water_outlet"],
-                  "hydro": HYDRO_ENTITIES, "pairs": PAIR_ENTITIES}
+                  "hydro": HYDRO_ENTITIES, "gap": HYDRO_ENTITIES, "heatcheck": HYDRO_ENTITIES, "pairs": PAIR_ENTITIES}
 TEMPERATURES = ("evaporator_coil", "ambient", "water_inlet", "water_outlet", "suction_gas", "cooling_coil_condenser_liquid",
                 "low_pressure_saturation")  # |value| > 150 is a corrupt sample
 AUX_MAX = 5000  # steps; real aux_eev readings are 5-549, the one corrupt row read 8410453 (findings 12-08 14:20)
@@ -821,19 +831,46 @@ HYDRO_KEYS = (("hz", "compressor_frequency"), ("heat", "heat_output"), ("w", "el
               ("dis", "discharge_gas"), ("out", "water_outlet"), ("ret", "water_inlet"))
 
 
-HYDRO_PHASES = ("boost", "ramp", "descent", "pinned", "off")
+HYDRO_PHASES = ("boost", "rise", "ramp-up", "step-down", "descent", "pinned", "off")
+RAMP_WITHIN = 900  # s: a floor-band row before a boost that starts within this of the run start is the ramp passing through (as strip_ramp)
 
 
-def hydro_label(r, hz_next, t, T, onsets):
-    """'boost' | 'ramp' | 'descent' | 'pinned' | 'off' | None. Off = compressor 0 now and next; running phases as `phase()`; a running row
-    in no phase (the start ramp, the 38-43 Hz step-down between the boost and the floor band; findings 12-16 09:4x) is 'ramp'; the stop
-    transient and the 20 min after a defrost onset are None."""
+def run_marks(rows, T, onsets):
+    """{run start: (first boost t, first floor-phase t after it)} for every run; None where absent. Labels that depend on the run's history
+    (ramp-up / step-down / rise) read it."""
+    marks = {}
+    for s, e in runs(rows):
+        fb = ffab = None
+        for t, r in rows:
+            if t < s or t >= e:
+                continue
+            ph = phase(r.get("compressor_frequency"), r.get("main_eev"), param(T, "floor", t), eff_limit(T, t), boost_hz(T, t))
+            if fb is None and ph == "boost":
+                fb = t
+            elif fb is not None and ffab is None and ph in ("descent", "pinned"):
+                ffab = t
+                break
+        marks[s] = (fb, ffab)
+    return marks
+
+
+def hydro_label(r, hz_next, t, T, onsets, marks=None, start=None):
+    """'boost' | 'rise' | 'ramp-up' | 'step-down' | 'descent' | 'pinned' | 'off' | None. Off = compressor 0 now and next; running phases as
+    `phase()`; a running row in no phase is 'ramp-up' before the run's first boost (a floor-band row there too, when the boost starts within
+    RAMP_WITHIN of the run start) and 'step-down' after it; a boost-threshold row after the run's first floor phase is 'rise'; the stop
+    transient and the 20 min after a defrost onset are None. Without marks (no run context) the history labels fall back to 'ramp-up' / 'boost'."""
     hz = r.get("compressor_frequency")
     if hz is not None and hz == 0 and hz_next is not None and hz_next == 0:
         return "off"
     if not is_on(hz, hz_next) or in_post_defrost(t, onsets):
         return None
-    return phase(hz, r.get("main_eev"), param(T, "floor", t), eff_limit(T, t), boost_hz(T, t)) or "ramp"
+    ph = phase(hz, r.get("main_eev"), param(T, "floor", t), eff_limit(T, t), boost_hz(T, t))
+    fb, ffab = (marks or {}).get(start, (None, None))
+    if ph == "boost":
+        return "rise" if ffab is not None and t > ffab else "boost"
+    if ph in ("descent", "pinned"):
+        return "ramp-up" if fb is not None and t < fb and start is not None and fb - start <= RAMP_WITHIN else ph
+    return "ramp-up" if fb is None or t < fb else "step-down"
 
 
 def hydro_key(by, t, T, rec, probe):
@@ -855,17 +892,21 @@ def hydro_key(by, t, T, rec, probe):
 def hydro_groups(rows, T, onsets, by, probe=None):
     """{group: {label: {key: [values]}}}; split = water_outlet - water_inlet when both present."""
     groups = {}
-    idx = run_index(rows, T, onsets) if by == "opening" else []
+    idx = run_index(rows, T, onsets)
+    marks = run_marks(rows, T, onsets)
     ideal_ok = hp_cycle.available()
     for i in range(len(rows) - 1):
         t, r = rows[i]
-        lab = hydro_label(r, rows[i + 1][1].get("compressor_frequency"), t, T, onsets)
+        rec = run_at(idx, t)
+        lab = hydro_label(r, rows[i + 1][1].get("compressor_frequency"), t, T, onsets, marks, rec["start"] if rec else None)
         if not lab:
             continue
-        key = hydro_key(by, t, T, run_at(idx, t), probe)
+        key = hydro_key(by, t, T, rec, probe)
         if key is None:
             continue
-        g = groups.setdefault(key, {}).setdefault(lab, {k: [] for k in [k for k, _ in HYDRO_KEYS] + ["c_te", "p_te", "bsh", "bte", "cyc"]})
+        g = groups.setdefault(key, {}).setdefault(lab, {k: [] for k in [k for k, _ in HYDRO_KEYS] + ["c_te", "p_te", "bsh", "bte", "cyc", "duty"]})
+        if lab != "off" and r.get("electrical_power") is not None and r.get("heat_output") is not None:
+            g["duty"].append(r["heat_output"] - r["electrical_power"] / 1000)
         if ideal_ok and lab != "off" and r.get("electrical_power") and r.get("heat_output") is not None:
             c = hp_cycle.ideal_cycle(*(r.get(k) for k in hp_cycle.INPUTS))
             if c is not None:
@@ -889,6 +930,111 @@ def hydro_groups(rows, T, onsets, by, probe=None):
     return groups
 
 
+GAP_HZ_BINS = ((30, 36, "30-36"), (37, 43, "37-43"), (44, 52, "44-52"), (53, 66, "53-66"), (67, 120, "67+"))
+GAP_AGE_BINS = ((0, 180, "0-3 min"), (180, 480, "3-8 min"), (480, 900, "8-15 min"), (900, 1800, "15-30 min"), (1800, 10 ** 9, "30+ min"))
+
+
+def gap_bins(hz, sh, age):
+    """(Hz bin, SH bucket, age bin) labels for one running row; None where the value is missing or outside the bins. SH buckets: '<=2', '3',
+    '4', '5', '>=6' (whole-degree Tuya superheat; a bus 0.5 K value is rounded half up)."""
+    hb = next((lab for lo, hi, lab in GAP_HZ_BINS if hz is not None and lo <= hz <= hi), None)
+    sb = None
+    if sh is not None and -50 < sh < 50:
+        v = int(sh + 0.5) if sh >= 0 else int(sh - 0.5)
+        sb = "<=2" if v <= 2 else ">=6" if v >= 6 else str(v)
+    ab = next((lab for lo, hi, lab in GAP_AGE_BINS if age is not None and lo <= age < hi), None)
+    return hb, sb, ab
+
+
+def gap_cells(rows, T, onsets):
+    """{'sh': {(hz bin, sh bucket): cell}, 'age': {(hz bin, age bin): cell}}; cell = {c_te, p_te, duty, sh, cyc} lists over the running rows
+    outside the post-defrost 20 min (any phase, the stop transient excluded)."""
+    idx = run_index(rows, T, onsets)
+    ideal_ok = hp_cycle.available()
+    cells = {"sh": {}, "age": {}}
+    new = lambda: {"c_te": [], "p_te": [], "duty": [], "sh": [], "cyc": []}
+    for i in range(len(rows) - 1):
+        t, r = rows[i]
+        hz = r.get("compressor_frequency")
+        if not is_on(hz, rows[i + 1][1].get("compressor_frequency")) or in_post_defrost(t, onsets):
+            continue
+        rec = run_at(idx, t)
+        hb, sb, ab = gap_bins(hz, r.get("suction_superheat"), (t - rec["start"]) if rec else None)
+        if hb is None:
+            continue
+        te = r.get("low_pressure_saturation")
+        for table, key in (("sh", (hb, sb)), ("age", (hb, ab))):
+            if key[1] is None:
+                continue
+            c = cells[table].setdefault(key, new())
+            if te is not None and r.get("evaporator_coil") is not None:
+                c["c_te"].append(r["evaporator_coil"] - te)
+            if te is not None and r.get("ambient") is not None:
+                c["p_te"].append(r["ambient"] - te)
+            if r.get("heat_output") is not None and r.get("electrical_power") is not None:
+                c["duty"].append(r["heat_output"] - r["electrical_power"] / 1000)
+            if r.get("suction_superheat") is not None:
+                c["sh"].append(r["suction_superheat"])
+            if ideal_ok and r.get("electrical_power") and r.get("heat_output") is not None:
+                cy = hp_cycle.ideal_cycle(*(r.get(k) for k in hp_cycle.INPUTS))
+                if cy is not None:
+                    c["cyc"].append((r["electrical_power"], r["heat_output"], cy["ideal_cop"]))
+    return cells
+
+
+def cmd_gap(rows, T, onsets):
+    cells = gap_cells(rows, T, onsets)
+    order = {lab: i for i, (_, _, lab) in enumerate(GAP_HZ_BINS)}
+    sh_order = {k: i for i, k in enumerate(("<=2", "3", "4", "5", ">=6"))}
+    print("# table A: Hz bin x suction superheat, running rows outside the post-defrost 20 min (every phase)")
+    print(f"{'Hz':6} {'SH':4} {'n':>6} {'c-Te':>5} {'p-Te':>5} {'duty':>5}")
+    for (hb, sb), c in sorted(cells["sh"].items(), key=lambda kv: (order[kv[0][0]], sh_order[kv[0][1]])):
+        print(f"{hb:6} {sb:4} {max(len(c['c_te']), len(c['p_te']), len(c['duty'])):6} {q(c['c_te']):>5} {q(c['p_te']):>5} {q(c['duty']):>5}")
+    age_order = {lab: i for i, (_, _, lab) in enumerate(GAP_AGE_BINS)}
+    print("# table B: Hz bin x run age (minutes since the run's start)")
+    print(f"{'Hz':6} {'age':10} {'n':>6} {'ideal':>10} {'ofid':>10} {'c-Te':>5} {'p-Te':>5} {'SH':>4} {'duty':>5}")
+    for (hb, ab), c in sorted(cells["age"].items(), key=lambda kv: (order[kv[0][0]], age_order[kv[0][1]])):
+        ideal, ofid = hydro_ideal(c["cyc"])
+        print(f"{hb:6} {ab:10} {max(len(c['c_te']), len(c['p_te']), len(c['duty'])):6} {ideal:>10} {ofid:>10} {q(c['c_te']):>5} {q(c['p_te']):>5} {q(c['sh']):>4} {q(c['duty']):>5}")
+    print("# medians; c-Te = coil - Te, p-Te = probe - Te (whole-degree Tuya sensors unless the bus is live), duty = heat - W kW; ideal / ofid as hydro; "
+          "the stop transient and defrost rows are out; a cell's n is the most populated of its columns")
+
+
+HEAT_KW_PER_M3H_K = 1.163  # water: 1000 kg/m3 x 4.186 kJ/kg K / 3600 s
+
+
+def heatcheck_rows(rows, T, onsets):
+    """{(phase, source): [heat_output - flow x (out - in) x 1.163]} over running rows; source = 'bus' on bus-live rows (>= 10 replies a
+    minute, water temperatures in 0.5 K steps), else 'tuya' (whole degrees)."""
+    idx = run_index(rows, T, onsets)
+    marks = run_marks(rows, T, onsets)
+    out = {}
+    for i in range(len(rows) - 1):
+        t, r = rows[i]
+        rec = run_at(idx, t)
+        lab = hydro_label(r, rows[i + 1][1].get("compressor_frequency"), t, T, onsets, marks, rec["start"] if rec else None)
+        if not lab or lab == "off":
+            continue
+        if None in (r.get("heat_output"), r.get("water_flow"), r.get("water_outlet"), r.get("water_inlet")):
+            continue
+        calc = r["water_flow"] * (r["water_outlet"] - r["water_inlet"]) * HEAT_KW_PER_M3H_K
+        src = "bus" if (r.get(BUS_LIVE) or 0) >= 10 else "tuya"
+        out.setdefault((lab, src), []).append(r["heat_output"] - calc)
+    return out
+
+
+def cmd_heatcheck(rows, T, onsets):
+    d = heatcheck_rows(rows, T, onsets)
+    print(f"{'phase':9} {'source':6} {'n':>6} {'median kW':>9} {'under %':>7} {'over %':>6}")
+    for (lab, src) in sorted(d, key=lambda k: (HYDRO_PHASES.index(k[0]), k[1])):
+        v = d[(lab, src)]
+        under = 100 * sum(1 for x in v if x < 0) / len(v)
+        over = 100 * sum(1 for x in v if x > 0) / len(v)
+        print(f"{lab:9} {src:6} {len(v):6} {st.median(v):9.2f} {under:7.0f} {over:6.0f}")
+    print("# heat_output (board, whole kW) minus water flow m3/h x (outlet - inlet) x 1.163; bus = bus-live rows (0.5 K water temperatures), tuya = whole-degree rows; "
+          "under / over = share of rows where the board reads less / more than the computed value (the rest equal)")
+
+
 def hydro_ideal(cyc):
     """(ideal, ofid) strings for one phase group from its [(W, heat kW, ideal COP)] samples: ideal = electricity-weighted ideal-cycle COP,
     ofid = heat / the heat the electricity would buy in the ideal cycle (the per-phase of ideal, as `window` computes it over a window).
@@ -904,7 +1050,7 @@ def hydro_ideal(cyc):
 
 def cmd_hydro(rows, T, onsets, by, probe=None):
     groups = hydro_groups(rows, T, onsets, by, probe)
-    print(f"{'group':53} {'phase':8} {'n':>5} {'Hz':>4} {'heat':>5} {'W':>5} {'Ic':>4} {'Im':>4} {'Vdc':>4} {'COP':>4} {'ideal':>10} {'ofid':>10} {'flow':>5} {'pump t/a':>9} {'split K':>7} {'split p90':>9} "
+    print(f"{'group':53} {'phase':9} {'n':>5} {'Hz':>4} {'heat':>5} {'W':>5} {'Ic':>4} {'Im':>4} {'Vdc':>4} {'COP':>4} {'ideal':>10} {'ofid':>10} {'duty':>5} {'flow':>5} {'pump t/a':>9} {'split K':>7} {'split p90':>9} "
           f"{'fan1':>5} {'fan2':>5} {'probe':>5} {'coil':>5} {'Te':>5} {'c-Te':>4} {'p-Te':>4} {'SH':>3} {'dis':>4} {'out':>4} {'ret':>4} "
           f"{'nbus':>4} {'bSH':>4} {'bSHp10':>6} {'bTe':>5}")
     for key, labs in groups.items():
@@ -915,8 +1061,8 @@ def cmd_hydro(rows, T, onsets, by, probe=None):
             sp = sorted(g["split"])
             p90 = sp[min(len(sp) - 1, int(len(sp) * 0.9))] if sp else 0
             ideal, ofid = hydro_ideal(g["cyc"]) if lab != "off" else ("-", "-")
-            print(f"{key:53} {lab:8} {len(g['hz']):5} {q(g['hz'], '{:.0f}'):>4} {q(g['heat']):>5} {q(g['w'], '{:.0f}'):>5} {q(g['ia']):>4} {q(g['im']):>4} "
-                  f"{q(g['vdc'], '{:.0f}'):>4} {hydro_cop(g):>4} {ideal:>10} {ofid:>10} {q(g['flow'], '{:.2f}'):>5} "
+            print(f"{key:53} {lab:9} {len(g['hz']):5} {q(g['hz'], '{:.0f}'):>4} {q(g['heat']):>5} {q(g['w'], '{:.0f}'):>5} {q(g['ia']):>4} {q(g['im']):>4} "
+                  f"{q(g['vdc'], '{:.0f}'):>4} {hydro_cop(g):>4} {ideal:>10} {ofid:>10} {q(g['duty']):>5} {q(g['flow'], '{:.2f}'):>5} "
                   f"{q(g['pt'], '{:.0f}'):>4}/{q(g['pa'], '{:.0f}'):<4} {q(g['split']):>7} {p90:9.1f} {q(g['fan1'], '{:.0f}'):>5} {q(g['fan2'], '{:.0f}'):>5} "
                   f"{q(g['probe'], '{:.0f}'):>5} {q(g['coil'], '{:.0f}'):>5} {q(g['te'], '{:.0f}'):>5} {q(g['c_te'], '{:.0f}'):>4} {q(g['p_te'], '{:.0f}'):>4} {q(g['sh'], '{:.0f}'):>3} {q(g['dis'], '{:.0f}'):>4} "
                   f"{q(g['out'], '{:.0f}'):>4} {q(g['ret'], '{:.0f}'):>4} {len(g['bsh']):4} {q(g['bsh']):>4} {p10(g['bsh']):>6} {q(g['bte']):>5}")
@@ -924,7 +1070,8 @@ def cmd_hydro(rows, T, onsets, by, probe=None):
           "off = compressor 0 between runs; post-defrost 20 min excluded; the timeline's 'pump' value labels the group; "
           "Ic / Im / Vdc = compressor current A, machine current A, DC bus V (medians); COP = median heat / median W (running phases); "
           f"ideal / ofid = electricity-weighted ideal-cycle COP and heat / ideal heat per phase (hp_cycle: Tc = outlet + {hp_cycle.CONDENSING_APPROACH_K:.0f} K assumed; "
-          "rows missing a cycle input skipped); ramp = running rows in no phase (start ramp, the 38-43 Hz step-down after the boost); c-Te = coil - Te and p-Te = probe - Te, medians of the per-row differences; "
+          "rows missing a cycle input skipped); duty = heat - W (the evaporator's kW, median of per-row values); ramp-up / step-down = running rows in no phase before / after the run's first boost; "
+          "rise = a boost-threshold row after the run's first floor phase; c-Te = coil - Te and p-Te = probe - Te, medians of the per-row differences; "
           "nbus / bSH / bSHp10 / bTe = bus-live rows (from 12-10 13:16) and the merged superheat median and 10th percentile and Te on them "
           "(0.5 / 0.1 K steps; whole degrees elsewhere)"
           + ("; --by opening: the group is the opening 60 s after the run's start (the band served); off rows between runs are their own group"
@@ -1652,8 +1799,45 @@ def selftest():
     chk("hydro off = 0 now and next (2 off rows, stop transient 180->210 excluded)", len(g["off"]["hz"]) == 2 and g["off"]["split"] == [2, 1])
     chk("hydro boost / descent / pinned labelled", len(g["boost"]["hz"]) == 1 and len(g["descent"]["hz"]) == 1 and len(g["pinned"]["hz"]) == 1)
     chk("hydro split needs both temperatures (pinned 150 has both, 180 is the stop transient)", g["pinned"]["split"] == [3])
-    chk("hydro ramp: the 20 Hz start row is its own 'ramp' group, not a phase", len(g["ramp"]["hz"]) == 1 and g["ramp"]["hz"] == [20]
-        and sum(len(v["hz"]) for k, v in g.items() if k != "ramp") == 5)
+    chk("hydro ramp-up: the 20 Hz start row is its own group, not a phase", len(g["ramp-up"]["hz"]) == 1 and g["ramp-up"]["hz"] == [20]
+        and sum(len(v["hz"]) for k, v in g.items() if k != "ramp-up") == 5)
+    chk("hydro duty = heat - W per running row, none on off rows", g["boost"]["duty"] == [6.0 - 2.4] and g["off"]["duty"] == [])
+    # history labels: a floor row the ramp passes through, the step-down after the boost, a rise from a warm floor
+    H2 = [hr(0, 0, 350, 44, 42), hr(30, 20, 200), hr(60, 35, 200, 46, 43), hr(90, 70, 200, 48, 43), hr(120, 45, 160, 47, 43), hr(150, 35, 120, 46, 43),
+          hr(180, 35, 80, 45, 42), hr(210, 62, 80, 45, 42), hr(240, 35, 80, 45, 42), hr(270, 0, 80, 44, 43), hr(300, 0, 350, 43, 42)]
+    g2 = next(iter(hydro_groups(H2, Tt, [], "period").values()))
+    chk("hydro labels: ramp-up = 20 Hz row and the 35 Hz row before the first boost; step-down = 45 Hz after it; rise = 62 Hz after a floor phase",
+        g2["ramp-up"]["hz"] == [20, 35] and g2["step-down"]["hz"] == [45] and g2["rise"]["hz"] == [62] and g2["boost"]["hz"] == [70]
+        and g2["descent"]["hz"] == [35] and g2["pinned"]["hz"] == [35])  # 240 s is the stop transient
+    H3 = [hr(0, 0, 350, 44, 42), hr(30, 20, 200), hr(60, 35, 200, 46, 43), hr(90, 35, 150, 46, 43), hr(120, 0, 150), hr(150, 0, 350)]
+    g3 = next(iter(hydro_groups(H3, Tt, [], "period").values()))
+    chk("hydro labels: a run with no boost keeps its floor labels (no ramp-up stripping) and its 20 Hz row is ramp-up",
+        g3["ramp-up"]["hz"] == [20] and g3["descent"]["hz"] == [35] and "step-down" not in g3)  # 90 s is the stop transient
+    chk("run_marks: first boost and first floor after it", run_marks(H2, Tt, [])[30] == (90, 150) and run_marks(H3, Tt, [])[30] == (None, None))
+    chk("gap_bins: Hz bins inclusive, SH buckets clamp, half-up rounding, age bins half-open",
+        gap_bins(36, 2, 0) == ("30-36", "<=2", "0-3 min") and gap_bins(37, 2.5, 180) == ("37-43", "3", "3-8 min")
+        and gap_bins(52, 7, 899) == ("44-52", ">=6", "8-15 min") and gap_bins(53, 4, 900) == ("53-66", "4", "15-30 min")
+        and gap_bins(29, 4, 10) == (None, "4", "0-3 min") and gap_bins(70, None, None) == ("67+", None, None) and gap_bins(70, 80, 5)[1] is None)
+    Hg = [(t, dict(r, low_pressure_saturation=-5, evaporator_coil=-1, ambient=2, suction_superheat=(5 if r["compressor_frequency"] >= 60 else 2)))
+          for t, r in H2]
+    cg = gap_cells(Hg, Tt, [])
+    chk("gap table A: boost rows (70, 62 Hz) land in the 67+ / 53-66 x SH 5 cells with c-Te 4, p-Te 7, duty 3.6; the floor rows in 30-36 x <=2",
+        cg["sh"][("67+", "5")]["c_te"] == [4] and cg["sh"][("53-66", "5")]["p_te"] == [7] and abs(cg["sh"][("67+", "5")]["duty"][0] - 3.6) < 1e-9
+        and len(cg["sh"][("30-36", "<=2")]["c_te"]) == 3 and ("30-36", "5") not in cg["sh"])  # 60, 150, 180 s; 240 s is the stop transient
+    chk("gap table B: run age from the run's start (30 s): the 70 Hz row at 60 s is 0-3 min, the 62 Hz row at 180 s is 3-8 min; the stop transient is out",
+        cg["age"][("67+", "0-3 min")]["c_te"] == [4] and cg["age"][("53-66", "3-8 min")]["c_te"] == [4]
+        and sum(len(c["c_te"]) for c in cg["age"].values()) == 8)
+    gout = captured(cmd_gap, Hg, Tt, []).splitlines()
+    chk("gap prints both tables with a header each and one line per cell", sum(1 for l in gout if l.startswith("# table")) == 2
+        and any(l.startswith("67+    5 ") for l in gout) and any(l.startswith("67+    0-3 min") for l in gout))
+    Hh = [(t, dict(r, water_flow=1.8, **{BUS_LIVE: (25 if j % 2 else 0)})) for j, (t, r) in enumerate(H2)]
+    hc = heatcheck_rows(Hh, Tt, [])
+    calc = 1.8 * 5 * HEAT_KW_PER_M3H_K
+    chk("heatcheck: heat - flow x split x 1.163 per phase, bus-live (odd rows) and Tuya rows apart; the 20 Hz row without water temperatures and the off rows skipped",
+        abs(hc[("boost", "bus")][0] - (6.0 - calc)) < 1e-9 and ("boost", "tuya") not in hc and len(hc[("ramp-up", "tuya")]) == 1
+        and len(hc[("pinned", "tuya")]) == 2 and ("pinned", "bus") not in hc and not any(k[0] == "off" for k in hc) and sum(len(v) for v in hc.values()) == 7)
+    hout = captured(cmd_heatcheck, Hh, Tt, []).splitlines()
+    chk("heatcheck prints under / over shares (the boost row reads under: 100 / 0)", any(l.startswith("boost     bus") and l.split()[-2:] == ["100", "0"] for l in hout))
     chk("hydro_ideal: electricity-weighted ideal and heat / ideal heat; '-' on no samples",
         (hydro_ideal([(1000, 3.0, 6.0), (1000, 2.0, 4.0)]) == ("5.00", "0.500") if hp_cycle.available() else
          hydro_ideal([(1000, 3.0, 6.0)]) == (hp_cycle.NEEDS_VENV, hp_cycle.NEEDS_VENV)) and (hydro_ideal([]) in (("-", "-"), (hp_cycle.NEEDS_VENV,) * 2)))
@@ -1680,8 +1864,8 @@ def selftest():
     brow = next(l for l in hout if " boost " in l).split()
     col = lambda name: brow[len(brow) - len(head) + head.index(name)]   # right-aligned: valid for the columns after the two-word headers
     i = brow.index("boost")
-    chk("hydro printed row: COP after phase n Hz heat W Ic Im Vdc, then ideal and ofid; c-Te and p-Te under their headers",
-        head[head.index("phase") + 8] == "COP" and brow[i + 8] == "2.50" and head[head.index("COP") + 1:head.index("COP") + 3] == ["ideal", "ofid"]
+    chk("hydro printed row: COP after phase n Hz heat W Ic Im Vdc, then ideal, ofid, duty; c-Te and p-Te under their headers",
+        head[head.index("phase") + 8] == "COP" and brow[i + 8] == "2.50" and head[head.index("COP") + 1:head.index("COP") + 4] == ["ideal", "ofid", "duty"]
         and (brow[i + 9] not in ("-", "needs") if hp_cycle.available() else brow[i + 9] == "needs") and col("c-Te") == "4" and col("p-Te") == "7")
     # bus columns: per-row Tuya - bus superheat, rows without a bus value skipped, p10 nearest rank, bus ids and names round-trip
     Hb = [(t, dict(r, suction_superheat=(1.4 if j % 2 else 2), low_pressure_saturation=(-4.6 if j % 2 else -5), **{BUS_LIVE: (25 if j % 2 else 0)}))
@@ -2280,6 +2464,10 @@ def main():
                   (float(args[pr + 1]), float(args[pr + 2])) if pr is not None else None)
     elif cmd == "bands":
         cmd_bands(rows, T, onsets)
+    elif cmd == "gap":
+        cmd_gap(rows, T, onsets)
+    elif cmd == "heatcheck":
+        cmd_heatcheck(rows, T, onsets)
     elif cmd == "aux":
         cmd_aux(S, a, b)
     elif cmd == "alerts":
