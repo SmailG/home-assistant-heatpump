@@ -4294,3 +4294,18 @@ Owner wired the T-CAN485 to CN1 red / white permanently (23:36 "bus is now attac
 Dashboard: the six P23-rule tiles were `columns: full` (the whole 48-unit section on desktop, one line of text and a 2 m slider); now `columns: 12`, one section column, which is still the full width on a phone.
 
 Power-off alert: `script.heat_pump_notify` ran 23:14:23, ten minutes after the 23:04:23 off, through the 23:07 unavailable (the off-or-unavailable template held). Second real fire, first on time. Bus entities live from 23:31:33 (replies 25 / min, compressor on 23:35:14 on the restart).
+
+### 2026-12-16 23:5x — a start COP of 3.0–3.3 after the power-off is the cold return, not the bus
+
+Owner 23:38: "the COP during the startup now reach 3.3 which was not seen before, it seems the COP calculation is a lot higher with the bus data". Control: ramp-up rows (`hydro`) of restarts after a long DP 1 off, every one in the Tuya era, against ordinary ramps.
+
+| start | stream | ramp COP | ramp ideal | ofid | return at the start |
+|---|---|---|---|---|---|
+| 12-16 23:35 (after 30 min off) | bus | 2.98 | 6.61 | 0.436 | 32 |
+| 12-16 11:40 (after the 71 min outage) | Tuya | 3.12 | 7.88 | 0.360 | 29–30 |
+| 12-14 16:06 (after the firmware reset) | Tuya | 3.73 | 8.04 | 0.423 | 28 |
+| 12-08 07:58 (DP 1 restart at probe −6) | Tuya | 1.24 | 4.57 | 0.242 | 44 |
+| ordinary ramps, bus era 12-10/11 | bus | 2.59 | 6.95 | 0.324 | 34 |
+| ordinary ramps, 12-12 | Tuya | 2.17 | 6.16 | 0.315 | 36 |
+
+With the circulation stopped for 30–70 min the return falls to 28–32 °C, so the first minutes run at a 4–8 K lower lift than a natural restart (ideal 6.6–8.0 against 6.2–7.0) and the raw COP reads 3.0–3.7 whichever stream feeds it. The power at 39 Hz is 2140–2315 W after an outage against 2580 W on an ordinary cold ramp, the condensing side. The bus and Tuya unit power are one reading (`pairs` 12-11, 0x0035); the board's heat reads 1.2–1.5 kW under flow x split on these rows too (`heatcheck`), as it did on Tuya rows. Nothing in the stream changed the figure. The lift-normalised ramp (0.36–0.44 after an outage against 0.32 ordinary) is a little better as well, which is a reading against hypothesis J (shell warm-up: a longer off should make the ramp worse, not better); one more item for the boost-loss spec, three restarts only.
