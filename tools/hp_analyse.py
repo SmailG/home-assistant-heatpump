@@ -1835,7 +1835,7 @@ def selftest():
     calc = 1.8 * 5 * HEAT_KW_PER_M3H_K
     chk("heatcheck: heat - flow x split x 1.163 per phase, bus-live (odd rows) and Tuya rows apart; the 20 Hz row without water temperatures and the off rows skipped",
         abs(hc[("boost", "bus")][0] - (6.0 - calc)) < 1e-9 and ("boost", "tuya") not in hc and len(hc[("ramp-up", "tuya")]) == 1
-        and len(hc[("pinned", "tuya")]) == 2 and ("pinned", "bus") not in hc and not any(k[0] == "off" for k in hc) and sum(len(v) for v in hc.values()) == 7)
+        and len(hc[("pinned", "tuya")]) == 1 and ("pinned", "bus") not in hc and not any(k[0] == "off" for k in hc) and sum(len(v) for v in hc.values()) == 6)  # 240 s is the stop transient
     hout = captured(cmd_heatcheck, Hh, Tt, []).splitlines()
     chk("heatcheck prints under / over shares (the boost row reads under: 100 / 0)", any(l.startswith("boost     bus") and l.split()[-2:] == ["100", "0"] for l in hout))
     chk("hydro_ideal: electricity-weighted ideal and heat / ideal heat; '-' on no samples",
