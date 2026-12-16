@@ -344,7 +344,7 @@ about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:4
   Starts per hour is reported, not gated (band design doc 12-08 § 4–5): P01 4 lengthens runs on the boost side and is kWh-neutral (findings 12-07 20:28, 21:00); the lever against cycling is the floor side or the curve. Above 0 °C outdoors the runs shorten and
   starts rise (model: 1.7 per hour at +2 °C, 2.2 at +10 °C); the manual's limit is 4 per hour, and the
   notification automation fires above 3.
-- **The boost's evaporator loss is the compressor speed's, through the mass flow in the coil** (findings 12-09 02:45, 12-16 08:45): at 49 Hz the
+- **? The boost's evaporator loss was attributed to the compressor speed, through the mass flow in the coil; withdrawn to a hypothesis 12-16 09:4x: coil − Te is flat at 4–5 K from 44 to 69 Hz and 1–2 K at the floor, a step between the two states, not a speed curve (findings 12-16 09:4x, table and hypotheses C–J). What follows is the earlier reading.** (findings 12-09 02:45, 12-16 08:45): at 49 Hz the
   saturation temperature sits 3–4 K under the coil and 7–8 K under the air (coil − Te 3–4 K, probe − Te 7–8 K, `hydro`) against 1 K and 4–5 K at the
   35 Hz floor. The compressor pulls about 1.4 times the refrigerant through the same coil, the coil's pressure drop grows with it, and the
   evaporating pressure falls until the band's superheat is met. Neither the initial opening (Te the same at 188, 251 and 290 held) nor the fan

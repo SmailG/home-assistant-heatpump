@@ -4073,3 +4073,32 @@ Per run: of ideal **0.444** (Te −4, Tc 45), inside band 03's probe-2 range (0.
 **Tool correction (commit with this entry):** the boost threshold was point 9 − 5, which at point 9 = 45 is 40 Hz, exactly frequency point 3, so the run's ramp rows and its 39–40 Hz step-down rows (08:56:30, 09:05:30, 09:07:00–09:07:30) were labelled boost (16 boost samples, COP 2.43 before the fix; 12 and 2.41 after). The display rounds a held speed down by at most 1 Hz (59 at 60, 49 at 50, 44 at 45), so the threshold is now **point 9 − 2** (`BOOST_UNDER_POINT9`; selftest cases for 45, 50 and the 60 cap; the −5 mutant fails). For the point-9-at-50 era this moves the 44–47 Hz transition rows (112 recorder state rows against 686 at 49, 12-09..12-16) out of the boost; boost share over 12-10..12-16 under the new definition: 2884 of 5618 running samples (51 %), boost COP 2.36, descent 2.63, pinned 2.44 (`phases`). No figure in the docs cited the 44–47 Hz rows.
 
 Next: runs 2 and 3 the same way (waiter armed); the first band 02 start (probe 3–7) for A16; `alerts` over the day this evening.
+
+### 2026-12-16 09:39 — Correction of 09:1x / 09:26, and the hypotheses for the boost's evaporator loss written before run 2 (owner 09:30: "if A is not the lever, are there C, D, E?")
+
+**Withdrawn.** 09:1x "the gain so far is the compressor's" and 09:26 "a scroll compressor is less efficient at its higher speeds": unchecked attributions. The compressor is a **double-cylinder rotary**, 75.2 ml/rev (spec § 2.5), rated at one speed only (3600 rpm, Te 7.2 / Tc 54.4 °C, four refrigerants, § 2.14–2.20), so the maker gives no efficiency against speed. Run 1's boost ran against **2 K less water** (outlet / return 42 / 38 against the reference's 44 / 40, `hydro --by opening`), which at 2–2.5 % per K is the whole 2.41 against 2.32, and the run's lift-normalised of ideal is 0.444 against band 03's median 0.452 (`cycle`, `bands`): no gain shown. The Te check could not fail: whole-degree sensors, an expected shift of at most 1 K, twelve samples.
+
+**Coil − Te against held speed, every phase on record** (`hydro` 12-07 22:52..12-08 04:46 (60 Hz cap), 12-08 05:00..12-09 02:00 (70 / 75), 12-10..12-16 `--by opening --probe 2 4` (50), run 1 08:55..09:12 (45)):
+
+| Hz | phase | n | probe | coil | Te | coil − Te | probe − Te | SH |
+|---|---|---|---|---|---|---|---|---|
+| 34 | pinned, 12-07/08 | 338 | −4 | −7 | −8 | 1 | 3 | 2 |
+| 34 | pinned, 12-10..16 | 112 | 2 | −1 | −2 | 1 | 3 | 2 |
+| 35 | descent, 12-10..16 | 180 | 2 | −1 | −2 | 1 | 4 | 3 |
+| 37 | descent, run 1 | 7 | 3 | −1 | −3 | 2 | 6 | 3 |
+| 44 | boost, run 1 | 12 | 3 | −1 | −5 | 4 | 8 | 5 |
+| 49 | boost, 12-10..16 | 373 | 2 | −1 | −5 | 4 | 7 | 5 |
+| 61 | boost, 12-07/08 cap | 124 | −6 | −7 | −11 | 4 | 5 | 4 |
+| 69 | boost, 12-08 | 339 | 1 | −4 | −9 | 5 | 9 | 6 |
+
+The gap is a **step between the floor state (1–2 K) and the boost state (4–5 K), flat from 44 to 69 Hz**. A coil pressure drop grows with the square of the mass flow and would read about 2.5 times larger at 69 Hz than at 44; it does not. So **A (speed → coil pressure drop → Te) does not fit the record**, and at a 5 Hz step its own arithmetic gives 0.6 K, under the sensor step, so run 1 could not have shown it either way. The 08:4x reference-doc paragraph and the mechanism-rule bullet that state it as settled are marked "?" in this commit.
+
+**Hypotheses, each with the reading that separates it:**
+- **C, the feed state (superheat / distribution) sets the boost's Te.** The gap tracks the superheat (SH 2–3 → gap 1–2; SH 4–6 → gap 4–5, table), and the boost runs SH 5–6 because the controller closes the valve from the initial opening toward the 7 K band target; a superheating zone takes coil area, UA falls, the two-phase part sits further under the air (probe − Te 7–9 against 3–4). Prediction: a boost whose SH reads 3 reads Te 2 K warmer at the same Hz and probe; the 44 Hz boost keeps Te −5 while SH stays 5 (run 1: yes). Lever if true: the band target superheat (A03–A10) for the boost, against the open-valve risk the 7 K targets were raised to close (12-08 06:30, 16:46). Discriminator: boost rows SH against coil − Te across runs (`hydro --by opening`), the bus's bSH p10 against bTe.
+- **D, the water side (lift).** Run 1's whole gain is the 2 K lower outlet. Prediction: at matched outlet ± 1 K and probe ± 1 the boost COP at 44 and 49 Hz differs by ≤ 2 % (inside quantisation), and the per-run of ideal does not move. Discriminator: per-phase `of ideal` (lift-normalised with Tc = outlet + 2 K) in `hydro`, to be added; `cycle` per run.
+- **E, the compressor's and inverter's own efficiency against speed.** What remains in the boost's of ideal once Te and Tc are matched; direction unknown (no maker curve). Resolution ± 3 % needs ten or more runs at matched probe.
+- **F, heat flux through the coil area (Te = air − Q / UA).** 12 % less heat takes a proportional 0.5–1 K off probe − Te (7 → 6–6.5; unchecked arithmetic). Run 1 read 8 at probe 3: invisible on one integer run. Discriminator: boost probe − Te over ten runs, `hydro --by opening --probe`.
+- **G, instrument.** Heat read 7 kW for the first six boost rows and 8 for the last six at the same power (`raw`): the 2.41 sits on a quantisation step, ± 7 % per run.
+- **J, warm-up.** The first boost rows carry the shell and condenser warm-up; a slower, longer boost dilutes it. Discriminator: boost COP by minutes since start, same minute at both speeds (bucket not built).
+
+**Order:** per-phase of ideal in `hydro` before run 2 is read; C and D are judged on the existing record plus runs 2–3; E and F need ten runs; A's residual needs the bus (0.5 K Te).
