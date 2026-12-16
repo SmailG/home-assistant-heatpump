@@ -14,7 +14,7 @@ One line per open item with where it is tracked; the detail, verdicts and eviden
 - Band 04: forced DP 1 off / on at probe ≤ −5 for the first start at 160; `DMO_REVERT=1`; A06 6 K later; band 03 A17 → 160 after a start at 160: `docs/heatpump_band_design_2026-12-08.md` § 7.
 - Defrost difference P14 7 after two nights; A01 20 s and the opening steps on alternating nights (A01 30 s showed no effect either way, findings 12-10 16:44, 17:06): `docs/heatpump_potential_optimisations.md` items 16, F6.
 
-- **P23 by tariff block and room trim, live since 12-16 07:13** (38 / 39 / 40; first successful write still to be seen at 13:00 or the first trim crossing): judge after a week by `tariff`, `room`, `window` of ideal; the Smart Grid blocked state on the SG / EVU terminals stays the long-term pause lever (pump-while-blocked unchecked): `docs/heatpump_potential_optimisations.md` item 26.
+- **P23 by tariff block and room band at the four boundaries, live since 12-16** (38 / 39 / 40; first successful write still to be seen, 13:00 today at the earliest): judge after a week by `tariff`, `room`, `window` of ideal; the Smart Grid blocked state on the SG / EVU terminals stays the long-term pause lever (pump-while-blocked unchecked): `docs/heatpump_potential_optimisations.md` item 26.
 - **Base-plate heating cable** (owner-added, 108 W at probe ≤ 2 °C in off periods): read the bus flag during runs on a cold night, then a relay with a post-defrost duty: item 27.
 - **Install the Home Assistant companion app** so `notify.notify` exists: until then the new alerts (DP 1 off, external parameter change, stale data) reach only the persistent-notification pane.
 

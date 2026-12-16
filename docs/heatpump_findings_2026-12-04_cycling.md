@@ -3933,3 +3933,19 @@ about 23:00 (room 24.2, trim on) and stayed 39 to 07:00: on a cold night the roo
 bound. The mild evening hours (room 23.9–24.0 at 4–6 °C) would have kept the raise. Prediction for the first cold night: the room holds
 24.0–24.2 instead of 24.2–24.3 at probe 0–2, judged by `room` by probe band over three nights against the 12-14 to 12-16 rows above; cost:
 the P23 38 hours run 0.6 K lower water than now, so `window` of ideal should not fall. Timeline row 07:13.
+
+### 2026-12-16 07:18 — P23 rule revised on owner's instruction 07:14: four adjustment points only, cold-room compensation in the cheap blocks
+
+Owner 07:14: "The automation should keep only the 4 adjustment points rather then introducing more, it should also prioritise to compensate
+in the cheap periods when underperforming." The trim flag and its automation (07:13 entry) are removed; the room is read at the boundary
+itself, with no hysteresis needed at four reads a day. Live since the 07:18 restart (config check clean, "attached to tuya MQ" 1, no error;
+room 24.1 at start, desired 39 = live, no write; the removed entities read `unavailable` in the recorder, which is their last row).
+
+| room at the boundary | lower-tariff block (22–07 Mon–Sat, 13–16 Mon–Sat, Sunday) | higher-tariff block |
+|---|---|---|
+| ≥ 24.2 (`heat_pump_room_high`) | 38 | 38 |
+| < 23.9 (`heat_pump_room_low`) | 40 (compensate where it is cheap) | 39 (wait for the cheap block) |
+| in band | 40 if the block precedes a higher one (preload), else 39 | 39 |
+
+Base 39, raise 1, clamp to the entity's range; helpers `heat_pump_room_high` / `heat_pump_room_low` replace `heat_pump_room_trim_on/off`.
+Judge as in the 07:13 entry; the first write is still to be seen (13:00 today: 40 if the room is under 24.2 then).
