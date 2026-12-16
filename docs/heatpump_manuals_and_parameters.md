@@ -344,8 +344,8 @@ about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:4
   Starts per hour is reported, not gated (band design doc 12-08 § 4–5): P01 4 lengthens runs on the boost side and is kWh-neutral (findings 12-07 20:28, 21:00); the lever against cycling is the floor side or the curve. Above 0 °C outdoors the runs shorten and
   starts rise (model: 1.7 per hour at +2 °C, 2.2 at +10 °C); the manual's limit is 4 per hour, and the
   notification automation fires above 3.
-- **Runs at a mild probe (4–11 °C) never pin** (findings 12-09 17:22, 12-10 18:59): the start lands in band 01 (opening 300, probe 8–11 on 12-10) or
-  band 02 (260: probe 4–9 on 12-09, probe 7 at 11:03 on 12-10), the boost at 50 Hz lifts the return in 5–8 min, and the loop warms faster than the valve closes (5 steps a minute
+- **Runs at a mild probe (3–11 °C) never pin** (findings 12-09 17:22, 12-10 18:59, 12-16): the start lands in band 01 (opening 300, probe 8–11) or
+  band 02 (260, probe 3–7; 76 starts 12-10..12-16, `bands`), the boost at 50 Hz lifts the return in 5–8 min, and the loop warms faster than the valve closes (5 steps a minute
   at A01 25 s), so the run ends in the descent at target + 2 with the valve still at 130–258 after 10–24 min, one start an hour. Lift-normalised efficiency
   there is lower than at night: of ideal 0.401–0.420 over 8 runs at probe 7–11 (12-10 12:12–17:41, Te 0, Tc 40–43, COP 2.59–2.81) against 0.443–0.453 at probe 2 at night
   (Te −3, Tc 48, COP 2.35–2.39, pinned 3–4.5 min). Not attributed to the valve; the candidates (compressor efficiency and fixed loads at a small pressure ratio,
@@ -761,7 +761,7 @@ Not settled yet (most need someone at the pump):
 
 - **The 35 Hz trial (F2)** was judged 2026-12-07 18:55 (findings): safe, no demonstrated whole-day gain; no setting tried is separable on the
   whole-window kWh electricity per kWh heat (0.47–0.51 everywhere; findings 20:10). Live values: § What is normal now; queue and verdicts: tracker.
-  Open: the whole-day kWh per degree-day over 3 non-sun days once the probe is moved; band 02 at 260 (starts on record: 12-08 10:26 at probe 3, the 12-09 mild runs at probe 4–9, 12-10 11:03 at probe 7);
+  Open: the whole-day kWh per degree-day over 3 non-sun days once the probe is moved; band 02 at 260 is identified (probe 3–7, 76 starts 12-10..12-16) and reads 10 % under band 03 per run because its runs never pin (findings 12-16 08:13 and after; A16 260 → 200 is the candidate);
   behaviour at other ambient bands.
 - **The per-band redesign** (`heatpump_band_design_2026-12-08.md` § 7, owner's decisions): the band 04 initial opening (A18) at 160 awaits its first start at
   probe ≤ −5 (a forced DP 1 off / on is the sure way and the owner's decision; the index's function is ≈ until a start reads 160); the ambient − coil difference to defrost (P14) at 6 K is judged by `defrosts` per compressor hour over two

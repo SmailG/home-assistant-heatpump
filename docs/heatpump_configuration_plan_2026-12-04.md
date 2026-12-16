@@ -221,7 +221,7 @@ metric is unaffected.
    tonight; the whole-window kWh electricity per kWh heat (`hp_analyse.py window`, checked against the meters) reads 0.47–0.51 at every
    setting tried (40 Hz / 250, 35 Hz / 250, 220, 200), so none is separable on single windows; A01 25 → 20 s, the band 04 opening and a
    60 Hz boost are decided, if at all, by alternating nights (three each) with that figure; P01 3 → 4 only for fewer starts (the boost runs
-   until return = target, so the extra restart depth is heated at 70 Hz; kWh effect unmeasured); band 02 at 260 observed at its first warm start; P14 5 → 6/7 after the ambient-probe move
+   until return = target, so the extra restart depth is heated at 70 Hz; kWh effect unmeasured); band 02 at 260 = probe 3–7, 10 % under band 03 per run, its runs never pin (findings 12-16; tracker item 2); P14 5 → 6/7 after the ambient-probe move
    (tracker items 16, 17); F5 (R12 = 30) only after the superheat margin is shown at 35 Hz and a gauge check or Power World's yes. Cloud
    writes carry the whole-set diff; the fan table (D03–D08) is display-only. The parameters are identified (reference doc § Modbus
    protocol and § Display factory menu).

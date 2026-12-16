@@ -102,7 +102,7 @@ one night settles safety, alternating nights (three at each value) settle effici
 | band | opening (DP) | probe at start | share of starts | opening now → step 1 → step 2 | target superheat | lower limit | status |
 |---|---|---|---|---|---|---|---|
 | 00 | A14 121[17] | warmest, unseen | 0 | 350, keep | 7 (A02) | 100 | unobserved: no change until seen |
-| 01 | A15 121[18] | +5 … +8 (or band 02) | 2 | 300, keep until identified | 6 (A03) | 100 | identify at the next warm start, then follow band 03 |
+| 01 | A15 121[18] | +8 … +11 (17 starts 12-10..12-16) | few | 300, keep (per-run of ideal 0.407–0.420, like band 02's; the same closing-time case once band 02's step is read) | 6 (A03) | 100 | observed |
 | 02 | A16 121[19] | +3 … +7 (76 starts 12-10..12-16) | about a third in mild weeks | 260 → 200 candidate (per-run of ideal 0.405–0.412 against band 03's 0.442–0.452; findings 12-16 08:13) | 6 (A04) | 80 | observed; the step waits on `hydro --by opening` and the owner |
 | **03** | **A17 122[0]** | −4 … +2 | ~95 % | **200 → 160 → 140 → 100** | 7 (A05) since 12-08 16:46 (§ 7 item 8) | 80 (A33) | observed; most of the season's hours |
 | **04** | **A18 122[1]** | ≤ −5 | 1 | **200 → 160 → 140 → 100** (owner 12-08 17:30: safety first, 160 before 140) | 7 (A06) since 12-08 16:46 (§ 7 item 8); 6 K a later single-night step if the defrost rate or the descent figures ask for it (owner's decision pending) | 80 | observed; the cold nights where the load exceeds the floor |
@@ -164,7 +164,7 @@ waits for two equal ones.
 - Do the opening, target and limit tables share one band index? Tonight's test is consistent with it (band 04 opened at 200 and A06
   responded) but 200 is also A17's value, so it is not proof. A start in band 03 after the A17 change shows it: the opening changes, then
   A05 (not A06) should move the valve.
-- The warm band's identity (300 = band 01, 260 = band 02 at the next start above +3) and the thresholds of bands 00–02 and 05–07.
+- The thresholds of bands 00 and 05–07 (300 = band 01 at probe 8–11 and 260 = band 02 at probe 3–7 are settled, `bands` 12-10..12-16).
 - Why an open valve starves this coil at 55–70 Hz (capacity −30 % at target superheat): circuit (charge, restriction) or sensor placement;
   tracker item 15; a gauge check by an installer. The redesign works around it, it does not explain it.
 - Band 04 has one start on record. Its values are proposed from band 03's data and tonight's test.

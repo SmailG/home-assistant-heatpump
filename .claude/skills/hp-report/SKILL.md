@@ -18,6 +18,8 @@ Each line is a mistake made and corrected in this project (findings 12-07 17:58 
   and `window` outlet C; the target is 2–3 K above the inlet at every ambient because the pump cycles on the return (findings 12-16).
 - **The right figure for a setting is `window` (kWh electricity per kWh heat over whole runs)**, start-aligned. Phase medians cannot compare
   settings because the phases' shares differ by setting. Boosts compare by `boost` at the same probe ± 1 K and return ± 2 K.
+- **A band or opening question: `bands` then `hydro --by opening --probe LO HI`**, never the period-grouped `hydro` (it labels every row with A17). Read the
+  probe x opening table for a step between openings at the same probe; the per-phase table names the losing phase (pinned share).
 - **Settings across different weather: `of ideal`** (`window` column, `cycle` per run; run `cycle` under `.venv/bin/python -I`). It divides out the lift; the
   Of ideal is not flat against lift (0.40–0.44 mild, 0.43–0.47 cold): bin the `cycle` rows by ideal COP and compare like regimes; a whole-day figure mixes them
   (findings 12-14 00:05). Prefer a within-day A/B, the same day split at the change, to any between-day comparison.

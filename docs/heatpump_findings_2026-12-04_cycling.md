@@ -4000,3 +4000,24 @@ Reading: of ideal is flat from probe −1 to 2 (0.442–0.452) and flat from 4 t
 Mechanism: not yet named per phase. `hydro` groups by setting period, not by the opening at the start, so it cannot split the 260 runs' boost and descent from the 200 runs' (every row reads "open 200", the timeline's A17 value). Candidates from the record: the longer closing time from 260 (15 min against 12 to the valve limit, design doc § 1), and the 12-09 02:45 finding that the opening does not move the boost's Te (the Te medians above agree: 260 runs sit 1 K warmer, not colder). A `hydro --by opening` grouping is the instrument that would name it; a tool step before any write.
 
 Candidate write (owner's decision, one write a night, factory group DP 121[19] = parameter_group_4 index 19, stored half: 100): heating band 02 initial opening (A16) 260 → 200, the "follow band 03" step of the design doc § 4. Prediction: band 02 runs at probe 4–7 read of ideal 0.44–0.46 instead of 0.40–0.42, judged by this table over two nights with starts at probe 4–7; no change in starts/h or run length (both 18–20 min today). Revert: 130 stored.
+
+### 2026-12-16 08:33 — Which phase loses band 02's 10 %: the floor phase, which never reaches the pinned state (owner 08:26; `bands`, `hydro --by opening`)
+
+Tool work first (owner: make it reusable): `bands FROM TO` is the 08:13 join as a subcommand (per run: probe at the start, opening 60 s in, boost peak, minutes, Te, Tc, of ideal; runs with a defrost onset inside or a peak more than 5 Hz over point 9 are flagged and left out of the probe x opening table), and `hydro --by opening [--probe LO HI]` groups the per-phase medians by the opening the run started at, keeping only runs whose start probe lies in the range. 16 selftest cases, 7 mutants killed (opening read at the start row, defrost not excluded, rise bound, probe filter inverted, off rows under a filter, run_at at the stop row, probe not rounded). `bands` over 12-10 .. 12-16 reproduces the 08:13 table exactly (212 runs; 5 defrost, 2 rise; the 12-13 23:25 run's 60 peak is now inside the 5 Hz allowance).
+
+`hydro --by opening`, 12-10 00:00 .. 12-16 06:05, runs starting at probe 2–4 (both bands serve there):
+
+| opening (band) | phase | n | Hz | heat kW | W | COP | Te | coil − Te | SH | out / ret |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 260 (02) | boost | 409 | 49 | 7.9 | 3472 | 2.28 | −4 | 4 | 5 | 43 / 38 |
+| 260 (02) | descent | 349 | 35 | 6.1 | 2366 | 2.58 | −1 | 1 | 3 | 45 / 42 |
+| 260 (02) | pinned | **2** | 35 | 6.7 | 2378 | 2.82 | −2 | 1 | 2 | 47 / 43 |
+| 200 (03) | boost | 376 | 49 | 8.4 | 3622 | 2.32 | −5 | 4 | 5 | 44 / 40 |
+| 200 (03) | descent | 180 | 35 | 6.8 | 2563 | 2.65 | −2 | 1 | 3 | 47 / 43 |
+| 200 (03) | pinned | **112** | 34 | 6.8 | 2480 | 2.72 | −2 | 1 | 2 | 48 / 44 |
+
+Probe 3 only: 260 → boost 2.26 (n 77), descent 2.69 (48), pinned 2 samples; 200 → boost 2.42 (46), descent 2.69 (17), pinned 2.88 (16). The plateaus: probe 4–7 at 260 (1309 boost, 1143 descent, **0 pinned**); probe −1..2 at 200 (987 boost, 313 descent, 703 pinned).
+
+**Reading.** The 260 runs spend their whole floor phase as an open-valve descent and never reach the limit (2 pinned samples in 351 floor samples at probe 2–4, none at all at probe 4–7), where the 200 runs at the same probe pin for 38 % of their floor time (112 of 292). The floor phase at the limit reads COP 2.72–2.88 against 2.58–2.69 with the valve still open, and the 200 runs' boost reads higher heat at the same power (8.4–8.5 against 7.9 kW, integer kW, COP 2.32–2.42 against 2.26–2.28). The mechanism is the closing time (design doc § 1): from 260 the valve needs about 15 min to reach 80 at 5–7 steps a minute, and an 18–20 min run has 8–10 min of floor phase, so it ends before the valve gets there; from 200 it needs about 12 min and the longer cold runs reach the limit. The opening's lever is the time to the limit, not the boost's Te (12-09 02:45 stands: Te is −4 / −5 in both boosts). This is also why "runs at a mild probe never pin" (reference doc § What is normal now): at probe 4–7 every start is a band 02 start at 260.
+
+**Write candidate stands, with the losing side named:** heating band 02 initial opening (A16, DP 121[19], stored 130) 260 → 200 (stored 100). Prediction: band 02 runs at probe 4–7 gain pinned samples (0 today) and read of ideal 0.44–0.46 (`bands`), descent share falls, boost unchanged in length; revert 130. Judge with `bands` and `hydro --by opening --probe 4 7` after two nights with starts in that range.

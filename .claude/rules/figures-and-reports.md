@@ -21,6 +21,10 @@ Applies to every session: a report is written in the chat, not in a file, so thi
 - **Judge a curve, hysteresis or flow change by the water, never by the target:** `room` water mean and target-inlet by probe band for the
   house side, `window` outlet C for the compressor side (both since 12-16). The target is what the pump aims at; the offset under it is the
   cycling, and it is the same at every ambient (findings 12-16 07:3x).
+- **A band question (which opening served, is one band worse) is answered by `bands` (per-run of ideal by probe x opening, defrost and rise runs
+  left out) and `hydro --by opening --probe LO HI` for the phase, never by `hydro`'s period groups, which label every row with band 03's A17
+  and mix the bands (12-16). A step between two openings at the same probe is the band; a step within one opening is the lift trend. A join of
+  two subcommands' outputs by hand is an ad-hoc figure: make it a subcommand first (the 08:13 table became `bands`).
 - **Compare settings with `window`** (kWh electricity per kWh heat over whole runs, aligned to run starts), never with phase medians: the
   phases' shares differ by setting.
 - **`of ideal` (`window`, `cycle`) is the lift-normalised efficiency: compare settings across different weather with it.** The condensing temperature is

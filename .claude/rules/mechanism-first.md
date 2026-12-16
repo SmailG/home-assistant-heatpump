@@ -24,6 +24,10 @@ Applies to every session: a setting is proposed in chat, so this rule has no `pa
   (P01) change moves the target relative to that mean, not the mean the house needs, so a lower target bought with a narrower band is the
   same water renamed, plus more starts; a flow change moves the split (4 K at 1.83 m³/h and 6.3 kW; 3.5 K at the circuit's 2.07 maximum),
   worth about half a percent of COP. Only a room term, the radiator side or the room setpoint change the slope (findings 12-16 07:3x).
+- **An initial opening's lever is the time to the valve limit, not the boost's evaporator temperature.** A run whose floor phase is shorter than the
+  valve's closing time from its opening never reaches the pinned state and spends the floor as an open-valve descent (band 02 at 260: 0 pinned
+  samples at probe 4–7, 2 in 351 at probe 2–4, against 38 % pinned for band 03 at 200 at the same probe; findings 12-16). Judge an opening step by
+  `hydro --by opening` pinned share and `bands` of ideal at matched probe.
 - **A reference must itself be efficient.** The 70 / 75 Hz boost is inefficient by construction at every setting including factory; compare a
   boost change against the floor's lift-normalised efficiency at the same probe, not against another 70 Hz boost.
 
