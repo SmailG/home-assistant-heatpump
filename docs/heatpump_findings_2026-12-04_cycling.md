@@ -3906,3 +3906,30 @@ write only silences the external-change alert for 10 min). The schedule's `homea
 restart inside a raised block writes immediately. **Fix, owner's decision (tracker item 26):** raise 1 instead of 2 (P23 40, +0.6 K water at
 P24 6, the most the range allows above 39), or base 38 / raise 2 (P23 38 in the higher blocks, 0.6 K less than now), plus a clamp of the
 desired value to the entity's `max` so an out-of-range write can never fail silently again. Nothing changed on the pump.
+
+### 2026-12-16 07:14 — Room trim on P23 and the schedule rebuilt (owner go 07:10 "Do it"); live since the 07:13 restart
+
+**Why.** `room` since the 6/39 curve took effect (12-14 17:00 to 12-16 06:00), hourly means by probe band: 23.6–23.9 at 6–8 °C, 23.9–24.0 at
+4–6, 24.1–24.2 at 2–3, 24.2–24.3 at 0–1; night hours alike (12-15 02:00–05:00 at 4.4–5.0 °C: 23.9–24.0; 12-16 00:00–05:00 at 0.1–1.6 °C:
+24.2–24.3). The slope is still too steep for the house, and the curve cannot be flattened inside the range: the formula is 20 + P24/10 ×
+(P23 − ambient) with P23 ≤ 40 (reference doc), so 39 °C water at 7 °C ambient needs P23 ≥ 39 at slope 6; slope 5 needs P23 46, and the
+owner's 12-10 rule (rotate about +1 °C) gives 47. Base 38 at slope 6 was the 12-13/14 night, room 23.8 at 3.5–5.8 °C (findings 12-14 15:04).
+Owner 06:58: "The slope still seems to raise house temp when it gets colder"; 07:10 "Do it".
+
+**What runs now** (`heatpump_automations.yaml`, `configuration.yaml`; config check clean, restart 07:13, "attached to tuya MQ" 1, no error):
+
+| helper / rule | value |
+|---|---|
+| `input_boolean.heat_pump_room_trim` | on when the room (`sensor.wifi_t_h_temperature`) ≥ `heat_pump_room_trim_on` 24.2, off when it falls under `heat_pump_room_trim_off` 23.9 (rule `heat_pump_room_trim`, on every room update and on HA start) |
+| `heat_pump_tariff_p23_schedule` | desired P23 = base 39 + raise **1** (was 2, out of range) in the lower blocks that precede a higher one − 1 while the trim is on, clamped to the entity's min / max; evaluated at 07:00, 13:00, 16:00, 22:00, on every trim change and on HA start; writes only when it differs from the live value, through `script.heat_pump_write_p23` |
+| the 24.3 room ceiling helper | removed; the trim replaces it |
+
+So P23 runs 38 (expensive block, room ≥ 24.2), 39 (expensive block, room under 23.9 again; or cheap block with the trim on), 40 (cheap block,
+trim off). At 07:13 the room read 24.1, trim off, desired 39 = live: no write (recorder). **The write path has still never succeeded** (both
+12-15 attempts failed on the range): the first real test is the 13:00 boundary (40 if the room is under 24.2) or the first trim crossing.
+
+**Replay on last night's rows (by hand from `room`, not a tool figure):** with these rules P23 would have gone 40 at 22:00 (room 24.1), 39 at
+about 23:00 (room 24.2, trim on) and stayed 39 to 07:00: on a cold night the room trim cancels the tariff raise, which is the intended
+bound. The mild evening hours (room 23.9–24.0 at 4–6 °C) would have kept the raise. Prediction for the first cold night: the room holds
+24.0–24.2 instead of 24.2–24.3 at probe 0–2, judged by `room` by probe band over three nights against the 12-14 to 12-16 rows above; cost:
+the P23 38 hours run 0.6 K lower water than now, so `window` of ideal should not fall. Timeline row 07:13.
