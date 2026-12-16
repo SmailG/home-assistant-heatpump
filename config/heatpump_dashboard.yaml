@@ -33,6 +33,17 @@ views:
           - {type: tile, entity: sensor.heat_pump_fault_code, name: Fault detail code, icon: mdi:alert-circle-outline}
 
           - type: heading
+            heading: "Tariff (EPBiH two-rate; lower 13-16 and 22-07 Mon-Sat, all Sunday)"
+            icon: mdi:cash-clock
+          - {type: tile, entity: select.heat_pump_electricity_by_tariff, name: Block now, icon: mdi:clock-outline, tap_action: {action: more-info}}
+          - {type: tile, entity: sensor.heat_pump_electricity_by_tariff_higher, name: Higher tariff since 12-02, icon: mdi:flash-triangle-outline}
+          - {type: tile, entity: sensor.heat_pump_electricity_by_tariff_lower, name: Lower tariff since 12-02, icon: mdi:flash-outline}
+          - {type: tile, entity: sensor.heat_pump_lower_tariff_share_since_12_02, name: Lower-tariff share, icon: mdi:percent-outline}
+          - {type: tile, entity: sensor.heat_pump_electricity_cost_since_12_02, name: Cost since 12-02 (energy only), icon: mdi:cash}
+          - {type: tile, entity: sensor.heat_pump_electricity_by_tariff_month_higher, name: Higher tariff this month, icon: mdi:flash-triangle-outline}
+          - {type: tile, entity: sensor.heat_pump_electricity_by_tariff_month_lower, name: Lower tariff this month, icon: mdi:flash-outline}
+
+          - type: heading
             heading: Cycle
             icon: mdi:sync
           - {type: tile, entity: binary_sensor.heat_pump_compressor_running, name: Compressor, icon: mdi:engine-outline}

@@ -174,6 +174,24 @@ template:
         state: >
           {% set t = as_datetime(states('sensor.heat_pump_compressor_state_since')) %}
           {{ ((now() - t).total_seconds() / 60)|round(0) if t is not none and is_state('binary_sensor.heat_pump_compressor_running', 'off') else 0 }}
+      # Cost at the EPBiH 2025-09-01 household price list (19.88 / 9.94 feninga per kWh, energy only, no VAT or network fees), hp_analyse.py `tariff`.
+      - name: "Heat pump electricity cost since 12-02"
+        unique_id: pw_hp_cost_by_tariff
+        unit_of_measurement: "KM"
+        state_class: total
+        icon: mdi:cash
+        state: >
+          {{ (states('sensor.heat_pump_electricity_by_tariff_higher')|float(0) * 0.1988
+              + states('sensor.heat_pump_electricity_by_tariff_lower')|float(0) * 0.0994)|round(2) }}
+      - name: "Heat pump lower-tariff share since 12-02"
+        unique_id: pw_hp_lower_share
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:percent-outline
+        state: >
+          {% set h = states('sensor.heat_pump_electricity_by_tariff_higher')|float(0) %}
+          {% set l = states('sensor.heat_pump_electricity_by_tariff_lower')|float(0) %}
+          {{ (100 * l / (h + l))|round(0) if h + l > 0 else none }}
       - name: "Heat pump COP today"
         unique_id: pw_hp_cop_today
         state_class: measurement
@@ -482,6 +500,16 @@ utility_meter:
   heat_pump_electricity_today:
     source: sensor.heat_pump_electricity_total
     cycle: daily
+  # Electricity by EPBiH tariff block (two-tariff meter, owner 12-15; lower 13-16 and 22-07 Mon-Sat, all Sunday). The select entity is switched by
+  # the automation "Heat pump: EPBiH tariff block" at 00:00 / 07:00 / 13:00 / 16:00 / 22:00 and on HA start. No cycle = never resets ("since 12-02":
+  # the record before the meter existed is loaded once by "Heat pump: load the tariff meters' history", utility_meter.calibrate on a fresh meter).
+  heat_pump_electricity_by_tariff:
+    source: sensor.heat_pump_electricity_total
+    tariffs: [higher, lower]
+  heat_pump_electricity_by_tariff_month:
+    source: sensor.heat_pump_electricity_total
+    cycle: monthly
+    tariffs: [higher, lower]
   heat_pump_heat_today:
     source: sensor.heat_pump_heat_total
     cycle: daily

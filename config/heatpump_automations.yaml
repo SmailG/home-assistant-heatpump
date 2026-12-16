@@ -333,3 +333,75 @@
           return {{ states('sensor.heat_pump_water_inlet_best') }} °C, all unchanged since
           {{ states.sensor.heat_pump_water_inlet_best.last_changed.astimezone().strftime('%H:%M') }}. Check the log for "attached to tuya MQ"
           and the recorder; the figures at the live edge are not final.
+
+- id: heat_pump_tariff_block
+  alias: "Heat pump: EPBiH tariff block"
+  description: >
+    Switches the two tariff meters' select entities at every block boundary and on HA start. Lower tariff: 13-16 and 22-07 Monday to
+    Saturday, all Sunday (EPBiH household two-tariff winter clock, owner 12-15; hp_analyse.py `tariff` uses the same table). Native time
+    conditions only; the Monday 00-07 block is covered by the 22-07 window (its weekday is Monday).
+  initial_state: true
+  mode: single
+  triggers:
+    - trigger: time
+      at: ["00:00:00", "07:00:00", "13:00:00", "16:00:00", "22:00:00"]
+    - trigger: homeassistant
+      event: start
+  actions:
+    - choose:
+        - conditions:
+            - condition: or
+              conditions:
+                - condition: time
+                  weekday: [sun]
+                - condition: time
+                  after: "13:00:00"
+                  before: "16:00:00"
+                - condition: time
+                  after: "22:00:00"
+                  before: "07:00:00"
+          sequence:
+            - action: select.select_option
+              target:
+                entity_id: [select.heat_pump_electricity_by_tariff, select.heat_pump_electricity_by_tariff_month]
+              data:
+                option: lower
+      default:
+        - action: select.select_option
+          target:
+            entity_id: [select.heat_pump_electricity_by_tariff, select.heat_pump_electricity_by_tariff_month]
+          data:
+            option: higher
+
+- id: heat_pump_tariff_meters_load_history
+  alias: "Heat pump: load the tariff meters' history"
+  description: >
+    Runs once: on the first HA start after the meters were created (both total-meter tariffs under 1 kWh), it calibrates them to the
+    electricity the pump took per block from 2026-12-02 00:00 to the instant of that start, read from the recorder with
+    hp_analyse.py `tariff`. After that the condition is false forever (the meters keep their state across restarts). The monthly meters
+    start at the deploy and are not loaded.
+  initial_state: true
+  mode: single
+  triggers:
+    - trigger: homeassistant
+      event: start
+  conditions:
+    - condition: numeric_state
+      entity_id: sensor.heat_pump_electricity_by_tariff_higher
+      below: 1
+    - condition: numeric_state
+      entity_id: sensor.heat_pump_electricity_by_tariff_lower
+      below: 1
+  actions:
+    - delay: {seconds: 30}
+    - action: utility_meter.calibrate
+      target: {entity_id: sensor.heat_pump_electricity_by_tariff_higher}
+      data: {value: "278.42"}
+    - action: utility_meter.calibrate
+      target: {entity_id: sensor.heat_pump_electricity_by_tariff_lower}
+      data: {value: "391.82"}
+    - action: logbook.log
+      data:
+        name: "Heat pump tariff meters"
+        entity_id: sensor.heat_pump_electricity_by_tariff_lower
+        message: "loaded with the record 2026-12-02 00:00 to the deploy: higher 278.42 kWh, lower 391.82 kWh (hp_analyse.py tariff)"
