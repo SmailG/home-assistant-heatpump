@@ -4218,3 +4218,16 @@ The advisor's second review: in a normal run the valve closes at a fixed rate fr
 **What is left for the boost's superheat of 5–6 K against the floor's 2–3** (the cause of its 3 K colder Te, the gas approach being flat): not the compressor speed (SH 5 at 44 and at 49 Hz, runs 1–3 against the reference; 6 at 69 Hz), not the fan (12-05), not the valve position (above), not the run age (5 in both bins). The band target moved it: 5 → 7 K on 12-08 16:46 read the 69 Hz boost's SH 5 → 6 (one night, whole-degree sensors). The picture that fits all of it: **with the valve free of its limit the controller holds the superheat in a band under the target (about target − 2), whatever the position; at the limit the superheat is whatever the load leaves (2–3 K)**. That is a hypothesis (C, reframed again), and its test is a controlled target step read on the boost's SH: A05 7 → 6 for one night with the open-valve rule armed, expected boost SH 5 → 4, Te +1 K, boost COP +2–2.5 %, about 1 % of the day, against the 12-08 risk that a lower target weakens the closing drive in modulation (the bistability). **The 10:5x withdrawal of that step as a "no-op" was itself unearned; it is back on the table as an owner's decision, small, not recommended before the A16 and 45 Hz results are read.** The 12-08 06:07–06:25 closing test (one episode, the poor branch at SH 3–4 wide open) stands as the one case where the position did move the gaps; it is the open-valve branch, not the normal boost.
 
 **Run 3 note** (10:11–10:23): probe − coil read 6–8 K with the coil at 0 °C, above the 4 K fan watch line, which was set for probe 2–4. `weather` 10:00: sunny, 7.2 °C, RH 69 %, dew point 1.8 °C; the probe read 5–8, close to the station. The coil sits under the dew point, so the air side carries a latent load there; whether that holds the coil at 0 is unchecked. The "mean 0.437 across three runs" in the 10:2x entry is dropped: the runs sit at different probes.
+
+### 2026-12-16 12:00 — Run 4 after the writes (11:42–11:59, probe 10–11, band 01 at opening 300): boost 44–45 Hz with SH 5 flat while the valve closed 287 → 248; ofid as the reference; 0 alert fires; the bus still not up
+
+`runs`' opening column reads the timeline's A17 (200 → 226 floor-start); the actual first opening was 300 (`raw` 11:41:30), band 01. `hydro --by opening 11:41..12:00`:
+
+| phase | n | Hz | heat kW | W | COP | ideal | ofid | Te | SH | valve | out / ret |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| ramp-up | 7 | 39 | 6.9 | 2211 | 3.12 | 7.88 | 0.360 | 0 | 4 | 300–294 | 34 / 30 |
+| boost | 16 | 44 | 8.2 | 2792 | 2.94 | 6.75 | 0.435 | 0 | 5 | 287 → 248 | 38 / 34 |
+| step-down | 3 | 39 | 7.2 | 2542 | 2.83 | 6.41 | 0.454 | 0 | 5 | 234 | 40 / 36 |
+| descent | 8 | 34 | 6.4 | 2184 | 2.93 | 6.44 | 0.456 | 1 | 5 | 226 → 202 | 41 / 37 |
+
+The boost's superheat held 5 K while the valve closed 40 steps, the 12:00 reading of the second correction on a live run. Boost ofid 0.435 in the mild regime (ideal 6.75, where 0.40–0.44 is the 12-14 band). Four runs at 44–45 Hz: boost ofid 0.449 / 0.425 / 0.437 / 0.435 at probe 2 / 4 / 7 / 10. `alerts 10:30..12:00`: 0 fires. The bus counter is still unavailable (12:0x); the LAN sweep at 11:2x found no device with the sniffer's MAC A0-DD-6C-67-EA-04 (router page, owner 11:10), so the board has not joined Wi-Fi. Waiter armed for run 5.
