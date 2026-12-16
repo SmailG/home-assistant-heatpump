@@ -4309,3 +4309,28 @@ Owner 23:38: "the COP during the startup now reach 3.3 which was not seen before
 | ordinary ramps, 12-12 | Tuya | 2.17 | 6.16 | 0.315 | 36 |
 
 With the circulation stopped for 30–70 min the return falls to 28–32 °C, so the first minutes run at a 4–8 K lower lift than a natural restart (ideal 6.6–8.0 against 6.2–7.0) and the raw COP reads 3.0–3.7 whichever stream feeds it. The power at 39 Hz is 2140–2315 W after an outage against 2580 W on an ordinary cold ramp, the condensing side. The bus and Tuya unit power are one reading (`pairs` 12-11, 0x0035); the board's heat reads 1.2–1.5 kW under flow x split on these rows too (`heatcheck`), as it did on Tuya rows. Nothing in the stream changed the figure. The lift-normalised ramp (0.36–0.44 after an outage against 0.32 ordinary) is a little better as well, which is a reading against hypothesis J (shell warm-up: a longer off should make the ramp worse, not better); one more item for the boost-loss spec, three restarts only.
+
+### 2026-12-17 00:0x — the whole day at 45 Hz and A16 200: the opening step reads as predicted, the speed step is a wash
+
+Owner 23:58: the 23:43 briefing quoted the morning's five runs; this is every run 08:45–23:55 (`hydro --by opening`, `bands`; bus share 3 %, so Tuya resolution). Reference: 12-10 00:00–12-16 08:30 (49 Hz, A16 260).
+
+Per phase, lift-normalised (`ofid`), n = grid rows:
+
+| opening at start | phase | today 45 Hz, n | ofid | probe / Te | reference 49 Hz, n | ofid | probe / Te |
+|---|---|---|---|---|---|---|---|
+| 200 (bands 02+03 today; band 03 only in the reference) | boost | 217 | 0.465 | 4 / −3 | 1118 | 0.445 | 0 / −6 |
+| | ramp-up | 101 | 0.348 | | 487 | 0.321 | |
+| | descent | 80 | 0.515 | | 337 | 0.504 | |
+| | pinned | 16 | 0.572 | | 867 | 0.513 | |
+| 260 (band 02, reference only) | boost | — | | | 1672 | 0.426 | 5 / −3 |
+| | descent | | | | 1434 | 0.451 | |
+| | pinned | | | | 2 | | |
+| 300 (band 01, unchanged) | boost | 81 | 0.433 | 10 / 0 | 179 | 0.428 | 9 / −1 |
+| | ramp-up | 50 | 0.342 | | 126 | 0.331 | |
+| | descent | 48 | 0.434 | | 106 | 0.427 | |
+
+Per run (`bands`, clean runs, of ideal median): probe 3–7 at 200 today 0.426–0.476 over 13 runs, against band 02 at 260 0.405–0.412 (12-10..12-16, 76 starts) and band 03 at 200 0.442–0.452 at probe −1..2; probe 8–11 at 300 today 0.386–0.432 (5 runs) against 0.407–0.420 before.
+
+- **A16 260 → 200, prediction A met on day one:** band 02's runs now read 0.43–0.48 at probe 3–7, the level band 03 had, and pinned samples appear (16 in the 200 group today, where probe 4–7 at 260 had none in 2452). Starts per hour and run length as before (`bands`: 14–23 min). Two nights were the judge; one day and an evening are in, the second night runs now.
+- **R08 50 → 45, hypothesis D holds, E reads null:** the clean speed comparison is band 01, same opening 300 and same probe 9–10: boost ofid 0.433 against 0.428 (81 against 179 rows), ramp 0.342 against 0.331, descent 0.434 against 0.427. The 200 group's 0.465 against 0.445 is confounded by the opening step and a 4 K warmer probe (the 260 reference at the same probe reads 0.426, the opening's effect). The speed step's gain, if any, is under the quantisation. The ramp at 39 Hz reads 0.34–0.35 today against 0.31–0.33 before: a longer step-down at a lower boost was expected, not a better one; noted, not attributed.
+- The 23:35 restart after the power-off peaked at 65 Hz (point 10) at probe 3, as the 12-08 power-cut restart did at 72: a start after DP 1 off takes the higher point whatever the probe (`bands` flags it `rise`; two cases).
