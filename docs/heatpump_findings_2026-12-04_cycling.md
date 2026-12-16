@@ -4184,3 +4184,16 @@ The advisor review of the 10:17 entry found that table A's two gap columns share
 - **A, F, G, J stand as written at 10:17**; A's residual is the 1 K step in p-gas from the floor to 44–52 Hz.
 
 **Process.** Commits 1bd7d3c and 88305ac were pushed with a failing selftest (the `| tail` pipeline hid the exit code; fixed in ff88bf3); since then every commit is gated on the captured selftest line. The 10:17 "mutants killed" list is corrected above.
+
+### 2026-12-16 10:24 — Run 3 after the writes (10:11–10:23, probe 6–8, the first band 02 start at opening 200): boost 44 Hz, ofid per phase as the reference, no pin in 12 min, 0 alert fires
+
+`runs 10:05..10:40`: 12 min, opening 200 (band 02 now reads 200 like band 03, so the band is read from the probe, 6–7 at the start), floor-start valve 162, descent 3.0 min, pinned 0. `hydro --by opening 10:10..10:30`:
+
+| phase | n | Hz | heat kW | W | COP | ideal | ofid | Te | SH | p − Te | out / ret |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| ramp-up | 7 | 39 | 6.5 | 2455 | 2.65 | 6.64 | 0.341 | −3 | 4 | 9 | 37 / 33 |
+| boost | 8 | 44 | 7.7 | 2971 | 2.59 | 5.85 | 0.437 | −3 | 5 | 10 | 40 / 36 |
+| step-down | 4 | 39 | 6.9 | 2637 | 2.62 | 5.78 | 0.462 | −2 | 4 | 10 | 42 / 38 |
+| descent | 5 | 37 | 6.5 | 2482 | 2.62 | 5.81 | 0.460 | −1 | 4 | 7 | 43 / 39 |
+
+Boost ofid 0.437 against the 49 Hz reference 0.449 (probe 2–4; this run at probe 7 is a milder regime, where ofid reads lower by the 12-14 finding). Fan 670 in the boost as before. A 12-minute mild run with a 3-minute floor phase cannot pin from 200 (closing time about 12 min): band 02's judgement needs its night starts at probe 4–7 and a longer floor phase; prediction A/B of 08:4x unchanged. `alerts 08:30..10:30`: 0 fires on every rule and variant; the re-render artefact spans only. The run-4 waiter is armed. Three runs at 44 Hz now: boost ofid 0.449 / 0.425 / 0.437, mean 0.437 against 0.449; D (lift) still consistent, E (compressor map) still needs ten runs.
