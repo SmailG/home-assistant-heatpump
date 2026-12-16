@@ -4278,3 +4278,7 @@ filter that selected on the wrong column (the room, not the probe), so no mild f
 Deployed 15:44: config check clean, restart, the start evaluation at room 23.7 in the 13–16 block left 40 (no write, so the forecast step is unverified until
 the 16:00 boundary writes 39 and its logbook line names the ambient source). Not done under this go, by the reviewer's reading and the one-write rule:
 the restart differential (P01) 4 (it shortens the floor phase that tomorrow's band 02 judgement reads) and the curve off (P22) with a fixed target.
+
+### 2026-12-16 16:02: the revised P23 rule's first boundary write verified
+
+16:00:08: P23 40 → 39, logbook "P23 -> 39 (room 23.7 read 18 min ago: low; block to 22:00 ambient 5.3 C by forecast 6 h, trim withheld; higher tariff)". The weather.get_forecasts step returned six hourly rows for the block; no error in the log. The room sensor had reported at 15:42, so its cadence is about hourly as read this morning.

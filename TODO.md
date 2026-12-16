@@ -17,7 +17,7 @@ One line per open item with where it is tracked; the detail, verdicts and eviden
 - Band 04: forced DP 1 off / on at probe ≤ −5 for the first start at 160; `DMO_REVERT=1`; A06 6 K later; band 03 A17 → 160 after a start at 160: `docs/heatpump_band_design_2026-12-08.md` § 7.
 - Defrost difference P14 7 after two nights; A01 20 s and the opening steps on alternating nights (A01 30 s showed no effect either way, findings 12-10 16:44, 17:06): `docs/heatpump_potential_optimisations.md` items 16, F6.
 
-- **P23 by tariff block, forecast-gated room trim, at the four boundaries, live since 12-16 (revised 15:4x)** (38 / 39 / 40; the −1 trim only for a block whose forecast mean ambient ≤ 3 °C; the forecast step is unverified until the 16:00 write on 12-16 is read back; judge over three nights by `room` binned by probe, OFF hours left out, against the 12-09..12-15 rows by the P23 in force; tracker item 26)
+- **P23 by tariff block, forecast-gated room trim, at the four boundaries, live since 12-16 (revised 15:4x)** (38 / 39 / 40; the −1 trim only for a block whose forecast mean ambient ≤ 3 °C; forecast step verified at the 16:00 write on 12-16 (6 forecast hours, 5.3 °C); judge over three nights by `room` binned by probe, OFF hours left out, against the 12-09..12-15 rows by the P23 in force; tracker item 26)
 - **Base-plate heating cable** (owner-added, 108 W at probe ≤ 2 °C in off periods): read the bus flag during runs on a cold night, then a relay with a post-defrost duty: item 27.
 - **Install the Home Assistant companion app** so `notify.notify` exists: until then the new alerts (DP 1 off, external parameter change, stale data) reach only the persistent-notification pane.
 
