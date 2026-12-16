@@ -3982,3 +3982,21 @@ reversal-superheat row).
 ### 2026-12-16 08:07 — First write through the P23 rule read back; the HA-start trigger wrote off-schedule
 
 The registry cleanup (four stale `room_trim` entities removed from `.storage/core.entity_registry` and `core.restore_state` with HA stopped, backups `*.bak-20261216` beside them) took three HA restarts, 07:56, 07:59 and 08:01. The P23 rule's `homeassistant: start` trigger evaluated at each: room 24.2 at or above `heat_pump_room_high` 24.2, so desired = 38, and the first restart wrote it (2026-12-16 07:56). Read back: `number.heat_pump_curve_ambient_point_p23` 38 (three rows since 06:00, one per start) and the device shadow 118[12] = 38. **The automated write path works** (pump-writes rule: an automated write is unverified until read back; this is the read-back). Note for the owner: the start trigger is a fifth adjustment point in effect, fired by every restart, against the 07:14 rule of four points; the 08:01 write landed in a higher-tariff block where the schedule alone would have set 38 at 07:00 anyway, so the value is the one the rule wanted, the time was not.
+
+### 2026-12-16 08:13 — Band 02's opening (260) reads about 10 % worse per run than band 03's (200) at the same probe (owner 08:11: "more such pairs")
+
+`starts` joined with `cycle` per run over 12-10 00:00 .. 12-16 06:05 (212 runs; 5 runs containing a defrost onset and 3 with a boost peak above 55 Hz excluded; medians of of-ideal per run, by the probe at the start and the opening 60 s after it):
+
+| probe | 260 (band 02): n, of ideal, Te | 200 (band 03): n, of ideal, Te | 300 (band 01): n, of ideal |
+|---|---|---|---|
+| −1 … 2 | – | 55, 0.442–0.452, −8 … −3 | – |
+| 3 | 4, 0.419 (0.415–0.432), −3.0 | 3, 0.460 (0.456–0.466), −4.0 | – |
+| 4 | 21, 0.405 (0.382–0.443), −2.5 | – | – |
+| 5–7 | 72, 0.408–0.412, −2 … −1 | 1, 0.418 (10 min run) | – |
+| 8–11 | 32, 0.421–0.424, −0.7 | – | 17, 0.407–0.420 |
+
+Reading: of ideal is flat from probe −1 to 2 (0.442–0.452) and flat from 4 to 8 (0.405–0.421); the whole step, 0.405 → 0.452, sits between probe 4 and 2, exactly where the ladder switches from 260 to 200, and at probe 3, where both openings served starts, the seven runs do not overlap (260: 0.415–0.432; 200: 0.456–0.466). The probe-to-Te gap is the same on both sides, so this is not the lift trend of 12-14 00:05 (which runs the other way inside each plateau). **Band 02 = probe 3–7 (260), observed 72 + 4 starts; band 01 = probe 8–11 (300); band 03 = probe ≤ 3 (200).** The design doc's "band 02 unseen" and the state line's "probe 7" were stale.
+
+Mechanism: not yet named per phase. `hydro` groups by setting period, not by the opening at the start, so it cannot split the 260 runs' boost and descent from the 200 runs' (every row reads "open 200", the timeline's A17 value). Candidates from the record: the longer closing time from 260 (15 min against 12 to the valve limit, design doc § 1), and the 12-09 02:45 finding that the opening does not move the boost's Te (the Te medians above agree: 260 runs sit 1 K warmer, not colder). A `hydro --by opening` grouping is the instrument that would name it; a tool step before any write.
+
+Candidate write (owner's decision, one write a night, factory group DP 121[19] = parameter_group_4 index 19, stored half: 100): heating band 02 initial opening (A16) 260 → 200, the "follow band 03" step of the design doc § 4. Prediction: band 02 runs at probe 4–7 read of ideal 0.44–0.46 instead of 0.40–0.42, judged by this table over two nights with starts at probe 4–7; no change in starts/h or run length (both 18–20 min today). Revert: 130 stored.

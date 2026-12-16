@@ -103,7 +103,7 @@ one night settles safety, alternating nights (three at each value) settle effici
 |---|---|---|---|---|---|---|---|
 | 00 | A14 121[17] | warmest, unseen | 0 | 350, keep | 7 (A02) | 100 | unobserved: no change until seen |
 | 01 | A15 121[18] | +5 … +8 (or band 02) | 2 | 300, keep until identified | 6 (A03) | 100 | identify at the next warm start, then follow band 03 |
-| 02 | A16 121[19] | unseen (+3 … +4 ?) | 0 | 260, keep | 6 (A04) | 80 | unobserved |
+| 02 | A16 121[19] | +3 … +7 (76 starts 12-10..12-16) | about a third in mild weeks | 260 → 200 candidate (per-run of ideal 0.405–0.412 against band 03's 0.442–0.452; findings 12-16 08:13) | 6 (A04) | 80 | observed; the step waits on `hydro --by opening` and the owner |
 | **03** | **A17 122[0]** | −4 … +2 | ~95 % | **200 → 160 → 140 → 100** | 7 (A05) since 12-08 16:46 (§ 7 item 8) | 80 (A33) | observed; most of the season's hours |
 | **04** | **A18 122[1]** | ≤ −5 | 1 | **200 → 160 → 140 → 100** (owner 12-08 17:30: safety first, 160 before 140) | 7 (A06) since 12-08 16:46 (§ 7 item 8); 6 K a later single-night step if the defrost rate or the descent figures ask for it (owner's decision pending) | 80 | observed; the cold nights where the load exceeds the floor |
 | 05 | A19 122[2] | unseen (below −7) | 0 | 190 → mirror band 04 once proven, before a colder spell | 4 (A07) | 80 | unobserved; the HA automation selects Powerful below −9 °C |
