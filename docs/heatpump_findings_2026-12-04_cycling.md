@@ -4149,3 +4149,38 @@ Instrument (commits 1bd7d3c–4782705): `hydro` labels `ramp-up` / `step-down` /
 - **D and E: unchanged, 12-17 morning after ten 44 Hz runs.**
 
 **Consequences.** (1) The lever for the boost's evaporator is the valve's superheat, not the compressor speed, and it is bounded by the bistability finding: a controlled target test, owner's call. (2) The lever for the start transient is the number of starts, which is hysteresis and curve territory already decided (P01 5), and sized above. (3) The compressor speed step (45 Hz) stands as a test of D / E only. (4) Every "coil − Te" sentence in the docs that read it as an evaporator loss is corrected in this commit; probe − Te is the measure.
+
+### 2026-12-16 10:24 — Correction of the 10:17 entry: "Te tracks superheat" was an identity, the lever is the valve position through the boost, not the band target (A05 7 → 6 withdrawn, never written); the coil-sensor and mutant claims softened
+
+The advisor review of the 10:17 entry found that table A's two gap columns share Te with the superheat (SH = suction gas − Te, p − Te = (probe − gas) + SH), so "probe − Te rises one K per K of superheat" is true by construction unless probe − gas moves. Two columns that do not share Te were added to `gap` (p-gas = probe − suction gas, c-gas = coil − suction gas) and a fourth table, Hz bin × main EEV position (commit 68bc388; selftests, mutants label gate, first-run bin, gas column, valve edge all die, the first two having survived or not applied in the 10:17 run, which the entry overstated).
+
+**Table A, gas columns** (`gap "2026-12-10 00:00" "2026-12-16 09:46"`; the bus day 12-10 13:00..12-11 13:10 in 0.5 K steps in brackets):
+
+| Hz | p-gas at SH ≤ 2 / 3 / 4 / 5 / ≥ 6 | c-gas |
+|---|---|---|
+| 30–36 | 2 / 2 / 2 / 3 (2.5–3) | −1 / −2 / −2 / −3 (−1 to −2.5) |
+| 37–43 | 1 / 2 / 2 / 2 / 3 (3) | −1 / −1 / −2 / −2 / −2 (−2) |
+| 44–52 | – / 4 / 3 / 3 / 3 (4) | – / −1 / −1 / −1 / −2 (−1 to −1.5) |
+| 12-07..09, 53–66 / 67+ | 1–2 / 2–4 | 0 / 0 to 1 |
+
+**Probe − suction gas is flat across the superheat buckets at a fixed speed** (2 K at the floor, 3 at 44–52 Hz, 3–4 on the bus day), so the 10:17 "one K per K" sentence is withdrawn as a mechanism. What the columns do say: the gas leaves the coil 2–3 K under the air in every state, the speed adds about 1 K to that gap, and **the boost's colder Te is its higher superheat plus that 1 K**: the question is what sets the boost's superheat.
+
+**Table D, Hz bin × valve position** answers it on the record (SH / p − Te / ofid, n in brackets; 12-10..16 then 12-07..09):
+
+| Hz | ≤ 100 | 101–160 | 161–220 | > 220 |
+|---|---|---|---|---|
+| 30–36 | 2 / 4 / 0.513 (1017) | 3 / 5 / 0.490 (348) | 3 / 5 / 0.431 (923) | 4 / 6 / 0.236 (87) |
+| 37–43 | 3 / 5 / 0.515 (96) | 3 / 5 / 0.499 (288) | 4 / 5 / 0.402 (949) | 5 / 7 / 0.369 (1142) |
+| 44–52 | 4 / 7 / 0.506 (25) | 5 / 6 / 0.471 (529) | 5 / 7 / 0.423 (714) | 5 / 8.4 / 0.425 (1784) |
+| 12-07..09, 44–52 | 2 / 4 / 0.503 (82) | 2 / 4 / 0.465 (42) | 4 / 5 / 0.365 (86) | 4 / 4 / 0.335 (49) |
+| 12-07..09, 53–66 | 3 / 7 / 0.511 (29) | 3 / 5 / 0.482 (3) | 4 / 6.5 / 0.404 (162) | 4 / 5 / 0.328 (208) |
+| 12-07..09, 67+ | – | – | 6 / 9 / 0.445 (246) | 6 / 11 / 0.392 (130) |
+
+**At a fixed speed the superheat, the approach and the lift-normalised efficiency go with the valve position, and a boost-speed row with the valve at its limit (≤ 100) reads the pinned floor's values: SH 2–4, p − Te 4–7, ofid 0.50–0.51 against 0.51 for the pinned floor.** The ofid gradient by valve bin (0.51 → 0.24 at the floor, 0.51 → 0.33 at 44–66 Hz) is partly the run-age confound (an open valve is early in the run, where the lift bias and the start transient sit), but the causal arm exists: the 12-08 06:07–06:25 constant-speed closing test took coil − Te from 4–5 to 1–2 K and heat up 35 % at the same electricity with nothing but the valve moved, and 06:50 read COP 2.0 pinned at 47 Hz against 1.45 open at 51–53. The 44–52 Hz ≤ 100 cells are such rows (mid-run rises from a pinned floor).
+
+**Verdicts replaced.**
+- **C reframed:** the boost's loss is the valve position through the boost, as the 12-08 entries and the A16 time-to-limit finding said. **The band target is not the lever and A05 7 → 6 is withdrawn** (never written): the boost's SH 5 sits under the 7 K target, so the target does not bind in the boost and lowering it changes nothing there, while it weakens the closing drive in modulation that the 12-08 bistability needs. The levers are the ones in the design doc: the initial opening per band (A14–A21; the A16 260 → 200 test is live, judged by `bands` and `hydro --by opening`), the valve's closing speed (period A01, 7 steps a minute measured 12-08) and the limits (A33, band limits). Open and now the real question, as on 12-08: **why a more open valve raises the superheat** (the loop reads inverted: SH 2 at the limit, 4–5 wide open). Candidate C'': a wide opening drains the condenser's subcooling and the valve passes flash gas, so the coil is fed less liquid per step; test: condenser liquid temperature − water outlet by valve bin at a fixed speed (a `gap` column, and the bus for 0.5 K), prediction: it falls toward 0 as the valve opens and is largest at the limit. A second candidate, maldistribution between the coil circuits at high feed, has no sensor here and is not testable from the record.
+- **K softened:** the coil sensor reads between Te and the suction gas: within 1 K of the gas at boost speeds (c-gas −1, 44–66 Hz), 2–3 K under it at the floor and high superheat (10:17 said "SH − 1 in every cell"; the floor cells read 1.0 / 1.0 / 1.8 / 2.0 at SH 2 / 3 / 4 / 5). It is a partly superheated location; coil − Te is still not an evaporator loss. Probe − gas is the air-side approach (2–3 K, flat); probe − Te is that plus the superheat.
+- **A, F, G, J stand as written at 10:17**; A's residual is the 1 K step in p-gas from the floor to 44–52 Hz.
+
+**Process.** Commits 1bd7d3c and 88305ac were pushed with a failing selftest (the `| tail` pipeline hid the exit code; fixed in ff88bf3); since then every commit is gated on the captured selftest line. The 10:17 "mutants killed" list is corrected above.

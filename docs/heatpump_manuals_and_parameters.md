@@ -344,17 +344,18 @@ about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:4
   Starts per hour is reported, not gated (band design doc 12-08 § 4–5): P01 4 lengthens runs on the boost side and is kWh-neutral (findings 12-07 20:28, 21:00); the lever against cycling is the floor side or the curve. Above 0 °C outdoors the runs shorten and
   starts rise (model: 1.7 per hour at +2 °C, 2.2 at +10 °C); the manual's limit is 4 per hour, and the
   notification automation fires above 3.
-- **The boost's evaporator runs 3–4 K colder than the floor's because its superheat is 3 K higher, plus about 1 K from the speed** (findings
-  12-16 10:17, `gap` table A over 12-07..12-16; spec `docs/heatpump_boost_loss_hypotheses_2026-12-16.md`): at a fixed compressor speed the
-  air-to-saturation approach (probe − Te) rises one K per K of suction superheat (4 / 5 / 6 / 7 K at SH ≤ 2 / 3 / 4 / 5 at 30–36 Hz; 5 / 7 / 7 / 8 / 9 at
-  44–52 Hz), and at a fixed superheat the speed adds about 1 K from 37 to 67 Hz. The boost runs SH 5–6 (the valve closing from the opening toward
-  the 7 K band target), the floor 2–3 (the valve on its limit, under target). The fan does not move it (D06 70 → 80, 12-05), the initial opening does
-  not (188 to 290 held, 12-09), the boost speed 50 → 45 Hz did not (runs 1–2, 12-16). The lever is the band target superheat, bounded by the
-  bistability of 12-08 (a lower target lets modulation drift the valve open). "Speed" in a boost sentence means the compressor's frequency point 9
-  (R08), never the fan or the pump.
-- **The coil sensor (TE) reads the gas, about 1 K under the compressor's return gas: coil − Te = suction superheat − 1 in every `gap` cell**
-  (12-07..12-16; findings 12-16 10:17), whatever the wire controller's system diagram draws. So **coil − Te is not an evaporator loss**: it is the
-  superheat at the coil sensor plus the suction-line pressure drop (+1 K at 67 Hz). The evaporator's loss measure is probe − Te.
+- **The boost's evaporator runs 3–4 K colder than the floor's: its superheat is 3 K higher, plus about 1 K of gas approach from the speed, and at a
+  fixed speed the superheat goes with the valve position, not the band target** (findings 12-16 10:24, `gap` tables A and D over 12-07..12-16; spec
+  `docs/heatpump_boost_loss_hypotheses_2026-12-16.md`). The suction gas leaves the coil 2–3 K under the air in every state (probe − suction gas 2 K at
+  the floor, 3 K at 44–52 Hz, flat across the superheat), so Te = air − (2 to 3) − SH: the boost's lower Te is its SH 5–6 against the floor's 2–3. At a
+  fixed speed SH, probe − Te and ofid follow the valve bin (≤ 100 / 101–160 / 161–220 / > 220: SH 2 / 3 / 3 / 4 at the floor, 4 / 5 / 5 / 5 at 44–52 Hz),
+  and a boost-speed row with the valve at its limit reads the pinned floor's gaps and efficiency (ofid 0.50–0.51). The fan does not move it (D06 70 → 80,
+  12-05), the initial opening held at 188–290 did not (12-09), the boost speed 50 → 45 Hz did not (runs 1–2, 12-16); the 12-08 06:07–06:25 constant-speed
+  closing test did (coil − Te 4–5 → 1–2 K, heat +35 %). The band target does not bind in the boost (SH 5 under 7 K). Why a more open valve raises the
+  superheat is open (spec C''). "Speed" in a boost sentence means the compressor's frequency point 9 (R08), never the fan or the pump.
+- **The coil sensor (TE) reads between Te and the suction gas: within 1 K of the gas at boost speeds, 2–3 K under it at the floor** (`gap` c-gas,
+  12-07..12-16; findings 12-16 10:24), whatever the wire controller's system diagram draws. So **coil − Te is not an evaporator loss**: it is the superheat
+  at that sensor. The air-side approach is probe − suction gas (2–3 K, flat); probe − Te is that plus the superheat.
 - **The board's heat figure is flow × (outlet − inlet − 0.6 K) × 1.163** (`heatcheck` on 1097 bus-live rows, 12-10/11: 1.32–1.36 kW under the raw
   split in every phase; C10 = −0.6 K set 12-04 11:45 against a 0.6 K outlet-high sensor offset, confirmed by the off-period raw split of 0.5 K on
   the bus day). heat_output is the calibrated figure; a heat computed from the reported water temperatures overstates by 1.3 kW at 1.8 m³/h.
