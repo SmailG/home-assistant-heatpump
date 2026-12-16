@@ -24,7 +24,7 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              (needs .venv for the three cycle columns), and a flag for a defrost inside the run, a restart after a power cut (flow stopped before it) or a peak more than 5 Hz
                                              over point 9 (a mid-run rise); then the table probe x opening of the clean runs: n, median and range of
                                              of ideal, median Te. The band-edge comparison (260 against 200 at the same probe) reads off it.
-  tools/hp_analyse.py gap      FROM TO [--age LO HI]        the evaporator gaps by state, on every running row outside the post-defrost 20 min: table A by Hz bin x suction
+  tools/hp_analyse.py gap      FROM TO [--age LO HI] [--probe LO HI]  the evaporator gaps by state, on every running row outside the post-defrost 20 min: table A by Hz bin x suction
                                              superheat (n, coil - Te, probe - Te, duty medians): a gap that organises by SH at fixed Hz is the feed state, one that
                                              grows with Hz at fixed SH is the mass flow; table B by Hz bin x run age (n, ofid, coil - Te, probe - Te, SH):
                                              the warm-up (ofid rising with age at fixed Hz). Spec: docs/heatpump_boost_loss_hypotheses_2026-12-16.md
@@ -958,14 +958,15 @@ def off_bin(off_s):
     return next((lab for lo, hi, lab in GAP_OFF_BINS if off_s is not None and lo <= off_s < hi), None)
 
 
-def gap_cells(rows, T, onsets, age=None):
+def gap_cells(rows, T, onsets, age=None, probe=None):
     """{'sh': {(hz bin, sh bucket): cell}, 'age': {(hz bin, age bin): cell}, 'off': {off bin: cell}, 'valve': {(hz bin, valve bin): cell}};
     cell = {c_te, p_te, p_gas, c_gas, duty, sh, cyc, w, heat, out} lists over the running rows outside the post-defrost 20 min (any phase, the stop
     transient excluded). p_gas = probe - suction gas, c_gas = coil - suction gas: the gap columns that do not share Te with the superheat (SH =
     suction gas - Te, so p-Te = p_gas + SH by construction). 'off' holds the ramp-up rows only (hydro_label), keyed by the length of the off
     period before their run: a warm-up loss grows with it, a sensor lag does not. age = (lo, hi) minutes of run age: only rows at lo <= age < hi
     are counted (a valve bin is a clock in a normal run, so a valve effect is read inside one age bin); rows in no run are out when age is given.
-    Every cell also holds 'runs', the set of run starts its rows came from."""
+    probe = (lo, hi): only rows whose ambient probe reads lo <= probe <= hi (a lift filter: ofid is not flat against lift, so a boost-against-floor
+    comparison at matched age is read inside one probe band; audit 12-17 00:1x). Every cell also holds 'runs', the set of run starts its rows came from."""
     idx = run_index(rows, T, onsets)
     marks = run_marks(rows, T, onsets)
     ideal_ok = hp_cycle.available()
@@ -982,6 +983,8 @@ def gap_cells(rows, T, onsets, age=None):
         if hb is None:
             continue
         if age is not None and (rec is None or not (age[0] * 60 <= t - rec["start"] < age[1] * 60)):
+            continue
+        if probe is not None and (r.get("ambient") is None or not (probe[0] <= r["ambient"] <= probe[1])):
             continue
         te = r.get("low_pressure_saturation")
         keys = [("sh", (hb, sb)), ("age", (hb, ab)), ("valve", (hb, valve_bin(r.get("main_eev"))))]
@@ -1017,10 +1020,12 @@ def gap_cells(rows, T, onsets, age=None):
     return cells
 
 
-def cmd_gap(rows, T, onsets, age=None):
-    cells = gap_cells(rows, T, onsets, age)
+def cmd_gap(rows, T, onsets, age=None, probe=None):
+    cells = gap_cells(rows, T, onsets, age, probe)
     if age is not None:
         print(f"# rows restricted to run age {age[0]:g}-{age[1]:g} min (--age); table C is empty unless the ramp-up falls inside it")
+    if probe is not None:
+        print(f"# rows restricted to probe {probe[0]:g}..{probe[1]:g} C (--probe): one lift band, so table B compares boost against floor at matched age and lift")
     order = {lab: i for i, (_, _, lab) in enumerate(GAP_HZ_BINS)}
     sh_order = {k: i for i, k in enumerate(("<=2", "3", "4", "5", ">=6"))}
     print("# table A: Hz bin x suction superheat, running rows outside the post-defrost 20 min (every phase)")
@@ -1922,6 +1927,10 @@ def selftest():
     chk("gap --age 0.5 1.5: only rows 30-90 s into a run stay (runs start at 30 and 810: both 70 Hz rows at 30 / 60 s, run 1's 35 Hz row at 60 s, run 2's 39 Hz row at 30 s; the age-0 rows and the 22 Hz row are out)",
         sorted(ca["valve"]) == [("30-36", "101-160"), ("37-43", "161-220"), ("67+", "161-220")] and len(ca["valve"][("67+", "161-220")]["w"]) == 2
         and ca["valve"][("67+", "161-220")]["runs"] == {30, 810} and ca["valve"][("37-43", "161-220")]["runs"] == {810} and ca["valve"][("30-36", "101-160")]["runs"] == {30})
+    cp_ = gap_cells(Hc, Tt, [], probe=(3, 3))
+    chk("gap --probe 3 3: rows at probe 3 stay (the fixture's probe is 3 on every row), the same cells as unfiltered", sorted(cp_["sh"]) == sorted(cc["sh"]))
+    chk("gap --probe 4 9: no row reads a probe of 4 or more, every table empty; the bounds are inclusive (2..3 keeps them)",
+        not gap_cells(Hc, Tt, [], probe=(4, 9))["sh"] and sorted(gap_cells(Hc, Tt, [], probe=(2, 3))["sh"]) == sorted(cc["sh"]))
     chk("gap --age 1.5 3: no row of either run is that old, every table empty; runs per cell counts distinct starts in the unfiltered cells",
         not gap_cells(Hc, Tt, [], age=(1.5, 3))["valve"] and not gap_cells(Hc, Tt, [], age=(1.5, 3))["off"]
         and cc["valve"][("67+", "161-220")]["runs"] == {30, 810} and cc["valve"][("30-36", "101-160")]["runs"] == {30})
@@ -2587,7 +2596,9 @@ def main():
         cmd_bands(rows, T, onsets)
     elif cmd == "gap":
         ag = args.index("--age") if "--age" in args else None
-        cmd_gap(rows, T, onsets, (float(args[ag + 1]), float(args[ag + 2])) if ag is not None else None)
+        pg = args.index("--probe") if "--probe" in args else None
+        cmd_gap(rows, T, onsets, (float(args[ag + 1]), float(args[ag + 2])) if ag is not None else None,
+                (float(args[pg + 1]), float(args[pg + 2])) if pg is not None else None)
     elif cmd == "heatcheck":
         cmd_heatcheck(rows, T, onsets)
     elif cmd == "aux":

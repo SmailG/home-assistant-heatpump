@@ -4354,3 +4354,20 @@ An auditor agent read the spec and the 23:43 briefing against the tool (owner 23
 | the 45 Hz revert rule on ofid is wrong; judge on `window` and starts/h at matched probe | 12-16 16:35–23:03 at 45: el/heat 0.375, 1.54 starts/h, ideal 5.81; 12-15 16:30–12-16 08:29 at 49: 0.436, 1.56, ideal 5.39 | unmatched lift, no verdict; the step stays until a matched-probe window reads |
 
 **First measured pinned-floor superheat (open since 12-10):** tonight's 23:35 run, 13 bus rows pinned at 35 Hz: bus superheat 1.7 K median, p10 1.7 K, Te −1.7 °C (Tuya read 2 K). Ramp-up 3.2 K (p10 2.1), boost 4.7 (p10 4.0). One run; the night continues.
+
+### 2026-12-17 00:18 — matched age AND lift: the start transient is most of the boost's deficit; a residual of 0 to 6 % grows with cold
+
+`gap` gained `--probe LO HI` (rows at that ambient, a lift filter; 3 selftest cases, 3 mutants killed). Table B on 12-10 00:00..12-16 08:30 (49 Hz boost era), ofid by Hz bin and run age inside one probe band:
+
+| probe band | age | boost 44–52 Hz (n, ideal, ofid) | floor 30–36 Hz | 37–43 Hz |
+|---|---|---|---|---|
+| −3..0 | 3–8 min | 251, 4.96, 0.408 | — | 38, 5.35, 0.367 |
+| | 8–15 min | 306, 4.72, 0.462 | 13, 4.94, 0.523 | 69, 4.85, 0.492 |
+| | 15–30 min | 46, 4.41, 0.500 | 393, 4.76, 0.517 | 89, 4.60, 0.517 |
+| 1..4 | 3–8 min | 714, 5.43, 0.416 | — | 102, 5.90, 0.381 |
+| | 8–15 min | 527, 5.18, 0.451 | 222, 5.41, 0.470 | 415, 5.33, 0.470 |
+| | 15–30 min | — | 630, 5.33, 0.487 | 46, 5.36, 0.462 |
+| 5..8 | 3–8 min | 743, 5.96, 0.425 | — | 129, 6.56, 0.398 |
+| | 8–15 min | 292, 5.62, 0.445 | 396, 5.96, 0.443 | 397, 5.88, 0.456 |
+
+Reading: the boost climbs from 0.41–0.43 at 3–8 min to 0.45–0.46 at 8–15 and 0.50 at 15–30, the start transient, at every lift. At matched age and lift the boost still reads under the floor by 6 % at probe −3..0 (0.462 against 0.523 / 0.492, 8–15 min; 0.500 against 0.517 at 15–30), 4 % at 1..4 (0.451 against 0.470) and 0 % at 5..8 (0.445 against 0.443). The residual is the boost's own and grows with cold, the size the 1–2 K of Te at matched age would give (about 2–2.5 % per K). The ideal inside a cell still differs by 0.2–0.3 (the boost's colder Te is an input of it), so the residual is a lower bound of the boost's cost on raw COP. So: the start transient is the larger loss and is paid once per start; the boost's residual is a cold-weather loss of a few percent that the speed step did not move. What sets the transient's length (shell warm-up, J) is still open; the post-stop heat integral and the condenser-liquid-by-age column are the next tool steps.
