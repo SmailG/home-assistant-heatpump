@@ -21,7 +21,7 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              NOT handled (the tool runs on fixed CET): read heating-season windows only.
   tools/hp_analyse.py starts   FROM TO        band map: each run start with the probe reading, the valve's first opening (60 s in) and A17 in force
   tools/hp_analyse.py bands    FROM TO        per run: probe at the start, opening 60 s in (the band served), boost peak, minutes, Te, assumed Tc, of ideal
-                                             (needs .venv for the three cycle columns), and a flag for a defrost inside the run or a peak more than 5 Hz
+                                             (needs .venv for the three cycle columns), and a flag for a defrost inside the run, a restart after a power cut (flow stopped before it) or a peak more than 5 Hz
                                              over point 9 (a mid-run rise); then the table probe x opening of the clean runs: n, median and range of
                                              of ideal, median Te. The band-edge comparison (260 against 200 at the same probe) reads off it.
   tools/hp_analyse.py gap      FROM TO [--age LO HI]        the evaporator gaps by state, on every running row outside the post-defrost 20 min: table A by Hz bin x suction
@@ -140,7 +140,7 @@ MERGED = ("suction_superheat", "low_pressure_saturation", "water_outlet", "water
           "cooling_coil_condenser_liquid", "discharge_gas", "low_pressure", "main_eev", "aux_eev", "compressor_frequency", "water_flow", "dc_bus",
           "compressor_current", "machine_current", "fan_1", "pump_actual", "electrical_power")
 BUS_LIVE = "bus_block_0x0000_replies_per_minute"  # >= 10: the merged sensors read the bus
-EXTRA_ENTITIES = {"window": CYCLE_ENTITIES, "cycle": CYCLE_ENTITIES, "bands": CYCLE_ENTITIES, "offperiods": ["water_flow"], "aux": ["aux_eev"],
+EXTRA_ENTITIES = {"window": CYCLE_ENTITIES, "cycle": CYCLE_ENTITIES, "bands": CYCLE_ENTITIES + ["water_flow"], "starts": ["water_flow"], "offperiods": ["water_flow"], "aux": ["aux_eev"],
                   "alerts": ["suction_gas", "low_pressure_saturation", "water_outlet"],
                   "hydro": HYDRO_ENTITIES, "gap": HYDRO_ENTITIES, "heatcheck": HYDRO_ENTITIES, "pairs": PAIR_ENTITIES}
 TEMPERATURES = ("evaporator_coil", "ambient", "water_inlet", "water_outlet", "suction_gas", "cooling_coil_condenser_liquid",
@@ -1397,10 +1397,20 @@ def run_peak(rows, T, s, e):
     return max(((r.get("compressor_frequency") or 0) for t, r in rows if s <= t < min(fl, s + BOOST_WINDOW) and (r.get("compressor_frequency") or 0) <= MAX_HZ), default=None)
 
 
+def run_after_cut(rows, prev_stop, s):
+    """True when the circulation stopped in the off period before the run (any water_flow row under ROOM_OFF_FLOW between prev_stop and s):
+    DP 1 was off, so the run starts 'after a power cut' (a cold stagnant return, COP 3-3.7 for its first minutes, point 10 whatever the
+    probe; findings 12-16 23:5x, 12-17 00:0x). No flow rows in the gap (a window with no flow entity) = False."""
+    return any(r.get("water_flow") is not None and r["water_flow"] < ROOM_OFF_FLOW for t, r in rows if prev_stop <= t < s)
+
+
 def run_index(rows, T, onsets):
-    """One record per run: start, stop, opening (60 s in), probe at the start, boost peak, point 9 in force, defrost = an onset fell inside it."""
+    """One record per run: start, stop, opening (60 s in), probe at the start, boost peak, point 9 in force, defrost = an onset fell inside it,
+    cut = the circulation stopped before it (`run_after_cut`)."""
+    rs = runs(rows)
     return [{"start": s, "stop": e, "opening": run_opening(rows, s), "probe": run_probe(rows, s), "peak": run_peak(rows, T, s, e),
-             "p9": point9(T, s), "defrost": any(s <= o <= e for o in onsets)} for s, e in runs(rows)]
+             "p9": point9(T, s), "defrost": any(s <= o <= e for o in onsets),
+             "cut": run_after_cut(rows, rs[i - 1][1] if i else rows[0][0], s)} for i, (s, e) in enumerate(rs)]
 
 
 def run_at(idx, t):
@@ -1409,8 +1419,9 @@ def run_at(idx, t):
 
 
 def band_clean(rec):
-    """A run that compares like for like: no defrost inside it and no boost peak more than RISE_OVER_POINT9 above point 9."""
-    return not rec["defrost"] and (rec["peak"] is None or rec["peak"] <= rec["p9"] + RISE_OVER_POINT9)
+    """A run that compares like for like: no defrost inside it, no boost peak more than RISE_OVER_POINT9 above point 9, and not a restart after
+    a power cut (`run_after_cut`)."""
+    return not rec["defrost"] and not rec.get("cut") and (rec["peak"] is None or rec["peak"] <= rec["p9"] + RISE_OVER_POINT9)
 
 
 def band_records(rows, T, onsets):
@@ -1442,9 +1453,10 @@ def cmd_bands(rows, T, onsets):
     have = hp_cycle.available()
     f = lambda v, w=5, fmt="{:.0f}": f"{'-' if v is None else v:>{w}}" if v is None or isinstance(v, str) else f"{fmt.format(v):>{w}}"
     print("start        probe  opening  peak   min     Te     Tc  of ideal  flag   (opening 60 s after the start = the band served; flag: defrost inside the run,")
-    print(f"                                                                       rise = boost peak more than {RISE_OVER_POINT9} Hz over point 9; flagged runs are left out of the table)")
+    print(f"                                                                       rise = boost peak more than {RISE_OVER_POINT9} Hz over point 9, cut = restart after a"
+          f" power cut (flow under {ROOM_OFF_FLOW} m3/h in the off period before it); flagged runs are left out of the table)")
     for r in recs:
-        flag = "defrost" if r["defrost"] else ("rise" if not band_clean(r) else "")
+        flag = "defrost" if r["defrost"] else ("cut" if r["cut"] else ("rise" if not band_clean(r) else ""))
         oi = hp_cycle.NEEDS_VENV if not have else r["of_ideal"]
         print(f"{cet(r['start'])}  {f(r['probe'])}  {f(r['opening'], 7)}  {f(r['peak'], 4)}  {f(r['minutes'], 4)}  {f(None if not have else r['te'], 5, '{:.1f}')}  "
               f"{f(None if not have else r['tc'], 5, '{:.1f}')}  {f(oi, 8, '{:.3f}')}  {flag}")
@@ -1465,8 +1477,9 @@ def cmd_bands(rows, T, onsets):
             else:
                 cells.append(f"{len(v):>3}  {st.median(ois):.3f} ({min(ois):.3f}-{max(ois):.3f})  {st.median(tes):5.1f}")
         print(f"{pr:>5} | " + " | ".join(cells))
-    nd, nr = sum(1 for r in recs if r["defrost"]), sum(1 for r in recs if not r["defrost"] and not band_clean(r))
-    print(f"# {len(recs)} runs; left out of the table: {nd} with a defrost onset inside, {nr} with a rise; of ideal per run as `cycle` "
+    nd, nc = sum(1 for r in recs if r["defrost"]), sum(1 for r in recs if not r["defrost"] and r["cut"])
+    nr = sum(1 for r in recs if not r["defrost"] and not r["cut"] and not band_clean(r))
+    print(f"# {len(recs)} runs; left out of the table: {nd} with a defrost onset inside, {nc} after a power cut, {nr} with a rise; of ideal per run as `cycle` "
           f"(condensing assumed = outlet + {hp_cycle.CONDENSING_APPROACH_K:.0f} K); a probe step within one opening is the lift trend, a step between two "
           "openings at the same probe is the band (findings 12-16 08:13)")
 
@@ -2110,6 +2123,19 @@ def selftest_bands(chk):
     chk("run_index: the defrost flag marks run B only", [r["defrost"] for r in idx] == [False, True, False])
     chk("band_clean: A clean, B defrost, C rise (69 > 50 + 5); a peak exactly 5 over passes", band_clean(idx[0]) and not band_clean(idx[1]) and not band_clean(idx[2])
         and band_clean(dict(idx[2], peak=55)))
+    chk("run_index: no run is flagged cut when the flow never stopped", [r["cut"] for r in idx] == [False, False, False])
+    # the same record with the circulation stopped in off2 (flow 0.0 at 1800 s): run C is 'cut', run B (before it) is not, and a clean peak does not save it
+    Rc = [(t, dict(r, water_flow=0.0) if t == 1800 else r) for t, r in R]
+    idc = run_index(Rc, Tb, on)
+    chk("run_index: flow 0 in the off period before run C flags C only", [r["cut"] for r in idc] == [False, False, True])
+    chk("band_clean: a cut run is not clean even with a clean peak", not band_clean(dict(idc[2], peak=50)) and band_clean(dict(idc[2], peak=50, cut=False)))
+    Rf = [(t, dict(r, water_flow=0.29) if t == 1800 else r) for t, r in R]
+    chk("run_after_cut: 0.29 (under the bound) flags, 0.3 (at the bound) does not",
+        run_index(Rf, Tb, on)[2]["cut"] and not run_index([(t, dict(r, water_flow=0.3) if t == 1800 else r) for t, r in R], Tb, on)[2]["cut"])
+    chk("run_after_cut: a flow 0 row inside the previous run (not in the off period) does not flag the next run",
+        not run_index([(t, dict(r, water_flow=0.0) if t == 1020 else r) for t, r in R], Tb, on)[2]["cut"])
+    chk("run_after_cut: a stop inside the run itself does not flag the next run's predecessor",
+        not run_index([(t, dict(r, water_flow=0.0) if t == 3000 else r) for t, r in R], Tb, on)[2]["cut"])
     chk("run_at: inside a run, at its stop row none, between runs none", run_at(idx, 300) is idx[0] and run_at(idx, 600) is None and run_at(idx, 700) is None)
     recs = [dict(r, of_ideal=v, te=-3.0) for r, v in zip(idx, (0.42, 0.46, 0.40))]
     tab = band_table(recs)
@@ -2129,7 +2155,11 @@ def selftest_bands(chk):
     chk("bands report: one line per run, flags defrost and rise", len(rows_) == 3 and rows_[1].rstrip().endswith("defrost") and rows_[2].rstrip().endswith("rise")
         and not rows_[0].rstrip().endswith(("defrost", "rise")))
     chk("bands report: the table has the clean run at probe 3 under open 260 and the footer counts 1 defrost, 1 rise",
-        any(l.startswith("    3 |") and "open" not in l for l in out) and "left out of the table: 1 with a defrost onset inside, 1 with a rise" in out[-1])
+        any(l.startswith("    3 |") and "open" not in l for l in out) and "left out of the table: 1 with a defrost onset inside, 0 after a power cut, 1 with a rise" in out[-1])
+    outc = captured(cmd_bands, Rc, Tb, on).splitlines()
+    chk("bands report: a cut run prints the flag and the footer counts it, and it leaves the table",
+        [l for l in outc if l.startswith("01-01")][2].rstrip().endswith("cut") and "1 after a power cut, 0 with a rise" in outc[-1]
+        and not any(l.startswith("    5 |") for l in outc))
 
 
 def selftest_room_window(chk):
