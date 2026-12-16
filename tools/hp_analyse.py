@@ -59,7 +59,7 @@ Definitions (all figures in the findings log cite this tool and these):
   grid           30 s, last value carried forward, built from recorder state changes
   compressor on  frequency > 0 at this sample AND at the next (drops the stop transient)
   run            contiguous compressor-on samples; start = first on sample, stop = first off sample
-  boost          on, frequency >= 60
+  boost          on, frequency >= min(60, point 9 - 2)   point 9 (R08) from the timeline; the display rounds a held speed down by at most 1 Hz
   floor          on, |frequency - floor(t)| <= 3        floor(t) from the timeline (R12)
   pinned         floor and valve <= limit(t) + 2        limit(t) = max(band limit, global_min) from the timeline
   descent        floor and valve > limit(t) + 2 and valve < 400; in `runs` the start-up ramp's floor-band samples before the initial boost are dropped
@@ -326,11 +326,15 @@ def point9(T, t):
     return param(T, "r08", t) if "r08" in T and T["r08"][0][0] <= t else 70
 
 
+BOOST_UNDER_POINT9 = 2  # the display rounds the held speed down by at most 1 Hz (59 at a 60 cap, 49 at 50, 44 at 45); until 12-16 09:1x this was 5,
+                        # which at point 9 = 45 read the 39-40 Hz ramp and step-down rows (frequency point 3) as boost (findings 12-16 09:1x)
+
+
 def boost_hz(T, t):
-    """The boost threshold at t: 60 Hz while point 9 is 70 or more (the historical definition), else 5 Hz under point 9, so a boost
-    the display rounds down (59 at a 60 Hz cap) still counts. The hourly floor rise sits at 55-60 Hz: under a 60 Hz cap it is
-    indistinguishable from a boost by frequency alone (findings 12-09 03:05)."""
-    return min(BOOST_HZ, point9(T, t) - 5)
+    """The boost threshold at t: 60 Hz while point 9 is 70 or more (the historical definition), else BOOST_UNDER_POINT9 under point 9, so a
+    boost the display rounds down (59 at a 60 Hz cap, 44 at 45) still counts and the ramp's 39-40 Hz rows do not. The hourly floor rise sits
+    at 55-60 Hz: under a 60 Hz cap it is indistinguishable from a boost by frequency alone (findings 12-09 03:05)."""
+    return min(BOOST_HZ, point9(T, t) - BOOST_UNDER_POINT9)
 
 
 def boost_sample_hz(T, t):
@@ -1558,9 +1562,13 @@ def selftest():
     chk("floor tolerance 3", phase(38, 100, 35, 80) == "descent" and phase(31, 100, 35, 80) is None)
     chk("boost", phase(70, 200, 35, 80) == "boost")
     chk("59 Hz is no boost at the historical threshold", phase(59, 188, 35, 80) is None)
-    chk("59 Hz is a boost under a 60 Hz cap", phase(59, 188, 35, 80, boost=55) == "boost")
+    chk("59 Hz is a boost under a 60 Hz cap", phase(59, 188, 35, 80, boost=58) == "boost")
     T9 = {"r08": [(100, 70), (200, 60)]}
-    chk("boost_hz 60 before the cap, 55 after, 60 before any row", boost_hz(T9, 150) == 60 and boost_hz(T9, 250) == 55 and boost_hz({}, 50) == 60)
+    chk("boost_hz 60 before the cap, 58 after, 60 before any row", boost_hz(T9, 150) == 60 and boost_hz(T9, 250) == 58 and boost_hz({}, 50) == 60)
+    T45 = {"r08": [(0, 45)]}
+    chk("point 9 at 45: 44 Hz is a boost, the 40 Hz ramp / step-down row (frequency point 3) is not", boost_hz(T45, 10) == 43
+        and phase(44, 180, 35, 80, boost=boost_hz(T45, 10)) == "boost" and phase(40, 200, 35, 80, boost=boost_hz(T45, 10)) is None)
+    chk("point 9 at 50: 49 and 48 are boosts, 47 (a transition row) is not", boost_hz({"r08": [(0, 50)]}, 10) == 48)
     chk("boost_sample_hz 64 before the cap, 58 after", boost_sample_hz(T9, 150) == 64 and boost_sample_hz(T9, 250) == 58)
     chk("defrost valve is no phase", phase(40, 450, 40, 90) is None)
     chk("off is no phase", phase(0, 350, 35, 80) is None)

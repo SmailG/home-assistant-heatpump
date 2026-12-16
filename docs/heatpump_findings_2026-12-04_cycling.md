@@ -4055,3 +4055,21 @@ The record, re-read for the owner's question:
 - **At 45 Hz the Smart fan follows the frequency** through the compensation coefficient (0x016D; 521 rpm at 40 Hz, 669 at 49, 673 at 70 at D06 70): expect about 630–640 rpm in the boost, a 5–6 % drop, worth about 0.1 K by F4's slope.
 
 **Decision (recommendation, no write):** leave the fan table (D03–D08) alone. Judge: if the boost row's probe − coil gap at 45 Hz reads above 4 K (today 3), the air side has become binding and D06 70 → 80 at the display is the step (known safe, F4); if it stays at 3 K while coil − Te falls, the speed did its work and the fan is not in it. A fan step in the same window as R08 would confound the R08 judgement.
+
+### 2026-12-16 09:14 — First run after the two writes (08:55:30–09:11:05, probe 2, band 03 at 200): the 44 Hz boost reads COP 2.41 at the same Te; the tool's boost threshold corrected
+
+**The run** (`raw`, `hydro --by opening`, `cycle`): ramp 34 → 39–40 Hz for 3.5 min at the opening 200, boost **44–45 Hz** 08:59:30–09:05:00 (5.5 min), a 39–40 Hz step-down for 2 min, descent 36–38 Hz with the valve closing 140 → 90, stop at 09:11 with return 41 on target 41; 15.5 min, no pinned sample (the valve reached 90, limit 80). The owner's "2.1 COP" at 09:00 was the ramp (5–6 kW at 2.5–2.6 kW, whole-kW heat) and the first boost rows; every start reads 1.9–2.3 for four minutes.
+
+| phase | n | Hz | heat kW | W | COP | Te | coil − Te | probe − Te | SH | fan | dis | out / ret |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| boost, this run | 12 | 44 | 7.4 | 3064 | **2.41** | −5 | 4 | 8 | 5 | 672 | 47 | 42 / 38 |
+| boost, 12-10..12-16 at probe 2–4, opening 200 | 376 | 49 | 8.4 | 3622 | 2.32 | −5 | 4 | 7 | 5 | 680 | 50 | 44 / 40 |
+| descent, this run | 7 | 37 | 6.9 | 2533 | 2.72 | −3 | 2 | 6 | 3 | 607 | 52 | 45 / 41 |
+
+Per run: of ideal **0.444** (Te −4, Tc 45), inside band 03's probe-2 range (0.414–0.466, median 0.452). One run, 12 boost samples, integer heat: a first reading, not a verdict.
+
+**Reading against the predictions (08:4x):** the boost's COP is up (2.41 against 2.32, about 4 %) with heat down 12 % and power down 15 %; **Te did not move** (−5 both; coil − Te 4 both), so the gain so far is the compressor's, not the evaporator's: prediction B on the Te side, A on the COP side. The fan did not fall with the speed (672 against 680): the fan's compensation did not take the 5 Hz off, so the fan question of 08:5x is moot for now. Discharge − outlet in the boost 5 K median (collapse bound 3 K, run age under 15 min anyway). Superheat 5 K, unchanged. No alert condition held.
+
+**Tool correction (commit with this entry):** the boost threshold was point 9 − 5, which at point 9 = 45 is 40 Hz, exactly frequency point 3, so the run's ramp rows and its 39–40 Hz step-down rows (08:56:30, 09:05:30, 09:07:00–09:07:30) were labelled boost (16 boost samples, COP 2.43 before the fix; 12 and 2.41 after). The display rounds a held speed down by at most 1 Hz (59 at 60, 49 at 50, 44 at 45), so the threshold is now **point 9 − 2** (`BOOST_UNDER_POINT9`; selftest cases for 45, 50 and the 60 cap; the −5 mutant fails). For the point-9-at-50 era this moves the 44–47 Hz transition rows (112 recorder state rows against 686 at 49, 12-09..12-16) out of the boost; boost share over 12-10..12-16 under the new definition: 2884 of 5618 running samples (51 %), boost COP 2.36, descent 2.63, pinned 2.44 (`phases`). No figure in the docs cited the 44–47 Hz rows.
+
+Next: runs 2 and 3 the same way (waiter armed); the first band 02 start (probe 3–7) for A16; `alerts` over the day this evening.
