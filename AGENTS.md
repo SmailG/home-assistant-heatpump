@@ -35,6 +35,7 @@ not in this folder:
 | The settings to run, the rollout state (steps 1–5 done 2026-12-04; later state in § Current state and the findings log) and the metric that judges each change | `docs/heatpump_configuration_plan_2026-12-04.md` |
 | The per-band redesign (band map, boost COP by valve position, the per-band table, the one-write-a-night sequence; draft, owner's decision pending) | `docs/heatpump_band_design_2026-12-08.md` |
 | The cycling plan (demand against floor output; R12 35 → 32 → 30 with the low-side watcher and what can be moved against wet suction; the demand-gated pause; P01 5; a Silent ceiling by automation; plan only) | `docs/heatpump_cycling_plan_2026-12-09.md` |
+| Why the boost's evaporator runs 4 K colder and the start is the least efficient phase: candidates A–K, each with prediction, test, kill criterion and status (spec 12-16; the tests run one by one on the record and the bus) | `docs/heatpump_boost_loss_hypotheses_2026-12-16.md` |
 | What could still be optimised, with a verdict per item and what would change it; where the datasheet figures come from; the capacity shortfall against the table (item 15) | `docs/heatpump_potential_optimisations.md` (tracker) |
 | What was asked of the manufacturer (four questions, sent 2026-12-04; unanswered; the drafted follow-up was dropped 12-08: they do not answer) | `docs/powerworld_email_2026-12-04.md` |
 | Write one user parameter (DP 118) from outside HA, with read-back | `tools/param_write.py` (command under § Commands) |

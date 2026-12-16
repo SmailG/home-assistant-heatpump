@@ -1,0 +1,59 @@
+# Why the boost's evaporator runs 4 K colder, and why the first minutes of a run are the least efficient: candidates, tests, status
+
+Spec written 2026-12-16 before the tests ran (owner 09:59: "document and spec out each candidate and run them one by one until you
+find the real causes"). Each candidate has its mechanism, a prediction with a size from its own arithmetic, the instrument and its step,
+the test as a command, the result that kills it, and a status line that is replaced as the tests run. Measurements and dated detail are
+in `docs/heatpump_findings_2026-12-04_cycling.md` (12-16 09:4x onward). Nothing here is a pump write; a candidate that needs one ends
+in a proposal to the owner with its judge named.
+
+## The two observations
+
+| | floor (34–37 Hz, pinned / descent) | boost (44–69 Hz) | source |
+|---|---|---|---|
+| probe − Te (air to saturation) | 3–4 K | 7–9 K | `hydro`, findings 12-16 09:4x table |
+| coil − Te | 1–2 K | 4–5 K, flat from 44 to 69 Hz | same |
+| suction superheat | 2–3 K | 4–6 K | same |
+| of ideal, same window | 0.49–0.54 | 0.45 (49 Hz), 0.45 / 0.43 (44 Hz, runs 1–2) | `hydro` ofid, findings 09:5x |
+
+And the start: the 39–40 Hz rows before the first boost (valve at the opening) read 0.39–0.44 of ideal, 25–40 % of a 16-minute run.
+
+Instrument steps: Tuya temperatures whole degrees, heat whole kW (± 7 % per boost of 10 samples, ± 17 % at a 3 K water split), bus
+(when powered) 0.5 K superheat and 0.1 K Te. A prediction smaller than the step is untestable on that instrument.
+
+## Candidates for the boost's colder evaporator
+
+| id | candidate and mechanism | prediction, with its size | test (command, window, control) | killed by | status |
+|---|---|---|---|---|---|
+| A | Refrigerant pressure drop in the coil and suction line grows with the square of the mass flow the compressor pulls, so saturation falls under the coil. | coil − Te at 69 Hz = 2.5 × that at 44 Hz (ṁ² with ṁ ∝ Hz); at a 5 Hz step from 49: 0.6 K, under the 1 K step. | `hydro` boost rows across held speeds 44 / 49 / 61 / 69 (12-16 run 1, 12-10..16, 12-07/08 cap, 12-08). Control: floor rows read 1–2 K. | a flat gap across speeds. | **Killed as the main term, 12-16 09:4x:** 4, 4, 4, 5 K. A ≤ 0.6 K residual per 5 Hz stays open until the bus reads Te at 0.1 K across a 45 / 50 pair. |
+| C | Feed state: the controller closes the valve toward the 7 K band target during the boost; a longer superheating zone takes coil area, UA falls, the two-phase part sits further under the air. coil − Te then reads the superheat at the coil sensor, not a pressure drop. | At a fixed Hz bin the gap rises with SH, about SH − 1 K; at a fixed SH it is flat across Hz. Band target 5 → 7 K (12-08 16:46, same 69 Hz) raises boost SH by about 1–2 K. On the bus, within a boost, bTe rises as bSH falls. | `gap` table A (Hz bin × SH: n, coil − Te, probe − Te, duty) over 12-10..12-16 and 12-07..12-09; `hydro` 12-08 05:00–16:46 against 16:46–12-09 02:00 boost rows; bus: `hydro` bSH / bTe per phase on bus-live rows. Control: pinned cells (SH 2) read 1 K. | a gap that varies by ≥ 2 K with Hz at fixed SH, or no SH dependence at fixed Hz. | **Open; first reading 12-16 10:0x:** target 5 → 7 raised boost SH 5 → 6 K, coil − Te 5 → 5 (1 K steps; probe moved that day, so probe − Te is unsafe there). |
+| F | Heat flux: Te = air − duty / UA with UA fixed; the boost pulls more heat through the same coil. | probe − Te in proportion to duty (heat − electricity): duty +12–17 % boost over floor gives 3.5 → 4 K, not 7–9. | `hydro` `duty` column per phase (to add) over 12-10..16; `gap` table A duty per cell. | probe − Te doubling while duty rises under 20 %. | **Open, expected to carry at most 1 K:** advisor's read of the reference rows gives duty 4.3 pinned, 4.8 at 49 Hz, 4.9 at 69 Hz (unchecked until the column prints). |
+| K | The coil sensor (TE, manual § System diagram) sits at the coil exit and reads the gas, so coil − Te is the coil-exit superheat by construction and only probe − Te measures the loss. | coil − Te ≈ SH − 1 in every cell of `gap` table A, whatever the Hz. | the manual's system diagram (page 83) for the sensor position; `gap` table A. | a cell with SH 2 and gap ≥ 3, or SH 6 and gap ≤ 2. | **Open.** |
+
+## Candidates for the boost's COP against speed (the 45 Hz step)
+
+| id | candidate | prediction | test | killed by | status |
+|---|---|---|---|---|---|
+| D | Lift: a 44 Hz boost heats slower and runs against colder water, so its raw COP reads higher at the same machine efficiency. | boost ofid (lift-normalised) equal at 44 and 49 Hz at matched probe; raw COP higher by 2–2.5 % per K of lower outlet. | `hydro --by opening --probe LO HI` boost rows, 44 Hz runs against the 49 Hz reference, same phase only. | ofid differing by more than the quantisation (± 7 % per run; ± 3 % over 10 runs). | **Consistent so far (runs 1–2): 0.449 / 0.425 against 0.449.** Needs 10 runs: 12-17 morning, `hydro "2026-12-16 08:45" "<then>" --by opening --probe 2 4`. |
+| E | The rotary compressor's and inverter's own efficiency against speed (no maker curve: the spec rates one speed, 3600 rpm). | the residual in boost ofid at matched Te and outlet after D; sign unknown. | the same table, 10 runs; the compressor electrical columns (Ic, Im, Vdc) per phase as a side read. | \|Δ ofid\| < 3 % over 10 runs each. | **Open until 12-17 morning.** |
+| G | Quantisation and bias of the heat reading (whole kW, from integer water temperatures). | ± 7 % per boost; a systematic bias if the board truncates the water split: heat low by 0.5 K / split, 17 % at 3 K, 12 % at 4 K, 10 % at 5 K. | `heatcheck FROM TO` (to add): on bus-live rows (12-10 13:16–12-11 08:29, 0.5 K water temperatures) the median of heat_output − flow × (out − in) × 1.163 per phase and the sign split; control: Tuya-integer rows scatter both ways. | median under 0.3 kW and a 40–60 % sign split: no bias. | **Open.** |
+
+## Candidates for the start's low efficiency (the 39–40 Hz ramp-up)
+
+| id | candidate | prediction | test | killed by | status |
+|---|---|---|---|---|---|
+| J | Warm-up: the compressor shell, oil and condenser metal take a fixed energy each start that the water meter never sees; a slow ramp spreads it over more minutes. | ramp-up ofid < step-down ofid at the same 37–43 Hz bin; ofid by run age rises in the first 3–8 min at fixed Hz; the deficit is larger after a long cold off period. | `gap` table B (Hz bin × run age: n, ofid, coil − Te, probe − Te); `hydro` ramp-up against step-down; later: ramp-up ofid against the preceding off minutes. | ramp-up equal to step-down at the same Hz, or no age trend. | **Open.** |
+| C' | The wide-open valve at the start (opening 200–300, SH 4) feeds liquid toward the suction line; Te sits low for the speed. | ramp-up Te lower than step-down Te at the same Hz by ≥ 1 K; ramp-up ofid differs by opening (300 / 260 / 200 starts) at the same minute. | `hydro --by opening` ramp-up rows (Te, SH) by opening; `gap` table B. | ramp-up Te equal to step-down Te; no opening dependence. | **Open.** |
+| G' | Heat at a 3 K split with integer temperatures: ± 17 % per row, and any truncation bias is largest here. | ramp-up heat reads low against flow × bus ΔT by more than other phases. | `heatcheck` ramp-up cell. | no phase difference in the heat check. | **Open.** |
+| H | Fixed parasitics (fan, pump, electronics) are a larger share of a 2.6 kW ramp than of a 3.6 kW boost. | about 2.5 % of ofid between ramp and boost at 150–250 W parasitic; cannot carry 0.39 against 0.45. | off-period W with the pump running (`offperiods`), fan power from rpm (unknown). | — | **Minor by arithmetic; not tested further.** |
+
+A bias common to every cross-phase ofid: the ideal cycle assumes a fixed 2 K condenser approach, while the real approach grows with
+duty, so the boost's ofid is understated against the floor's by about 2–3 % (unchecked). Comparisons across settings on the same phase
+do not carry it.
+
+## Order
+
+1. Instrument: split `ramp` into `ramp-up` / `step-down` / `rise`, add `duty`; `gap` with tables A and B; `heatcheck`. Selftest, mutants.
+2. Run on the record: K and C (table A, the 12-08 split), F (duty), J and C' (table B, ramp-up against step-down), G (heatcheck).
+3. The bus (owner connecting it 12-16 10:0x): `pairs` first and the bus share, then A's residual, C's bSH against bTe, the ramp-up's Te.
+4. D and E on 12-17 morning after 10 runs at 44 Hz.
+5. Whatever survives becomes a proposal to the owner with its judge, in the tracker.
