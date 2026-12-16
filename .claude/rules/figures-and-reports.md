@@ -20,6 +20,7 @@ Applies to every session: a report is written in the chat, not in a file, so thi
 - **Read the header's `last data` and the `+` marker.** A run that reaches the end of the data is not final.
 - **One stream per reading (12-11): figures read the `*_best` sensors, bus where live, Tuya elsewhere.** Read the header's bus share before comparing a
   threshold share (rows at or below 1 K, a p10) across 12-10 13:25: whole degrees before, 0.1 / 0.5 K after.
+- **A by-probe room table leaves out `room`'s `OFF` hours (the circulation stopped inside the hour; DP 1 off) and names the P23 in force per row:** the 12-16 15:2x reading "the mild end is short under every curve" was three outage hours and a 38 read against 39-hour controls, and a column filter on the wrong field (the room instead of the probe) let it through; a filter is checked on one row it must pass and one it must drop before its output is read (12-16).
 - **Judge a curve, hysteresis or flow change by the water, never by the target:** `room` water mean and target-inlet by probe band for the
   house side, `window` outlet C for the compressor side (both since 12-16). The target is what the pump aims at; the offset under it is the
   cycling, and it is the same at every ambient (findings 12-16 07:3x).

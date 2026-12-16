@@ -4257,3 +4257,24 @@ So the whole recorded fall (0.3 K) sits in the two reports during and after the 
 **The power-off alert fired for the first time:** the automation and `script.heat_pump_notify` both changed state at 11:00:08, ten minutes after the 10:50:08 off row (the 10:32 unavailable row reset the first hold). The trigger-to-script path is now verified on a real event; whether the persistent notification showed in the UI is the owner's observation.
 
 **What is left for the mild end** (owner decisions, none taken): the restart differential (P01) 5 → 4, a parallel +0.5 K of water mean at every ambient, the cold end handled by the room band's 38; or the pump's curve replaced by HA's: P22 off and the fixed heating target written at the boundaries from a formula with the house's slope (about 0.5 K/K on the mean-water line from the 12-09..12-16 rows), which the pump's formula cannot reach inside P23 0–40. Also structural: the room term read at the 07:00 (or HA-start) boundary, when the room is warmest after the night, governs the mildest block.
+
+### 2026-12-16 15:44: correction: the mild end is in band at P23 39; the fixes applied (owner 15:32 "Ideate and fix all findings. Apply them")
+
+**The 15:xx entry before this one overstated the mild end.** Re-read by the curve in force (`room`, probe 7 or above): 12-10 11:00–15:00 at 7/34
+(the same target as 6/39 near probe 10) room 24.3 falling to 24.0 then held 24.0–24.1; 12-11 all day at 7/34, probe 8–9: 23.9–24.0; 12-15 at 6/39,
+probe 7–8: 23.9. The 23.6–23.7 readings were all under P23 38 (12-14 at 6/38; today at 38 from the 07:56 HA-start evaluation) plus today's
+outage. So at 39 the mild end sits at 23.9–24.1, inside the band; "short under every curve, no authority left" is withdrawn. The claim came from a
+filter that selected on the wrong column (the room, not the probe), so no mild filter ran. The cold end is still long (24.2–24.3 at probe 0–3).
+
+**Fixes applied, all in the rule and the tools, nothing written to the device:**
+
+| finding | fix |
+|---|---|
+| a room-high reading at a cold dawn (07:00 or HA start) carried 38 into a mild block | the −1 trim applies only when the block's forecast mean ambient (weather.home hourly, Met.no; live probe as fallback) is at or under `heat_pump_trim_ambient_max` 3 °C. Replay on the 12-09..12-16 boundaries from `room` hourly means: differs on 12-10 07:00 and 13:00 and 12-13 13:00 (warm blocks after a cold night, each followed by a 0.3–0.4 K room fall), keeps 38 on 12-11 22:00, 12-12 22:00, 12-13 07:00 (cold blocks) |
+| the room sensor writes about hourly (16–21 rows a day), so a boundary may read a value up to an hour old | the logbook line carries the reading's age; a gate waits for a day of boundaries |
+| the power-off alert fired 30 min after the switch-off: `unavailable` (the unit reports it while powered down) reset the `to: off` hold | trigger is now "off or unavailable" for 10 min; the only unavailable spans of 10 min or more in the record are today's two (10:32 18 min, 11:22 15 min), both inside the power-off |
+| outage hours read as curve hours in `room` | `room` prints the hourly flow mean and flags an hour `OFF` when its minimum flow is under 0.3 m³/h (the hourly mean cannot flag a partial hour: 1.5 and 0.6 today); flags 12-16 10:00–11:00, 12-09 13:00–15:00, 12-14 15:00–16:00; selftest cases, two mutants killed (bound, min column) |
+
+Deployed 15:44: config check clean, restart, the start evaluation at room 23.7 in the 13–16 block left 40 (no write, so the forecast step is unverified until
+the 16:00 boundary writes 39 and its logbook line names the ambient source). Not done under this go, by the reviewer's reading and the one-write rule:
+the restart differential (P01) 4 (it shortens the floor phase that tomorrow's band 02 judgement reads) and the curve off (P22) with a fixed target.

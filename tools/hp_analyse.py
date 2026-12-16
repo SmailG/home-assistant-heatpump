@@ -1159,7 +1159,15 @@ def cmd_aux(S, a, b):
 
 ROOM_STATS = (("room", "sensor.wifi_t_h_temperature"), ("ambient", entity_id("ambient")),   # merged twins: their statistics carry the Tuya
               ("curve target", "sensor.heat_pump_curve_target"), ("water inlet", entity_id("water_inlet")),  # ones back to 12-02 (12-11)
-              ("water outlet", entity_id("water_outlet")))
+              ("water outlet", entity_id("water_outlet")), ("flow m3/h", entity_id("water_flow")))
+ROOM_OFF_FLOW = 0.3   # an hour whose MINIMUM flow is under this held a stopped circulation pump (DP 1 off): an outage hour, not a curve reading
+
+
+def room_flag(flow_min):
+    """'OFF' when the hour's minimum flow is under ROOM_OFF_FLOW (circulation stopped inside the hour: DP 1 off 12-16 10:29-11:40 read 0.00
+    while the hourly means stayed 1.5 and 0.6, so the mean cannot flag a partial hour), '' at or above it or when the statistic is missing
+    (no claim without the instrument)."""
+    return "OFF" if flow_min is not None and flow_min < ROOM_OFF_FLOW else ""
 
 
 def room_derived(h):
@@ -1184,10 +1192,11 @@ def hourly_rows(text, ids):
     return H
 
 
-def pull_hourly(a, b, ids):
-    """Hourly means from the recorder's long-term statistics (statistics joined to statistics_meta on statistic_id), read-only."""
+def pull_hourly(a, b, ids, col="mean"):
+    """Hourly means (or another statistics column: min, max) from the recorder's long-term statistics (statistics joined to statistics_meta
+    on statistic_id), read-only."""
     quoted = ",".join(f'\\"{i}\\"' for i in ids)
-    text = recorder(f"select m.statistic_id, s.start_ts, s.mean from statistics s join statistics_meta m on m.id=s.metadata_id "
+    text = recorder(f"select m.statistic_id, s.start_ts, s.{col} from statistics s join statistics_meta m on m.id=s.metadata_id "
                     f"where m.statistic_id in ({quoted}) and s.start_ts >= {a} and s.start_ts < {b} order by 2")
     H = hourly_rows(text, ids)
     empty = [i for i in ids if not any(i in v for v in H.values())]
@@ -1198,16 +1207,20 @@ def pull_hourly(a, b, ids):
 
 def cmd_room(a, b):
     ids = [i for _, i in ROOM_STATS]
+    flow = entity_id("water_flow")
     H = pull_hourly(a, b, ids)
+    Hmin = pull_hourly(a, b, [flow], col="min")
     print("hour (CET)    " + "  ".join(f"{n:>12}" for n, _ in ROOM_STATS) + f"  {'target-inlet':>12}  {'water mean':>12}"
           "      (hourly mean of the recorder statistics, degC; the hour in progress has no row yet)")
     for t in sorted(H):
         off, mean = room_derived(H[t])
         cells = [f"{H[t][i]:12.1f}" if i in H[t] else f"{'-':>12}" for i in ids]
         cells += [f"{off:12.1f}" if off is not None else f"{'-':>12}", f"{mean:12.1f}" if mean is not None else f"{'-':>12}"]
-        print(f"{cet(t)}   " + "  ".join(cells))
+        flag = room_flag(Hmin.get(t, {}).get(flow))
+        print(f"{cet(t)}   " + "  ".join(cells) + (f"  {flag}" if flag else ""))
     print("# target-inlet = the cycling offset (the pump controls on the return, between target - P01 - 1 and target + 2); water mean = (inlet + outlet) / 2,"
-          " what the radiators run at: judge a curve, hysteresis or flow change by the water mean and the room, never by the target")
+          " what the radiators run at: judge a curve, hysteresis or flow change by the water mean and the room, never by the target;"
+          f" OFF = the hour's minimum flow under {ROOM_OFF_FLOW} m3/h (circulation stopped inside it, DP 1 off): leave the hour out of a by-probe table")
 
 
 WEATHER_ENTITY = "weather.home"   # current conditions only (no forecast attributes); a row is stored on change, about hourly
@@ -2127,6 +2140,11 @@ def selftest_room_window(chk):
     chk("room water mean = (inlet + outlet) / 2", abs(mean - 42.3) < 1e-9)
     chk("room offset None without a target", room_derived({inl: 40.0, out: 44.0})[0] is None)
     chk("room mean None without an outlet, offset still given", room_derived({tgt: 43.0, inl: 40.0}) == (3.0, None))
+    chk("room flag OFF at minimum flow 0.0 (DP 1 off)", room_flag(0.0) == "OFF")
+    chk("room flag OFF just under the bound", room_flag(ROOM_OFF_FLOW - 0.01) == "OFF")
+    chk("room flag empty at the bound", room_flag(ROOM_OFF_FLOW) == "")
+    chk("room flag empty at a running hour's minimum", room_flag(1.75) == "")
+    chk("room flag empty without the flow statistic", room_flag(None) == "")
     on = [({"electrical_power": 1000, "water_outlet": 40}, {}), ({"electrical_power": 3000, "water_outlet": 48}, {}),
           ({"electrical_power": 2000, "water_outlet": None}, {}), ({"electrical_power": 0, "water_outlet": 99}, {}),
           ({"electrical_power": None, "water_outlet": 99}, {})]
@@ -2260,12 +2278,13 @@ def selftest_aux_hourly(chk):
         chk("hourly pull returns the rows and queries statistics joined on statistic_id",
             pull_hourly(0, 7200, ["a", "b"]) == {3600.0: {"a": 20.5, "b": 1.0}}
             and "from statistics s join statistics_meta m on m.id=s.metadata_id" in queries[0] and 'm.statistic_id in (\\"a\\",\\"b\\")' in queries[0])
-        hrs = "".join(f"{i}|{t}|{v}\n" for t, ids_ in ((3600.0, ROOM_STATS), (7200.0, ROOM_STATS[1:])) for (_, i), v in zip(ids_, (20.5, -4.0, 40.0, 38.0, 42.0)[-len(ids_):]))
-        recorder = lambda q_: hrs
+        hrs = "".join(f"{i}|{t}|{v}\n" for t, ids_ in ((3600.0, ROOM_STATS), (7200.0, ROOM_STATS[1:])) for (_, i), v in zip(ids_, (20.5, -4.0, 40.0, 38.0, 42.0, 1.8)[-len(ids_):]))
+        flw = entity_id("water_flow")
+        recorder = lambda q_: (f"{flw}|3600.0|1.75\n{flw}|7200.0|0.0\n" if "s.min from" in q_ else hrs)
         out = captured(cmd_room, 0, 9000).splitlines()
-        chk("room report: one row per hour with target-inlet and water mean, a missing statistic in an hour reads '-'",
-            len(out) == 4 and out[1].split()[2:] == ["20.5", "-4.0", "40.0", "38.0", "42.0", "2.0", "40.0"]
-            and out[2].split()[2:] == ["-", "-4.0", "40.0", "38.0", "42.0", "2.0", "40.0"])
+        chk("room report: one row per hour with target-inlet and water mean, a missing statistic in an hour reads '-', OFF from the flow minimum only",
+            len(out) == 4 and out[1].split()[2:] == ["20.5", "-4.0", "40.0", "38.0", "42.0", "1.8", "2.0", "40.0"]
+            and out[2].split()[2:] == ["-", "-4.0", "40.0", "38.0", "42.0", "1.8", "2.0", "40.0", "OFF"])
         recorder = lambda q_: "a|3600.0|20.5\n"
         try:
             pull_hourly(0, 7200, ["a", "b"])

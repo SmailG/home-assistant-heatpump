@@ -527,6 +527,17 @@ input_number:
     initial: 23.9
     unit_of_measurement: "°C"
     icon: mdi:home-thermometer-outline
+  # The room-high trim applies only to a block whose forecast mean ambient is at or under this: the curve is long at the cold end (room
+  # 24.2-24.3 at probe 0-3) and in band at the mild end at P23 39 (23.9-24.1 at probe 7-11, findings 12-16 15:5x). Replayed on 12-09..12-16:
+  # with the gate the warm blocks after a cold night (12-10 07:00 and 13:00, 12-13 13:00) keep 39, the cold 22:00 and 07:00 ones still get 38.
+  heat_pump_trim_ambient_max:
+    name: Heat pump room-high trim only when the block's forecast ambient is at or under
+    min: -10
+    max: 15
+    step: 0.5
+    initial: 3
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer-chevron-down
 input_datetime:
   heat_pump_last_ha_write:
     name: Heat pump last parameter write from Home Assistant
