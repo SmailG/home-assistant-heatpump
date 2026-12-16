@@ -3845,3 +3845,64 @@ the Tuya power and the bus flag (0x0005 bit 0) has never been read on a cold nig
 If it runs whenever the probe is ≤ 2 °C, that is about 2.6 kWh a cold day (108 W × 24 h, derived), 6–8 % of a cold day's electricity, more
 than any queued valve or speed step. Candidate (hardware, owner's call, tracker item 27): a relay switched by HA, on for 40 min after
 each defrost onset and during the defrost itself at probe ≤ 1 °C, off otherwise.
+
+### 2026-12-16 06:11 — The 04:53 defrost's 35 K superheat is the reversal transient every defrost shows; the tariff schedule never wrote (P23 41 is out of range)
+
+**The 35 K (owner's question).** The recorder rows across the reversal (`sensor.heat_pump_suction_superheat_best` and its two inputs, read
+directly; the 30 s grid shows 24 K at 04:53:30):
+
+| CET | valve | suction gas °C | saturation °C | superheat K | coil °C |
+|---|---|---|---|---|---|
+| 04:52:22 | 399 | 5 | −8 | 13–14 | −3 |
+| 04:52:52 | 450 | 27 | −6 | 33–35 | 0 |
+| 04:53:22 | 450 | 26 | 2 | 24–32 | |
+| 04:53:52 | 450 | 21 | 5 | 16–19 | 5 |
+| 04:54:52 | 450 | 20 | 4 | 10–16 | 23 |
+| 04:55:22 | 450 | 24 | 16 | 8–20 | 38 |
+| 04:55:52 | 150 | 34 | 6 | 18–28 | 28 |
+| 04:56:22 | 154 | 4 | −4 | −2 to 8 | 3 |
+
+The superheat is a template, suction gas minus the saturation temperature of the low-pressure reading, so at a reversal it reads two sensors
+in two different transients: at 04:52:52 the suction gas sensor already reads 27 °C (the four-way valve has put the plate heat exchanger's
+45 °C refrigerant on the suction side) while the pressure transducer still reads the old low side (−6 °C). 30 s later the pressure has
+followed (2 °C, then 5, 10, 16) and the figure falls to 16–24 K. The same thing in mirror at the end (04:55:52: coil 28–38 °C on the suction
+side, pressure collapsing): 28 K, then −2 K. Neither is a running state of the evaporator. **Control:** the peak superheat in the 5 min
+after every defrost onset since 12-09 (six onsets, the same query): 33, 33, 29, 34, 34, 32 K. Every defrost shows it. The discharge gas stayed
+40–53 °C through the whole reversal (rows 04:52–04:57), so the compressor saw nothing hot. Nothing to act on; the dashboard's superheat is
+meaningless while the valve reads ≥ 440, which the open-valve, wet-suction and discharge rules already exclude.
+
+**The defrost itself** (`defrosts`): one onset in 6.1 compressor-hours, coil −6 °C in the 8 min before at probe 0 (weather.home 1.3 °C,
+RH 92 %, dew point 0.4 °C: frost weather), span 3.0 min, 0.14 kWh el and 0.73 kWh heat taken, cost 0.45 kWh el = 2.4 % of the window's
+electricity; the coil overshot to 38 °C again (P13 15 °C exit, tracker item 25). It came in the 04:42 run after 10 min of boost at 49 Hz with
+the valve closing 185 → 150 and the coil falling −4 → −6: the frost-load rule, not a mid-run rise (`rises` not needed: the run read 49 Hz
+throughout). The post-defrost boost ran 64 Hz for 2 min, then the run settled and pinned at 35 Hz from 05:08, stop 05:15.
+
+**The night 12-15 18:17 to 12-16 05:32** (`window`, `runs`, `room`, `weather`, `offperiods`):
+
+| | 12-15/16 | 12-14/15 (control) |
+|---|---|---|
+| probe / weather.home | 6.6 → 0.1 / 5.3 → 1.3 °C | warmer (ideal 5.90 against 5.42) |
+| starts/h | 1.51 (17 starts) | 1.50 (18) |
+| kWh el all / heat all | 17.24 / 38.62 | 14.58 / 35.17 |
+| el/heat all | 0.446 | 0.415 |
+| of ideal | 0.429 | 0.420 |
+| defrosts | 1 | 0 |
+| room | 24.0–24.3 (24.2 at 05:00) | |
+
+Lift-normalised, the two nights are the same (0.429 against 0.420 with one defrost in the colder one). The runs changed regime at 22:53
+(probe 3 → 2): before it, 15–26 min runs that ended in descent with the valve at 170–220 and no pinned minutes (the mild pattern, findings
+12-10 18:59); from 22:53, 17–26 min runs with the valve at 92–118 and 1.5–10 pinned minutes, heat 5.9–6.8 kW at 2450–2500 W. Pinned
+superheat medians 1–2 K with 45–80 % of the pinned samples at or below 1 K in four runs (22:53, 01:55, 03:18, 03:59): the wet-suction
+fringe seen before; `alerts` replays 0 fires (longest true span 0.0 min: the rows alternate 1 / 2 K). Boost peaks 50 Hz at every start
+(`starts`); openings 200 at every start (band 03, probe 0–3). Base-plate cable: 108 W in 100 % of the off-period samples at probe ≤ 2 °C
+(9 periods, 164 min), 23 W above (item 27). Tariff (`tariff`): 12-15 Tuesday 13.30 kWh higher / 14.04 lower (51 % lower), 4.04 KM two-rate.
+
+**The tariff schedule never wrote.** `home-assistant.log`, 13:00:00 and 22:00:00: "Error executing script. Error for call_service at pos 2:
+Value 41.0 for number.heat_pump_curve_ambient_point_p23 is outside valid range 0 - 40". The entity's range (`number.py`, `max` 40) is the
+manual's range for P23 (reference doc: 0–40); a base of 39 cannot be raised by 2. Both nights of the schedule so far ran at P23 39: the
+12-15 13:00 timeline row that said 41 is corrected to 39 ("armed, nothing written"), and the 12-15 findings' "first write 13:00" was wrong.
+The stamp step (`input_datetime.heat_pump_last_ha_write`) ran before the failing write both times, which is harmless (a stamp without a
+write only silences the external-change alert for 10 min). The schedule's `homeassistant start` trigger re-evaluates on every restart, so a
+restart inside a raised block writes immediately. **Fix, owner's decision (tracker item 26):** raise 1 instead of 2 (P23 40, +0.6 K water at
+P24 6, the most the range allows above 39), or base 38 / raise 2 (P23 38 in the higher blocks, 0.6 K less than now), plus a clamp of the
+desired value to the entity's `max` so an out-of-range write can never fail silently again. Nothing changed on the pump.
