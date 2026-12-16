@@ -604,14 +604,18 @@ def cmd_window(rows, T, onsets):
     heat_w = [r.get("heat_output") for r, _ in on if r.get("heat_output") is not None]
     mid = (a + b) / 2
     ideal, of_ideal, skipped = cycle_columns(rows, h_all)
+    out_c = el_weighted_mean(on, "water_outlet")
     print("window                         hours  starts  starts/h  on-h  boost%  defrosts | kWh el all  kWh heat all  el/heat | "
-          "kWh el on  kWh heat on  el/heat  mean kW out |   ideal  of ideal | floor/lim/open/per (mid)")
+          "kWh el on  kWh heat on  el/heat  mean kW out  outlet C |   ideal  of ideal | floor/lim/open/per (mid)")
     print(f"{cet(a)}..{cet(b, '%H:%M')}  {hours:5.2f}  {len(starts):6}  {len(starts) / hours if hours else 0:8.2f}  "
           f"{len(on) * GRID / 3600:4.1f}  {100 * boost / len(on) if on else 0:5.0f}%  {sum(1 for o in onsets if a <= o <= b):8} | "
           f"{e_all:10.2f}  {h_all:12.2f}  {e_all / h_all if h_all else 0:7.3f} | "
-          f"{e_on:9.2f}  {h_on:11.2f}  {e_on / h_on if h_on else 0:7.3f}  {st.mean(heat_w) if heat_w else 0:11.2f} | "
+          f"{e_on:9.2f}  {h_on:11.2f}  {e_on / h_on if h_on else 0:7.3f}  {st.mean(heat_w) if heat_w else 0:11.2f}  "
+          f"{f'{out_c:.1f}' if out_c is not None else '-':>8} | "
           f"{ideal:>8}  {of_ideal:>8} | "
           f"{param(T, 'floor', mid):.0f}/{eff_limit(T, mid):.0f}/{param(T, 'opening', mid):.0f}/{param(T, 'period', mid):.0f}")
+    print("# outlet C = electricity-weighted mean water outlet while running: the water the compressor condensed against (compare settings on it, "
+          "not on the curve target; the pump controls on the return, so a hysteresis or flow change moves the target or the split, not this)")
     print("# el/heat = kWh electricity per kWh heat (1/COP) from the pump's own W readings integrated on the 30 s grid; 'all' includes off "
           "periods and standby, 'on' compressor-on samples only; post-defrost minutes are NOT excluded here (a defrost is a cost of the window; its heat counts NEGATIVE)")
     print("# ideal = electricity-weighted mean ideal-cycle COP over compressor-on samples; of ideal = kWh heat all / the heat the electricity used "
@@ -675,6 +679,17 @@ def on_samples(rows):
     """[(t, row)] of the compressor-on grid samples (is_on)."""
     return [(rows[i][0], rows[i][1]) for i in range(len(rows) - 1)
             if is_on(rows[i][1].get("compressor_frequency"), rows[i + 1][1].get("compressor_frequency"))]
+
+
+def el_weighted_mean(on, key):
+    """Electricity-weighted mean of `key` over compressor-on sample pairs (what the compressor's kWh were spent against); None without data."""
+    num = den = 0.0
+    for r, _ in on:
+        w, v = r.get("electrical_power"), r.get(key)
+        if w and v is not None:
+            num += w * v
+            den += w
+    return num / den if den else None
 
 
 def cycle_columns(rows, heat_kwh):
@@ -888,7 +903,19 @@ def cmd_aux(S, a, b):
 
 
 ROOM_STATS = (("room", "sensor.wifi_t_h_temperature"), ("ambient", entity_id("ambient")),   # merged twins: their statistics carry the Tuya
-              ("curve target", "sensor.heat_pump_curve_target"), ("water inlet", entity_id("water_inlet")))  # ones back to 12-02 (12-11)
+              ("curve target", "sensor.heat_pump_curve_target"), ("water inlet", entity_id("water_inlet")),  # ones back to 12-02 (12-11)
+              ("water outlet", entity_id("water_outlet")))
+
+
+def room_derived(h):
+    """(target - inlet, water mean) for one hour's means, each None when an input is missing. The pump controls on the return (inlet), so
+    the hourly inlet mean sits under the curve target by the cycling offset (2-3 K at P01 5); the water mean (inlet + outlet) / 2 is what the
+    radiators run at and what the room answers to. A hysteresis (P01) or flow change moves the offset or the split, not the mean the house
+    needs; the mean is the figure a curve change is judged by (findings 12-16)."""
+    tgt, inl, out = h.get("sensor.heat_pump_curve_target"), h.get(entity_id("water_inlet")), h.get(entity_id("water_outlet"))
+    off = tgt - inl if tgt is not None and inl is not None else None
+    mean = (inl + out) / 2 if inl is not None and out is not None else None
+    return off, mean
 
 
 def hourly_rows(text, ids):
@@ -917,9 +944,15 @@ def pull_hourly(a, b, ids):
 def cmd_room(a, b):
     ids = [i for _, i in ROOM_STATS]
     H = pull_hourly(a, b, ids)
-    print("hour (CET)    " + "  ".join(f"{n:>12}" for n, _ in ROOM_STATS) + "      (hourly mean of the recorder statistics, degC; the hour in progress has no row yet)")
+    print("hour (CET)    " + "  ".join(f"{n:>12}" for n, _ in ROOM_STATS) + f"  {'target-inlet':>12}  {'water mean':>12}"
+          "      (hourly mean of the recorder statistics, degC; the hour in progress has no row yet)")
     for t in sorted(H):
-        print(f"{cet(t)}   " + "  ".join(f"{H[t][i]:12.1f}" if i in H[t] else f"{'-':>12}" for i in ids))
+        off, mean = room_derived(H[t])
+        cells = [f"{H[t][i]:12.1f}" if i in H[t] else f"{'-':>12}" for i in ids]
+        cells += [f"{off:12.1f}" if off is not None else f"{'-':>12}", f"{mean:12.1f}" if mean is not None else f"{'-':>12}"]
+        print(f"{cet(t)}   " + "  ".join(cells))
+    print("# target-inlet = the cycling offset (the pump controls on the return, between target - P01 - 1 and target + 2); water mean = (inlet + outlet) / 2,"
+          " what the radiators run at: judge a curve, hysteresis or flow change by the water mean and the room, never by the target")
 
 
 WEATHER_ENTITY = "weather.home"   # current conditions only (no forecast attributes); a row is stored on change, about hourly
@@ -1601,6 +1634,7 @@ def selftest():
         else:
             skipped_cycle.append(name)
     selftest_tariff(chk)
+    selftest_room_window(chk)
     selftest_offperiods(chk)
     selftest_aux_hourly(chk)
     selftest_weather(chk)
@@ -1613,6 +1647,22 @@ def selftest():
         fails.append(note[1])
     print(f"selftest FAILED: {fails}" if fails else "selftest: all passed" + (f" ({note[1]})" if note else ""))
     return not fails
+
+
+def selftest_room_window(chk):
+    """room_derived: offset and mean, each None when its input is missing; el_weighted_mean: weights, missing values, no data."""
+    tgt, inl, out = "sensor.heat_pump_curve_target", entity_id("water_inlet"), entity_id("water_outlet")
+    off, mean = room_derived({tgt: 43.3, inl: 40.3, out: 44.3})
+    chk("room offset = target - inlet", abs(off - 3.0) < 1e-9)
+    chk("room water mean = (inlet + outlet) / 2", abs(mean - 42.3) < 1e-9)
+    chk("room offset None without a target", room_derived({inl: 40.0, out: 44.0})[0] is None)
+    chk("room mean None without an outlet, offset still given", room_derived({tgt: 43.0, inl: 40.0}) == (3.0, None))
+    on = [({"electrical_power": 1000, "water_outlet": 40}, {}), ({"electrical_power": 3000, "water_outlet": 48}, {}),
+          ({"electrical_power": 2000, "water_outlet": None}, {}), ({"electrical_power": 0, "water_outlet": 99}, {}),
+          ({"electrical_power": None, "water_outlet": 99}, {})]
+    chk("el-weighted outlet weights by W and skips a missing value, 0 W and a missing W", abs(el_weighted_mean(on, "water_outlet") - 46.0) < 1e-9)
+    chk("el-weighted outlet None with no data", el_weighted_mean([({"electrical_power": 500, "water_outlet": None}, {})], "water_outlet") is None)
+    chk("el-weighted outlet None on an empty window", el_weighted_mean([], "water_outlet") is None)
 
 
 def selftest_tariff(chk):
@@ -1740,11 +1790,12 @@ def selftest_aux_hourly(chk):
         chk("hourly pull returns the rows and queries statistics joined on statistic_id",
             pull_hourly(0, 7200, ["a", "b"]) == {3600.0: {"a": 20.5, "b": 1.0}}
             and "from statistics s join statistics_meta m on m.id=s.metadata_id" in queries[0] and 'm.statistic_id in (\\"a\\",\\"b\\")' in queries[0])
-        hrs = "".join(f"{i}|{t}|{v}\n" for t, ids_ in ((3600.0, ROOM_STATS), (7200.0, ROOM_STATS[1:])) for (_, i), v in zip(ids_, (20.5, -4.0, 40.0, 38.0)[-len(ids_):]))
+        hrs = "".join(f"{i}|{t}|{v}\n" for t, ids_ in ((3600.0, ROOM_STATS), (7200.0, ROOM_STATS[1:])) for (_, i), v in zip(ids_, (20.5, -4.0, 40.0, 38.0, 42.0)[-len(ids_):]))
         recorder = lambda q_: hrs
         out = captured(cmd_room, 0, 9000).splitlines()
-        chk("room report: one row per hour, a missing statistic in an hour reads '-'", len(out) == 3 and out[1].split()[2:] == ["20.5", "-4.0", "40.0", "38.0"]
-            and out[2].split()[2:] == ["-", "-4.0", "40.0", "38.0"])
+        chk("room report: one row per hour with target-inlet and water mean, a missing statistic in an hour reads '-'",
+            len(out) == 4 and out[1].split()[2:] == ["20.5", "-4.0", "40.0", "38.0", "42.0", "2.0", "40.0"]
+            and out[2].split()[2:] == ["-", "-4.0", "40.0", "38.0", "42.0", "2.0", "40.0"])
         recorder = lambda q_: "a|3600.0|20.5\n"
         try:
             pull_hourly(0, 7200, ["a", "b"])
