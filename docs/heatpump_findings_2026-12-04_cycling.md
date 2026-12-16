@@ -3978,3 +3978,7 @@ electricity-weighted mean outlet while running (`el_weighted_mean`); eight selft
 missing-W guard, no-data None). Rules: `mechanism-first.md`, `figures-and-reports.md`, `pump-writes.md` (an automated write is unverified until
 read back; an entity range is a contract), the `hp-report` skill, and the reference doc § What is normal now ("Water against the target"; the
 reversal-superheat row).
+
+### 2026-12-16 08:07 — First write through the P23 rule read back; the HA-start trigger wrote off-schedule
+
+The registry cleanup (four stale `room_trim` entities removed from `.storage/core.entity_registry` and `core.restore_state` with HA stopped, backups `*.bak-20261216` beside them) took three HA restarts, 07:56, 07:59 and 08:01. The P23 rule's `homeassistant: start` trigger evaluated at each: room 24.2 at or above `heat_pump_room_high` 24.2, so desired = 38, and the first restart wrote it (2026-12-16 07:56). Read back: `number.heat_pump_curve_ambient_point_p23` 38 (three rows since 06:00, one per start) and the device shadow 118[12] = 38. **The automated write path works** (pump-writes rule: an automated write is unverified until read back; this is the read-back). Note for the owner: the start trigger is a fifth adjustment point in effect, fired by every restart, against the 07:14 rule of four points; the 08:01 write landed in a higher-tariff block where the schedule alone would have set 38 at 07:00 anyway, so the value is the one the rule wanted, the time was not.
