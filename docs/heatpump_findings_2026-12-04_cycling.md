@@ -4292,3 +4292,5 @@ Logbook 22:00:08: "P23 -> 40 (room 24.0 read 30 min ago: in band; block to 07:00
 Owner wired the T-CAN485 to CN1 red / white permanently (23:36 "bus is now attached directly to the display permanently"). DP 1 off 23:04:23, unavailable 23:07:28–23:29:43, on 23:34:36 (recorder). Bus replies 25 / min on the dashboard at 23:36: the board is live and the `*_best` sensors read the bus again from here. The restart after 23:34 is an "after a power cut" start (29 Hz on a stagnant return); `room` flags 23:00 OFF. The power-off alert should have fired about 23:14 (10 min off-or-unavailable): checked below.
 
 Dashboard: the six P23-rule tiles were `columns: full` (the whole 48-unit section on desktop, one line of text and a 2 m slider); now `columns: 12`, one section column, which is still the full width on a phone.
+
+Power-off alert: `script.heat_pump_notify` ran 23:14:23, ten minutes after the 23:04:23 off, through the 23:07 unavailable (the off-or-unavailable template held). Second real fire, first on time. Bus entities live from 23:31:33 (replies 25 / min, compressor on 23:35:14 on the restart).
