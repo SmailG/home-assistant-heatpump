@@ -4282,3 +4282,7 @@ the restart differential (P01) 4 (it shortens the floor phase that tomorrow's ba
 ### 2026-12-16 16:02: the revised P23 rule's first boundary write verified
 
 16:00:08: P23 40 → 39, logbook "P23 -> 39 (room 23.7 read 18 min ago: low; block to 22:00 ambient 5.3 C by forecast 6 h, trim withheld; higher tariff)". The weather.get_forecasts step returned six hourly rows for the block; no error in the log. The room sensor had reported at 15:42, so its cadence is about hourly as read this morning.
+
+### 2026-12-16 23:0x — 22:00 boundary read back: P23 40 (preload)
+
+Logbook 22:00:08: "P23 -> 40 (room 24.0 read 30 min ago: in band; block to 07:00 ambient 2.3 C by forecast 9 h, trim allowed; lower tariff, preload)". Recorder: P23 39 from 16:00:08, 40 from 22:00:08, no other write. Room 23.9 at 18:30, 24.0 at 21:30, 24.1 at 22:30. The forecast path served a 9-row block. The 07:00 boundary decides the trim: the night's forecast mean 2.3 C is under the 3 C gate, so a room at or above 24.2 at 07:00 gives 38 for the 07–13 block only if that block's own forecast is also at or under 3 C.
