@@ -6,7 +6,7 @@ Applies to every session: a setting is proposed in chat, so this rule has no `pa
 - **Before any parameter step, write which side of the cycle loses and by how much**, from the per-phase table (`hp_analyse.py hydro`: Te, coil,
   coil − Te, superheat, discharge, outlet, return, fan, flow, by boost / descent / pinned / off). A proposal that names only a symptom (cycling,
   a long boost, a long descent) is not ready.
-- **A phase is judged by its efficiency, never by its length.** The boost is a quarter of the heat at P01 4; a longer boost at the floor's
+- **A phase is judged by its efficiency, never by its length**, and its efficiency is lift-normalised (`hydro` ofid), because the phases run against different water: the boost against the coldest return, the ramp against the coldest of all (12-16).** The boost is a quarter of the heat at P01 4; a longer boost at the floor's
   efficiency costs nothing. "Shorten it" is only right once "make it efficient" has been tried and measured.
 - **The judge of a boost-side change is lift-normalised** (`cycle` per run, `boost` pairs at the same probe ± 1 K and return ± 2 K, boost COP
   against pinned COP in the same window), never raw COP across different nights.

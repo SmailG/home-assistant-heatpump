@@ -4102,3 +4102,22 @@ The gap is a **step between the floor state (1–2 K) and the boost state (4–5
 - **J, warm-up.** The first boost rows carry the shell and condenser warm-up; a slower, longer boost dilutes it. Discriminator: boost COP by minutes since start, same minute at both speeds (bucket not built).
 
 **Order:** per-phase of ideal in `hydro` before run 2 is read; C and D are judged on the existing record plus runs 2–3; E and F need ten runs; A's residual needs the bus (0.5 K Te).
+
+### 2026-12-16 09:49 — Run 2 (09:28:30–09:45, probe 3–4, opening 200): lift-normalised, the 44 Hz boost reads no better than 49; the ramp is the worst phase and was invisible
+
+**Tool first** (commit with this entry): `hydro` gained `ideal` and `ofid` per phase (electricity-weighted ideal-cycle COP and heat / ideal heat, the `window` maths per phase, Tc = outlet + 2 K assumed) and a **`ramp`** label for every running row in no phase (the start ramp at 39–40 Hz with the valve at the opening, and the 38–43 Hz step-down between the boost and the floor band), which until now fell out of every per-phase table. Selftest under both interpreters; four mutants killed (ofid denominator, ramp label, cyc on off rows, missing-input skip).
+
+**Run 2** (`raw`, `hydro --by opening`, `cycle`): start 09:28:30 at probe 3 (opening 200: with A16 = A17 = 200 the band served is no longer readable from the opening), ramp 39–40 Hz 09:29–09:31:30 at valve 200 → 191, boost 44–45 Hz 09:32–09:36 (4.5 min, 9 samples), 39–40 Hz step-down 09:36:30–09:40 (4 min, valve 154 → 131), descent 37 → 34 Hz to 09:45, stop at return 41 on target 40; 16.5 min, no pinned sample (valve 92 at the stop, limit 80). Per run of ideal **0.438** (run 1 0.444; today's 49 Hz runs at probe 0–2 0.432–0.459, `bands`).
+
+| phase | 49 Hz reference, probe 2–4, 12-10..16 | run 1 (44 Hz) | run 2 (44 Hz) |
+|---|---|---|---|
+| boost: n / COP / ideal / **ofid** | 373 / 2.32 / 5.15 / **0.449** | 12 / 2.41 / 5.39 / **0.449** | 9 / 2.32 / 5.56 / **0.425** |
+| boost: Te / coil − Te / probe − Te / SH | −5 / 4 / 7 / 5 | −5 / 4 / 8 / 5 | −4 / 4 / 8 / 5 |
+| boost: out / ret | 44 / 40 | 42 / 38 | 42 / 37 |
+| ramp: n / COP / ideal / ofid | 263 / 2.35 / 5.73 / 0.392 | 11 / 2.51 / 5.69 / 0.440 | 15 / 2.59 / 5.77 / 0.409 |
+| descent: n / COP / ofid | 180 / 2.65 / 0.488 | 7 / 2.72 / 0.442 | 9 / 2.80 / 0.509 |
+| pinned: n / COP / ofid | 112 / 2.72 / 0.539 | – | – |
+
+**Reading.** (1) **D holds so far:** at matched lift the 44 Hz boost reads 0.449 and 0.425 against 0.449; run 1's raw gain was its 2 K lower water, run 2 ran at the reference's raw COP with 2 K less water, so lift-normalised it is worse. Two runs of 9–12 integer-heat samples carry ± 7 % each: the residual E is between 0 and −5 %, no gain shown. (2) **C unchanged:** boost SH 5, coil − Te 4, Te −4 / −5 in both runs, as at 49 Hz. (3) **The ramp is the least efficient phase on record, 0.39–0.44 of ideal against 0.45 boost and 0.54 pinned, and in these 16-minute runs it is 25–40 % of the running samples** (263 of 928 at the reference, 15 of 33 in run 2). Its ideal COP is the highest (5.7: cold water at the start) and its measured COP does not follow; the pre-boost part runs at 39–40 Hz with the valve wide open at 200 and SH 4 K, Te −3 / −4 (2 K under the descent's at a lower speed than the boost), and it carries the shell and condenser warm-up (hypothesis J) and the integer heat sensor at a 3 K split. Which of those it is needs the bus (0.5 K Te, superheat) and a by-minute bucket; what is already certain is that a shorter time to the boost, or a start that goes to the floor directly, would remove the worst minutes of every run, and the 44 Hz boost lengthens the step-down part of it (4 min in run 2 against 2 in run 1). (4) The pump stopped both runs at return 41 on target 40–41 with the valve at 90–92, limit 80: the pinned state is still 1–2 minutes of closing away in a 16-minute run at probe 3–4; A16's judgement (pinned share at probe 4–7) has no band 02 start yet.
+
+**Next:** run 3 (waiter armed); the first start at probe ≥ 5; tonight's `alerts` replay; the ramp's by-minute decomposition as a bucket on `hydro` once the bus is powered.
