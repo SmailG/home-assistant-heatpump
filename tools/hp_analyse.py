@@ -1826,7 +1826,7 @@ def selftest():
         and len(cg["sh"][("30-36", "<=2")]["c_te"]) == 3 and ("30-36", "5") not in cg["sh"])  # 60, 150, 180 s; 240 s is the stop transient
     chk("gap table B: run age from the run's start (30 s): the 70 Hz row at 60 s is 0-3 min, the 62 Hz row at 180 s is 3-8 min; the stop transient is out",
         cg["age"][("67+", "0-3 min")]["c_te"] == [4] and cg["age"][("53-66", "3-8 min")]["c_te"] == [4]
-        and sum(len(c["c_te"]) for c in cg["age"].values()) == 8)
+        and sum(len(c["c_te"]) for c in cg["age"].values()) == 6)  # 60..210 s; 30 s is 20 Hz (no bin), 240 s the stop transient
     gout = captured(cmd_gap, Hg, Tt, []).splitlines()
     chk("gap prints both tables with a header each and one line per cell", sum(1 for l in gout if l.startswith("# table")) == 2
         and any(l.startswith("67+    5 ") for l in gout) and any(l.startswith("67+    0-3 min") for l in gout))
