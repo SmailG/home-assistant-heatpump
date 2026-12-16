@@ -933,6 +933,7 @@ def hydro_groups(rows, T, onsets, by, probe=None):
 GAP_HZ_BINS = ((30, 36, "30-36"), (37, 43, "37-43"), (44, 52, "44-52"), (53, 66, "53-66"), (67, 120, "67+"))
 GAP_AGE_BINS = ((0, 180, "0-3 min"), (180, 480, "3-8 min"), (480, 900, "8-15 min"), (900, 1800, "15-30 min"), (1800, 10 ** 9, "30+ min"))
 GAP_OFF_BINS = ((0, 600, "<10 min"), (600, 1200, "10-20 min"), (1200, 2400, "20-40 min"), (2400, 10 ** 9, "40+ min"))  # the off period before the run
+GAP_VALVE_BINS = ((0, 100, "<=100"), (101, 160, "101-160"), (161, 220, "161-220"), (221, 999, ">220"))  # main EEV steps, as boost_bucket
 
 
 def gap_bins(hz, sh, age):
@@ -947,20 +948,27 @@ def gap_bins(hz, sh, age):
     return hb, sb, ab
 
 
+def valve_bin(valve):
+    """Label of a main EEV position (steps); None when missing."""
+    return next((lab for lo, hi, lab in GAP_VALVE_BINS if valve is not None and lo <= valve <= hi), None)
+
+
 def off_bin(off_s):
     """Label of the off period before a run (s), None when there is no previous run in the window."""
     return next((lab for lo, hi, lab in GAP_OFF_BINS if off_s is not None and lo <= off_s < hi), None)
 
 
 def gap_cells(rows, T, onsets):
-    """{'sh': {(hz bin, sh bucket): cell}, 'age': {(hz bin, age bin): cell}, 'off': {off bin: cell}}; cell = {c_te, p_te, duty, sh, cyc, w, heat,
-    out} lists over the running rows outside the post-defrost 20 min (any phase, the stop transient excluded). 'off' holds the ramp-up rows only
-    (hydro_label), keyed by the length of the off period before their run: a warm-up loss grows with it, a sensor lag does not."""
+    """{'sh': {(hz bin, sh bucket): cell}, 'age': {(hz bin, age bin): cell}, 'off': {off bin: cell}, 'valve': {(hz bin, valve bin): cell}};
+    cell = {c_te, p_te, p_gas, c_gas, duty, sh, cyc, w, heat, out} lists over the running rows outside the post-defrost 20 min (any phase, the stop
+    transient excluded). p_gas = probe - suction gas, c_gas = coil - suction gas: the gap columns that do not share Te with the superheat (SH =
+    suction gas - Te, so p-Te = p_gas + SH by construction). 'off' holds the ramp-up rows only (hydro_label), keyed by the length of the off
+    period before their run: a warm-up loss grows with it, a sensor lag does not."""
     idx = run_index(rows, T, onsets)
     marks = run_marks(rows, T, onsets)
     ideal_ok = hp_cycle.available()
-    cells = {"sh": {}, "age": {}, "off": {}}
-    new = lambda: {"c_te": [], "p_te": [], "duty": [], "sh": [], "cyc": [], "w": [], "heat": [], "out": []}
+    cells = {"sh": {}, "age": {}, "off": {}, "valve": {}}
+    new = lambda: {"c_te": [], "p_te": [], "p_gas": [], "c_gas": [], "duty": [], "sh": [], "cyc": [], "w": [], "heat": [], "out": []}
     prev_stop = {idx[j]["start"]: idx[j - 1]["stop"] for j in range(1, len(idx))}
     for i in range(len(rows) - 1):
         t, r = rows[i]
@@ -972,7 +980,7 @@ def gap_cells(rows, T, onsets):
         if hb is None:
             continue
         te = r.get("low_pressure_saturation")
-        keys = [("sh", (hb, sb)), ("age", (hb, ab))]
+        keys = [("sh", (hb, sb)), ("age", (hb, ab)), ("valve", (hb, valve_bin(r.get("main_eev"))))]
         if rec and hydro_label(r, rows[i + 1][1].get("compressor_frequency"), t, T, onsets, marks, rec["start"]) == "ramp-up":
             ob = off_bin(rec["start"] - prev_stop[rec["start"]] if rec["start"] in prev_stop else None)
             keys.append(("off", (ob, ob)))
@@ -987,6 +995,11 @@ def gap_cells(rows, T, onsets):
                 c["c_te"].append(r["evaporator_coil"] - te)
             if te is not None and r.get("ambient") is not None:
                 c["p_te"].append(r["ambient"] - te)
+            gas = r.get("suction_gas")
+            if gas is not None and r.get("ambient") is not None:
+                c["p_gas"].append(r["ambient"] - gas)
+            if gas is not None and r.get("evaporator_coil") is not None:
+                c["c_gas"].append(r["evaporator_coil"] - gas)
             if r.get("heat_output") is not None and r.get("electrical_power") is not None:
                 c["duty"].append(r["heat_output"] - r["electrical_power"] / 1000)
             if r.get("suction_superheat") is not None:
@@ -1003,9 +1016,9 @@ def cmd_gap(rows, T, onsets):
     order = {lab: i for i, (_, _, lab) in enumerate(GAP_HZ_BINS)}
     sh_order = {k: i for i, k in enumerate(("<=2", "3", "4", "5", ">=6"))}
     print("# table A: Hz bin x suction superheat, running rows outside the post-defrost 20 min (every phase)")
-    print(f"{'Hz':6} {'SH':4} {'n':>6} {'c-Te':>5} {'p-Te':>5} {'duty':>5}")
+    print(f"{'Hz':6} {'SH':4} {'n':>6} {'c-Te':>5} {'p-Te':>5} {'p-gas':>5} {'c-gas':>5} {'duty':>5}")
     for (hb, sb), c in sorted(cells["sh"].items(), key=lambda kv: (order[kv[0][0]], sh_order[kv[0][1]])):
-        print(f"{hb:6} {sb:4} {max(len(c['c_te']), len(c['p_te']), len(c['duty'])):6} {q(c['c_te']):>5} {q(c['p_te']):>5} {q(c['duty']):>5}")
+        print(f"{hb:6} {sb:4} {max(len(c['c_te']), len(c['p_te']), len(c['duty'])):6} {q(c['c_te']):>5} {q(c['p_te']):>5} {q(c['p_gas']):>5} {q(c['c_gas']):>5} {q(c['duty']):>5}")
     age_order = {lab: i for i, (_, _, lab) in enumerate(GAP_AGE_BINS)}
     print("# table B: Hz bin x run age (minutes since the run's start)")
     print(f"{'Hz':6} {'age':10} {'n':>6} {'ideal':>10} {'ofid':>10} {'c-Te':>5} {'p-Te':>5} {'SH':>4} {'duty':>5}")
@@ -1018,8 +1031,15 @@ def cmd_gap(rows, T, onsets):
     for ob, c in sorted(cells["off"].items(), key=lambda kv: off_order[kv[0]]):
         ideal, ofid = hydro_ideal(c["cyc"])
         print(f"{ob:10} {len(c['w']):6} {q(c['w'], '{:.0f}'):>5} {q(c['heat']):>5} {q(c['duty']):>5} {ideal:>10} {ofid:>10} {q(c['out'], '{:.0f}'):>4} {q(c['p_te']):>5} {q(c['sh']):>4}")
-    print("# medians; c-Te = coil - Te, p-Te = probe - Te (whole-degree Tuya sensors unless the bus is live), duty = heat - W kW; ideal / ofid as hydro; "
-          "the stop transient and defrost rows are out; a cell's n is the most populated of its columns; table C: the first run of the window has no off bin")
+    valve_order = {lab: i for i, (_, _, lab) in enumerate(GAP_VALVE_BINS)}
+    print("# table D: Hz bin x main EEV position (steps), running rows (what the valve position does to the gaps at a fixed speed)")
+    print(f"{'Hz':6} {'valve':8} {'n':>6} {'SH':>4} {'c-Te':>5} {'p-Te':>5} {'p-gas':>5} {'ideal':>10} {'ofid':>10} {'duty':>5}")
+    for (hb, vb), c in sorted(cells["valve"].items(), key=lambda kv: (order[kv[0][0]], valve_order[kv[0][1]])):
+        ideal, ofid = hydro_ideal(c["cyc"])
+        print(f"{hb:6} {vb:8} {max(len(c['c_te']), len(c['p_te']), len(c['duty'])):6} {q(c['sh']):>4} {q(c['c_te']):>5} {q(c['p_te']):>5} {q(c['p_gas']):>5} {ideal:>10} {ofid:>10} {q(c['duty']):>5}")
+    print("# medians; c-Te = coil - Te, p-Te = probe - Te, p-gas = probe - suction gas, c-gas = coil - suction gas (whole-degree Tuya sensors unless the bus is live), "
+          "duty = heat - W kW; ideal / ofid as hydro; the stop transient and defrost rows are out; a cell's n is the most populated of its columns; "
+          "table C: the first run of the window has no off bin")
 
 
 HEAT_KW_PER_M3H_K = 1.163  # water: 1000 kg/m3 x 4.186 kJ/kg K / 3600 s
@@ -1850,18 +1870,23 @@ def selftest():
         cg["age"][("67+", "0-3 min")]["c_te"] == [4] and cg["age"][("53-66", "3-8 min")]["c_te"] == [4]
         and sum(len(c["c_te"]) for c in cg["age"].values()) == 6)  # 60..210 s; 30 s is 20 Hz (no bin), 240 s the stop transient
     gout = captured(cmd_gap, Hg, Tt, []).splitlines()
-    chk("gap prints three tables with a header each and one line per cell", sum(1 for l in gout if l.startswith("# table")) == 3
+    chk("gap prints four tables with a header each and one line per cell", sum(1 for l in gout if l.startswith("# table")) == 4
         and any(l.startswith("67+    5 ") for l in gout) and any(l.startswith("67+    0-3 min") for l in gout))
     chk("off_bin edges: 599 s < 10 min, 600 s is 10-20, 2400 s is 40+, None without a previous run", off_bin(599) == "<10 min" and off_bin(600) == "10-20 min"
         and off_bin(2400) == "40+ min" and off_bin(None) is None)
     # table C: two runs; the second one's ramp-up rows keyed by the off period between them (660 s = 10-20 min); the first run has no bin
-    Hc = [hr(0, 0, 350, 44, 42), hr(30, 20, 200), hr(60, 70, 200, 48, 43), hr(90, 35, 150, 46, 43), hr(120, 35, 80, 45, 42), hr(150, 0, 80)] + \
+    Hc = [hr(0, 0, 350, 44, 42), hr(30, 39, 200, 40, 37), hr(60, 70, 200, 48, 43), hr(90, 35, 150, 46, 43), hr(120, 35, 80, 45, 42), hr(150, 0, 80)] + \
          [hr(150 + 30 * k, 0, 350, 43, 42) for k in range(1, 22)] + \
          [hr(810, 22, 200), hr(840, 39, 200, 40, 37), hr(870, 70, 200, 44, 40), hr(900, 35, 120, 45, 42), hr(930, 0, 120), hr(960, 0, 350)]
-    Hc = [(t, dict(r, low_pressure_saturation=-4, evaporator_coil=0, ambient=3, suction_superheat=4)) for t, r in Hc]
+    Hc = [(t, dict(r, low_pressure_saturation=-4, evaporator_coil=0, ambient=3, suction_superheat=4, suction_gas=1)) for t, r in Hc]
     cc = gap_cells(Hc, Tt, [])
-    chk("gap table C: the second run's ramp-up rows (22 and 39 Hz; the 22 Hz row has no Hz bin and is out) land in 10-20 min, the first run's in no bin",
+    chk("gap table C: the second run's ramp-up rows (22 and 39 Hz; the 22 Hz row has no Hz bin and is out) land in 10-20 min; the first run's 39 Hz ramp-up row in no bin",
         list(cc["off"]) == ["10-20 min"] and cc["off"]["10-20 min"]["w"] == [2400] and cc["off"]["10-20 min"]["out"] == [40])
+    chk("gap gas columns: p-gas = probe - suction gas (2), c-gas = coil - suction gas (-1), so p-Te = p-gas + SH (7 = 2 + 4 + 1 rounding-free here: Te -4, probe 3)",
+        cc["sh"][("37-43", "4")]["p_gas"] == [2, 2] and cc["sh"][("37-43", "4")]["c_gas"] == [-1, -1] and cc["sh"][("37-43", "4")]["p_te"] == [7, 7])
+    chk("gap table D: the 70 Hz rows at valve 200 land in (67+, 161-220), the 35 Hz row at 150 in (30-36, 101-160); the 35 Hz row at 80 is the stop transient and is out",
+        sorted(k for k in cc["valve"] if k[0] in ("67+", "30-36")) == [("30-36", "101-160"), ("67+", "161-220")]
+        and valve_bin(100) == "<=100" and valve_bin(101) == "101-160" and valve_bin(221) == ">220" and valve_bin(None) is None)
     Hh = [(t, dict(r, water_flow=1.8, **{BUS_LIVE: (25 if j % 2 else 0)})) for j, (t, r) in enumerate(H2)]
     hc = heatcheck_rows(Hh, Tt, [])
     calc = 1.8 * 5 * HEAT_KW_PER_M3H_K
