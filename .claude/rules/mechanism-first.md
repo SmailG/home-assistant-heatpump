@@ -6,7 +6,7 @@ Applies to every session: a setting is proposed in chat, so this rule has no `pa
 - **Before any parameter step, write which side of the cycle loses and by how much**, from the per-phase table (`hp_analyse.py hydro`: Te, coil,
   coil − Te, superheat, discharge, outlet, return, fan, flow, by boost / descent / pinned / off). A proposal that names only a symptom (cycling,
   a long boost, a long descent) is not ready.
-- **A phase is judged by its efficiency, never by its length**, and its efficiency is lift-normalised (`hydro` ofid), because the phases run against different water: the boost against the coldest return, the ramp against the coldest of all (12-16).** The boost is a quarter of the heat at P01 4; a longer boost at the floor's
+- **A phase is judged by its efficiency, never by its length**, and a setting is judged on the same phase's lift-normalised efficiency (`hydro` ofid) across settings, because the phases run against different water. Across phases ofid is biased (a fixed 2 K condenser approach, heat stored in the shell early in a run), so a phase ranking by ofid is a hypothesis until those are measured (12-16). The boost is a quarter of the heat at P01 4; a longer boost at the floor's
   efficiency costs nothing. "Shorten it" is only right once "make it efficient" has been tried and measured.
 - **The judge of a boost-side change is lift-normalised** (`cycle` per run, `boost` pairs at the same probe ± 1 K and return ± 2 K, boost COP
   against pinned COP in the same window), never raw COP across different nights.
@@ -17,7 +17,7 @@ Applies to every session: a setting is proposed in chat, so this rule has no `pa
   when every other side is held (`hydro` shows whether it was).
 - **The floor's lower limit sets the pinned superheat; the boost's evaporator temperature is set by the heat flux, not by the valve.** Raising
   the band target adds no floor margin (findings 12-08 16:50); the initial opening (188 to 290 held) and the fan (D06 70 → 80) do not move the
-  boost's Te (findings 12-09 02:45, reference doc § Display factory menu, fan paragraph). The boost's lever is the compressor speed (R08 / R09) **? (12-16 09:4x: coil − Te is flat at 4–5 K from 44 to 69 Hz and 1–2 K at the floor, so the speed-to-Te chain is a hypothesis among C–J in findings 12-16 09:4x, not settled)**, and "speed" in a boost sentence always means the compressor's frequency point, never the fan or the circulation pump (reference doc § What is normal now, 12-16).
+  boost's Te (findings 12-09 02:45, reference doc § Display factory menu, fan paragraph). The boost's speed setting is frequency point 9 (R08 / R09); what sets the boost's Te is open (coil − Te is flat at 4–5 K from 44 to 69 Hz and 1–2 K at the floor: a step between states, not a speed curve; candidates and tests in `docs/heatpump_boost_loss_hypotheses_2026-12-16.md`), and "speed" in a boost sentence always means the compressor's frequency point, never the fan or the circulation pump (reference doc § What is normal now, 12-16).
 - **The curve target is a setpoint; the house answers to the water mean and the compressor to the outlet.** The pump controls on the return
   between target − P01 − 1 and target + 2, so the hourly inlet mean sits 2–3 K under the curve (`room` column target-inlet) and the radiators
   run at (inlet + outlet) / 2 (`room` water mean); the COP follows the outlet the kWh were spent against (`window` outlet C). A hysteresis
