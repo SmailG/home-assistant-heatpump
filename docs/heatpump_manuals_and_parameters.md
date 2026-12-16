@@ -344,13 +344,20 @@ about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:4
   Starts per hour is reported, not gated (band design doc 12-08 § 4–5): P01 4 lengthens runs on the boost side and is kWh-neutral (findings 12-07 20:28, 21:00); the lever against cycling is the floor side or the curve. Above 0 °C outdoors the runs shorten and
   starts rise (model: 1.7 per hour at +2 °C, 2.2 at +10 °C); the manual's limit is 4 per hour, and the
   notification automation fires above 3.
-- **The boost's evaporator runs 4 K colder than the floor's, and the cause is open** (findings 12-16 09:4x, hypotheses C–J; spec
-  `docs/heatpump_boost_loss_hypotheses_2026-12-16.md`): probe − Te reads 7–9 K in the boost against 3–4 K at the floor, and coil − Te 4–5 K
-  against 1–2 K, **flat from 44 to 69 Hz** (`hydro`, table in findings 12-16 09:4x), so it is a step between the two states, not a speed curve.
-  A coil pressure drop grows with the square of the mass flow and would read 2.5 times larger at 69 Hz than at 44; it does not, so the 12-09
-  "speed sets the boost's Te through the mass flow" reading is withdrawn. What the record shows: the gap tracks the superheat (SH 2–3 → 1–2 K,
-  SH 4–6 → 4–5 K), the fan does not move it (D06 70 → 80, 12-05) and the initial opening does not (188 to 290 held, 12-09), the boost at 45 Hz
-  did not (runs 1–2, 12-16). "Speed" in a boost sentence still means the compressor's frequency point 9 (R08), never the fan or the pump.
+- **The boost's evaporator runs 3–4 K colder than the floor's because its superheat is 3 K higher, plus about 1 K from the speed** (findings
+  12-16 10:17, `gap` table A over 12-07..12-16; spec `docs/heatpump_boost_loss_hypotheses_2026-12-16.md`): at a fixed compressor speed the
+  air-to-saturation approach (probe − Te) rises one K per K of suction superheat (4 / 5 / 6 / 7 K at SH ≤ 2 / 3 / 4 / 5 at 30–36 Hz; 5 / 7 / 7 / 8 / 9 at
+  44–52 Hz), and at a fixed superheat the speed adds about 1 K from 37 to 67 Hz. The boost runs SH 5–6 (the valve closing from the opening toward
+  the 7 K band target), the floor 2–3 (the valve on its limit, under target). The fan does not move it (D06 70 → 80, 12-05), the initial opening does
+  not (188 to 290 held, 12-09), the boost speed 50 → 45 Hz did not (runs 1–2, 12-16). The lever is the band target superheat, bounded by the
+  bistability of 12-08 (a lower target lets modulation drift the valve open). "Speed" in a boost sentence means the compressor's frequency point 9
+  (R08), never the fan or the pump.
+- **The coil sensor (TE) reads the gas, about 1 K under the compressor's return gas: coil − Te = suction superheat − 1 in every `gap` cell**
+  (12-07..12-16; findings 12-16 10:17), whatever the wire controller's system diagram draws. So **coil − Te is not an evaporator loss**: it is the
+  superheat at the coil sensor plus the suction-line pressure drop (+1 K at 67 Hz). The evaporator's loss measure is probe − Te.
+- **The board's heat figure is flow × (outlet − inlet − 0.6 K) × 1.163** (`heatcheck` on 1097 bus-live rows, 12-10/11: 1.32–1.36 kW under the raw
+  split in every phase; C10 = −0.6 K set 12-04 11:45 against a 0.6 K outlet-high sensor offset, confirmed by the off-period raw split of 0.5 K on
+  the bus day). heat_output is the calibrated figure; a heat computed from the reported water temperatures overstates by 1.3 kW at 1.8 m³/h.
 - **Runs at a mild probe (3–11 °C) never pin** (findings 12-09 17:22, 12-10 18:59, 12-16): the start lands in band 01 (opening 300, probe 8–11) or
   band 02 (260, probe 3–7; 76 starts 12-10..12-16, `bands`), the boost at 50 Hz lifts the return in 5–8 min, and the loop warms faster than the valve closes (5 steps a minute
   at A01 25 s), so the run ends in the descent at target + 2 with the valve still at 130–258 after 10–24 min, one start an hour. Lift-normalised efficiency
