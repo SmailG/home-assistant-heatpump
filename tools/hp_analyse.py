@@ -20,6 +20,10 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              the two rates and what the same kWh would cost on one rate; the window's totals. Summer clock time is
                                              NOT handled (the tool runs on fixed CET): read heating-season windows only.
   tools/hp_analyse.py starts   FROM TO        band map: each run start with the probe reading, the valve's first opening (60 s in) and A17 in force
+  tools/hp_analyse.py bands    FROM TO        per run: probe at the start, opening 60 s in (the band served), boost peak, minutes, Te, assumed Tc, of ideal
+                                             (needs .venv for the three cycle columns), and a flag for a defrost inside the run or a peak more than 5 Hz
+                                             over point 9 (a mid-run rise); then the table probe x opening of the clean runs: n, median and range of
+                                             of ideal, median Te. The band-edge comparison (260 against 200 at the same probe) reads off it.
   tools/hp_analyse.py boost    FROM TO        boost samples (>= 64 Hz, valve < 440) by valve bucket x minutes since the last defrost onset: n, COP, SH, discharge
   tools/hp_analyse.py rises    FROM TO        mid-run rises (>= 55 Hz after the run first reached the floor) and what followed within 15 min
                                              (defrost onset / stop / continues), then every defrost onset classed by what preceded it
@@ -36,7 +40,9 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              and the RS485 bus columns (from 12-10 13:16): rows, superheat median and p10, Te, Tuya SH - bus SH
                                              (bus suction gas in 0.5 K steps, saturation 0.1 K, 30 s means: finer steps, same sensors);
                                              grouped by settings period (floor, limit, opening, valve period, pump)
-                                             (or --by day). 'off' = compressor 0 between two runs. Compares a Silent cycle, a capped start or a pump setting.
+                                             (or --by day, or --by opening: by the opening 60 s after the run's start, i.e. the band served; add
+                                             --probe LO HI to keep only runs whose start probe lies in [LO, HI], off rows then dropped).
+                                             'off' = compressor 0 between two runs. Compares a Silent cycle, a capped start, a pump setting or two bands.
   tools/hp_analyse.py offperiods FROM TO      every off period between two runs: start, minutes, median probe, median W, share of samples >= 60 W, median
                                              water flow; then a summary by probe bucket (<= +2 C and above)
   tools/hp_analyse.py room     FROM TO        hourly means (recorder statistics table) of the room, the ambient probe, the curve target and the water inlet
@@ -121,7 +127,7 @@ MERGED = ("suction_superheat", "low_pressure_saturation", "water_outlet", "water
           "cooling_coil_condenser_liquid", "discharge_gas", "low_pressure", "main_eev", "aux_eev", "compressor_frequency", "water_flow", "dc_bus",
           "compressor_current", "machine_current", "fan_1", "pump_actual", "electrical_power")
 BUS_LIVE = "bus_block_0x0000_replies_per_minute"  # >= 10: the merged sensors read the bus
-EXTRA_ENTITIES = {"window": CYCLE_ENTITIES, "cycle": CYCLE_ENTITIES, "offperiods": ["water_flow"], "aux": ["aux_eev"],
+EXTRA_ENTITIES = {"window": CYCLE_ENTITIES, "cycle": CYCLE_ENTITIES, "bands": CYCLE_ENTITIES, "offperiods": ["water_flow"], "aux": ["aux_eev"],
                   "alerts": ["suction_gas", "low_pressure_saturation", "water_outlet"],
                   "hydro": HYDRO_ENTITIES, "pairs": PAIR_ENTITIES}
 TEMPERATURES = ("evaporator_coil", "ambient", "water_inlet", "water_outlet", "suction_gas", "cooling_coil_condenser_liquid",
@@ -819,16 +825,34 @@ def hydro_label(r, hz_next, t, T, onsets):
     return phase(hz, r.get("main_eev"), param(T, "floor", t), eff_limit(T, t), boost_hz(T, t))
 
 
-def hydro_groups(rows, T, onsets, by):
+def hydro_key(by, t, T, rec, probe):
+    """The group a hydro row belongs to, or None to skip it. by == 'opening': the run's opening 60 s in (`run_index`), off rows between runs in
+    their own group, dropped when a probe range is given (an off period belongs to no start); a run outside the range is skipped."""
+    if by == "day":
+        return cet(t, "%m-%d")
+    if by == "opening":
+        if rec is None:
+            return None if probe else "off (between runs)"
+        if probe and not (rec["probe"] is not None and probe[0] <= rec["probe"] <= probe[1]):
+            return None
+        o = "-" if rec["opening"] is None else f"{rec['opening']:.0f}"
+        return f"open {o}" + (f" probe {probe[0]:g}..{probe[1]:g}" if probe else "")
+    return (f"floor {param(T, 'floor', t):.0f} lim {eff_limit(T, t):.0f} "
+            f"open {param(T, 'opening', t):.0f} per {param(T, 'period', t):.0f} pump {param(T, 'pump', t)}")
+
+
+def hydro_groups(rows, T, onsets, by, probe=None):
     """{group: {label: {key: [values]}}}; split = water_outlet - water_inlet when both present."""
     groups = {}
+    idx = run_index(rows, T, onsets) if by == "opening" else []
     for i in range(len(rows) - 1):
         t, r = rows[i]
         lab = hydro_label(r, rows[i + 1][1].get("compressor_frequency"), t, T, onsets)
         if not lab:
             continue
-        key = cet(t, "%m-%d") if by == "day" else (f"floor {param(T, 'floor', t):.0f} lim {eff_limit(T, t):.0f} "
-                                                      f"open {param(T, 'opening', t):.0f} per {param(T, 'period', t):.0f} pump {param(T, 'pump', t)}")
+        key = hydro_key(by, t, T, run_at(idx, t), probe)
+        if key is None:
+            continue
         g = groups.setdefault(key, {}).setdefault(lab, {k: [] for k in [k for k, _ in HYDRO_KEYS] + ["c_te", "p_te", "bsh", "bte"]})
         for k, e in HYDRO_KEYS:
             if e is None:
@@ -849,8 +873,8 @@ def hydro_groups(rows, T, onsets, by):
     return groups
 
 
-def cmd_hydro(rows, T, onsets, by):
-    groups = hydro_groups(rows, T, onsets, by)
+def cmd_hydro(rows, T, onsets, by, probe=None):
+    groups = hydro_groups(rows, T, onsets, by, probe)
     print(f"{'group':53} {'phase':8} {'n':>5} {'Hz':>4} {'heat':>5} {'W':>5} {'Ic':>4} {'Im':>4} {'Vdc':>4} {'COP':>4} {'flow':>5} {'pump t/a':>9} {'split K':>7} {'split p90':>9} "
           f"{'fan1':>5} {'fan2':>5} {'probe':>5} {'coil':>5} {'Te':>5} {'c-Te':>4} {'p-Te':>4} {'SH':>3} {'dis':>4} {'out':>4} {'ret':>4} "
           f"{'nbus':>4} {'bSH':>4} {'bSHp10':>6} {'bTe':>5}")
@@ -870,7 +894,9 @@ def cmd_hydro(rows, T, onsets, by):
           "off = compressor 0 between runs; post-defrost 20 min excluded; the timeline's 'pump' value labels the group; "
           "Ic / Im / Vdc = compressor current A, machine current A, DC bus V (medians); COP = median heat / median W (running phases); c-Te = coil - Te and p-Te = probe - Te, medians of the per-row differences; "
           "nbus / bSH / bSHp10 / bTe = bus-live rows (from 12-10 13:16) and the merged superheat median and 10th percentile and Te on them "
-          "(0.5 / 0.1 K steps; whole degrees elsewhere)")
+          "(0.5 / 0.1 K steps; whole degrees elsewhere)"
+          + ("; --by opening: the group is the opening 60 s after the run's start (the band served); off rows between runs are their own group"
+             + (f"; only runs whose start probe lies in [{probe[0]:g}, {probe[1]:g}]" if probe else "") if by == "opening" else ""))
 
 
 def p10(v):
@@ -1109,6 +1135,100 @@ def boost_bucket(valve, since_onset):
     return vb, sb
 
 
+RISE_OVER_POINT9 = 5  # a boost peak more than this above frequency point 9 carried a mid-run rise, not the band's boost (12-12 07:55 69, 12-13 21:15 64, 23:25 60 at point 9 = 50)
+
+
+def run_opening(rows, s):
+    """The main valve's opening 60 s after the start: the band's initial opening (the first rows of a run can still carry the stop value)."""
+    return next((r.get("main_eev") for t, r in rows if t >= s + 60), None)
+
+
+def run_probe(rows, s):
+    """The ambient probe at the start instant (what the controller picked the band from)."""
+    return next((r.get("ambient") for t, r in rows if t >= s), None)
+
+
+def run_peak(rows, T, s, e):
+    """Max Hz before the run first reaches the floor, within its first 30 min (`starts` boost_peak)."""
+    fl = next((t for t, r in rows if s + 60 < t < e and r.get("compressor_frequency")
+               and abs(r["compressor_frequency"] - param(T, "floor", t)) <= FLOOR_TOL and t > s + 300), e)
+    return max(((r.get("compressor_frequency") or 0) for t, r in rows if s <= t < min(fl, s + BOOST_WINDOW) and (r.get("compressor_frequency") or 0) <= MAX_HZ), default=None)
+
+
+def run_index(rows, T, onsets):
+    """One record per run: start, stop, opening (60 s in), probe at the start, boost peak, point 9 in force, defrost = an onset fell inside it."""
+    return [{"start": s, "stop": e, "opening": run_opening(rows, s), "probe": run_probe(rows, s), "peak": run_peak(rows, T, s, e),
+             "p9": point9(T, s), "defrost": any(s <= o <= e for o in onsets)} for s, e in runs(rows)]
+
+
+def run_at(idx, t):
+    """The run record whose [start, stop) holds t, else None."""
+    return next((r for r in idx if r["start"] <= t < r["stop"]), None)
+
+
+def band_clean(rec):
+    """A run that compares like for like: no defrost inside it and no boost peak more than RISE_OVER_POINT9 above point 9."""
+    return not rec["defrost"] and (rec["peak"] is None or rec["peak"] <= rec["p9"] + RISE_OVER_POINT9)
+
+
+def band_records(rows, T, onsets):
+    """`run_index` records plus minutes and, when CoolProp is available, the run's median Te, assumed Tc and of ideal (`cycle` per run)."""
+    idx = run_index(rows, T, onsets)
+    on = on_samples(rows) if hp_cycle.available() else None
+    for rec in idx:
+        rec["minutes"] = (rec["stop"] - rec["start"]) / 60
+        rec["te"] = rec["tc"] = rec["of_ideal"] = None
+        if on is not None:
+            cyc, _ = hp_cycle.evaluate([(t, r) for t, r in on if rec["start"] <= t < rec["stop"]])
+            sm = hp_cycle.summarise(cyc, GRID)
+            if sm:
+                rec.update(te=sm["te"], tc=sm["tc"], of_ideal=sm["of_ideal"])
+    return idx
+
+
+def band_table(recs):
+    """{(probe rounded to a degree, opening): [clean records]} for the probe x opening table; a run missing either key is left out."""
+    out = {}
+    for r in recs:
+        if band_clean(r) and r["probe"] is not None and r["opening"] is not None:
+            out.setdefault((int(round(r["probe"])), r["opening"]), []).append(r)
+    return out
+
+
+def cmd_bands(rows, T, onsets):
+    recs = band_records(rows, T, onsets)
+    have = hp_cycle.available()
+    f = lambda v, w=5, fmt="{:.0f}": f"{'-' if v is None else v:>{w}}" if v is None or isinstance(v, str) else f"{fmt.format(v):>{w}}"
+    print("start        probe  opening  peak   min     Te     Tc  of ideal  flag   (opening 60 s after the start = the band served; flag: defrost inside the run,")
+    print(f"                                                                       rise = boost peak more than {RISE_OVER_POINT9} Hz over point 9; flagged runs are left out of the table)")
+    for r in recs:
+        flag = "defrost" if r["defrost"] else ("rise" if not band_clean(r) else "")
+        oi = hp_cycle.NEEDS_VENV if not have else r["of_ideal"]
+        print(f"{cet(r['start'])}  {f(r['probe'])}  {f(r['opening'], 7)}  {f(r['peak'], 4)}  {f(r['minutes'], 4)}  {f(None if not have else r['te'], 5, '{:.1f}')}  "
+              f"{f(None if not have else r['tc'], 5, '{:.1f}')}  {f(oi, 8, '{:.3f}')}  {flag}")
+    tab = band_table(recs)
+    openings = sorted({o for _, o in tab}, reverse=True)
+    print("\nprobe x opening, clean runs: n, median of ideal (min-max), median Te")
+    print("probe | " + " | ".join(f"open {o:.0f}: n  of ideal (min-max)  Te" for o in openings))
+    for pr in sorted({p for p, _ in tab}):
+        cells = []
+        for o in openings:
+            v = tab.get((pr, o), [])
+            ois = [x["of_ideal"] for x in v if x["of_ideal"] is not None]
+            tes = [x["te"] for x in v if x["te"] is not None]
+            if not v:
+                cells.append(f"{'-':>31}")
+            elif not ois:
+                cells.append(f"{len(v):>3}  {hp_cycle.NEEDS_VENV:>19}  {'-':>5}")
+            else:
+                cells.append(f"{len(v):>3}  {st.median(ois):.3f} ({min(ois):.3f}-{max(ois):.3f})  {st.median(tes):5.1f}")
+        print(f"{pr:>5} | " + " | ".join(cells))
+    nd, nr = sum(1 for r in recs if r["defrost"]), sum(1 for r in recs if not r["defrost"] and not band_clean(r))
+    print(f"# {len(recs)} runs; left out of the table: {nd} with a defrost onset inside, {nr} with a rise; of ideal per run as `cycle` "
+          f"(condensing assumed = outlet + {hp_cycle.CONDENSING_APPROACH_K:.0f} K); a probe step within one opening is the lift trend, a step between two "
+          "openings at the same probe is the band (findings 12-16 08:13)")
+
+
 def cmd_starts(rows, T, onsets):
     print("start        probe  opening  A17  ret-tgt  boost_peak  pt9/pt10   (opening 60 s after the start; the band is read off the ladder by hand;")
     print("                                               ret-tgt = return - curve target at the start; boost_peak = max Hz before the run first reaches the floor, within its first 30 min)")
@@ -1119,10 +1239,8 @@ def cmd_starts(rows, T, onsets):
         rs = next((r for t, r in rows if t >= s), {})
         probe = rs.get("ambient")
         gap = (rs["water_inlet"] - rs["curve_target"]) if rs.get("water_inlet") is not None and rs.get("curve_target") is not None else None
-        fl = next((t for t, r in rows if s + 60 < t < e and r.get("compressor_frequency")
-                   and abs(r["compressor_frequency"] - param(T, "floor", t)) <= FLOOR_TOL and t > s + 300), e)
-        peak = max(((r.get("compressor_frequency") or 0) for t, r in rows if s <= t < min(fl, s + BOOST_WINDOW) and (r.get("compressor_frequency") or 0) <= MAX_HZ), default=None)
-        p9 = param(T, "r08", s) if "r08" in T and T["r08"][0][0] <= s else 70
+        peak = run_peak(rows, T, s, e)
+        p9 = point9(T, s)
         p10 = param(T, "r09", s) if "r09" in T and T["r09"][0][0] <= s else 75
         f = lambda v, w=5: f"{v:{w}.0f}" if v is not None else " " * (w - 1) + "-"
         print(f"{cet(s)}  {f(probe)}  {f(r0.get('main_eev'))}  {f(param(T, 'opening', s), 4)}  {f(gap, 7)}  {f(peak, 10)}  {p9:4.0f}/{p10:<4.0f}")
@@ -1635,6 +1753,7 @@ def selftest():
             skipped_cycle.append(name)
     selftest_tariff(chk)
     selftest_room_window(chk)
+    selftest_bands(chk)
     selftest_offperiods(chk)
     selftest_aux_hourly(chk)
     selftest_weather(chk)
@@ -1647,6 +1766,53 @@ def selftest():
         fails.append(note[1])
     print(f"selftest FAILED: {fails}" if fails else "selftest: all passed" + (f" ({note[1]})" if note else ""))
     return not fails
+
+
+def selftest_bands(chk):
+    """run_index, band_clean, band_table, hydro --by opening and --probe, the bands report layout."""
+    Tb = {"floor": [(0, 35)], "limit": [(0, 80)], "global_min": [(0, 70)], "opening": [(0, 200)], "period": [(0, 25)], "pump": [(0, "manual 80")], "r08": [(0, 50)]}
+    def br(t, hz, eev, probe, coil=-3):
+        return (t, {"compressor_frequency": hz, "main_eev": eev, "ambient": probe, "evaporator_coil": coil, "heat_output": 6.0 if hz else 0.0,
+                    "electrical_power": 2400 if hz else 20, "water_outlet": 45, "water_inlet": 42, "water_flow": 1.8, "pump_target": 80, "pump_actual": 32,
+                    "fan_1": 500, "fan_2": 500, "low_pressure_saturation": -5})
+    # run A (0..600): the stop value 350 at the first row, the band's 260 from 60 s; probe 3; boost 50 then the floor
+    A = [br(0, 30, 350, 3), br(30, 50, 260, 3), br(60, 50, 260, 3), br(90, 50, 260, 3)] + [br(t, 35, 80, 3) for t in range(120, 600, 30)]
+    off1 = [br(t, 0, 350, 3) for t in range(600, 900, 30)]
+    # run B (900..1500): opening 200, probe 3, a defrost onset inside (valve 450, coil 16 after -3)
+    B = [br(900, 30, 350, 3), br(930, 50, 200, 3), br(960, 50, 200, 3)] + [br(t, 35, 80, 3) for t in range(990, 1200, 30)] + \
+        [br(1200, 35, 450, 3, 16), br(1230, 35, 450, 3, 30)] + [br(t, 35, 80, 3) for t in range(1260, 1500, 30)]
+    off2 = [br(t, 0, 350, 5) for t in range(1500, 2700, 30)]   # long enough for run C to start after the 20 min post-defrost window
+    # run C (2700..3300): opening 260, probe 5, a mid-run rise to 69 Hz before the floor
+    C = [br(2700, 30, 350, 5), br(2730, 50, 260, 5), br(2760, 69, 260, 5), br(2790, 50, 260, 5)] + [br(t, 35, 80, 5) for t in range(2820, 3300, 30)]
+    R = A + off1 + B + off2 + C + [br(3300, 0, 350, 5), br(3330, 0, 350, 5)]
+    on = defrost_onsets(R)
+    chk("bands fixture: one defrost onset, inside run B", on == [1200])
+    idx = run_index(R, Tb, on)
+    chk("run_index: three runs, opening read 60 s in (260, 200, 260), not the stop value", [r["opening"] for r in idx] == [260, 200, 260])
+    chk("run_index: probe at the start, peak, point 9", [r["probe"] for r in idx] == [3, 3, 5] and [r["peak"] for r in idx] == [50, 50, 69] and idx[0]["p9"] == 50)
+    chk("run_index: the defrost flag marks run B only", [r["defrost"] for r in idx] == [False, True, False])
+    chk("band_clean: A clean, B defrost, C rise (69 > 50 + 5); a peak exactly 5 over passes", band_clean(idx[0]) and not band_clean(idx[1]) and not band_clean(idx[2])
+        and band_clean(dict(idx[2], peak=55)))
+    chk("run_at: inside a run, at its stop row none, between runs none", run_at(idx, 300) is idx[0] and run_at(idx, 600) is None and run_at(idx, 700) is None)
+    recs = [dict(r, of_ideal=v, te=-3.0) for r, v in zip(idx, (0.42, 0.46, 0.40))]
+    tab = band_table(recs)
+    chk("band_table: only the clean run, keyed (probe, opening)", list(tab) == [(3, 260)] and tab[(3, 260)][0]["of_ideal"] == 0.42)
+    chk("band_table: a run missing the probe or the opening is left out", band_table([dict(recs[0], probe=None), dict(recs[0], opening=None)]) == {})
+    chk("band_table: the probe is rounded to a degree", list(band_table([dict(recs[0], probe=2.6)])) == [(3, 260)])
+    hg = hydro_groups(R, Tb, on, "opening")
+    chk("hydro --by opening: groups are the openings and the off rows between runs", sorted(hg) == ["off (between runs)", "open 200", "open 260"])
+    chk("hydro --by opening: run A's pinned rows and run C's sit in open 260, run B's in open 200 (post-defrost 20 min excluded)",
+        len(hg["open 260"]["pinned"]["hz"]) == 15 + 15 and len(hg["open 200"]["pinned"]["hz"]) == 7)   # the last on row of a run is the stop transient
+    hp_ = hydro_groups(R, Tb, on, "opening", (4, 6))
+    chk("hydro --probe 4 6: only run C's opening group, no off group", list(hp_) == ["open 260 probe 4..6"] and len(hp_["open 260 probe 4..6"]["pinned"]["hz"]) == 15)
+    chk("hydro --probe 2 3: runs A and B, inclusive bounds", sorted(hydro_groups(R, Tb, on, "opening", (2, 3))) == ["open 200 probe 2..3", "open 260 probe 2..3"])
+    chk("hydro --by period is unchanged by the opening code", "per 25" in next(iter(hydro_groups(R, Tb, on, "period"))))
+    out = captured(cmd_bands, R, Tb, on).splitlines()
+    rows_ = [l for l in out if l.startswith("01-01")]
+    chk("bands report: one line per run, flags defrost and rise", len(rows_) == 3 and rows_[1].rstrip().endswith("defrost") and rows_[2].rstrip().endswith("rise")
+        and not rows_[0].rstrip().endswith(("defrost", "rise")))
+    chk("bands report: the table has the clean run at probe 3 under open 260 and the footer counts 1 defrost, 1 rise",
+        any(l.startswith("    3 |") and "open" not in l for l in out) and "left out of the table: 1 with a defrost onset inside, 1 with a rise" in out[-1])
 
 
 def selftest_room_window(chk):
@@ -2061,7 +2227,11 @@ def main():
     elif cmd == "pairs":
         cmd_pairs(rows, S)
     elif cmd == "hydro":
-        cmd_hydro(rows, T, onsets, args[args.index("--by") + 1] if "--by" in args else "period")
+        pr = args.index("--probe") if "--probe" in args else None
+        cmd_hydro(rows, T, onsets, args[args.index("--by") + 1] if "--by" in args else "period",
+                  (float(args[pr + 1]), float(args[pr + 2])) if pr is not None else None)
+    elif cmd == "bands":
+        cmd_bands(rows, T, onsets)
     elif cmd == "aux":
         cmd_aux(S, a, b)
     elif cmd == "alerts":
