@@ -4338,3 +4338,19 @@ Per run (`bands`, clean runs, of ideal median): probe 3–7 at 200 today 0.426�
 ### 2026-12-17 00:2x — `bands` flags a restart after a power cut (`cut`) and leaves it out of the table
 
 `run_index` carries `cut` = the water flow read under 0.3 m3/h in the off period before the run (the circulation stopped, DP 1 off); `band_clean` rejects it as it rejects defrost and rise runs; `bands` and `starts` pull `water_flow` for it. On the record it flags exactly the two restarts of 12-16 (11:42 after the outage, 23:35 after the wiring) and nothing else in 18 runs. Selftest 7 new cases, 5 mutants killed (bound <=, window end, band_clean ignoring cut, gap from the previous start, flow 0 inside the previous run). The 00:0x table's probe 11 cell held the 11:42 restart (0.425): without it, 2 runs 0.411–0.432, the same reading.
+
+### 2026-12-17 00:14 — adversarial audit of the boost-loss spec, verified; first bus readings of the pinned floor
+
+An auditor agent read the spec and the 23:43 briefing against the tool (owner 23:58). Its findings were re-run here before adoption; the spec's status cells now carry them (replaced, not stacked).
+
+| finding | check run here | verdict |
+|---|---|---|
+| the boost's ofid deficit and the start deficit are one start transient | `gap` table B 12-10..12-16: 44–52 Hz against 30–36 Hz at 8–15 min 0.452 / 0.453, at 15–30 min 0.500 / 0.489; SH by age 5 / 5 / 4 / 2.5 against 4 / 3.8 / 2 / 2 | confirmed at matched age; lift not matched (ideal 5.17 against 5.76), the matched table is tool work |
+| ofid cannot see an evaporator loss (Te is an input of the ideal) | `tools/hp_cycle.py` header | confirmed |
+| the band target does not set the boost superheat; A05 7 → 6 predicted null | tonight's bus rows, band 03 (7 K target): boost bSH 4.7, p10 4.0 (31 rows) against 5.6 / 5.9 on bands 01 / 02 (6 K) 12-10/11 | confirmed on one night; the A05 test is dropped |
+| post-stop heat is never metered ("netted at the stop" wrong) | `raw` 22:48:00: 0 Hz, heat 0, 136 W, return 44 | confirmed |
+| A and F killed on redefined measures | `gap` table A: coil − Te 2.0 / 3.0 / 4.0 at SH 5 by Hz bin | confirmed, both reopened as untested |
+| the briefing's ramp figure was the pre-split one | `hydro --by opening`: ramp-up 0.314–0.348, step-down 0.46–0.51 | confirmed, corrected |
+| the 45 Hz revert rule on ofid is wrong; judge on `window` and starts/h at matched probe | 12-16 16:35–23:03 at 45: el/heat 0.375, 1.54 starts/h, ideal 5.81; 12-15 16:30–12-16 08:29 at 49: 0.436, 1.56, ideal 5.39 | unmatched lift, no verdict; the step stays until a matched-probe window reads |
+
+**First measured pinned-floor superheat (open since 12-10):** tonight's 23:35 run, 13 bus rows pinned at 35 Hz: bus superheat 1.7 K median, p10 1.7 K, Te −1.7 °C (Tuya read 2 K). Ramp-up 3.2 K (p10 2.1), boost 4.7 (p10 4.0). One run; the night continues.
