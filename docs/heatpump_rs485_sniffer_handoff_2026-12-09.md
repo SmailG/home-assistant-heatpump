@@ -6,21 +6,21 @@ real suction-superheat margin (register `0x0028`, low-pressure saturation ×0.1)
 whole degrees. Hardware: **LilyGO T-CAN485** (ESP32 + MAX13487E auto-direction transceiver) flashed
 with ESPHome, listening on the display↔outdoor-board Modbus bus (9600 8N1).
 
-## State now (2026-12-11 02:11): read this first; everything from "Current board state" down to the 12-10 entries is the 12-09 log
+## State now (2026-12-17 00:0x): read this first; everything from "Current board state" down to the 12-10 entries is the 12-09 log
 
 - **The tap works.** A/B sit on CN1's captive cable, yellow / blue wires, GND on the white wire; the display's spare screw terminals carry nothing (10:00–10:11,
   RO idle); on CN1 RO shows about 530 edges a second (10:28). The display polls slave 1 with three blocks (0x0000 × 63, 0x003F × 310, 0x7FF0 × 10) about every 2.4 s.
 - **Firmware:** `docs/heatpump_rs485_sniffer.yaml` with `docs/heatpump_rs485_decode.h` decodes every CRC-valid block 0x0000 reply into Home Assistant entities and flags;
   each value is sent as its latest reading when it differs from the last sent one and at least 10 s after it (30 s for pump speed, powers, currents, fan, DC bus, unmapped registers; `hp::due`), an instant sample like Tuya's (OTA 12-11 01:11; the 12-10 13:23 and 13:35 entries below describe the 30 s-mean build it replaced). Receive-only: no `modbus`, no `uart.write`.
   Reflash over Wi-Fi (OTA 3232) or the Mac's USB.
-- **Where it runs:** the board was on the Mac's USB through 14:05 with the continuous capture `tools/sniffer_capture.py` (`logs/sniffer/stream/`, git-ignored). Home Assistant reaches it over
+- **Where it runs:** powered permanently from CN1's red (12 V) / white (GND), the display's 12 V, since 12-16 23:31 (owner 23:36; the pump was off 23:04:23 to 23:34:36 for the wiring; bus replies 25 / min from 23:31; findings 12-16 23:4x). Before that it ran on the Mac's USB (continuous capture `tools/sniffer_capture.py`, `logs/sniffer/stream/`, git-ignored) or a power bank, and was off the bus from 12-11 13:06 to 12-16 23:31. Home Assistant reaches it over
   COMEX WireGuard (peer `hp-rs485-sniffer` 10.88.0.10; the Odroid is peer `odroid-comex` 10.88.0.11, routing only 10.88.0.10/32; `tools/wg-comex-setup.sh`).
   Twenty-one `*_best` sensors (one stream per reading, 12-11) take the bus while it reports ≥ 10 replies a minute, else Tuya, with the Tuya history merged in; every consumer reads them. Merged and not-merged pairs: reference doc § Modbus protocol; `hp_analyse.py pairs` decides, `hydro` prints the bus superheat.
 - **The crashes:** the 12-09 boot loops were on the power bank; the same UART build runs on the Mac's USB with the same traffic. A supply cause is the best fit (unchecked against
   the power bank itself); the 10:28 freeze came with a USB-C the owner then found loose. The 5 V-RO latch-up hypothesis was never settled and RO to GND was never measured here.
   /RE high does not mute RO (the MAX13487E AutoDirection keeps the receiver on).
 - **Registers identified since:** 0x0032 is the machine current ×0.1 A (equals Tuya DP 140[2]); 0x002D is not the Tuya heatsink (2 K apart).
-- **Open:** a supply for unattended use; registers 0x0036 / 0x0037 unidentified; the heater flags on the first cold night; the floor superheat by bus (tracker items 22, 23). The merged readings' raw entities are no longer recorded (12-11 08:29, tracker item 24).
+- **Open:** registers 0x0036 / 0x0037 unidentified; the heater flags on the first cold night; the floor superheat by bus (tracker items 22, 23). The merged readings' raw entities are no longer recorded (12-11 08:29, tracker item 24).
   What is built and how to read it: reference doc § Modbus protocol.
 
 ## SAFETY — do not break this
@@ -52,15 +52,13 @@ with ESPHome, listening on the display↔outdoor-board Modbus bus (9600 8N1).
   A/B = the other two. (Owner should still meter: white→~0 V, red→~12 V, confirms SELV.)
 - The owner wired the board to the **bottom spare A/B screw terminals** (soldered to the board) and
   took **GND from the CN1 white wire**. Connecting GND is what made the tap go live (see Finding 1).
-- Powered from a USB power bank; earlier instability was a **loose power cable** (owner fixed the
-  board's position), not auto-cutoff. For stable unattended use, a plain 5 V wall charger is safer
-  than the bank.
+- **Power (since 12-16 23:31): CN1 red / white, the display's 12 V, permanent** (findings 12-16 23:4x); no USB supply is needed. The earlier power-bank instability was a **loose power cable** (owner fixed the
+  board's position), not auto-cutoff.
 - **Supply from the bus itself (looked up 12-14 00:58, owner's question):** the T-CAN485 has a 2-pin DC screw terminal rated 5–12 V
   (LilyGO product page and GitHub README; Tinytronics lists 7 V minimum on the terminal, and the Battery-Emulator wiki notes boards that are
-  not stable at 5 V on it, so 12 V is the intended input). CN1's red (12 V) and white (GND) can feed that terminal directly, no converter;
-  the board's regulator makes its 5 V. Unchecked and the owner's to meter first: red against white reads about 12 V (never measured on record),
-  and the rail (sized for the display and the Tuya module) holds under the ESP32's Wi-Fi bursts without the display resetting. Red to the
-  terminal's +, white to −; USB-C unplugged while on the terminal (whether both at once is tolerated is not documented). The display's spare
+  not stable at 5 V on it, so 12 V is the intended input). CN1's red (12 V) and white (GND) feed the board directly, no converter
+  (the board's regulator makes its 5 V); that is the supply in use since 12-16 23:31. The findings record "CN1 red / white" and not which board terminal, nor a metered
+  red-against-white voltage or a rail check under the ESP32's Wi-Fi bursts (unchecked); the board has stayed up from 23:31 (bus replies 25 / min). The display's spare
   screw terminals carry nothing, so power as well as A/B comes from the captive cable's conductors.
 
 ## Pins (authoritative, LilyGO pin_config.h, branch arduino-esp32-libs_v3.0.1)

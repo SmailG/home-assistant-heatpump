@@ -126,7 +126,7 @@ The remaining losses sit here, and the mechanisms interact:
   and bands 02/04 at 80 (122[15], 122[17], since 12-05 16:42) it sets the valve's floor, and the strictest floor wins (binding: 80). At 90 the valve stopped at its limit in every cycle while the computed suction superheat sat at 1–3 K, below the
   4–7 K targets, so a lower compressor speed needs the valve to close further: the floor and the valve floors were lowered
   together. At 35 Hz with the valve pinned at 80 the suction superheat is 3–5 K (findings 12-07 10:05); the low readings sit in the descent.
-- "Heating main valve initial opening": factory ladder (bands 00–07) 350, 300, 300, 250, 200, 190, 120, 100; **live 350, 300, 260, 200, 200, 190, 120, 100** (band 02 260 since 12-07 12:18, band 03 200 since 12-07 12:00; 250 → 220 on 12-06 21:40) and adjustment period A01 = 25 s (30 factory). After the boost the valve re-opens to the band's opening and closes to its floor at about 7 steps/min at 25 s: at 40 Hz and 250 it needed 35 min to close to 90 (run 12:56–13:56), heat rising 4.8 → 6.8 kW at a constant 2.9 kW input (about 0.5 kWh per cycle, about 8 %). At 35 Hz with 200 the valve is at 148–160 at the first floor sample and reaches the 80 limit in 9–11.5 min (findings 12-07 15:40, 16:35; 18 min at 250, 13.5 at 220). A01 is DP 121[4] (protocol 0x0047, 20–90 s), a DP 119–123 index; Power World question 2; tracker step F6.
+- "Heating main valve initial opening": factory ladder (bands 00–07) 350, 300, 300, 250, 200, 190, 120, 100; **live 350, 300, 200, 200, 160, 190, 120, 100** (band 02 200 since 12-16 08:40, 260 from 12-07 12:18; band 03 200 since 12-07 12:00; band 04 160 since 12-08 17:31; 250 → 220 on 12-06 21:40) and adjustment period A01 = 25 s (30 factory). After the boost the valve re-opens to the band's opening and closes to its floor at about 7 steps/min at 25 s: at 40 Hz and 250 it needed 35 min to close to 90 (run 12:56–13:56), heat rising 4.8 → 6.8 kW at a constant 2.9 kW input (about 0.5 kWh per cycle, about 8 %). At 35 Hz with 200 the valve is at 148–160 at the first floor sample and reaches the 80 limit in 9–11.5 min (findings 12-07 15:40, 16:35; 18 min at 250, 13.5 at 220). A01 is DP 121[4] (protocol 0x0047, 20–90 s), a DP 119–123 index; Power World question 2; tracker step F6.
 - **Discharge superheat is low at the floor** (pump's own sensors, 03:00–07:00 on 12-04 while at 40 Hz:
   discharge gas 57 °C mean, water outlet 48.7, so the condensing temperature is about 51 and the discharge
   superheat about 6 K; suction superheat reads 2.6 K mean, 0 at times). A discharge superheat this small means
@@ -210,10 +210,10 @@ metric is unaffected.
    days. Measure it; do not quote it.
 7. **Factory steps (one change at a time, log judged between; state 2026-12-07 18:55):** F1, F3, F3b, F4 and F6 are done and F2 is judged (findings 12-07 18:55)
    (step table and queue: tracker § The plan, rethought). **Live:** R12 35 (since 12-05 08:41), A33 80, bands 02/04 limits 80, 0x0061 70
-   (binding valve floor 80), A01 25 s, A17 200 (12-07 12:00), band 02 opening 260 (12-07 12:18), D06 70, in/out compensation −0.6, P23 29, P01 3.
+   (binding valve floor 80), A01 25 s, A17 200 (12-07 12:00), band 02 opening 200 (A16, 12-16 08:40; 260 from 12-07 12:18), frequency points 9 / 10 45 / 65 (12-16 08:45), D06 70, in/out compensation −0.6, P24 6, P23 by the HA rule since 12-16 07:56 (tracker item 26), P01 5 (12-09 08:55).
    A33 stands at 80 because 70 gave the hottest defrost recovery (margin 24 K, 12-05 18:14) and 76 gave no measurable gain (findings 12-06 23:12).
    One staged watcher (`tools/f2_trial.sh`: last change reverted first, 20-min defrost exclusion) replaced the two parallel watchers that
-   aborted everything at 12-05 18:23 (findings 18:23, 18:55); none runs since 12-07 about 18:00, and the next write gets its own.
+   aborted everything at 12-05 18:23 (findings 18:23, 18:55); the A16 watcher (`param_watch.sh parameter_group_4 19 130`) runs on the Odroid until 12-17 09:27, and the next write gets its own.
    **Judged 12-07 18:55 (findings entry):** safe (superheat ≤ 0 K never, discharge − outlet 10–11 K, no fault); floor power −15…−17 % at
    −7…−13 % heat with no demonstrated COP gain against 40 Hz (2.06–2.35 by day); kWh per degree-day not judgeable yet (one whole day,
    milder days, P23 29, the probe as denominator); 1.47 starts/h at opening 250 and 1.67 at 220 after dark against 1.00 at 40 Hz, from the
@@ -221,12 +221,12 @@ metric is unaffected.
    tonight; the whole-window kWh electricity per kWh heat (`hp_analyse.py window`, checked against the meters) reads 0.47–0.51 at every
    setting tried (40 Hz / 250, 35 Hz / 250, 220, 200), so none is separable on single windows; A01 25 → 20 s, the band 04 opening and a
    60 Hz boost are decided, if at all, by alternating nights (three each) with that figure; P01 3 → 4 only for fewer starts (the boost runs
-   until return = target, so the extra restart depth is heated at 70 Hz; kWh effect unmeasured); band 02 at 260 = probe 3–7, 10 % under band 03 per run, its runs never pin (findings 12-16; tracker item 2); P14 5 → 6/7 after the ambient-probe move
+   until return = target, so the extra restart depth is heated at 70 Hz; kWh effect unmeasured); band 02 at 260 (probe 3–7) read 10 % under band 03 per run and never pinned, and at 200 since 12-16 08:40 day one met prediction A, the second night is the rest of the judge (findings 12-16, 12-17 00:0x; tracker item 2); P14 5 → 6/7 after the ambient-probe move
    (tracker items 16, 17); F5 (R12 = 30) only after the superheat margin is shown at 35 Hz and a gauge check or Power World's yes. Cloud
    writes carry the whole-set diff; the fan table (D03–D08) is display-only. The parameters are identified (reference doc § Modbus
    protocol and § Display factory menu).
 8. **Later:** a technician's gauge check (subcooling and superheat at 40 and 70 Hz; tracker item 15); Power World's answers
-   (email sent 2026-12-04, follow-up drafted and not yet sent; asks why R12 = 40, whether 0x0061's label is narrower than its function, and whether the coil approach of 4.0 / 8.6 K is expected); external
+   (email sent 2026-12-04, unanswered, the follow-up was dropped 12-08: they do not answer; asks why R12 = 40, whether 0x0061's label is narrower than its function, and whether the coil approach of 4.0 / 8.6 K is expected); external
    heat and electricity meters would tighten the cross-checks of 2026-12-04, not overturn them.
 
 ## Unverified or open
@@ -238,6 +238,6 @@ metric is unaffected.
 - P08 = 1: which sensors it offsets (reference doc, § Settings).
 - The restart rule (target − P01 − 1) is measured at P01 = 2, 3 and 5; what P01 = 8 would give is not.
 - Capacity 25–30 % below the datasheet table at 40 and 70 Hz: cause unknown, gauge check pending (tracker item 15).
-- Comfort at P01 = 3: the owner stepped P23 30 → 29 on 12-06 15:46; the room over the following days decides the next step (tracker item 4).
+- Comfort: the curve is P24 6 with P23 written by the HA rule since 12-16 07:56; the room by probe band over three nights, OFF hours left out, decides the next step (tracker items 3, 4, 26).
 - At its old position the ambient probe read 8–13 K high after a sunny off period and drove band choice, curve target and the P14 defrost rule; the owner moved it to the shaded intake side at 12-08 12:54 and reseated it about 18:25 (tracker item 17, findings 12-07 12:20, 17:00, 12-08 13:00, 18:30).
 - The meaning of the factory entries named in § C.

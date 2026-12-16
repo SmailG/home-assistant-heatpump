@@ -102,8 +102,8 @@ one night settles safety, alternating nights (three at each value) settle effici
 | band | opening (DP) | probe at start | share of starts | opening now → step 1 → step 2 | target superheat | lower limit | status |
 |---|---|---|---|---|---|---|---|
 | 00 | A14 121[17] | warmest, unseen | 0 | 350, keep | 7 (A02) | 100 | unobserved: no change until seen |
-| 01 | A15 121[18] | +8 … +11 (17 starts 12-10..12-16) | few | 300, keep (per-run of ideal 0.407–0.420, like band 02's; the same closing-time case once band 02's step is read) | 6 (A03) | 100 | observed |
-| 02 | A16 121[19] | +3 … +7 (76 starts 12-10..12-16) | about a third in mild weeks | **200 since 12-16 08:40** (owner go 08:36; at 260 the runs never pinned and read of ideal 0.405–0.412 against band 03's 0.442–0.452; findings 12-16 08:13, 08:40) | 6 (A04) | 80 | observed; judged by `bands` and `hydro --by opening --probe 4 7` over two nights |
+| 01 | A15 121[18] | +8 … +11 (17 starts 12-10..12-16) | few | 300, keep (per-run of ideal 0.407–0.420 before 12-16 and 0.386–0.432 over 5 runs on 12-16, like band 02's at 260; the same closing-time case once band 02's second night is read) | 6 (A03) | 100 | observed |
+| 02 | A16 121[19] | +3 … +7 (76 starts 12-10..12-16) | about a third in mild weeks | **200 since 12-16 08:40** (owner go 08:36; at 260 the runs never pinned and read of ideal 0.405–0.412 against band 03's 0.442–0.452; findings 12-16 08:13, 08:40) | 6 (A04) | 80 | observed; day one read prediction A met (band 02 runs 0.43–0.48 of ideal at probe 3–7, 16 pinned samples in the 200 group), the second night is the rest of the judge by `bands` and `hydro --by opening --probe 4 7` (findings 12-17 00:0x) |
 | **03** | **A17 122[0]** | −4 … +2 | ~95 % | **200 → 160 → 140 → 100** | 7 (A05) since 12-08 16:46 (§ 7 item 8) | 80 (A33) | observed; most of the season's hours |
 | **04** | **A18 122[1]** | ≤ −5 | 1 | **200 → 160 → 140 → 100** (owner 12-08 17:30: safety first, 160 before 140) | 7 (A06) since 12-08 16:46 (§ 7 item 8); 6 K a later single-night step if the defrost rate or the descent figures ask for it (owner's decision pending) | 80 | observed; the cold nights where the load exceeds the floor |
 | 05 | A19 122[2] | unseen (below −7) | 0 | 190 → mirror band 04 once proven, before a colder spell | 4 (A07) | 80 | unobserved; the HA automation selects Powerful below −9 °C |
@@ -186,9 +186,9 @@ Stored = Tuya array value (valve steps are stored at half the displayed value). 
 | 8 | band target superheats, standing (reviewer's alternative, option) | A05 / A06, DP 121[8] / [9] | 5 / 4 | 6 / 6 or 7 / 7 | **live 12-08 16:46** (7 / 7, owner go 16:44); A06 6 K a later single-night step if the defrost rate or the descent figures ask for it (owner's decision pending) | owner's option instead of, or after, items 1–2 | acts on what sustains the branch; standing since 16:46, predictions in findings 16:50; same P14 check as item 7 |
 
 **Unchanged, by decision (each with its failure path checked in § 4):** R12 35 (DP 120[2]); frequency points 30 … 85 in 5 Hz steps
-(DP 119[10]–120[1], points 9 / 10 at 70 / 75); A01 25 s (121[4]); band target superheats 7, 6, 6, 7, 7, 4, 4, 4 K (121[5–12]; A05 / A06 at 7 since 12-08 16:46); band lower
+(DP 119[10]–120[1], points 9 / 10 at 45 / 65 since 12-16 08:45; 70 / 75 when this table was written); A01 25 s (121[4]); band target superheats 7, 6, 6, 7, 7, 4, 4, 4 K (121[5–12]; A05 / A06 at 7 since 12-08 16:46); band lower
 limits 100, 100, 80, 80, 80, 80, 60, 60 (122[13]–123[0]) and the minimum opening 0x0061 70 (123[3]); bands 00–01 and 06–07 initial openings
-350, 300, 120, 100 (121[17–18], 122[3–4]; band 02 A16 260 → 200 at 12-16 08:40); P01 3; P22 on; P25 0 (reduce frequency and keep running); mode Smart (DP 2); D06 70; in/out
+350, 300, 120, 100 (121[17–18], 122[3–4]; band 02 A16 260 → 200 at 12-16 08:40); P01 5 (since 12-09 08:55); P22 on; P25 0 (reduce frequency and keep running); mode Smart (DP 2); D06 70; in/out
 compensation −0.6 K. Never: DP 124 by cloud, DP 125.
 
 **Write procedure, each step:** timeline row first; `tools/param_write.py parameter_group_5 <index> <stored>` (DP 122 = parameter_group_5)
