@@ -30,6 +30,7 @@ Applies to every session: a setting is proposed in chat, so this rule has no `pa
   `hydro --by opening` pinned share and `bands` of ideal at matched probe.
 - **A reference must itself be efficient.** The 70 / 75 Hz boost is inefficient by construction at every setting including factory; compare a
   boost change against the floor's lift-normalised efficiency at the same probe, not against another 70 Hz boost.
+- **When two settings changed on one day, each is judged on the group the other did not touch** (12-16: band 01 as the speed step's control).
 
 What triggered this: `docs/heatpump_findings_2026-12-04_cycling.md` entries 2026-12-09 02:10 (the boost's evaporator loss), 02:20 (the steps
 taken without naming it) and 02:45 (the valve is not the lever; the 70 Hz boost is no reference).
