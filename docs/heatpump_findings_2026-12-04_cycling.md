@@ -4235,3 +4235,25 @@ The boost's superheat held 5 K while the valve closed 40 steps, the 12:00 readin
 ### 2026-12-16 12:53 — Run 5 after the writes (12:38–12:52, probe 10–11, band 01 at 300): boost 44 Hz, SH 6 through the valve's 287 → 262, boost ofid 0.448; 0 alert fires
 
 `hydro --by opening 12:00..12:55`: ramp-up 7 rows 39 Hz ofid 0.365; boost 10 rows 44 Hz, heat 8.5 kW, 2774 W, COP 3.06, ideal 6.78, ofid 0.448, Te 0, SH 6, out / ret 38 / 34, fan 646; step-down 4 rows 0.474; descent 5 rows 35 Hz 0.454. Five runs at 44–45 Hz: boost ofid 0.449 / 0.425 / 0.437 / 0.435 / 0.448 (probe 2 / 4 / 7 / 10 / 10); the mild two read inside the 12-14 mild band. The watch holds: boost peak 44–45 every start, fan 646–672, discharge − outlet 4–5 K, SH 5–6, no cold start without a floor phase (none below probe 2 yet), 0 fires. The run-by-run watch ends here (five runs, owner's "first few"); the 10-run D / E reading is tomorrow morning. Bus counter still unavailable at 12:53.
+
+### 2026-12-16 15:25: the midday room dip is the 10:29–11:40 power-off plus a short mild end, not the 13:00 raise
+
+Owner 15:19: on a mild day the room fell although the P23 rule raised comfort in the lower-tariff block. Read from the recorder (`room`, `weather`, `offperiods`, the switch and P23 rows):
+
+| | |
+|---|---|
+| room rows today | 10:28 24.0, 11:28 23.8, 12:28 23.7, none since (the sensor writes about 16–21 rows a day; 13:00 and 14:00 "23.7" are that row carried forward) |
+| power switch (DP 1) | off 10:29:39 to 11:40:12, empty user context (the unit or the app, not HA); flow 0 for 78 min, inlet hour mean 29.0 at 11:00 (the 8.5 K "offset" there is the outage, not cycling) |
+| P23 in force | 38 from 07:56 (HA-start evaluation at room 24.2) to 13:00; 40 from 13:00:06 (room 23.7 under 23.9 in a lower block, compensation); shadow 118[12] = 40 |
+| water mean | 34.1 at 12:00, 34.8 at 13:00, 36.0 at 14:00: the raise reached the water |
+| weather.home against probe | 11.8 / 12.1 at 12:00, 13.0 / 11.0 at 13:00: no sun-probe confound today |
+
+So the whole recorded fall (0.3 K) sits in the two reports during and after the outage, under P23 38, before the raise. Nothing is recorded inside the raised block yet; two hours and at most two reports are too few to read it.
+
+**Control, mild hours at probe 9 or above, 12-09 to 12-15** (`room`): 12-10 11:00–15:00 (7/34, water mean 34.0–35.0) room 24.3 → 24.0; 12-14 11:00–14:00 (6/38, mean 33.8–35.2) room 23.8 → 23.6; 12-15 at probe 7–8 (6/39, mean 36–37) 23.9 flat. At 34–36 °C mean water the house loses about 0.05–0.1 K an hour whichever curve was in force, and holds at about 23.7–23.9. The mild end is short by about 0.3 K under every curve tried, the cold end long by the same (12-16 07:3x table); the slope is too steep for the house and P23 40 is the cap, so the rule has no authority left at the mild end (target 36.2 at probe 13 with P23 40).
+
+**Exclude 12-16 10:00–12:00 from by-probe tables** (outage hours).
+
+**The power-off alert fired for the first time:** the automation and `script.heat_pump_notify` both changed state at 11:00:08, ten minutes after the 10:50:08 off row (the 10:32 unavailable row reset the first hold). The trigger-to-script path is now verified on a real event; whether the persistent notification showed in the UI is the owner's observation.
+
+**What is left for the mild end** (owner decisions, none taken): the restart differential (P01) 5 → 4, a parallel +0.5 K of water mean at every ambient, the cold end handled by the room band's 38; or the pump's curve replaced by HA's: P22 off and the fixed heating target written at the boundaries from a formula with the house's slope (about 0.5 K/K on the mean-water line from the 12-09..12-16 rows), which the pump's formula cannot reach inside P23 0–40. Also structural: the room term read at the 07:00 (or HA-start) boundary, when the room is warmest after the night, governs the mildest block.
