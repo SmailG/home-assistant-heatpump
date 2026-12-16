@@ -17,7 +17,7 @@ Applies to every session: a setting is proposed in chat, so this rule has no `pa
   when every other side is held (`hydro` shows whether it was).
 - **The floor's lower limit sets the pinned superheat; the boost's evaporator temperature is set by the heat flux, not by the valve.** Raising
   the band target adds no floor margin (findings 12-08 16:50); the initial opening (188 to 290 held) and the fan (D06 70 → 80) do not move the
-  boost's Te (findings 12-09 02:45, reference doc § Display factory menu, fan paragraph). The boost's lever is the compressor speed (R08 / R09).
+  boost's Te (findings 12-09 02:45, reference doc § Display factory menu, fan paragraph). The boost's lever is the compressor speed (R08 / R09): the mass flow through the coil sets the boost's Te (coil − Te 3–4 K at 49 Hz against 1 K at 35 Hz, about 2 K per 10 Hz), and "speed" in a boost sentence always means the compressor's frequency point, never the fan or the circulation pump (reference doc § What is normal now, 12-16).
 - **The curve target is a setpoint; the house answers to the water mean and the compressor to the outlet.** The pump controls on the return
   between target − P01 − 1 and target + 2, so the hourly inlet mean sits 2–3 K under the curve (`room` column target-inlet) and the radiators
   run at (inlet + outlet) / 2 (`room` water mean); the COP follows the outlet the kWh were spent against (`window` outlet C). A hysteresis

@@ -277,7 +277,7 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 119[6] | Defrost exit temperature | 15 °C | P13 |
 | 119[7], [8] | Defrosting ambient − coil difference 1, 2 | **6** (since 2026-12-08 09:54), 5 °C | P14, P15 |
 | 119[9] | Ambient temperature for defrosting | 17 °C | P16 |
-| 119[10] – 120[1] | Frequency 1 … 12 | 30, 35 … 85 Hz (5 Hz steps) | the compressor's speed steps. Points 9 / 10 (R08 / R09, 119[18] / [19]) are **50 / 65 since 2026-12-09 04:4x** (55 / 70 from 03:33, 60 / 65 from 02:22, each read as predicted at probe +1; 70 / 75 before; the boost's evaporator approach is set by the heat flux, so the speed is the boost's lever, findings 12-09 02:45): ✔ the Smart boost follows them (written 60 / 65 on 12-07 22:52, the 12-08 02:50 boost then ran 60–65 Hz; back at 70 / 75 since 12-08 04:46). The boost takes point 9 usually and point 10 in a minority of boosts; what picks point 10 is unidentified; 80 / 85 never appeared in Smart. The table need not be monotonic: point 9 at 55 under point 8 at 65 was honoured (12-09 03:45, 54 Hz boost) |
+| 119[10] – 120[1] | Frequency 1 … 12 | 30, 35 … 85 Hz (5 Hz steps) | the compressor's speed steps. **Points 9 / 10 (R08 / R09) = 45 / 65 since 12-16 08:45** (owner go 08:42; findings 12-16 08:45). Before: points 9 / 10 (R08 / R09, 119[18] / [19]) are **50 / 65 since 2026-12-09 04:4x** (55 / 70 from 03:33, 60 / 65 from 02:22, each read as predicted at probe +1; 70 / 75 before; the boost's evaporator approach is set by the heat flux, so the speed is the boost's lever, findings 12-09 02:45): ✔ the Smart boost follows them (written 60 / 65 on 12-07 22:52, the 12-08 02:50 boost then ran 60–65 Hz; back at 70 / 75 since 12-08 04:46). The boost takes point 9 usually and point 10 in a minority of boosts; what picks point 10 is unidentified; 80 / 85 never appeared in Smart. The table need not be monotonic: point 9 at 55 under point 8 at 65 was honoured (12-09 03:45, 54 Hz boost) |
 | 120[2], [3] | Frequency low / up limit in constant | **35** / 80 Hz ([2] = 35 since 2026-12-05 08:41; 40 factory) | ✔ [2] = display R12 "Lower limit of constant-temperature operating" (§ Modbus protocol; read 40 on the display 22:05), the heating floor: with R12 = 35 the compressor ran 34–35 Hz (tests 12-04 22:45 and 12-05 01:17, live since 08:41). The 2026-12-04 10:57 test (38 for 5 min while settled at 40 Hz, no change) was no negative: 38 is not a 5 Hz step. ≈ R12 is a clamp on a demanded speed, not a set point: after a boost the compressor sat at 38–39 Hz for 17 min before dropping to 35 (12-05 08:41–08:58). Written 7 times from the cloud with the whole-set diff (12-04 22:35 to 12-05 08:41), no side effect |
 | 120[4] | Hot water frequency compensation | −5 Hz | |
 | 120[6] | Exhaust temperature setting TP0 | 93 °C | discharge-gas limit (P07) |
@@ -332,7 +332,7 @@ What this settles:
 ## What is normal now
 
 State of this unit as of 2026-12-09 02:30 (P22 = 1, P23 = 35 (owner, 12-09 02:33), P24 = 7, P01 = 5 (owner, 12-09 08:55), points 9 / 10 = 50 / 65, P14 = 6, circulation pump Manual 80 %; factory R12 = 35 Hz,
-frequency points 9 / 10 = 50 / 65 (since 12-09 04:4x; 55 / 70 from 03:33; 60 / 65 from 02:22; 70 / 75 before), A33 = 80, bands 02/04 limits 80, 0x0061 = 70 (binding valve floor 80), A01 = 25 s, A17 = 200, A18 = 160 (since 12-08 17:31; 140 was written and never started at; no band 04 start at 160 yet), A05 / A06 = 7 K (since 12-08 16:46), band 02 opening 260, D06 = 70, in/out compensation −0.6 K; the fan at the 35 Hz floor reads about 500 rpm, an HA reading of 12-05; run figures below are from 12-07 at
+frequency points 9 / 10 = 45 / 65 (since 12-16 08:45; 50 / 65 from 12-09 04:4x; 55 / 70 from 03:33; 60 / 65 from 02:22; 70 / 75 before), A33 = 80, bands 02/04 limits 80, 0x0061 = 70 (binding valve floor 80), A01 = 25 s, A17 = 200, A18 = 160 (since 12-08 17:31; 140 was written and never started at; no band 04 start at 160 yet), A05 / A06 = 7 K (since 12-08 16:46), band 02 opening 260, D06 = 70, in/out compensation −0.6 K; the fan at the 35 Hz floor reads about 500 rpm, an HA reading of 12-05; run figures below are from 12-07 at
 about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:40, 16:35); model and measurements:
 `heatpump_configuration_plan_2026-12-04.md`, live set and queue: tracker § The plan, rethought).
 
@@ -344,6 +344,13 @@ about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:4
   Starts per hour is reported, not gated (band design doc 12-08 § 4–5): P01 4 lengthens runs on the boost side and is kWh-neutral (findings 12-07 20:28, 21:00); the lever against cycling is the floor side or the curve. Above 0 °C outdoors the runs shorten and
   starts rise (model: 1.7 per hour at +2 °C, 2.2 at +10 °C); the manual's limit is 4 per hour, and the
   notification automation fires above 3.
+- **The boost's evaporator loss is the compressor speed's, through the mass flow in the coil** (findings 12-09 02:45, 12-16 08:45): at 49 Hz the
+  saturation temperature sits 3–4 K under the coil and 7–8 K under the air (coil − Te 3–4 K, probe − Te 7–8 K, `hydro`) against 1 K and 4–5 K at the
+  35 Hz floor. The compressor pulls about 1.4 times the refrigerant through the same coil, the coil's pressure drop grows with it, and the
+  evaporating pressure falls until the band's superheat is met. Neither the initial opening (Te the same at 188, 251 and 290 held) nor the fan
+  (D06 70 → 80 moved the rpm, not the approach) moves it; the speed does, about 2 K of Te per 10 Hz (64 against 74 Hz on 12-08). So "speed" in a
+  boost sentence means the compressor's frequency point 9 (R08), never the fan or the circulation pump: the fan is already higher in the boost
+  (669 against 557 rpm) and the pump moves only the water split.
 - **Runs at a mild probe (3–11 °C) never pin** (findings 12-09 17:22, 12-10 18:59, 12-16): the start lands in band 01 (opening 300, probe 8–11) or
   band 02 (260, probe 3–7; 76 starts 12-10..12-16, `bands`), the boost at 50 Hz lifts the return in 5–8 min, and the loop warms faster than the valve closes (5 steps a minute
   at A01 25 s), so the run ends in the descent at target + 2 with the valve still at 130–258 after 10–24 min, one start an hour. Lift-normalised efficiency
@@ -558,6 +565,7 @@ Technical manual § 6.2 (p. 44–53).
   EVU must stay unconnected unless a tank electric heater is installed.
 - **Room thermostat**: linkage terminals 5–6 are bridged at the factory (unit always enabled). A thermostat
   contact goes there instead.
+- **The chassis heater cannot be switched from outside the board** (checked 12-16 08:45): the Tuya DP map carries no heater DP (grep of `docs/heatpump_dp_map.md`), the Modbus map's 0x0005 bit 0 "Chassis electric heating" is a read-only output flag and no RW register sets the heater or its threshold (the RW list: mode, valve openings, overheat coefficients, the electric heating delay 0x0158 of the backup heater). The relay on spade ⑳ (tracker item 27) is the only switch.
 - **Chassis (base-plate) heater output**: main-board spade terminal ⑳ (technical manual § 10.3.2, p. 100–101: the relay-output row on the board's right edge, ⑭ circulating pump … ⑲ crankcase heater, ⑳ chassis heater, ㉑–㉖ reserved; N from the common output ㉟ or the user block's 4). It is not on the user terminal block 1–6 (1 = tank heater L, 2 = pipe-line (backup) heater L, 3 = three-way valve L, 4 = N, 5–6 linkage switch). The owner's heating cable (item 27) is fed from it; a relay to switch the cable from Home Assistant goes in series with the live lead between ⑳ and the cable, never on terminal 2, which follows the backup-heater logic (P26 / P27).
 - **Cascade**: up to 8 units, addressed with main-board DIP switches SW1-2/3/4.
 - **Supply**: ±10 % of rated voltage. For three-phase, each phase to neutral should be within ±7 %
