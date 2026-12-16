@@ -129,12 +129,13 @@ python3 -I tools/hp_analyse.py selftest && python3 -I tools/hp_analyse.py runs "
 # `rises FROM TO` lists every mid-run rise ≥ 55 Hz with what followed (defrost / stop / continues) and classes every defrost by what preceded it.
 # `window FROM TO` (FROM/TO at run starts) = kWh electricity per kWh heat over whole runs, boost and off periods included, plus `ideal` (electricity-weighted
 #   ideal-cycle COP) and `of ideal` (heat / the heat the running electricity would buy in the ideal R290 cycle; condensing assumed at water outlet + 2 K).
+#   `outlet C` = electricity-weighted mean water outlet while running, the water the compressor condensed against: compare settings on it, never on the curve target.
 #   Both columns read "needs .venv" under plain python3.
 # One-time setup for CoolProp (R290 properties): uv venv .venv && uv pip install -p .venv -r tools/requirements.txt   (uv: ~/.local/bin/uv; .venv is git-ignored)
 .venv/bin/python -I tools/hp_analyse.py selftest   # the cycle cases run only here; under python3 they are reported SKIPPED, under .venv a skip is a failure
 .venv/bin/python -I tools/hp_analyse.py cycle "2026-12-08 00:00" "2026-12-08 14:00"   # per run: Te, assumed Tc, ideal COP, measured COP, of ideal, skipped; + sensor checks
 # `offperiods FROM TO` = every off period between runs (probe, W, share of samples >= 60 W = base-plate heater, water flow) and a summary by probe bucket;
-# `room FROM TO` = hourly room / probe / curve target / water inlet from the statistics table; `aux FROM TO` = non-zero aux_eev rows split by compressor on / off.
+# `room FROM TO` = hourly room / probe / curve target / water inlet / water outlet, target-inlet (the cycling offset, 2-3 K at P01 5) and the water mean (what the radiators run at) from the statistics table; `aux FROM TO` = non-zero aux_eev rows split by compressor on / off.
 # `tariff FROM TO` = the pump's kWh per calendar day in the higher and lower EPBiH block (two-tariff meter, owner 12-15; lower 13-16, 22-07 Mon-Sat, all Sunday; winter clock only) and its cost at both rates.
 # `weather FROM TO` = hourly `weather.home` conditions as recorded (temperature, RH, dew point, wind, modal condition); the weather side of an efficiency comparison (12-14 00:05 and its corrections: humidity did not separate from the day; of ideal is not flat against lift, compare like regimes).
 

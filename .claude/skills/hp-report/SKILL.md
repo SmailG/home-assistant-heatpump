@@ -9,11 +9,13 @@ Each line is a mistake made and corrected in this project (findings 12-07 17:58 
 
 ## Figures
 
-- **Only `tools/hp_analyse.py` produces a figure** (`runs`, `pairs`, `phases [--by day|period]`, `defrosts`, `daily`, `window`, `raw`, `starts`, `boost`, `rises`, `cycle`, `offperiods`, `room`, `weather`, `aux`, `alerts`, `hydro`). Run `selftest` first; `live-controls` checks the predicates on known real cases.
+- **Only `tools/hp_analyse.py` produces a figure** (`runs`, `pairs`, `phases [--by day|period]`, `defrosts`, `daily`, `window`, `raw`, `starts`, `boost`, `rises`, `cycle`, `offperiods`, `room`, `weather`, `aux`, `alerts`, `hydro`, `tariff`). Run `selftest` first; `live-controls` checks the predicates on known real cases.
   No ad-hoc analysis script; a throwaway check that becomes an argument gets a subcommand.
 - **Read the header's `last data` and the `+` marker.** A run that reaches the end of the data is not finished and its length is not final:
   a "60-minute run" reported on 12-07 was 32 minutes when the pull caught up.
 - **A surprising number is read with `raw` before it is reported.** Integer sensors, the old sun-heated probe position and a late pull all produce them.
+- **The target is not the water.** A curve, hysteresis (P01) or flow question is answered from `room` (water mean, target-inlet, by probe band)
+  and `window` outlet C; the target is 2–3 K above the inlet at every ambient because the pump cycles on the return (findings 12-16).
 - **The right figure for a setting is `window` (kWh electricity per kWh heat over whole runs)**, start-aligned. Phase medians cannot compare
   settings because the phases' shares differ by setting. Boosts compare by `boost` at the same probe ± 1 K and return ± 2 K.
 - **Settings across different weather: `of ideal`** (`window` column, `cycle` per run; run `cycle` under `.venv/bin/python -I`). It divides out the lift; the

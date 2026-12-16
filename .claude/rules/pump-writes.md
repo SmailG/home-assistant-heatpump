@@ -30,6 +30,9 @@ Applies to every session: a write goes out through `ssh`, not through a file edi
 - **Every write is followed by a whole-set diff** (owner rule, 2026-12-04 22:30). `tools/param_write.py` snapshots all parameter groups (DP 118-124, 126) before and after
   and prints every index that moved outside the target as `SIDE EFFECTS`. A write made any other way (the display, the app) is followed by
   `bash tools/shadow_snapshot.sh`, which saves every group to `logs/shadow/` and diffs it index by index against the previous snapshot. A side effect is reported before anything else is written.
+- **An automated write (an HA automation or script) is unverified until its first scheduled run is read back** in `home-assistant.log` and
+  the recorder: the 12-15 tariff schedule failed twice on "outside valid range" and the docs said 41 was live for 17 h. An entity's min / max
+  is a contract (P23 0–40, the manual's range): compute a value with a clamp to the entity's attributes, never base + step by hand (findings 12-16).
 - **Test a write by change, read back, restore.** A write of the same value cannot fail, so it proves nothing. Changing one setting and seeing
   which array index moves is also how a Tuya position is confirmed.
 

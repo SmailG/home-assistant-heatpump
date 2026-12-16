@@ -3949,3 +3949,32 @@ room 24.1 at start, desired 39 = live, no write; the removed entities read `unav
 
 Base 39, raise 1, clamp to the entity's range; helpers `heat_pump_room_high` / `heat_pump_room_low` replace `heat_pump_room_trim_on/off`.
 Judge as in the 07:13 entry; the first write is still to be seen (13:00 today: 40 if the room is under 24.2 then).
+
+### 2026-12-16 07:44 — Flow and hysteresis are not curve levers; the water mean and the outlet become tool columns
+
+Owner 07:21 and 07:32: are higher water flow and a lower hysteresis (P01) the wider levers, and would a steadier mean let the curve sit lower
+and the water run cooler? Read from last night's rows (`hydro`, `room`, `window`):
+
+| | value |
+|---|---|
+| flow, split at 6.3 kW (descent / pinned medians) | 1.83 m³/h, 4 K (inlet 42–44, outlet 46–47) |
+| split at the circuit's measured maximum 2.07 m³/h (derived) | about 3.5 K: outlet 0.25 K lower, about 0.5 % COP at 2–2.5 % per K |
+| target − inlet, hourly means 00:00–06:00 | 1.9–2.9 K (the cycling offset at P01 5) |
+| water mean (inlet + outlet) / 2 against the target | about 1.5 K under |
+| outlet the kWh were spent against (`window` outlet C) | 43.7 °C |
+| phase COP boost / descent / pinned | 2.23 / 2.64 / 2.54; boost 41 % of running time |
+| mean demand against the floor's output | about 3.4 kW (5.7 on-hours × 6.65 kW over 11.3 h) against 6.3 kW |
+
+The pump controls on the return and the house fixes the radiator mean it needs, so: a flow change narrows the split around that mean (outlet
+down, return up), a compressor-side gain of about half a percent at this flow and nothing on the house side; a hysteresis change moves the
+target relative to the mean, not the mean, so "a steadier mean lets the curve sit lower" lowers the target and leaves the water the
+compressor condenses against where it was, with more starts and a larger boost share at the worse COP. Demand at 3.4 kW against a 6.3 kW
+floor means cycling at any hysteresis. The curve's slope is changed only by a room term (live since 07:13), the radiator side or the room
+setpoint. P01 stays 5. The 12-09 starts/h at P01 3–4 against 5 (1.55 against 1.44, different hours of one day) is the only hysteresis
+comparison on record and does not separate them.
+
+**Tool:** `room` prints the water outlet, target-inlet and the water mean per hour (`room_derived`); `window` prints outlet C, the
+electricity-weighted mean outlet while running (`el_weighted_mean`); eight selftest cases, four mutants killed (offset sign, mean halving,
+missing-W guard, no-data None). Rules: `mechanism-first.md`, `figures-and-reports.md`, `pump-writes.md` (an automated write is unverified until
+read back; an entity range is a contract), the `hp-report` skill, and the reference doc § What is normal now ("Water against the target"; the
+reversal-superheat row).
