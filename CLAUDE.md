@@ -46,6 +46,7 @@ not in this folder:
 | See the parameter values as first read | `docs/heatpump_params_snapshot_2026-12-03.json` |
 | The compressor's own limits (natural frequencies 15.3 / 20.4 / 29.1 / 33.3 Hz, discharge superheat ≥ 10 K, ≤ 6 starts/h, 900–6600 rpm) | `docs/heatpump_compressor_WHP32900VSKTQ9JK_spec_20221028.pdf`; summary in the reference doc's compressor entry |
 | The RS485 sniffer (receive-only ESPHome tap on CN1) and the bus data: what is built, the `*_best` sensors, the registers: reference doc § Modbus protocol; its bring-up log, "State now" on top, recovery (safe mode = OTA 3232 open, API 6053 closed), `tools/sniffer_scan.py` | `docs/heatpump_rs485_sniffer_handoff_2026-12-09.md` |
+| **Elmir's Vivax HPM-120CH350AEMA (a Midea Mars MHC-V35WD2RN7): which HA integration, the Modbus port, the network probe from the Odroid. A separate unit: nothing here touches the Power World pump** | `docs/vivax_mars_elmir_integration.md` |
 
 `docs/heatpump_manual_params.md` is the older German-manual transcription, superseded (banner at its top).
 

@@ -1,0 +1,103 @@
+# Elmir's Vivax heat pump (Midea Mars): Home Assistant integration notes
+
+**Separate from the Power World pump.** Everything about the owner's own PW060-DKZLRS-E lives in the `heatpump_*` documents. This file
+is the only place for Elmir's unit. Nothing here is wired into `pw_heatpump`, `hp_analyse.py` or the Power World dashboard, and the
+Power World rules (one write a night, the watchers, the param timeline) do not apply to this unit until something is actually connected.
+
+Research done 2026-12-17 01:30 to 01:45 CET (web sources and a read-only probe from the Odroid). State line: **nothing connected, the pump
+is not visible on the network yet; next step is Elmir's answer on Wi-Fi pairing.**
+
+## 1. The unit
+
+| Item | Value | Source |
+|---|---|---|
+| Vivax model | HPM-120CH350AEMA R290-3 (AEMA series, 26 / 30 / 35 kW, three-phase) | Vivax heat pump catalogue 2025 |
+| Midea original (catalogue match) | Mars MHC-V35WD2RN7 | Mars brochure HM-M202402V1; Sinclair "Mars Series 26-35kW" manual |
+| Matching figures | 1384 × 1816 × 523 mm, 260 / 285 kg, R290 2.9 kg, 8400 W input and COP 4.17 at A7W35, DN32, flow switch 0.87 m³/h, heating water 25 to 85 °C | both catalogues |
+| Compressor | EVI scroll, inverter | Mars brochure |
+| Controller | Colour touch wired controller, built-in Wi-Fi, Midea SmartHome app, Modbus | midea.bg product page; Mars brochure |
+
+It is not the M-Thermal Arctic (4 to 16 kW, twin rotary). The smaller Vivax AENA series is that family. Confirm the match on the
+nameplate when someone is at the unit (the Vivax plate usually carries the Midea model code too).
+
+## 2. Integration options
+
+| Option | What it is | Verdict |
+|---|---|---|
+| Modbus RTU on the wired controller (H1 / H2) through an RS-485 gateway, read by HA core `modbus` or the `heatman` custom integration (NetoSimoes/ha-heatman) | Manufacturer-documented BMS port: Mars manual Annex 3, "H1 and H2 are the Modbus communication ports", 9600 8N1, Modbus RTU, slave address = "HMI address for BMS" (serviceman menu 16.1) | **First choice.** No cloud, no token, no firmware dependency. Gives frequency, water in/out, T3 / T4 / Tp / Th, pressures, flow, kWh, power, COP |
+| Midea LAN protocol: HA core `midea` (2026.8+, the former `midea_ac_lan` by wuwentao), device type C3 "Heat Pump Wi-Fi Controller" | Local TCP 6444 to the controller's Wi-Fi module; needs a token / key fetched once from the SmartHome cloud | Zero hardware, so try it first as a probe. Core exposes far fewer C3 entities than the HACS fork (home-assistant discussion #5673); the fork stays installable through HACS. Risk: a 2026 R290 unit could not get a token (midea_ac_lan issue #1143, error 3201, NetHome Plus account), no resolution on record |
+| georgezhao2010/midea_ac_lan | The original repository, HA 2022.5 era, unmaintained | No |
+| mkroiss/midea-thermal-artic-r290-modbus | HA `modbus:` YAML, dashboard and a full register dump from one 10 kW Arctic behind an Elfin EW11-A | Not for installing; a register reference |
+
+### Why the Arctic register map should fit the Mars
+
+The wired controller's register 190 ("hydraulic module sub-model") enumerates 0 = R32-P, 1 = Aqua, 2 = C-R32-P, 3 = R290-A, 4 = R290-N,
+5 = C-R290-A, 6 = C-R290-N, 7 = R32-A, 8 = C-R32-A, **9 = R290-M**, 10 = R32-H (mkroiss `register_dump.txt`; heatman's profile lists 3, 4, 9).
+One controller firmware serves the whole family, Mars included. **Unchecked:** the Mars manual's own Annex 3 table body was not readable in the
+PDF text extract; only its header was. The one expected difference is the heating setpoint ceiling: registers 203 / 204 (T1s heating upper /
+lower limit) read 55 / 25 on the Arctic and the Mars allows 85. heatman's `midea_mthermal_a.yaml` caps the heating setpoint number at 65 and
+would need that raised.
+
+### Modbus hardware
+
+- Two screw terminals H1 / H2 on the wired controller backplate (BUS A+ to H2, B− to H1 per the Planet Devices quick start for the
+  M-Thermal; the Mars manual shows the same "E A+ B− Modbus" block on the controller). The controller must stay connected to the unit.
+- Gateway: Elfin EW11-A (Wi-Fi) or a Waveshare RS485-to-Ethernet, in Modbus TCP ↔ RTU mode, serial 9600 8N1, TCP 502, fixed IP on Elmir's
+  subnet. An ESPHome `modbus_controller` node is the alternative (Mosibi/Midea-heat-pump-ESPHome has Midea configs); unlike the Power
+  World sniffer this is a proper master on a slave port, so writes are allowed by design.
+- Bulk reads work for registers 0 to 22 and 100 to 199; 200 to 290 are read one at a time (mkroiss). Negative temperatures are 16-bit
+  two's complement; 32-bit values are high × 65536 + low, ÷ 100.
+
+## 3. Network, as read from the Odroid 2026-12-17 01:4x
+
+Elmir's home and the Raduša house share a routed VPN; they are different subnets.
+
+| Fact | Reading |
+|---|---|
+| Odroid address | 192.168.0.117 (eth0), default route via 192.168.0.1 |
+| Elmir's subnet | 192.168.1.0/24, reached through 192.168.0.1 (no direct route on the Odroid); 192.168.1.1 answers ping in 3 ms |
+| Hosts answering ping on 192.168.1.x | .1, .5, .24, .252, .254 |
+| Ports open on those hosts | .5:80, .24:80; none has TCP 6444 (Midea LAN) or 502 (Modbus TCP) |
+| Midea discovery (`midealocal.discover`, directed to the broadcast address and to every host) | nothing found |
+| HA container network | Docker bridge `homeassistant_default`, not host: UDP broadcast discovery does not even reach the Odroid's own LAN |
+
+Consequences:
+
+- Either path is reachable from HA once the device or gateway has a fixed IP on 192.168.1.x. Devices are added by IP, never by discovery.
+- The pump's Wi-Fi module is not on 192.168.1.x today: not paired (Midea controllers join a network only through the app's Smart Link step),
+  or on a separate SSID. Unchecked: whether the router returns UDP discovery replies across the tunnel; the TCP 6444 check does not depend
+  on that and also found nothing.
+
+Probe commands (read-only, from the Odroid; the library is already in the HA image):
+
+```bash
+ssh odroid 'docker exec homeassistant python3 -c "
+import asyncio
+from midealocal.discover import discover
+print(asyncio.run(discover(ip_address=\"192.168.1.X\")))"'
+ssh odroid 'timeout 2 bash -c "echo > /dev/tcp/192.168.1.X/6444" && echo 6444 open'
+```
+
+## 4. Next steps
+
+1. Ask Elmir: is the pump in the Midea SmartHome app, and which IP does his router give it? Paired → rerun the probe against that IP.
+   On a guest or separate SSID → move it to the main network.
+2. Not paired → pair with **SmartHome** (not NetHome Plus: the core integration's token retrieval works with a SmartHome account, the one
+   2026 R290 failure on record was NetHome Plus). Then add the core `midea` integration by IP. One local connection at a time: the app and
+   HA compete.
+3. For the operating data (frequency, pressures, flow, kWh, COP): the Modbus gateway on H1 / H2, fixed IP, HA `modbus` or `heatman`.
+   Both streams can run side by side (the LAN path for setpoints and status, Modbus for the fine data) the way bus and Tuya do on the
+   Power World unit.
+4. Nameplate photo to confirm the Midea model code.
+
+## Sources
+
+- Vivax catalogue 2025: vivax.com/wp-content/uploads/2023/01/ENG_Dizalice-topline_Katalog_2025-LQ-WEB-3.pdf
+- Midea Mars brochure: midea.com/content/dam/midea-aem/de/hvac/luft-wasser-wärmepumpen/mars-serie/Mars-Series-Brochure-HM-M202402V1.pdf
+- Mars service manual (Modbus address DIP S3, HMI address for BMS): doc.entratek.de/Midea_R290_Mars_Service-Manual.pdf
+- Mars installation manual with Annex 3 Modbus mapping table (Sinclair Yukon rebrand): sinclair-solutions.com, `sinclair_OIM_yukon_monoblock_SMHM-260_400P-3_en.pdf`
+- Planet Devices M-Thermal R32/R290 Modbus quick start (H1 / H2 polarity): planetdevices.com, `Midea_M_Thermal_Quick_Start_Guide_V02.pdf`
+- github.com/mkroiss/midea-thermal-artic-r290-modbus (`register_dump.txt`, `resources/midea-modbus-protocol.pdf`)
+- github.com/NetoSimoes/ha-heatman (`docs/target/midea-mthermal.md`, `hardware-mthermal.md`, profile `midea_mthermal_a.yaml`)
+- github.com/wuwentao/midea_ac_lan (`doc/C3.md`, issue #1143); home-assistant.io/integrations/midea; github.com/orgs/home-assistant/discussions/5673
+- github.com/Mosibi/Midea-heat-pump-ESPHome

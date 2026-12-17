@@ -51,3 +51,7 @@ In order. Items 1 to 3 are tool work on data already on disk; nothing here is a 
 - Post-defrost starts read the probe warm (defrost heat on the intake side) and may pick a wider band (06:29: +2 → band 02, opening 260, of ideal 0.407). Count the band and the run figure at the next five post-defrost starts before judging (findings 12-09 07:05).
 - Historical `window` / `cycle` figures that contain a defrost were inflated by about 1 kWh heat per defrost until 12-09 07:40 (heat sensor unsigned; all-time el/heat 0.495 → 0.512). Re-derive before reusing any of them: the 12-07 night comparisons, the spread figure 0.47–0.51, the daily table in the tracker (findings 12-09 07:40).
 - Defrost exit temperature (P13, 15 °C, DP 119[6]): the coil overshot to 39 °C at the 06:22 defrost; about 0.3 of the 0.91 kWh extracted came after the crossing. Candidate factory step after more defrosts are read with the armed detector (findings 12-09 07:40).
+
+## Elmir's Vivax (Midea Mars), separate unit
+
+- Pump not yet visible on 192.168.1.x (probe 2026-12-17 01:4x): ask Elmir whether it is paired in Midea SmartHome and which IP it has; then the core `midea` probe by IP, and a Modbus gateway on the controller's H1 / H2 for the operating data: `docs/vivax_mars_elmir_integration.md` § 4.
