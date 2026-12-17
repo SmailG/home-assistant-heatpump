@@ -380,7 +380,7 @@
     from 2026-12-02 00:00 to the meters' creation (2026-12-17 00:34, hp_analyse.py `tariff`: higher 278.42 kWh, lower 391.93 kWh) to
     whatever the meters have counted since, with utility_meter.calibrate, then sets the boolean. The first version (12-17 00:34) gated on
     the meters reading under 1 kWh at start and never ran: at start they read unknown, and numeric_state is false on unknown. The
-    monthly meters start at the deploy and are not loaded.
+    monthly meters are loaded by the automation below (owner 12-17 01:23: the record since 12-02 is all December).
   initial_state: true
   mode: single
   triggers:
@@ -409,3 +409,38 @@
         name: "Heat pump tariff meters"
         entity_id: sensor.heat_pump_electricity_by_tariff_lower
         message: "loaded with the record 2026-12-02 00:00 to 12-17 00:34 (higher 278.42 kWh, lower 391.93 kWh, hp_analyse.py tariff) on top of the count since"
+
+- id: heat_pump_tariff_month_meters_load_history
+  alias: "Heat pump: load the monthly tariff meters' December history"
+  description: >
+    Runs once, on an HA start while input_boolean.heat_pump_tariff_month_history_loaded is off: adds the same record (2026-12-02 00:00 to
+    2026-12-17 00:34, all of it December: higher 278.42 kWh, lower 391.93 kWh) to the monthly meters' count since the deploy. The monthly
+    meters reset themselves on 2027-01-01; nothing else is needed after this run.
+  initial_state: true
+  mode: single
+  triggers:
+    - trigger: homeassistant
+      event: start
+  conditions:
+    - condition: state
+      entity_id: input_boolean.heat_pump_tariff_month_history_loaded
+      state: "off"
+  actions:
+    - wait_template: "{{ has_value('sensor.heat_pump_electricity_by_tariff_month_higher') and has_value('sensor.heat_pump_electricity_by_tariff_month_lower') }}"
+      timeout: {minutes: 5}
+      continue_on_timeout: false
+    - action: utility_meter.calibrate
+      target: {entity_id: sensor.heat_pump_electricity_by_tariff_month_higher}
+      data:
+        value: "{{ (278.42 + states('sensor.heat_pump_electricity_by_tariff_month_higher')|float(0))|round(3) }}"
+    - action: utility_meter.calibrate
+      target: {entity_id: sensor.heat_pump_electricity_by_tariff_month_lower}
+      data:
+        value: "{{ (391.93 + states('sensor.heat_pump_electricity_by_tariff_month_lower')|float(0))|round(3) }}"
+    - action: input_boolean.turn_on
+      target: {entity_id: input_boolean.heat_pump_tariff_month_history_loaded}
+    - action: logbook.log
+      data:
+        name: "Heat pump tariff meters"
+        entity_id: sensor.heat_pump_electricity_by_tariff_month_lower
+        message: "monthly meters loaded with December's record 2026-12-02 00:00 to 12-17 00:34 (higher 278.42 kWh, lower 391.93 kWh) on top of the count since"

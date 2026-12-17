@@ -525,6 +525,9 @@ input_boolean:
   heat_pump_tariff_history_loaded:
     name: Heat pump tariff meters hold the record since 12-02
     icon: mdi:database-check-outline
+  heat_pump_tariff_month_history_loaded:
+    name: Heat pump monthly tariff meters hold December since 12-02
+    icon: mdi:database-check-outline
 
 input_number:
   heat_pump_tariff_p23_base:
