@@ -6,7 +6,9 @@ Power World rules (one write a night, the watchers, the param timeline) do not a
 
 Research done 2026-12-17 01:30 to 01:45 CET (web sources and a read-only probe from the Odroid). State line: **Elmir already runs the pump
 in a Home Assistant on his own PC (owner, 12-17 01:58); it records nothing while the PC is off or asleep, which is why it moves to the Odroid.
-His PC reads it over Modbus through a Wi-Fi RS-485 gateway of the same vendor as the Ethernet gateway at Raduša 3 (owner, 12-17 02:00).
+His PC reads it over Modbus through an EBYTE Wi-Fi RS-485 gateway, the vendor of the Ethernet gateway at Raduša 3 (192.168.0.33, Modbus TCP on 502; owner, 12-17 02:04).
+EBYTE's Wi-Fi model NA611 ships in AP mode, TCP server at 192.168.1.1 port 8888 (manualslib, NA611 S manual), the same address as Elmir's router:
+if the gateway still runs its own access point, his PC can reach it only while joined to that Wi-Fi (unchecked: his model and settings).
 The gateway is not found from the Odroid (section 3); its IP, port and network are the next fact needed.**
 
 ## 1. The unit
