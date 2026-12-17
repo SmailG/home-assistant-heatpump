@@ -6,7 +6,8 @@ Power World rules (one write a night, the watchers, the param timeline) do not a
 
 Research done 2026-12-17 01:30 to 01:45 CET (web sources and a read-only probe from the Odroid). State line: **Elmir already runs the pump
 in a Home Assistant on his own PC (owner, 12-17 01:58); it records nothing while the PC is off or asleep, which is why it moves to the Odroid.
-Which integration his PC uses, and the pump's IP, are not known yet: they decide the path (section 4).**
+His PC reads it over Modbus through a Wi-Fi RS-485 gateway of the same vendor as the Ethernet gateway at Raduša 3 (owner, 12-17 02:00).
+The gateway is not found from the Odroid (section 3); its IP, port and network are the next fact needed.**
 
 ## 1. The unit
 
@@ -59,6 +60,9 @@ Elmir's home and the Raduša house share a routed VPN; they are different subnet
 | Elmir's subnet | 192.168.1.0/24, reached through 192.168.0.1 (no direct route on the Odroid); 192.168.1.1 answers ping in 3 ms |
 | Hosts answering ping on 192.168.1.x | .1, .5, .24, .252, .254 |
 | Ports open on those hosts | .5:80, .24:80; none has TCP 6444 (Midea LAN) or 502 (Modbus TCP) |
+| Gateway default ports on 192.168.1.1–254 (EBYTE 8887 / 8888, USR 8234 / 23 / 26 / 20108, 4196, 8899, 10123), 12-17 02:1x | none open |
+| 192.168.1.5 | a TP-Link WR740N / WR741ND (HTTP realm): a second router; anything behind its NAT is invisible from here |
+| Modbus gateways on the Odroid's own LAN (192.168.0.x, port 502) | .32, .50 (Siemens-style web), .33 (HTTP realm "EBYTE"), .51 (telnet + 502, realm "USER LOGIN"), .55 |
 | Full TCP scan of 192.168.1.1–254 (not only ping responders), ports 6444 / 8123 / 502 / 80, 12-17 02:0x | only .5:80 and .24:80 open (the control: the scan does find open ports); no 6444, no 502, no 8123 (Elmir's PC HA off or on another subnet at that hour) |
 | Midea discovery (`midealocal.discover`, directed to the broadcast address and to every host) | nothing found |
 | HA container network | Docker bridge `homeassistant_default`, not host: UDP broadcast discovery does not even reach the Odroid's own LAN |
