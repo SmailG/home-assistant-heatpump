@@ -24,6 +24,13 @@ Each line is a mistake made and corrected in this project (findings 12-07 17:58 
   Of ideal is not flat against lift (0.40–0.44 mild, 0.43–0.47 cold): bin the `cycle` rows by ideal COP and compare like regimes; a whole-day figure mixes them
   (findings 12-14 00:05). Prefer a within-day A/B, the same day split at the change, to any between-day comparison.
   condensing temperature is assumed, and no compressor efficiency is ever quoted from the discharge sensor.
+- **A figure in a briefing is recomputed over the whole window at the time of the briefing**, never carried from an earlier message in the
+  day (12-16 23:43: "five runs" quoted from the morning while 18 were on record).
+- **Two settings changed on one day are each judged on the group the other did not touch** (12-16: band 01, opening 300, was the clean
+  control for the speed step; the 200 group mixed the opening step and a warmer probe).
+- **A phase or run-age question is a `gap` table at matched age AND lift** (`gap --age LO HI`, `gap --probe LO HI`), never two windows'
+  medians: `of ideal` takes Te from the measured saturation, so it cannot see an evaporator loss at all, and it rises with run age at every
+  speed (the start transient; findings 12-17 00:1x, 00:2x). A restart after DP 1 off is a `cut` run in `bands`, out of every table.
 - **One window is not a verdict.** Every pinned setting tried read 0.46–0.51 and the spread within one setting equals the spread between
   settings. A judgement needs alternating nights, and read a sunny day with the probe in mind (at its old position, until 12-08 12:54, it read 8–13 K high with the fan off; the shaded position is not yet characterised; the owner reseated the probe about 18:25 on 12-08).
 

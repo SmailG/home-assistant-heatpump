@@ -2,6 +2,19 @@
 
 One line per open item with where it is tracked; the detail, verdicts and evidence stay there. Replace a line when its state changes; remove it when closed.
 
+## Next items, 2026-12-17 (owner 00:30: "the next items to follow up on with the reasoning behind each")
+
+In order. Items 1 to 3 are tool work on data already on disk; nothing here is a write to the pump.
+
+1. **Post-stop heat integral on bus rows** (`hp_analyse.py`, new subcommand). Why: the audit (findings 12-17 00:1x) showed the board's heat reads 0 from the first row after a stop while the water is still 1–2 K split, so any heat a lagging outlet sensor pushes past the stop is never metered. If the 5 min after each stop carry about 0.06–0.08 kWh at flow × (outlet − inlet − off baseline) × 1.163, the start deficit is a metering lag, not a loss, and candidate J (shell warm-up) loses its size. If they carry nothing, J stands. Bus rows only (0.1 K water temperatures, from 12-16 23:31). Spec J, test (2).
+2. **Condenser liquid − outlet by run-age bin** (`gap`, new column on bus rows). Why: the supply-side candidate C'' (flash gas at a wide-open valve early in the run) was closed without its own test; a superheat flat while the valve closed 40 steps is what it predicts. A subcooling that is absent in the first minutes and appears by 8–15 min supports it; a flat one kills it. Spec C''.
+3. **Probe − suction gas at a fixed 39 Hz, ramp-up against step-down** (`gap --age` on the two 39 Hz phases). Why: A (pressure drop with mass flow) and F (heat flux) were killed on measures K redefined, so both are untested; at equal speed they differ only in duty (3.1–3.6 against 4.2–4.7 kW), F predicts a larger air-side gap in the step-down, A predicts none. Spec A / F.
+4. **The 45 Hz step's judge: `window` el/heat and starts per hour at matched probe** (probe ≤ 3 and ≥ 8 only, band 02 carries A16), 45 against 49. Why: lift-normalised it is a wash on the band 01 control (findings 12-17 00:0x), but a slower boost works through lower lift and longer runs, which the lift-normalised figure removes by construction; the 12-16 evening read el/heat 0.375 at ideal 5.81 against 0.436 at 5.39, unmatched. Decide revert or keep on that table, never on ofid.
+5. **The lever the audit points at: fewer, longer runs.** Why: at matched age and lift the boost and the floor read the same by 15–30 min; the loss is paid once per start (about 0.06–0.08 kWh of heat if J holds, item 1 decides). Candidates, in the order of the cycling plan: the restart differential (P01) 5 → 6 (one write, judged by starts/h and `window` at matched probe; the room swing is 0.1 K per cycle today), then the curve level, then the floor. Not before items 1 and 4.
+6. **Band 01 initial opening (A14) 300 → 260** after band 02's second night confirms A16 200 (findings 12-17 00:0x, `bands`). Why: band 01 (probe 8–11) sits on the same 0.40–0.42 plateau band 02 had at 260, from the same mechanism (the valve's closing time from 300 exceeds the floor phase); it is 8 % of starts in mild daytime, so the softer step first and only on band 02's evidence.
+7. **Pinned-floor superheat over a cold night on the bus** (`hydro` pinned bSH, bSHp10). Why: the first reading is 1.7 K median on 13 rows (12-17 00:1x); the wet-suction alert's 1 K bound and the floor-limit (A33 80) decision both rest on where the floor really sits.
+8. **Base-plate cable relay** (tracker item 27, owner's call; hardware). Why: 108 W whenever the probe is at or under 2 °C, about 2.6 kWh a cold day; its job is defrost water, so on during a defrost and 40 min after it would do.
+
 ## Pending owner decisions (device changes)
 
 - **C14 C-phase current compensation 8.2 A since the 2.2.0 update** (C13 0.3 A; both 0.0 before): unknown effect on this single-phase unit; watch `hydro` machine current and W at 49 Hz, then decide whether to put 0.0 back at the display: reference doc § Open; findings 12-14 16:23.
