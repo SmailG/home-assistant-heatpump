@@ -4,8 +4,9 @@
 is the only place for Elmir's unit. Nothing here is wired into `pw_heatpump`, `hp_analyse.py` or the Power World dashboard, and the
 Power World rules (one write a night, the watchers, the param timeline) do not apply to this unit until something is actually connected.
 
-Research done 2026-12-17 01:30 to 01:45 CET (web sources and a read-only probe from the Odroid). State line: **nothing connected, the pump
-is not visible on the network yet; next step is Elmir's answer on Wi-Fi pairing.**
+Research done 2026-12-17 01:30 to 01:45 CET (web sources and a read-only probe from the Odroid). State line: **Elmir already runs the pump
+in a Home Assistant on his own PC (owner, 12-17 01:58); it records nothing while the PC is off or asleep, which is why it moves to the Odroid.
+Which integration his PC uses, and the pump's IP, are not known yet: they decide the path (section 4).**
 
 ## 1. The unit
 
@@ -58,6 +59,7 @@ Elmir's home and the Raduša house share a routed VPN; they are different subnet
 | Elmir's subnet | 192.168.1.0/24, reached through 192.168.0.1 (no direct route on the Odroid); 192.168.1.1 answers ping in 3 ms |
 | Hosts answering ping on 192.168.1.x | .1, .5, .24, .252, .254 |
 | Ports open on those hosts | .5:80, .24:80; none has TCP 6444 (Midea LAN) or 502 (Modbus TCP) |
+| Full TCP scan of 192.168.1.1–254 (not only ping responders), ports 6444 / 8123 / 502 / 80, 12-17 02:0x | only .5:80 and .24:80 open (the control: the scan does find open ports); no 6444, no 502, no 8123 (Elmir's PC HA off or on another subnet at that hour) |
 | Midea discovery (`midealocal.discover`, directed to the broadcast address and to every host) | nothing found |
 | HA container network | Docker bridge `homeassistant_default`, not host: UDP broadcast discovery does not even reach the Odroid's own LAN |
 
@@ -80,6 +82,10 @@ ssh odroid 'timeout 2 bash -c "echo > /dev/tcp/192.168.1.X/6444" && echo 6444 op
 
 ## 4. Next steps
 
+0. Ask Elmir, from his PC's HA (Settings → Devices & services): **which integration shows the pump** (core `midea`, the HACS `midea_ac_lan`,
+   a Midea cloud integration, `modbus`/`heatman`, something else), and the pump's IP if it is a local one; also whether his PC sits on
+   192.168.1.x. A cloud integration works from the Odroid as it is; a local one needs the pump reachable from the Odroid, and no host on
+   192.168.1.x answers on 6444 at 02:0x. Once moved, his PC's HA must stop polling the pump (the Midea LAN path allows one client at a time).
 1. Ask Elmir: is the pump in the Midea SmartHome app, and which IP does his router give it? Paired → rerun the probe against that IP.
    On a guest or separate SSID → move it to the main network.
 2. Not paired → pair with **SmartHome** (not NetHome Plus: the core integration's token retrieval works with a SmartHome account, the one
