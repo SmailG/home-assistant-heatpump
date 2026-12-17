@@ -86,26 +86,47 @@ print(asyncio.run(discover(ip_address=\"192.168.1.X\")))"'
 ssh odroid 'timeout 2 bash -c "echo > /dev/tcp/192.168.1.X/6444" && echo 6444 open'
 ```
 
-## 4. Next steps
+## 4. Next steps (owner follows up with Elmir on 12-17)
 
-0. Ask Elmir, from his PC's HA (Settings → Devices & services): **which integration shows the pump** (core `midea`, the HACS `midea_ac_lan`,
-   a Midea cloud integration, `modbus`/`heatman`, something else), and the pump's IP if it is a local one; also whether his PC sits on
-   192.168.1.x. A cloud integration works from the Odroid as it is; a local one needs the pump reachable from the Odroid, and no host on
-   192.168.1.x answers on 6444 at 02:0x. Once moved, his PC's HA must stop polling the pump (the Midea LAN path allows one client at a time).
-1. Ask Elmir: is the pump in the Midea SmartHome app, and which IP does his router give it? Paired → rerun the probe against that IP.
-   On a guest or separate SSID → move it to the main network.
-2. Not paired → pair with **SmartHome** (not NetHome Plus: the core integration's token retrieval works with a SmartHome account, the one
-   2026 R290 failure on record was NetHome Plus). Then add the core `midea` integration by IP. One local connection at a time: the app and
-   HA compete.
-3. For the operating data (frequency, pressures, flow, kWh, COP): the Modbus gateway on H1 / H2, fixed IP, HA `modbus` or `heatman`.
-   Both streams can run side by side (the LAN path for setpoints and status, Modbus for the fine data) the way bus and Tuya do on the
-   Power World unit.
-4. Nameplate photo to confirm the Midea model code.
+The path is decided by what Elmir already has: Modbus RTU from the controller through an EBYTE Wi-Fi gateway, working in HA on his PC.
+The Midea LAN and cloud options in section 2 are not needed while that runs.
+
+**From Elmir (one message):**
+
+1. The gateway's model (label; NA611 is the likely Wi-Fi model, unchecked), its current IP, port and Wi-Fi mode (AP or STA), from its web page.
+2. Which Wi-Fi his PC is on, and whether his PC sits behind the TP-Link at 192.168.1.5 (its own subnet) or on 192.168.1.x directly.
+3. A copy of the `modbus:` block (or the heatman profile) his PC's HA uses: registers, slave address, scan interval. No secrets in it.
+4. Whether he wants the history from his PC's HA kept (the recorder database can be imported once).
+5. Nameplate photo, to confirm the Midea model code (section 1).
+
+**What Elmir changes in the gateway's web page:**
+
+| Setting | Value | Why |
+|---|---|---|
+| Wi-Fi mode | STA (client) on his main home Wi-Fi | in AP mode it is reachable only from a device joined to its own Wi-Fi |
+| IP | static on 192.168.1.x, outside the router's DHCP pool, never .1 (the router) | HA connects by IP; the NA611 factory address 192.168.1.1 collides with his router |
+| Network protocol | Modbus TCP server (Modbus gateway, TCP ↔ RTU), port 502 | as the Raduša 3 EBYTE (192.168.0.33 answers on 502) |
+| Serial | 9600, 8 data bits, no parity, 1 stop bit | the Mars manual's BMS port (Annex 3) |
+
+**On the Odroid, once the gateway answers:**
+
+1. Probe from the Odroid: `ssh odroid 'timeout 2 bash -c "echo > /dev/tcp/192.168.1.X/502" && echo open'`, then read one register
+   (read-only; e.g. 101 water outlet on the Arctic map) to confirm slave address and map.
+2. Decide where it runs (owner decision, open): a **separate HA container** on the Odroid (recommended: Elmir's changes and restarts never
+   touch the Power World HA or its recorder; own users; costs memory on the Odroid) or the existing HA with its own dashboard and user.
+3. Move his `modbus:` configuration with only host and port changed; config check, restart, entities read.
+4. His PC's HA stops polling the gateway the same hour (two Modbus TCP clients on one RTU line collide).
+5. Optional: import his PC's recorder history.
+
+## Older options, kept for reference
+
+- Midea LAN probe (core `midea`, TCP 6444) and SmartHome pairing: only if the Modbus path fails. No 6444 found on 192.168.1.x (section 3).
 
 ## Sources
 
 - Vivax catalogue 2025: vivax.com/wp-content/uploads/2023/01/ENG_Dizalice-topline_Katalog_2025-LQ-WEB-3.pdf
 - Midea Mars brochure: midea.com/content/dam/midea-aem/de/hvac/luft-wasser-wärmepumpen/mars-serie/Mars-Series-Brochure-HM-M202402V1.pdf
+- Ebyte NA611 S manual (factory AP mode, TCP server 192.168.1.1:8888): manualslib.com/manual/3000762/Ebyte-Na611-S.html (page 23)
 - Mars service manual (Modbus address DIP S3, HMI address for BMS): doc.entratek.de/Midea_R290_Mars_Service-Manual.pdf
 - Mars installation manual with Annex 3 Modbus mapping table (Sinclair Yukon rebrand): sinclair-solutions.com, `sinclair_OIM_yukon_monoblock_SMHM-260_400P-3_en.pdf`
 - Planet Devices M-Thermal R32/R290 Modbus quick start (H1 / H2 polarity): planetdevices.com, `Midea_M_Thermal_Quick_Start_Guide_V02.pdf`

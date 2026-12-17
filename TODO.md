@@ -54,4 +54,4 @@ In order. Items 1 to 3 are tool work on data already on disk; nothing here is a 
 
 ## Elmir's Vivax (Midea Mars), separate unit
 
-- Pump not yet visible on 192.168.1.x (probe 2026-12-17 01:4x): ask Elmir whether it is paired in Midea SmartHome and which IP it has; then the core `midea` probe by IP, and a Modbus gateway on the controller's H1 / H2 for the operating data: `docs/vivax_mars_elmir_integration.md` § 4.
+- Elmir reads the pump over Modbus through an EBYTE Wi-Fi gateway into HA on his PC, which records nothing while the PC sleeps; move it to the Odroid. Owner asks Elmir on 12-17 for the gateway model, IP, mode and his `modbus:` block; Elmir puts the gateway in STA mode on his main Wi-Fi with a static IP, Modbus TCP on 502, 9600 8N1. Open owner decision: separate HA container on the Odroid (recommended) or the existing HA: `docs/vivax_mars_elmir_integration.md` § 4.
