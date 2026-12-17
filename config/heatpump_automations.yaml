@@ -376,32 +376,36 @@
 - id: heat_pump_tariff_meters_load_history
   alias: "Heat pump: load the tariff meters' history"
   description: >
-    Runs once: on the first HA start after the meters were created (both total-meter tariffs under 1 kWh), it calibrates them to the
-    electricity the pump took per block from 2026-12-02 00:00 to the instant of that start, read from the recorder with
-    hp_analyse.py `tariff`. After that the condition is false forever (the meters keep their state across restarts). The monthly meters
-    start at the deploy and are not loaded.
+    Runs once, on an HA start while input_boolean.heat_pump_tariff_history_loaded is off: adds the electricity the pump took per block
+    from 2026-12-02 00:00 to the meters' creation (2026-12-17 00:34, hp_analyse.py `tariff`: higher 278.42 kWh, lower 391.93 kWh) to
+    whatever the meters have counted since, with utility_meter.calibrate, then sets the boolean. The first version (12-17 00:34) gated on
+    the meters reading under 1 kWh at start and never ran: at start they read unknown, and numeric_state is false on unknown. The
+    monthly meters start at the deploy and are not loaded.
   initial_state: true
   mode: single
   triggers:
     - trigger: homeassistant
       event: start
   conditions:
-    - condition: numeric_state
-      entity_id: sensor.heat_pump_electricity_by_tariff_higher
-      below: 1
-    - condition: numeric_state
-      entity_id: sensor.heat_pump_electricity_by_tariff_lower
-      below: 1
+    - condition: state
+      entity_id: input_boolean.heat_pump_tariff_history_loaded
+      state: "off"
   actions:
-    - delay: {seconds: 30}
+    - wait_template: "{{ has_value('sensor.heat_pump_electricity_by_tariff_higher') and has_value('sensor.heat_pump_electricity_by_tariff_lower') }}"
+      timeout: {minutes: 5}
+      continue_on_timeout: false
     - action: utility_meter.calibrate
       target: {entity_id: sensor.heat_pump_electricity_by_tariff_higher}
-      data: {value: "278.42"}
+      data:
+        value: "{{ (278.42 + states('sensor.heat_pump_electricity_by_tariff_higher')|float(0))|round(3) }}"
     - action: utility_meter.calibrate
       target: {entity_id: sensor.heat_pump_electricity_by_tariff_lower}
-      data: {value: "391.82"}
+      data:
+        value: "{{ (391.93 + states('sensor.heat_pump_electricity_by_tariff_lower')|float(0))|round(3) }}"
+    - action: input_boolean.turn_on
+      target: {entity_id: input_boolean.heat_pump_tariff_history_loaded}
     - action: logbook.log
       data:
         name: "Heat pump tariff meters"
         entity_id: sensor.heat_pump_electricity_by_tariff_lower
-        message: "loaded with the record 2026-12-02 00:00 to the deploy: higher 278.42 kWh, lower 391.82 kWh (hp_analyse.py tariff)"
+        message: "loaded with the record 2026-12-02 00:00 to 12-17 00:34 (higher 278.42 kWh, lower 391.93 kWh, hp_analyse.py tariff) on top of the count since"
