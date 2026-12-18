@@ -1,0 +1,25 @@
+---
+description: Heat pump project rules. CLAUDE.md is canonical; .claude/rules and skills are binding. Read the matching file before a write, a figure, a deploy, a watcher, or a document edit.
+alwaysApply: true
+---
+
+# Home Assistant heat pump
+
+`CLAUDE.md` is the project guide (the `AGENTS.md` equivalent). `AGENTS.md` is generated from it; do not edit `AGENTS.md` by hand. Instructions live in `.claude/rules/`. Cursor does not load that folder, so read the matching file before acting:
+
+| Before you… | Read |
+|---|---|
+| Write any pump parameter, DP, or power switch | `.claude/rules/pump-writes.md` and `.claude/skills/hp-write/SKILL.md` |
+| Report a figure, a cause, or a judgement | `.claude/rules/figures-and-reports.md` and `.claude/skills/hp-report/SKILL.md` |
+| Name a mechanism or judge a phase | `.claude/rules/mechanism-first.md` |
+| Arm or edit a watcher | `.claude/rules/watchers-arming.md`, `.claude/rules/watchers.md`, `.claude/skills/hp-watch/SKILL.md` |
+| Deploy or sync with the Odroid | `.claude/rules/odroid-sync-deploy.md` |
+| Edit a document, `CLAUDE.md`, or `TODO.md` | `.claude/rules/docs.md` |
+| Touch Tuya credentials, local key, or network | `.claude/rules/tuya-network-secrets.md` |
+
+Hard constraints, in force even before those files are opened:
+
+- The Odroid is what runs. Start from `tools/sync_from_odroid.sh`. Edit in the repo, push the file, verify on the Odroid, then commit.
+- Every device write is the owner's decision. A recommendation stays a recommendation until they say go.
+- Never write DP 125, never factory-reset, never start the Mac copy of Home Assistant while the Odroid one runs.
+- Documents live in `docs/` only. `config/` is what Home Assistant reads.

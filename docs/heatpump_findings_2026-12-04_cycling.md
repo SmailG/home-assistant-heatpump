@@ -4379,3 +4379,19 @@ Two utility meters on `sensor.heat_pump_electricity_total` with tariffs higher /
 ### 2026-12-17 01:3x — monthly tariff meters loaded with December's record
 
 Owner 01:23: "this month" should hold the data since 12-02 too, December being the current month. A second one-shot HA-start automation, guarded by `input_boolean.heat_pump_tariff_month_history_loaded`, calibrated the monthly meters with the same record (higher 278.42, lower 391.93 kWh) on top of their count since the deploy; ran at the 01:2x restart. Both meter pairs now read the same (higher 278.42, lower 393.40 kWh) and diverge on 2027-01-01 when the monthly pair resets. The two one-shot automations and their booleans are inert now and can be removed in a later cleanup.
+
+### 2026-12-18 01:52 — P23 rule helpers no longer reset on Home Assistant start
+
+The five helpers under "P23 rule: change these, not P23" had `initial` in `configuration.yaml`. Home Assistant 2026.11.3 writes that value in the entity constructor and, when it is set, returns before restore (`input_number/entity.py`, `async_added_to_hass`). Every start therefore replaced an edit with the YAML default. Recorder: owner edits 12-17 03:02–03:18 (base 38, raise 2, room high 24.3, room low 23.8) were replaced at the 05:02 start (container started 05:01) by 39 / 1 / 24.2 / 23.9 / 3, no user on those rows. The tariff automation only reads the helpers.
+
+`initial` removed from all five, deployed (`md5` `622e78785e0c1a9e2692dff22839ef43` both sides), config check clean, restart 01:49 (attached to Tuya MQ 01:50:29). Prediction: a value other than the old default survives the start, and the `initial` attribute is empty. Room high was set to 24.3 at 01:49:08, with the room at 24.2, so the start evaluation's desired curve ambient point (P23) stayed 40 (the live value) and the pump was not written.
+
+| helper | at the 01:49:52 start |
+|---|---|
+| base | 39 |
+| raise | 1 |
+| room high | 24.3 |
+| room low | 23.9 |
+| forecast gate | 3 |
+
+The `initial` attribute is empty on all five. Curve ambient point (P23) read 40 before and after (unavailable for a moment at start, then 40; no schedule write). Room high was set back to 24.2 at 01:51:22, so the rule in force is the one that was already running. An edit from here survives the next start.
