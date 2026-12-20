@@ -36,6 +36,7 @@ class TuyaOpenAPI:
         self._aid, self._sec, self._dev = access_id, secret, dev_id
         self._token, self._token_exp = "", 0.0
         self._lock = asyncio.Lock()
+        self._param_lock = asyncio.Lock()
 
     def _headers(self, method: str, path: str, body: bytes, token: str) -> dict[str, str]:
         t, nonce = str(int(time.time() * 1000)), uuid.uuid4().hex
@@ -82,10 +83,11 @@ class TuyaOpenAPI:
 
     async def set_param(self, group_code: str, group_dp: int, index: int, value: int) -> list[int]:
         """Read-modify-write one value of a raw int32 parameter group. Returns the array sent."""
-        current = (await self.get_shadow([group_code]))[group_dp]
-        arr = decode_ints(current)
-        if index >= len(arr):
-            raise TuyaError(f"{group_code} has {len(arr)} values, no index {index}")
-        arr[index] = int(value)
-        await self.issue({group_code: encode_ints(arr)})
-        return arr
+        async with self._param_lock:
+            current = (await self.get_shadow([group_code]))[group_dp]
+            arr = decode_ints(current)
+            if index >= len(arr):
+                raise TuyaError(f"{group_code} has {len(arr)} values, no index {index}")
+            arr[index] = int(value)
+            await self.issue({group_code: encode_ints(arr)})
+            return arr

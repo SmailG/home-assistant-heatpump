@@ -19,6 +19,7 @@ __pycache__/
 # Stock or third-party, not ours
 config/blueprints/
 config/custom_components/xtend_tuya/
+config/custom_components/gree_custom/
 # History is in git now
 config/*.bak-*
 # Sensitive local material: Tuya/Xtend/localtuya diagnostics hold the local key, client secret and location

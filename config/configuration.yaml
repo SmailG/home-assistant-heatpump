@@ -139,12 +139,28 @@ template:
         state_class: measurement
         state: "{{ (states('sensor.heat_pump_ambient_best')|float - states('sensor.heat_pump_low_pressure_saturation_best')|float)|round(1) }}"
         availability: "{{ has_value('sensor.heat_pump_ambient_best') and has_value('sensor.heat_pump_low_pressure_saturation_best') }}"
+      # T4 thermowell sits outside the shell and couples to ambient / cold sump (~17-28 % steady heat loss + ~20 min
+      # cold-sump soak lag, findings 12-18); settled floor reads 10-11 K, early cold ramp reads 3-5 K.
       - name: "Heat pump discharge minus outlet"
         unique_id: pw_hp_dis_minus_out
         unit_of_measurement: "K"
         state_class: measurement
         state: "{{ (states('sensor.heat_pump_discharge_gas_best')|float - states('sensor.heat_pump_water_outlet_best')|float)|round(1) }}"
         availability: "{{ has_value('sensor.heat_pump_discharge_gas_best') and has_value('sensor.heat_pump_water_outlet_best') }}"
+      # Return minus internal condenser liquid (0x001A): tracks plate-HX liquid exit equilibrium / subcooling.
+      - name: "Heat pump condenser subcooling"
+        unique_id: pw_hp_condenser_subcooling
+        unit_of_measurement: "K"
+        state_class: measurement
+        state: "{{ (states('sensor.heat_pump_water_inlet_best')|float - states('sensor.heat_pump_cooling_coil_condenser_liquid_best')|float)|round(1) }}"
+        availability: "{{ has_value('sensor.heat_pump_water_inlet_best') and has_value('sensor.heat_pump_cooling_coil_condenser_liquid_best') }}"
+      # Evaporator coil minus outdoor probe: positive (+1..+3 K) while compressor is off at cold ambient marks thermosiphoning.
+      - name: "Heat pump coil minus ambient"
+        unique_id: pw_hp_coil_minus_ambient
+        unit_of_measurement: "K"
+        state_class: measurement
+        state: "{{ (states('sensor.heat_pump_evaporator_coil_best')|float - states('sensor.heat_pump_ambient_best')|float)|round(1) }}"
+        availability: "{{ has_value('sensor.heat_pump_evaporator_coil_best') and has_value('sensor.heat_pump_ambient_best') }}"
       # The pump's heat sensor is unsigned (|outlet - inlet| x flow): during a defrost the loop LOSES that heat. This is the
       # source of the heat integral below, so heat today and COP today count a defrost at its sign (findings 12-09 07:40).
       - name: "Heat pump heat output signed"
@@ -522,6 +538,15 @@ utility_meter:
 
 # Helpers for the tariff schedule and the alerts (heatpump_automations.yaml). Owner 2026-12-15 "do 2. and 4. now".
 input_boolean:
+  heat_pump_away:
+    name: Heat pump away
+    icon: mdi:bag-suitcase
+  heat_pump_mild_floor_enabled:
+    name: Heat pump mild-weather target floor
+    icon: mdi:thermometer-plus
+  heat_pump_mild_floor_initialized:
+    name: Heat pump mild-weather floor helpers initialized
+    icon: mdi:check-circle-outline
   heat_pump_tariff_history_loaded:
     name: Heat pump tariff meters hold the record since 12-02
     icon: mdi:database-check-outline
@@ -566,6 +591,20 @@ input_number:
   # The room-high trim applies only to a block whose forecast mean ambient is at or under this: the curve is long at the cold end (room
   # 24.2-24.3 at probe 0-3) and in band at the mild end at P23 39 (23.9-24.1 at probe 7-11, findings 12-16 15:5x). Replayed on 12-09..12-16:
   # with the gate the warm blocks after a cold night (12-10 07:00 and 13:00, 12-13 13:00) keep 39, the cold 22:00 and 07:00 ones still get 38.
+  # Away curve while the house is empty (owner 12-18). Created at 30 (8 steps under base 38, 4.8 K less water at P24 6).
+  # No `initial`: a later edit survives a restart.
+  heat_pump_away_p23:
+    name: Heat pump away curve (P23)
+    min: 20
+    max: 40
+    step: 1
+    icon: mdi:bag-suitcase
+  heat_pump_away_saved_p23:
+    name: Heat pump P23 saved when away was turned on
+    min: 0
+    max: 40
+    step: 1
+    icon: mdi:content-save
   heat_pump_trim_ambient_max:
     name: Heat pump room-high trim only when the block's forecast ambient is at or under
     min: -10
@@ -573,6 +612,13 @@ input_number:
     step: 0.5
     unit_of_measurement: "°C"
     icon: mdi:thermometer-chevron-down
+  heat_pump_mild_target_floor:
+    name: Heat pump mild-weather target floor
+    min: 35
+    max: 45
+    step: 1
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer-plus
 input_datetime:
   heat_pump_last_ha_write:
     name: Heat pump last parameter write from Home Assistant
@@ -602,6 +648,8 @@ script:
           message: "{{ message }}"
   heat_pump_write_p23:
     alias: "Heat pump: write the curve ambient point (P23) and stamp the write"
+    mode: queued
+    max: 10
     description: >
       Every P23 write from Home Assistant goes through here so the external-change alert can tell our writes (stamped) from a
       change made at the app, the display or by a firmware reset (the integration reports every change without a user context).
@@ -614,6 +662,35 @@ script:
       - action: number.set_value
         target: {entity_id: number.heat_pump_curve_ambient_point_p23}
         data: {value: "{{ value | int }}"}
+  heat_pump_write_p05:
+    alias: "Heat pump: write the heating target (P05) and stamp the write"
+    mode: queued
+    max: 10
+    description: >
+      Stamps input_datetime.heat_pump_last_ha_write before setting P05 so heat_pump_alert_external_change knows it came from Home Assistant.
+    fields:
+      value: {description: "P05 to write (integer)", example: "39"}
+    sequence:
+      - action: input_datetime.set_datetime
+        target: {entity_id: input_datetime.heat_pump_last_ha_write}
+        data: {datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"}
+      - action: number.set_value
+        target: {entity_id: number.heat_pump_heating_target}
+        data: {value: "{{ value | int }}"}
+  heat_pump_write_p22:
+    alias: "Heat pump: switch the heating curve (P22) and stamp the write"
+    mode: queued
+    max: 10
+    description: >
+      Stamps input_datetime.heat_pump_last_ha_write before switching P22 on or off so heat_pump_alert_external_change knows it came from Home Assistant.
+    fields:
+      state: {description: "on or off", example: "off"}
+    sequence:
+      - action: input_datetime.set_datetime
+        target: {entity_id: input_datetime.heat_pump_last_ha_write}
+        data: {datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"}
+      - action: "switch.turn_{{ 'on' if state == 'on' else 'off' }}"
+        target: {entity_id: switch.heat_pump_heating_curve_p22}
 
 automation heatpump: !include heatpump_automations.yaml
 
@@ -630,3 +707,40 @@ lovelace:
       title: Heat pump
       icon: mdi:heat-pump
       show_in_sidebar: true
+
+# Cooper & Hunter / Gree indoors, through the sniffer's UDP relay (gree-climate 5.0.12,
+# installed on the Odroid as custom_components/gree_custom, not in this repo).
+# Both adapters answer at 10.88.0.10; the packet MAC selects the unit.
+# restore_states is off so a restart reads the unit instead of pushing a stored setpoint.
+gree_custom:
+  - devices:
+      "502cc69f27a9":
+        connection:
+          local:
+            host: "10.88.0.10"
+            encryption_version: "1"
+        options:
+          name: "CH-S12FTXQ 27a9"
+          restore_states: false
+          fan_modes:
+            - auto
+            - low
+            - medium_low
+            - medium
+            - medium_high
+            - high
+            - turbo
+            - quiet
+          features:
+            - beeper
+            - air
+            - xfan
+            - sleep
+            - eightdegheat
+            - lights
+            - light_sensor
+            - health
+            - uv_lamp
+            - anti_direct_blow
+            - powersave
+            - compressor_running

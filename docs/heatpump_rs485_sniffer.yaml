@@ -12,7 +12,8 @@
 #   modbus master and never calls uart.write, and ESPHome holds TX (GPIO22) idle-high, so the
 #   driver never asserts and the board stays receive-only. Do NOT add a `modbus`/`modbus_controller`
 #   master or any uart.write to this file — that would make the board a second master on a
-#   single-master bus.
+#   single-master bus. The `gree_relay` block is Wi-Fi UDP only (port 7000, by adapter MAC);
+#   it does not open this driver.
 #
 # PINS — authoritative, from LilyGO pin_config.h (branch arduino-esp32-libs_v3.0.1):
 #   ME2107_EN      GPIO16  -> HIGH: powers the RS485/CAN boost (MANDATORY; else transceiver is dead)
@@ -91,6 +92,14 @@ uart:
           int16_t r[hp::kBlock0Regs];
           if (!hp::take_block0(buf, r)) return;
           id(block0_count) += 1;
+          const uint32_t now_ms = millis();
+          const int comp_state = ((r[0x1E] > 0) ? 1 : 0) | ((r[0x04] & 1) << 1);
+          const int defr_state = (r[0x03] >> 7) & 1;
+          const bool edge = (id(last_comp_state) != comp_state) || (id(last_defr_state) != defr_state);
+          id(last_comp_state) = comp_state;
+          id(last_defr_state) = defr_state;
+          id(fast_pub_due) = hp::frame_gate(edge, id(fast_pub_init), id(fast_pub_ms), now_ms, 10000);
+          id(slow_pub_due) = hp::frame_gate(edge, id(slow_pub_init), id(slow_pub_ms), now_ms, 30000);
           // Scales measured against the recorder 2026-12-10 11:44 (sniffer handoff, reference doc § Modbus protocol).
           id(bus_water_inlet).publish_state(r[0x0E] * 0.1f);
           id(bus_water_outlet).publish_state(r[0x12] * 0.1f);
@@ -157,6 +166,16 @@ wireguard:
   peer_persistent_keepalive: 25s
   reboot_timeout: 0s        # keep sniffing when the hub is unreachable
 
+external_components:
+  - source:
+      type: local
+      path: components
+
+# Gree/EWPE indoor adapters on the home LAN. UDP 7000, reached from the LAN or from
+# WireGuard (10.88.0.10). Forwards by adapter MAC and re-learns the IP from a scan
+# when the cached address stops answering. Wi-Fi only: no UART, no GPIO.
+gree_relay:
+
 # ---- Decoded values (block 0x0000, one reply about every 2.4 s). HA stores a row only when a value changes.
 globals:
   - id: rx_buf
@@ -164,6 +183,14 @@ globals:
   - id: block0_count
     type: int
     initial_value: '0'
+  - {id: fast_pub_due, type: bool, initial_value: 'false'}
+  - {id: slow_pub_due, type: bool, initial_value: 'false'}
+  - {id: fast_pub_init, type: bool, initial_value: 'false'}
+  - {id: slow_pub_init, type: bool, initial_value: 'false'}
+  - {id: fast_pub_ms, type: uint32_t, initial_value: '0'}
+  - {id: slow_pub_ms, type: uint32_t, initial_value: '0'}
+  - {id: last_comp_state, type: int, initial_value: '-1'}
+  - {id: last_defr_state, type: int, initial_value: '-1'}
 
 sensor:
   - platform: template
@@ -175,37 +202,37 @@ sensor:
       int n = id(block0_count);
       id(block0_count) = 0;
       return n;
-  - {platform: template, id: bus_water_inlet, name: "Bus water inlet", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 10000)) return {}; return x;"}]}
-  - {platform: template, id: bus_water_outlet, name: "Bus water outlet", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 10000)) return {}; return x;"}]}
-  - {platform: template, id: bus_water_tank, name: "Bus water tank", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 10000)) return {}; return x;"}]}
-  - {platform: template, id: bus_ambient, name: "Bus ambient", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 10000)) return {}; return x;"}]}
-  - {platform: template, id: bus_suction_gas, name: "Bus suction gas", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 10000)) return {}; return x;"}]}
-  - {platform: template, id: bus_evaporator_coil, name: "Bus evaporator coil", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 10000)) return {}; return x;"}]}
-  - {platform: template, id: bus_internal_coil, name: "Bus internal coil", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 10000)) return {}; return x;"}]}
-  - {platform: template, id: bus_discharge, name: "Bus discharge", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 0, filters: [{round: 0}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 10000)) return {}; return x;"}]}
-  - {platform: template, id: bus_lp_saturation, name: "Bus low-pressure saturation", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 10000)) return {}; return x;"}]}
-  - {platform: template, id: bus_suction_superheat, name: "Bus suction superheat", unit_of_measurement: "K", state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 10000)) return {}; return x;"}]}
-  - {platform: template, id: bus_low_pressure, name: "Bus low pressure", unit_of_measurement: "bar", device_class: pressure, state_class: measurement, accuracy_decimals: 2, filters: [{round: 2}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 10000)) return {}; return x;"}]}
-  - {platform: template, id: bus_main_eev, name: "Bus main EEV", unit_of_measurement: "steps", state_class: measurement, accuracy_decimals: 0, filters: [{lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 10000)) return {}; return x;"}]}
-  - {platform: template, id: bus_aux_eev, name: "Bus assistant EEV", unit_of_measurement: "steps", state_class: measurement, accuracy_decimals: 0, filters: [{lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 10000)) return {}; return x;"}]}
-  - {platform: template, id: bus_compressor_hz, name: "Bus compressor frequency", unit_of_measurement: "Hz", device_class: frequency, state_class: measurement, accuracy_decimals: 0, filters: [{lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 10000)) return {}; return x;"}]}
-  - {platform: template, id: bus_target_hz, name: "Bus target frequency", unit_of_measurement: "Hz", device_class: frequency, state_class: measurement, accuracy_decimals: 0, filters: [{lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 10000)) return {}; return x;"}]}
-  - {platform: template, id: bus_dc_bus, name: "Bus DC bus voltage", unit_of_measurement: "V", device_class: voltage, state_class: measurement, accuracy_decimals: 0, filters: [{round: 0}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 30000)) return {}; return x;"}]}
-  - {platform: template, id: bus_compressor_current_raw, name: "Bus compressor current (raw)", state_class: measurement, accuracy_decimals: 0, filters: [{round: 0}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 30000)) return {}; return x;"}]}
-  - {platform: template, id: bus_fan_1, name: "Bus fan 1", unit_of_measurement: "rpm", state_class: measurement, accuracy_decimals: 0, filters: [{round: 0}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 30000)) return {}; return x;"}]}
-  - {platform: template, id: bus_pump_speed, name: "Bus pump speed", unit_of_measurement: "%", state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 30000)) return {}; return x;"}]}
-  - {platform: template, id: bus_water_flow, name: "Bus water flow", unit_of_measurement: "m³/h", state_class: measurement, accuracy_decimals: 2, filters: [{round: 2}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 10000)) return {}; return x;"}]}
-  - {platform: template, id: bus_compressor_power_raw, name: "Bus compressor power (raw)", state_class: measurement, accuracy_decimals: 0, filters: [{round: 0}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 30000)) return {}; return x;"}]}
-  - {platform: template, id: bus_unit_power, name: "Bus unit power", unit_of_measurement: "W", device_class: power, state_class: measurement, accuracy_decimals: 0, filters: [{round: 0}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 30000)) return {}; return x;"}]}
-  - {platform: template, id: bus_operating_state, name: "Bus operating state bits", accuracy_decimals: 0, filters: [{lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 10000)) return {}; return x;"}]}
+  - {platform: template, id: bus_water_inlet, name: "Bus water inlet", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(fast_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_water_outlet, name: "Bus water outlet", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(fast_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_water_tank, name: "Bus water tank", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(fast_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_ambient, name: "Bus ambient", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(fast_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_suction_gas, name: "Bus suction gas", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(fast_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_evaporator_coil, name: "Bus evaporator coil", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(fast_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_internal_coil, name: "Bus internal coil", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(fast_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_discharge, name: "Bus discharge", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 0, filters: [{round: 0}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(fast_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_lp_saturation, name: "Bus low-pressure saturation", unit_of_measurement: "°C", device_class: temperature, state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(fast_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_suction_superheat, name: "Bus suction superheat", unit_of_measurement: "K", state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(fast_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_low_pressure, name: "Bus low pressure", unit_of_measurement: "bar", device_class: pressure, state_class: measurement, accuracy_decimals: 2, filters: [{round: 2}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(fast_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_main_eev, name: "Bus main EEV", unit_of_measurement: "steps", state_class: measurement, accuracy_decimals: 0, filters: [{lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(fast_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_aux_eev, name: "Bus assistant EEV", unit_of_measurement: "steps", state_class: measurement, accuracy_decimals: 0, filters: [{lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(fast_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_compressor_hz, name: "Bus compressor frequency", unit_of_measurement: "Hz", device_class: frequency, state_class: measurement, accuracy_decimals: 0, filters: [{lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(fast_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_target_hz, name: "Bus target frequency", unit_of_measurement: "Hz", device_class: frequency, state_class: measurement, accuracy_decimals: 0, filters: [{lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(fast_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_dc_bus, name: "Bus DC bus voltage", unit_of_measurement: "V", device_class: voltage, state_class: measurement, accuracy_decimals: 0, filters: [{round: 0}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(slow_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_compressor_current_raw, name: "Bus compressor current (raw)", state_class: measurement, accuracy_decimals: 0, filters: [{round: 0}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(slow_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_fan_1, name: "Bus fan 1", unit_of_measurement: "rpm", state_class: measurement, accuracy_decimals: 0, filters: [{round: 0}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(slow_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_pump_speed, name: "Bus pump speed", unit_of_measurement: "%", state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(slow_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_water_flow, name: "Bus water flow", unit_of_measurement: "m³/h", state_class: measurement, accuracy_decimals: 2, filters: [{round: 2}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(fast_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_compressor_power_raw, name: "Bus compressor power (raw)", state_class: measurement, accuracy_decimals: 0, filters: [{round: 0}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(slow_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_unit_power, name: "Bus unit power", unit_of_measurement: "W", device_class: power, state_class: measurement, accuracy_decimals: 0, filters: [{round: 0}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(slow_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_operating_state, name: "Bus operating state bits", accuracy_decimals: 0, filters: [{lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(fast_pub_due))) return {}; return x;"}]}
   - {platform: template, id: bus_fault_bits, name: "Bus fault bits set", accuracy_decimals: 0}
   - {platform: template, id: bus_inverter_fault, name: "Bus inverter fault words", accuracy_decimals: 0}
   # Unmapped or "reserved" registers, published raw to identify them (scan 2026-12-10 14:20).
-  - {platform: template, id: bus_reg_002d, name: "Bus reg 0x002D (reserved, temperature-like)", state_class: measurement, accuracy_decimals: 0, filters: [{round: 0}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 30000)) return {}; return x;"}]}
-  - {platform: template, id: bus_reg_002f, name: "Bus reg 0x002F (reserved, percent-like)", state_class: measurement, accuracy_decimals: 0, filters: [{lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 30000)) return {}; return x;"}]}
-  - {platform: template, id: bus_reg_0032, name: "Bus reg 0x0032 (unmapped, current-like)", unit_of_measurement: "A", device_class: current, state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 30000)) return {}; return x;"}]}
-  - {platform: template, id: bus_reg_0036, name: "Bus reg 0x0036 (unmapped, tracks heat output)", state_class: measurement, accuracy_decimals: 0, filters: [{round: 0}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 30000)) return {}; return x;"}]}
-  - {platform: template, id: bus_reg_0037, name: "Bus reg 0x0037 (unmapped, COP-like)", state_class: measurement, accuracy_decimals: 0, filters: [{round: 0}, {lambda: "static float l = NAN; static uint32_t t = 0; if (!hp::due(x, l, t, millis(), 30000)) return {}; return x;"}]}
+  - {platform: template, id: bus_reg_002d, name: "Bus reg 0x002D (reserved, temperature-like)", state_class: measurement, accuracy_decimals: 0, filters: [{round: 0}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(slow_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_reg_002f, name: "Bus reg 0x002F (reserved, percent-like)", state_class: measurement, accuracy_decimals: 0, filters: [{lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(slow_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_reg_0032, name: "Bus reg 0x0032 (unmapped, current-like)", unit_of_measurement: "A", device_class: current, state_class: measurement, accuracy_decimals: 1, filters: [{round: 1}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(slow_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_reg_0036, name: "Bus reg 0x0036 (unmapped, tracks heat output)", state_class: measurement, accuracy_decimals: 0, filters: [{round: 0}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(slow_pub_due))) return {}; return x;"}]}
+  - {platform: template, id: bus_reg_0037, name: "Bus reg 0x0037 (unmapped, COP-like)", state_class: measurement, accuracy_decimals: 0, filters: [{round: 0}, {lambda: "static float l = NAN; if (!hp::due_gate(x, l, id(slow_pub_due))) return {}; return x;"}]}
 
 binary_sensor:
   - {platform: template, id: bus_defrosting, name: "Bus defrosting"}

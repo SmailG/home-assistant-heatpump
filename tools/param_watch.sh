@@ -39,8 +39,8 @@ num() { case "$1" in ''|nan|*[!0-9.eE+-]*) return 1;; *) return 0;; esac; }
 eid() { case "$1" in suction_superheat|low_pressure_saturation|water_outlet|water_inlet|ambient|water_tank|suction_gas|evaporator_coil|cooling_coil_condenser_liquid|discharge_gas|low_pressure|main_eev|aux_eev|compressor_frequency|water_flow|dc_bus|compressor_current|machine_current|fan_1|pump_actual|electrical_power) echo "sensor.heat_pump_$1_best";; *) echo "sensor.heat_pump_$1";; esac; }
 # last value of sensor $1 at or before epoch $2
 last() { Q "select cast(s.state as real) from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='$(eid $1)' and s.state not in ('unknown','unavailable') and s.last_updated_ts <= $2 order by s.last_updated_ts desc limit 1;"; }
-# epoch of the last defrost onset (valve >= 440) at or before $1, 0 if none in 6 h
-last_defrost() { local v; v=$(Q "select max(s.last_updated_ts) from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='sensor.heat_pump_main_eev_best' and s.state not in ('unknown','unavailable') and cast(s.state as int) >= 440 and s.last_updated_ts > $1 - 21600 and s.last_updated_ts <= $1;"); echo "${v:-0}" | cut -d. -f1; }
+# epoch of the last defrost onset (valve >= 440 while compressor runs) at or before $1, 0 if none in 6 h
+last_defrost() { local v; v=$(Q "select max(s.last_updated_ts) from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='sensor.heat_pump_main_eev_best' and s.state not in ('unknown','unavailable') and cast(s.state as int) >= 440 and s.last_updated_ts > $1 - 21600 and s.last_updated_ts <= $1 and (select cast(s2.state as real) from states s2 join states_meta m2 on m2.metadata_id=s2.metadata_id where m2.entity_id='sensor.heat_pump_compressor_frequency_best' and s2.state not in ('unknown','unavailable') and s2.last_updated_ts <= s.last_updated_ts order by s2.last_updated_ts desc limit 1) > 0;"); echo "${v:-0}" | cut -d. -f1; }
 # epoch of the last compressor start (0 -> >0) at or before $1, 0 if none in 6 h
 last_start() { local v; v=$(Q "select max(t) from (select s.last_updated_ts t, cast(s.state as real) hz, lag(cast(s.state as real)) over (order by s.last_updated_ts) phz from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='sensor.heat_pump_compressor_frequency_best' and s.state not in ('unknown','unavailable') and s.last_updated_ts between $1-21600 and $1) where hz>0 and phz=0"); num "$v" && echo "${v%.*}" || echo 0; }
 # consecutive minute reads of discharge - outlet < 5 K ending at $1 (0-5)
@@ -114,7 +114,7 @@ case "$HOURS" in
     w=$(dmo_warn); [ -n "$w" ] && echo "$w"; r=$(decide "$fc" "$dis" "$sh" "$shp" "$hz" "$rec" "$ons"); [ -z "$r" ] && [ -n "$w" ] && [ "${DMO_REVERT:-0}" = 1 ] && r="discharge - outlet < 5 K for $ds reads (DMO_REVERT=1)"
     [ -n "$r" ] && revert "$r" || echo "decision: none"; exit;;
 esac
-mkdir -p $REPO/logs; exec > >(tee -a "$LOG") 2>&1
+mkdir -p "$LOGDIR"; exec > >(tee -a "$LOG") 2>&1
 echo "$(stamp) param_watch start: $LABEL ($GROUP[$INDEX]), $HOURS h, revert stored $REVERT_STORED, dry=$DRY, log $LOG"
 end=$(( $(date +%s) + HOURS*3600 )); prev_hz=""
 while [ $(date +%s) -lt $end ]; do

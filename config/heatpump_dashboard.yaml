@@ -82,6 +82,22 @@ views:
             icon: mdi:home-thermometer
             features: [{type: numeric-input, style: buttons}]
           - type: heading
+            heading: "Away: a lower curve while the house is empty. Off restores the P23 from when it was turned on."
+            icon: mdi:bag-suitcase
+          - type: tile
+            entity: input_boolean.heat_pump_away
+            name: Away
+            icon: mdi:bag-suitcase
+            tap_action: {action: toggle}
+            features: [{type: toggle}]
+            grid_options: {columns: 12}
+          - type: tile
+            entity: input_number.heat_pump_away_p23
+            name: Curve while away (P23)
+            icon: mdi:thermometer-low
+            features: [{type: numeric-input, style: slider}]
+            grid_options: {columns: 12}
+          - type: heading
             heading: "P23 rule: change these, not P23 (applied at 07 / 13 / 16 / 22)"
             icon: mdi:calendar-clock
           - type: tile
@@ -110,8 +126,20 @@ views:
             grid_options: {columns: 12}
           - type: tile
             entity: input_number.heat_pump_room_low
-            name: Room below → raise in the lower tariff
+            name: Room below → raise in any block
             icon: mdi:home-thermometer-outline
+            features: [{type: numeric-input, style: slider}]
+            grid_options: {columns: 12}
+          - type: tile
+            entity: input_boolean.heat_pump_mild_floor_enabled
+            name: Mild-weather target floor (P22 off below floor)
+            icon: mdi:thermometer-plus
+            features: [{type: toggle}]
+            grid_options: {columns: 12}
+          - type: tile
+            entity: input_number.heat_pump_mild_target_floor
+            name: Mild-weather target floor (P05)
+            icon: mdi:thermometer-chevron-up
             features: [{type: numeric-input, style: slider}]
             grid_options: {columns: 12}
           - type: tile
@@ -130,6 +158,10 @@ views:
             tap_action: {action: toggle}
             features: [{type: toggle}]
           - {type: tile, entity: sensor.heat_pump_curve_target, name: Curve target now, icon: mdi:thermometer-auto}
+          - type: tile
+            entity: number.heat_pump_heating_target
+            name: Heating target (P05)
+            features: [{type: numeric-input, style: buttons}]
           - type: tile
             entity: number.heat_pump_curve_slope_p24
             name: Curve slope ×0.1 (P24)
@@ -213,6 +245,8 @@ views:
               - {entity: sensor.heat_pump_suction_superheat_best, name: Suction superheat}
               - {entity: sensor.heat_pump_evaporator_approach, name: Evaporator approach}
               - {entity: sensor.heat_pump_discharge_minus_outlet, name: Discharge minus flow}
+              - {entity: sensor.heat_pump_condenser_subcooling, name: Return minus condenser liquid}
+              - {entity: sensor.heat_pump_coil_minus_ambient, name: Coil minus outdoor}
             grid_options: {columns: full}
 
       - type: grid

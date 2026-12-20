@@ -57,6 +57,9 @@ Applies to every session: a report is written in the chat, not in a file, so thi
 - **When the owner pushes back, doubt the previous answer more:** re-read the rows, run the control, and grep the findings log for the
   condition's recorded fix before answering (12-09 04:25: an objection to point 10 at 65 cited the 12-08 open-valve run while the findings held
   its fix, the 7 K band targets, since 16:50 the same day).
+- **Never compare unsynchronized sensors across a start, stop, or defrost on `30 s` grids or independent publish throttles:** run `hp_analyse.py trace` first and verify `SKEW` / `DERIV_MISMATCH` flags before treating an apparent intra-frame contradiction (`SH` vs `Tgas - Te` or `SH` vs `Hz`, such as `12-18 13:50:44`) as physical behaviour.
+- **Check EEV causality and `P_c/P_e` before explaining an intra-cycle trend:** when `SH` falls while the EEV closes at fixed compressor speed, the valve is chasing higher mass-flow-per-step (`P_c` rising or density shift) or lower evaporator load (frost), never causing the fall; when comparing `DmO` across seasons or minutes, compute `P_c/P_e` and `ret - liq` (`raw --detail` / `gap`) before claiming absence of ambient bias or liquid-seal fill.
+- **Verify raw `2.4 s` Modbus frames (`sniffer_trace.py`) before interpreting fast EEV or parameter jumps:** `0..500` step motion (`87 -> 363 -> 350`) can be a counter-reset homing sweep aliased by a `10 s` publish gate, and `compressor_frequency == 0` with the circulation pump running and EEV at `350` does not mean zero refrigerant migration (check `offperiods` `coil dT`, `Te dT`, `c-pr end`).
 
 What triggered this: `docs/heatpump_findings_2026-12-04_cycling.md` entries 2026-12-07 18:20 (figures only from the tool) and 2026-12-08 13:00
 (probe move); `docs/powerworld_email_2026-12-04.md` (questions sent 12-04); git commit 1e372c7 (follow-up dropped, owner: they do not answer).

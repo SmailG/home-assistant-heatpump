@@ -45,10 +45,27 @@ inline int bits_set(int16_t w) {
   return n;
 }
 
-// Publish policy (12-11): the latest value, sent when it differs from the last sent one and at least min_ms after it.
-// Replaces 30 s means: an instant sample like Tuya's, at most one row per min_ms, never stale longer than min_ms + one reply (2.4 s).
+// Publish policy (12-11, revised 12-18): the latest value, sent when it differs from the last sent one on a shared
+// frame-level publish gate (replaces per-sensor timers whose independent phases skewed Hz vs SH on stops).
+// frame_gate opens every min_ms (or immediately on a compressor/defrost transition edge) so all changed sensors
+// from one CRC-valid reply publish synchronously.
+inline bool frame_gate(bool edge, bool &init, uint32_t &last_ms, uint32_t now, uint32_t min_ms) {
+  if (!init || edge || (now - last_ms >= min_ms)) {
+    init = true;
+    last_ms = now;
+    return true;
+  }
+  return false;
+}
+
+inline bool due_gate(float x, float &last, bool gate) {
+  if (!gate || x == last) return false;  // NaN != NaN, so the first gated value always passes
+  last = x;
+  return true;
+}
+
 inline bool due(float x, float &last, uint32_t &t, uint32_t now, uint32_t min_ms) {
-  if (x == last) return false;            // NaN != NaN, so the first value always passes
+  if (x == last) return false;
   if (last == last && now - t < min_ms) return false;
   last = x;
   t = now;

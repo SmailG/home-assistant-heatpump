@@ -34,7 +34,9 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
   tools/hp_analyse.py boost    FROM TO        boost samples (>= 64 Hz, valve < 440) by valve bucket x minutes since the last defrost onset: n, COP, SH, discharge
   tools/hp_analyse.py rises    FROM TO        mid-run rises (>= 55 Hz after the run first reached the floor) and what followed within 15 min
                                              (defrost onset / stop / continues), then every defrost onset classed by what preceded it
-  tools/hp_analyse.py raw      FROM TO        the 30 s grid, for reading a run by eye before reporting a surprise
+  tools/hp_analyse.py raw      FROM TO [--detail]  the 30 s grid, for reading a run by eye before reporting a surprise (--detail adds bus-res out, Te, Tgas, liq, dis, ret-liq)
+  tools/hp_analyse.py trace    FROM TO        ungridded raw recorder state-change events in [FROM, TO), showing per-sensor update timestamps, SH vs (Tgas-Te), ret-liq, and SKEW / DERIV_MISMATCH warnings when independent publish timers desync sensors
+  tools/hp_analyse.py eevfloor FROM TO        audit every main_eev <= 82 window (coldest ambient, highest outlet, min SH, SH/DmO trend) and the final 5 min before every defrost onset
   tools/hp_analyse.py pairs    FROM TO        each Tuya sensor against its RS485 bus twin on the 30 s grid: rows, median Tuya - bus, median and p90 |Tuya - bus|,
                                              share within one Tuya step, and `agree` (|median| <= 1 step and p90 <= 2 steps): which pairs carry the same reading
   .venv/bin/python -I tools/hp_analyse.py cycle FROM TO
@@ -140,9 +142,13 @@ MERGED = ("suction_superheat", "low_pressure_saturation", "water_outlet", "water
           "cooling_coil_condenser_liquid", "discharge_gas", "low_pressure", "main_eev", "aux_eev", "compressor_frequency", "water_flow", "dc_bus",
           "compressor_current", "machine_current", "fan_1", "pump_actual", "electrical_power")
 BUS_LIVE = "bus_block_0x0000_replies_per_minute"  # >= 10: the merged sensors read the bus
-EXTRA_ENTITIES = {"window": CYCLE_ENTITIES, "cycle": CYCLE_ENTITIES, "bands": CYCLE_ENTITIES + ["water_flow"], "starts": ["water_flow"], "offperiods": ["water_flow"], "aux": ["aux_eev"],
+EXTRA_ENTITIES = {"window": CYCLE_ENTITIES, "cycle": CYCLE_ENTITIES, "bands": CYCLE_ENTITIES + ["water_flow"], "starts": ["water_flow"],
+                  "offperiods": ["water_flow", "water_outlet", "low_pressure_saturation"], "aux": ["aux_eev"],
                   "alerts": ["suction_gas", "low_pressure_saturation", "water_outlet"],
-                  "hydro": HYDRO_ENTITIES, "gap": HYDRO_ENTITIES, "heatcheck": HYDRO_ENTITIES, "pairs": PAIR_ENTITIES}
+                  "hydro": HYDRO_ENTITIES, "gap": HYDRO_ENTITIES, "heatcheck": HYDRO_ENTITIES, "pairs": PAIR_ENTITIES,
+                  "raw_detail": ["water_outlet", "low_pressure_saturation", "suction_gas", "cooling_coil_condenser_liquid"],
+                  "trace": ["water_outlet", "low_pressure_saturation", "suction_gas", "cooling_coil_condenser_liquid", "water_flow"],
+                  "eevfloor": ["water_outlet"]}
 TEMPERATURES = ("evaporator_coil", "ambient", "water_inlet", "water_outlet", "suction_gas", "cooling_coil_condenser_liquid",
                 "low_pressure_saturation")  # |value| > 150 is a corrupt sample
 AUX_MAX = 5000  # steps; real aux_eev readings are 5-549, the one corrupt row read 8410453 (findings 12-08 14:20)
@@ -768,15 +774,25 @@ OFF_FLOW_MIN = 0.1  # m3/h: below this median flow the circulation pump is stopp
 
 def off_periods(rows):
     """Gaps between two consecutive runs (runs(): the compressor reads 0 from the run's stop to the next start). Returns one dict per gap:
-    start, minutes, probe / power / flow sample lists. A defrost is compressor-on, so it never lies inside a gap; the shutdown stroke
-    (valve >= 400, compressor off) stays in the gap it ends. Time before the first run and after the last run is not a gap."""
+    start, minutes, probe / power / flow sample lists, plus thermosiphoning deltas (coil_dt, te_dt, out_dt, c_pr_end, te_end).
+    A defrost is compressor-on, so it never lies inside a gap; the shutdown stroke (valve >= 400, compressor off) stays in the gap it ends.
+    Time before the first run and after the last run is not a gap."""
     rr, out = runs(rows), []
     for (_, e0), (s1, _) in zip(rr, rr[1:]):
         seg = [r for t, r in rows if e0 <= t < s1]
+        coils = [r["evaporator_coil"] for r in seg if r.get("evaporator_coil") is not None]
+        tes = [r["low_pressure_saturation"] for r in seg if r.get("low_pressure_saturation") is not None]
+        outs = [r["water_outlet"] for r in seg if r.get("water_outlet") is not None]
+        c_pr = [r["evaporator_coil"] - r["ambient"] for r in seg if r.get("evaporator_coil") is not None and r.get("ambient") is not None]
         out.append({"start": e0, "minutes": (s1 - e0) / 60, "n": len(seg),
                     "probe": [r["ambient"] for r in seg if r.get("ambient") is not None],
                     "power": [r["electrical_power"] for r in seg if r.get("electrical_power") is not None],
-                    "flow": [r["water_flow"] for r in seg if r.get("water_flow") is not None]})
+                    "flow": [r["water_flow"] for r in seg if r.get("water_flow") is not None],
+                    "coil_dt": (coils[-1] - coils[0]) if len(coils) >= 2 else None,
+                    "te_dt": (tes[-1] - tes[0]) if len(tes) >= 2 else None,
+                    "out_dt": (outs[-1] - outs[0]) if len(outs) >= 2 else None,
+                    "c_pr_end": c_pr[-1] if c_pr else None,
+                    "te_end": tes[-1] if tes else None})
     return out
 
 
@@ -787,16 +803,23 @@ def heater_share(power):
 def cmd_offperiods(rows):
     P = off_periods(rows)
     print("off period (compressor 0, between two runs; defrosts are compressor-on and not in here)")
-    print("start         min  probe med  W med  share >= %d W  flow med m3/h" % OFF_HEATER_W)
+    print("start         min  probe med  W med  share >= %d W  flow med m3/h  coil dT   Te dT  c-pr end  out dT" % OFF_HEATER_W)
     pct = lambda x: "-" if x is None else f"{100 * x:.0f}%"
+    sf = lambda x, w=7: "-" if x is None else f"{x:+.1f}"
     for p in P:
-        print(f"{cet(p['start'])}  {p['minutes']:4.0f}  {q(p['probe']):>9}  {q(p['power'], '{:.0f}'):>5}  {pct(heater_share(p['power'])):>12}  {q(p['flow'], '{:.2f}'):>13}")
+        print(f"{cet(p['start'])}  {p['minutes']:4.0f}  {q(p['probe']):>9}  {q(p['power'], '{:.0f}'):>5}  {pct(heater_share(p['power'])):>12}  {q(p['flow'], '{:.2f}'):>13}  "
+              f"{sf(p.get('coil_dt')):>7}  {sf(p.get('te_dt')):>6}  {sf(p.get('c_pr_end')):>8}  {sf(p.get('out_dt')):>6}")
     buckets, stopped = off_buckets(P)
     for label, G in buckets:
         pw, fl = [x for p in G for x in p["power"]], [x for p in G for x in p["flow"]]
+        cdt = [p["coil_dt"] for p in G if p.get("coil_dt") is not None]
+        tdt = [p["te_dt"] for p in G if p.get("te_dt") is not None]
+        cpr = [p["c_pr_end"] for p in G if p.get("c_pr_end") is not None]
+        odt = [p["out_dt"] for p in G if p.get("out_dt") is not None]
         print(f"{label}: {len(G)} periods, {sum(p['minutes'] for p in G):.0f} min, W med {q(pw, '{:.0f}')}, share >= {OFF_HEATER_W} W {pct(heater_share(pw))}, "
-              f"flow med {q(fl, '{:.2f}')} m3/h (samples pooled over the periods)")
+              f"flow med {q(fl, '{:.2f}')} m3/h, coil dT med {q(cdt, '{:+.1f}')}, Te dT med {q(tdt, '{:+.1f}')}, c-pr end med {q(cpr, '{:+.1f}')}, out dT med {q(odt, '{:+.1f}')} (samples pooled over the periods)")
     print(f"# periods {len(P)}; a period's probe is the median of its samples; time before the first and after the last run is not counted; "
+          f"coil/Te/out dT = end - start across the off period (coil warming with held Te > probe + 2 K signals off-cycle thermosiphoning); "
           f"{len(stopped)} period(s) with flow median < {OFF_FLOW_MIN} m3/h (circulation pump stopped, e.g. DP 1 off) are listed but left out of the buckets")
 
 
@@ -971,7 +994,7 @@ def gap_cells(rows, T, onsets, age=None, probe=None):
     marks = run_marks(rows, T, onsets)
     ideal_ok = hp_cycle.available()
     cells = {"sh": {}, "age": {}, "off": {}, "valve": {}}
-    new = lambda: {"c_te": [], "p_te": [], "p_gas": [], "c_gas": [], "duty": [], "sh": [], "cyc": [], "w": [], "heat": [], "out": [], "runs": set()}
+    new = lambda: {"c_te": [], "p_te": [], "p_gas": [], "c_gas": [], "duty": [], "sh": [], "cyc": [], "w": [], "heat": [], "out": [], "liq_out": [], "ret_liq": [], "runs": set()}
     prev_stop = {idx[j]["start"]: idx[j - 1]["stop"] for j in range(1, len(idx))}
     for i in range(len(rows) - 1):
         t, r = rows[i]
@@ -1013,6 +1036,12 @@ def gap_cells(rows, T, onsets, age=None, probe=None):
                 c["duty"].append(r["heat_output"] - r["electrical_power"] / 1000)
             if r.get("suction_superheat") is not None:
                 c["sh"].append(r["suction_superheat"])
+            if (r.get(BUS_LIVE) or 0) >= 10 and r.get("cooling_coil_condenser_liquid") is not None:
+                liq = r["cooling_coil_condenser_liquid"]
+                if r.get("water_outlet") is not None:
+                    c["liq_out"].append(liq - r["water_outlet"])
+                if r.get("water_inlet") is not None:
+                    c["ret_liq"].append(r["water_inlet"] - liq)
             if ideal_ok and r.get("electrical_power") and r.get("heat_output") is not None:
                 cy = hp_cycle.ideal_cycle(*(r.get(k) for k in hp_cycle.INPUTS))
                 if cy is not None:
@@ -1034,10 +1063,10 @@ def cmd_gap(rows, T, onsets, age=None, probe=None):
         print(f"{hb:6} {sb:4} {max(len(c['c_te']), len(c['p_te']), len(c['duty'])):6} {q(c['c_te']):>5} {q(c['p_te']):>5} {q(c['p_gas']):>5} {q(c['c_gas']):>5} {q(c['duty']):>5}")
     age_order = {lab: i for i, (_, _, lab) in enumerate(GAP_AGE_BINS)}
     print("# table B: Hz bin x run age (minutes since the run's start)")
-    print(f"{'Hz':6} {'age':10} {'n':>6} {'ideal':>10} {'ofid':>10} {'c-Te':>5} {'p-Te':>5} {'SH':>4} {'duty':>5}")
+    print(f"{'Hz':6} {'age':10} {'n':>6} {'ideal':>10} {'ofid':>10} {'c-Te':>5} {'p-Te':>5} {'SH':>4} {'duty':>5} {'liq-out':>7} {'ret-liq':>7}")
     for (hb, ab), c in sorted(cells["age"].items(), key=lambda kv: (order[kv[0][0]], age_order[kv[0][1]])):
         ideal, ofid = hydro_ideal(c["cyc"])
-        print(f"{hb:6} {ab:10} {max(len(c['c_te']), len(c['p_te']), len(c['duty'])):6} {ideal:>10} {ofid:>10} {q(c['c_te']):>5} {q(c['p_te']):>5} {q(c['sh']):>4} {q(c['duty']):>5}")
+        print(f"{hb:6} {ab:10} {max(len(c['c_te']), len(c['p_te']), len(c['duty'])):6} {ideal:>10} {ofid:>10} {q(c['c_te']):>5} {q(c['p_te']):>5} {q(c['sh']):>4} {q(c['duty']):>5} {q(c['liq_out']):>7} {q(c['ret_liq']):>7}")
     off_order = {lab: i for i, (_, _, lab) in enumerate(GAP_OFF_BINS)}
     print("# table C: ramp-up rows by the off period before the run (warm-up: the deficit grows with the off length; a sensor lag does not)")
     print(f"{'off before':10} {'n':>6} {'W':>5} {'heat':>5} {'duty':>5} {'ideal':>10} {'ofid':>10} {'out':>4} {'p-Te':>5} {'SH':>4}")
@@ -1046,11 +1075,12 @@ def cmd_gap(rows, T, onsets, age=None, probe=None):
         print(f"{ob:10} {len(c['w']):6} {q(c['w'], '{:.0f}'):>5} {q(c['heat']):>5} {q(c['duty']):>5} {ideal:>10} {ofid:>10} {q(c['out'], '{:.0f}'):>4} {q(c['p_te']):>5} {q(c['sh']):>4}")
     valve_order = {lab: i for i, (_, _, lab) in enumerate(GAP_VALVE_BINS)}
     print("# table D: Hz bin x main EEV position (steps), running rows (what the valve position does to the gaps at a fixed speed)")
-    print(f"{'Hz':6} {'valve':8} {'n':>6} {'runs':>5} {'SH':>4} {'c-Te':>5} {'p-Te':>5} {'p-gas':>5} {'ideal':>10} {'ofid':>10} {'duty':>5}")
+    print(f"{'Hz':6} {'valve':8} {'n':>6} {'runs':>5} {'SH':>4} {'c-Te':>5} {'p-Te':>5} {'p-gas':>5} {'ideal':>10} {'ofid':>10} {'duty':>5} {'liq-out':>7} {'ret-liq':>7}")
     for (hb, vb), c in sorted(cells["valve"].items(), key=lambda kv: (order[kv[0][0]], valve_order[kv[0][1]])):
         ideal, ofid = hydro_ideal(c["cyc"])
-        print(f"{hb:6} {vb:8} {max(len(c['c_te']), len(c['p_te']), len(c['duty'])):6} {len(c['runs']):5} {q(c['sh']):>4} {q(c['c_te']):>5} {q(c['p_te']):>5} {q(c['p_gas']):>5} {ideal:>10} {ofid:>10} {q(c['duty']):>5}")
+        print(f"{hb:6} {vb:8} {max(len(c['c_te']), len(c['p_te']), len(c['duty'])):6} {len(c['runs']):5} {q(c['sh']):>4} {q(c['c_te']):>5} {q(c['p_te']):>5} {q(c['p_gas']):>5} {ideal:>10} {ofid:>10} {q(c['duty']):>5} {q(c['liq_out']):>7} {q(c['ret_liq']):>7}")
     print("# medians; c-Te = coil - Te, p-Te = probe - Te, p-gas = probe - suction gas, c-gas = coil - suction gas (whole-degree Tuya sensors unless the bus is live), "
+          "liq-out = condenser liquid - water outlet and ret-liq = water inlet - condenser liquid on bus-live rows (liquid seal / subcooling), "
           "duty = heat - W kW; ideal / ofid as hydro; the stop transient and defrost rows are out; a cell's n is the most populated of its columns; "
           "table C: the first run of the window has no off bin")
 
@@ -1355,18 +1385,202 @@ def cmd_pairs(rows, S=None):
           f" {PAIR_NEAR_S} s of it (the test of one reading: the same value sampled twice); bus values are 30 s means until 12-11 01:11")
 
 
-def cmd_raw(rows, T, onsets):
-    print("time      hz  valve  SH  coil  probe  heat  W   DmO  return target  phase")
+def cmd_raw(rows, T, onsets, detail=False):
+    if detail:
+        print("time      hz  valve    SH  coil probe  heat     W   DmO  return target   out    Te  Tgas   liq   dis ret-liq  phase")
+    else:
+        print("time      hz  valve  SH  coil  probe  heat  W   DmO  return target  phase")
     for i in range(len(rows) - 1):
         t, r = rows[i]
         p = phase(r.get("compressor_frequency"), r.get("main_eev"), param(T, "floor", t), eff_limit(T, t), boost_hz(T, t)) or ""
         tag = " post-defrost" if in_post_defrost(t, onsets) else ""
         if not is_on(r.get("compressor_frequency"), rows[i + 1][1].get("compressor_frequency")) and r.get("compressor_frequency"):
             tag += " stop-transient"
-        f = lambda k, w=5: f"{r.get(k):{w}.0f}" if r.get(k) is not None else " " * (w - 1) + "-"
-        print(f"{cet(t, '%H:%M:%S')} {f('compressor_frequency', 3)} {f('main_eev')} {f('suction_superheat', 3)} {f('evaporator_coil')} "
-              f"{f('ambient')} {f('heat_output')} {f('electrical_power')} {f('discharge_minus_outlet', 4)} {f('water_inlet', 6)} "
-              f"{f('curve_target', 6)}  {p}{tag}")
+        f = lambda k, w=5, nd=0: f"{r.get(k):{w}.{nd}f}" if r.get(k) is not None else " " * (w - 1) + "-"
+        if detail:
+            nd = 1 if (r.get(BUS_LIVE) or 0) >= 10 else 0
+            rl = (r["water_inlet"] - r["cooling_coil_condenser_liquid"]) if (r.get("water_inlet") is not None and r.get("cooling_coil_condenser_liquid") is not None) else None
+            rls = f"{rl:7.1f}" if rl is not None else "      -"
+            print(f"{cet(t, '%H:%M:%S')} {f('compressor_frequency', 3)} {f('main_eev')} {f('suction_superheat', 5, nd)} {f('evaporator_coil', 5, nd)} "
+                  f"{f('ambient', 5, nd)} {f('heat_output', 5, 0)} {f('electrical_power', 5, 0)} {f('discharge_minus_outlet', 4, nd)} {f('water_inlet', 6, nd)} "
+                  f"{f('curve_target', 6, 0)} {f('water_outlet', 5, nd)} {f('low_pressure_saturation', 5, nd)} {f('suction_gas', 5, nd)} "
+                  f"{f('cooling_coil_condenser_liquid', 5, nd)} {f('discharge_gas', 5, 0)} {rls}  {p}{tag}")
+        else:
+            print(f"{cet(t, '%H:%M:%S')} {f('compressor_frequency', 3)} {f('main_eev')} {f('suction_superheat', 3)} {f('evaporator_coil')} "
+                  f"{f('ambient')} {f('heat_output')} {f('electrical_power')} {f('discharge_minus_outlet', 4)} {f('water_inlet', 6)} "
+                  f"{f('curve_target', 6)}  {p}{tag}")
+
+
+TRACE_KEYS = (("hz", "compressor_frequency"), ("eev", "main_eev"), ("sh", "suction_superheat"), ("gas", "suction_gas"),
+              ("te", "low_pressure_saturation"), ("coil", "evaporator_coil"), ("pr", "ambient"), ("out", "water_outlet"),
+              ("ret", "water_inlet"), ("liq", "cooling_coil_condenser_liquid"), ("dis", "discharge_gas"), ("W", "electrical_power"),
+              ("flow", "water_flow"))
+TRACE_SKEW_S = 5.0     # s: update gap between Hz and SH within a 30 s transition window that signals independent publish throttles
+TRACE_DERIV_K = 0.6    # K: |(Tgas - Te) - SH| above this signals SH and Tgas/Te came from different sample instants
+
+
+def trace_events(S, a, b):
+    """Chronological ungridded recorder state-change events in [a, b). Carries last values and per-sensor update timestamps from < a,
+    and flags inter-sensor timestamp skew (SKEW) or SH vs (Tgas - Te) frame mismatch (DERIV_MISMATCH)."""
+    cur, upd = {}, {}
+    ev_by_t = {}
+    for short, ent in TRACE_KEYS:
+        for t, v in S.get(ent, []):
+            if t < a:
+                cur[short] = v
+                upd[short] = t
+            elif t < b:
+                ev_by_t.setdefault(t, []).append((short, v))
+    out = []
+    for t in sorted(ev_by_t):
+        changed = []
+        for short, v in ev_by_t[t]:
+            cur[short] = v
+            upd[short] = t
+            changed.append(short)
+        flags = []
+        if ("hz" in changed or "sh" in changed) and "hz" in upd and "sh" in upd:
+            skew = abs(upd["hz"] - upd["sh"])
+            if TRACE_SKEW_S < skew <= 30.0:
+                flags.append(f"SKEW({skew:.0f}s)")
+        sh, gas, te = cur.get("sh"), cur.get("gas"), cur.get("te")
+        deriv_gap = (sh - (gas - te)) if (sh is not None and gas is not None and te is not None) else None
+        if deriv_gap is not None and abs(deriv_gap) > TRACE_DERIV_K:
+            flags.append(f"DERIV_MISMATCH({deriv_gap:+.1f}K)")
+        ret, liq = cur.get("ret"), cur.get("liq")
+        ret_liq = (ret - liq) if (ret is not None and liq is not None) else None
+        out.append({"t": t, "changed": changed, "vals": dict(cur), "upd": dict(upd),
+                    "deriv_gap": deriv_gap, "ret_liq": ret_liq, "flags": flags})
+    return out
+
+
+def cmd_trace(S, a, b):
+    evs = trace_events(S, a, b)
+    print("time      hz   eev    SH gas-Te  coil probe   out   ret   liq ret-liq  dis     W  changed               flags")
+    fv = lambda d, k, w, nd=1: f"{d[k]:{w}.{nd}f}" if d.get(k) is not None else " " * (w - 1) + "-"
+    for ev in evs:
+        v = ev["vals"]
+        gte = (v["gas"] - v["te"]) if (v.get("gas") is not None and v.get("te") is not None) else None
+        gtes = f"{gte:6.1f}" if gte is not None else "     -"
+        rls = f"{ev['ret_liq']:7.1f}" if ev["ret_liq"] is not None else "      -"
+        chg = ",".join(ev["changed"])
+        fl = " ".join(ev["flags"])
+        print(f"{cet(ev['t'], '%H:%M:%S')} {fv(v, 'hz', 3, 0)} {fv(v, 'eev', 5, 0)} {fv(v, 'sh', 5, 1)} {gtes} "
+              f"{fv(v, 'coil', 5, 1)} {fv(v, 'pr', 5, 1)} {fv(v, 'out', 5, 1)} {fv(v, 'ret', 5, 1)} {fv(v, 'liq', 5, 1)} {rls} "
+              f"{fv(v, 'dis', 4, 0)} {fv(v, 'W', 5, 0)}  {chg:20s}  {fl}")
+    print(f"# {len(evs)} ungridded recorder events in {cet(a)}..{cet(b)}; SKEW = Hz and SH updated >{TRACE_SKEW_S:g}..30 s apart on a transition; "
+          f"DERIV_MISMATCH = |SH - (Tgas - Te)| > {TRACE_DERIV_K:g} K (sensors sampled/published from different frames)")
+
+
+EEV_FLOOR_MAX = 82  # captures all 80-step (and 70/76-step) pinned spans, regardless of Hz floor match
+
+
+def eevfloor_audit(rows, T, onsets):
+    """Audit every main_eev <= 82 running span (outside post-defrost 20 min) plus the final 5 min before every defrost onset."""
+    spans = []
+    for s, e in runs(rows):
+        R = [(t, r) for t, r in rows if s <= t < e and not in_post_defrost(t, onsets)]
+        cur = []
+        def flush():
+            if not cur:
+                return
+            t0, t1 = cur[0][0], cur[-1][0] + GRID
+            n = len(cur)
+            nbus = sum(1 for _, r in cur if (r.get(BUS_LIVE) or 0) >= 10)
+            k = min(4, max(1, n // 3))
+            shs = [r["suction_superheat"] for _, r in cur if r.get("suction_superheat") is not None]
+            dmos = [r["discharge_minus_outlet"] for _, r in cur if r.get("discharge_minus_outlet") is not None]
+            prs = [r["ambient"] for _, r in cur if r.get("ambient") is not None]
+            outs = [r["water_outlet"] for _, r in cur if r.get("water_outlet") is not None]
+            hzs = [r["compressor_frequency"] for _, r in cur if r.get("compressor_frequency") is not None]
+            eevs = [r["main_eev"] for _, r in cur if r.get("main_eev") is not None]
+            sh_head = [r["suction_superheat"] for _, r in cur[:k] if r.get("suction_superheat") is not None]
+            sh_tail = [r["suction_superheat"] for _, r in cur[-k:] if r.get("suction_superheat") is not None]
+            dmo_head = [r["discharge_minus_outlet"] for _, r in cur[:k] if r.get("discharge_minus_outlet") is not None]
+            dmo_tail = [r["discharge_minus_outlet"] for _, r in cur[-k:] if r.get("discharge_minus_outlet") is not None]
+            defr = next((o for o in onsets if t1 - 60 <= o <= e), None)
+            outcome = f"defr {cet(defr, '%H:%M')}" if defr is not None else ("open+" if e >= rows[-1][0] else "stop")
+            spans.append({
+                "start": t0, "end": t1, "min": n * GRID / 60, "n": n, "nbus": nbus,
+                "src": "bus" if nbus * 2 >= n else "tuya", "lim": eff_limit(T, t0),
+                "eev_min": min(eevs), "eev_med": st.median(eevs), "hz_med": st.median(hzs) if hzs else None,
+                "probe_min": min(prs) if prs else None, "out_max": max(outs) if outs else None,
+                "sh_min": min(shs) if shs else None, "sh_med": st.median(shs) if shs else None,
+                "sh_start": st.median(sh_head) if sh_head else None, "sh_end": st.median(sh_tail) if sh_tail else None,
+                "dmo_min": min(dmos) if dmos else None, "dmo_med": st.median(dmos) if dmos else None,
+                "dmo_start": st.median(dmo_head) if dmo_head else None, "dmo_end": st.median(dmo_tail) if dmo_tail else None,
+                "outcome": outcome,
+            })
+        for t, r in R:
+            v = r.get("main_eev")
+            if v is not None and v <= EEV_FLOOR_MAX:
+                cur.append((t, r))
+            else:
+                flush()
+                cur = []
+        flush()
+    pre_defr = []
+    for o in onsets:
+        pre = [(t, r) for i, (t, r) in enumerate(rows[:-1]) if o - 300 <= t < o
+               and is_on(r.get("compressor_frequency"), rows[i + 1][1].get("compressor_frequency"))
+               and (r.get("main_eev") or 0) < DEFROST_VALVE]
+        if not pre:
+            continue
+        nbus = sum(1 for _, r in pre if (r.get(BUS_LIVE) or 0) >= 10)
+        shs = [r["suction_superheat"] for _, r in pre if r.get("suction_superheat") is not None]
+        dmos = [r["discharge_minus_outlet"] for _, r in pre if r.get("discharge_minus_outlet") is not None]
+        eevs = [r["main_eev"] for _, r in pre if r.get("main_eev") is not None]
+        prs = [r["ambient"] for _, r in pre if r.get("ambient") is not None]
+        outs = [r["water_outlet"] for _, r in pre if r.get("water_outlet") is not None]
+        hzs = [r["compressor_frequency"] for _, r in pre if r.get("compressor_frequency") is not None]
+        pre_defr.append({
+            "onset": o, "n": len(pre), "nbus": nbus, "src": "bus" if nbus * 2 >= len(pre) else "tuya",
+            "probe": st.median(prs) if prs else None, "out_max": max(outs) if outs else None,
+            "hz_med": st.median(hzs) if hzs else None,
+            "eev_min": min(eevs) if eevs else None, "eev_end": eevs[-1] if eevs else None,
+            "sh_min": min(shs) if shs else None, "sh_end": shs[-1] if shs else None,
+            "dmo_min": min(dmos) if dmos else None, "dmo_end": dmos[-1] if dmos else None,
+        })
+    return spans, pre_defr
+
+
+def cmd_eevfloor(rows, T, onsets):
+    spans, pre_defr = eevfloor_audit(rows, T, onsets)
+    fv = lambda v, w=5, fmt="{:.1f}": f"{fmt.format(v):>{w}}" if v is not None else " " * (w - 1) + "-"
+    print("start       stop    min  src(nbus) lim eev   Hz  pr_min out_max | SH min  st->en  | DmO min  st->en   | end")
+    for s in spans:
+        print(f"{cet(s['start'])} {cet(s['end'], '%H:%M')} {s['min']:4.1f} {s['src']:4}({s['nbus']:>3}) {s['lim']:3.0f} "
+              f"{s['eev_med']:3.0f} {fv(s['hz_med'], 4, '{:.0f}')} {fv(s['probe_min'], 6, '{:.1f}')} {fv(s['out_max'], 7, '{:.1f}')} | "
+              f"{fv(s['sh_min'], 6)} {fv(s['sh_start'], 4)}->{fv(s['sh_end'], 4)} | "
+              f"{fv(s['dmo_min'], 7)} {fv(s['dmo_start'], 4)}->{fv(s['dmo_end'], 4)} | {s['outcome']}")
+    for tag, grp in (("all", spans), ("lim=80", [x for x in spans if abs(x["lim"] - 80) < 0.1]),
+                     ("bus", [x for x in spans if x["src"] == "bus"]), ("tuya", [x for x in spans if x["src"] == "tuya"])):
+        if not grp:
+            continue
+        prs = [x["probe_min"] for x in grp if x["probe_min"] is not None]
+        outs = [x["out_max"] for x in grp if x["out_max"] is not None]
+        shms = [x["sh_min"] for x in grp if x["sh_min"] is not None]
+        dmos = [x["dmo_med"] for x in grp if x["dmo_med"] is not None]
+        n_lt12 = sum(1 for x in grp if x["sh_min"] is not None and x["sh_min"] < 1.2)
+        n_lt15 = sum(1 for x in grp if x["sh_min"] is not None and x["sh_min"] < 1.5)
+        n_sh_dn = sum(1 for x in grp if x["sh_start"] is not None and x["sh_end"] - x["sh_start"] <= -0.5)
+        n_dmo_sag = sum(1 for x in grp if x["dmo_start"] is not None and x["dmo_end"] - x["dmo_start"] <= -1.5)
+        n_dmo_lt5 = sum(1 for x in grp if x["dmo_min"] is not None and x["dmo_min"] < 5.0)
+        print(f"# {tag:6s}: {len(grp)} spans ({sum(x['min'] for x in grp):.1f} min); pr_min {min(prs) if prs else '-':.1f}, "
+              f"out_max {max(outs) if outs else '-':.1f}; SH min {min(shms) if shms else '-':.1f} (SH<1.2: {n_lt12}, <1.5: {n_lt15}, drop>=0.5: {n_sh_dn}); "
+              f"DmO med {st.median(dmos) if dmos else '-':.1f} (<5K: {n_dmo_lt5}, sag>=1.5K: {n_dmo_sag})")
+    if pre_defr:
+        print("\npre-defrost 5 min before each onset:")
+        print("onset       src(nbus) probe out_max  Hz  eev min->en  SH min->en  DmO min->en  pinned?")
+        for p in pre_defr:
+            pin = "PINNED" if (p["eev_end"] is not None and p["eev_end"] <= EEV_FLOOR_MAX) else "-"
+            print(f"{cet(p['onset'])} {p['src']:4}({p['nbus']:>2}) {fv(p['probe'], 5)} {fv(p['out_max'], 7)} {fv(p['hz_med'], 3, '{:.0f}')}  "
+                  f"{fv(p['eev_min'], 3, '{:.0f}')}->{fv(p['eev_end'], 3, '{:.0f}')}    "
+                  f"{fv(p['sh_min'], 4)}->{fv(p['sh_end'], 4)}   {fv(p['dmo_min'], 4)}->{fv(p['dmo_end'], 4)}  {pin}")
+        sh_pre = [p["sh_min"] for p in pre_defr if p["sh_min"] is not None]
+        sh_end = [p["sh_end"] for p in pre_defr if p["sh_end"] is not None]
+        print(f"# pre-defrost: {len(pre_defr)} onsets ({sum(1 for p in pre_defr if p['eev_end'] is not None and p['eev_end'] <= EEV_FLOOR_MAX)} pinned); "
+              f"SH min {min(sh_pre) if sh_pre else '-':.1f}, SH end {min(sh_end) if sh_end else '-':.1f}..{max(sh_end) if sh_end else '-':.1f}")
 
 
 BOOST_SAMPLE_HZ = 64  # above the 60 Hz hourly floor rise, so only real boosts count
@@ -1937,6 +2151,16 @@ def selftest():
     chk("gap table D: the 70 Hz rows at valve 200 land in (67+, 161-220), the 35 Hz row at 150 in (30-36, 101-160); the 35 Hz row at 80 is the stop transient and is out",
         sorted(k for k in cc["valve"] if k[0] in ("67+", "30-36")) == [("30-36", "101-160"), ("67+", "161-220")]
         and valve_bin(100) == "<=100" and valve_bin(101) == "101-160" and valve_bin(221) == ">220" and valve_bin(None) is None)
+    # gap subcooling columns (liq-out, ret-liq): populated only on bus-live rows (>= 10 replies/min), empty on Tuya rows (< 10)
+    Hliq = [(t, dict(r, cooling_coil_condenser_liquid=(45.0 if j % 2 else 40.0), **{BUS_LIVE: (25 if j % 2 else 9)}))
+            for j, (t, r) in enumerate(Hc)]
+    clq = gap_cells(Hliq, Tt, [])
+    chk("gap subcooling: liq-out and ret-liq only count bus-live rows (>= 10 replies/min); 70 Hz at t=60 (j=2, bus=9) skipped, t=870 (j=29, bus=25, out=44, ret=40, liq=45) counted",
+        clq["age"][("67+", "0-3 min")]["liq_out"] == [1.0] and clq["age"][("67+", "0-3 min")]["ret_liq"] == [-5.0]
+        and clq["valve"][("67+", "161-220")]["liq_out"] == [1.0] and clq["valve"][("67+", "161-220")]["ret_liq"] == [-5.0])
+    gout_liq = captured(cmd_gap, Hliq, Tt, []).splitlines()
+    chk("gap report prints liq-out and ret-liq columns in tables B and D",
+        any("liq-out" in l and "ret-liq" in l for l in gout_liq) and any(l.startswith("67+    0-3 min") and "1.0" in l and "-5.0" in l for l in gout_liq))
     Hh = [(t, dict(r, water_flow=1.8, **{BUS_LIVE: (25 if j % 2 else 0)})) for j, (t, r) in enumerate(H2)]
     hc = heatcheck_rows(Hh, Tt, [])
     calc = 1.8 * 5 * HEAT_KW_PER_M3H_K
@@ -2094,6 +2318,8 @@ def selftest():
     selftest_room_window(chk)
     selftest_bands(chk)
     selftest_offperiods(chk)
+    selftest_trace(chk)
+    selftest_eevfloor(chk)
     selftest_aux_hourly(chk)
     selftest_weather(chk)
     selftest_main(chk)
@@ -2285,6 +2511,78 @@ def selftest_offperiods(chk):
     chk("offperiods report: one line per gap, both buckets, the stopped period named",
         sum(1 for ln in out.splitlines() if ln.startswith("01-01")) == 3 and "probe <= +2 C: 1 periods" in out and "probe >  +2 C: 1 periods" in out
         and "1 period(s) with flow median < 0.1" in out)
+    # thermosiphoning deltas across off periods: coil_dt, te_dt, out_dt, c_pr_end
+    rows_th = [(t, dict(r, evaporator_coil=(0.5 if t == 9 * GRID else (2.5 if t == 12 * GRID else 1.5)),
+                        low_pressure_saturation=(4.0 if t in range(9 * GRID, 13 * GRID) else 15.0),
+                        water_outlet=(44.0 if t == 9 * GRID else (39.0 if t == 12 * GRID else 41.0))))
+               for t, r in rows]
+    P_th = off_periods(rows_th)
+    chk("offperiods thermosiphoning deltas: coil +2.0 K, Te 0.0 K, out -5.0 K, c-pr end +7.5 K on cold gap A",
+        P_th[0]["coil_dt"] == 2.0 and P_th[0]["te_dt"] == 0.0 and P_th[0]["out_dt"] == -5.0 and P_th[0]["c_pr_end"] == 7.5)
+    out_th = captured(cmd_offperiods, rows_th)
+    chk("offperiods bucket line prints coil dT / Te dT / c-pr end / out dT medians",
+        "coil dT med +2.0, Te dT med +0.0, c-pr end med +7.5, out dT med -5.0" in out_th)
+
+
+def selftest_trace(chk):
+    """trace_events and cmd_trace: ungridded state changes, SKEW when Hz and SH update >5..30 s apart, DERIV_MISMATCH when SH != Tgas - Te."""
+    a, b = 1000.0, 1100.0
+    S = {k: [] for _, k in TRACE_KEYS}
+    S["compressor_frequency"] = [(900.0, 31.0), (1049.0, 0.0)]
+    S["main_eev"] = [(900.0, 80.0), (1055.0, 350.0)]
+    S["suction_superheat"] = [(900.0, 2.0), (1044.0, -0.8)]
+    S["suction_gas"] = [(900.0, 3.0), (1044.0, 0.5)]
+    S["low_pressure_saturation"] = [(900.0, 1.0), (1044.0, 1.3)]
+    S["water_inlet"] = [(900.0, 42.0), (1020.0, 42.5)]
+    S["cooling_coil_condenser_liquid"] = [(900.0, 38.0), (1020.0, 37.5)]
+    evs = trace_events(S, a, b)
+    chk("trace: 4 timestamps in [1000, 1100), pre-window values carried",
+        [e["t"] for e in evs] == [1020.0, 1044.0, 1049.0, 1055.0] and evs[0]["vals"]["hz"] == 31.0 and abs(evs[0]["ret_liq"] - 5.0) < 1e-9)
+    chk("trace: 1044 carries no SKEW against 900 (>30 s), 1049 (Hz=0, 5 s after SH=1044) carries no SKEW (5 s <= TRACE_SKEW_S)",
+        evs[1]["flags"] == [] and evs[2]["flags"] == [])
+    # Now shift Hz stop to 1051 (7 s after SH=1044) and keep Tgas - Te = +0.5 while SH = -0.8 (mismatch -1.3 K)
+    S2 = dict(S, compressor_frequency=[(900.0, 31.0), (1037.0, 31.0), (1051.0, 0.0)], suction_gas=[(900.0, 3.0), (1044.0, 1.8)])
+    evs2 = trace_events(S2, a, b)
+    ev1044 = next(e for e in evs2 if e["t"] == 1044.0)
+    chk("trace: 1044 flags SKEW(7s) against 1037 and DERIV_MISMATCH(-1.3K) when SH=-0.8 vs Tgas-Te=+0.5",
+        "SKEW(7s)" in ev1044["flags"] and "DERIV_MISMATCH(-1.3K)" in ev1044["flags"])
+    tout = captured(cmd_trace, S2, a, b)
+    chk("trace report prints header, event rows, and flag explanation",
+        "ret-liq" in tout and "SKEW(7s)" in tout and "DERIV_MISMATCH(-1.3K)" in tout)
+    # raw --detail prints bus-precision ret-liq when BUS_LIVE >= 10
+    R_det = [(0, {"compressor_frequency": 45, "main_eev": 180, "suction_superheat": 3.5, "evaporator_coil": -2.5,
+                  "ambient": 1.0, "heat_output": 8.0, "electrical_power": 2500, "discharge_minus_outlet": 5.5,
+                  "water_inlet": 40.5, "curve_target": 46, "water_outlet": 44.5, "low_pressure_saturation": -6.0,
+                  "suction_gas": -2.5, "cooling_coil_condenser_liquid": 37.5, "discharge_gas": 50.0, BUS_LIVE: 25}),
+             (30, {"compressor_frequency": 45, "main_eev": 180})]
+    dout = captured(cmd_raw, R_det, {"floor": [(0, 35)], "limit": [(0, 80)], "global_min": [(0, 70)], "opening": [(0, 200)], "period": [(0, 25)], "r08": [(0, 45)]}, [], True)
+    chk("raw --detail prints out, Te, liq, dis, ret-liq at 0.1 K on bus-live rows", "ret-liq" in dout and "  3.0 " in dout and " 44.5 " in dout)
+
+
+def selftest_eevfloor(chk):
+    """eevfloor_audit and cmd_eevfloor: pinned spans (EEV <= 82), SH/DmO start->end trends, defrost outcome, pre-defrost 5 min."""
+    Te = {"floor": [(0, 35)], "limit": [(0, 80)], "global_min": [(0, 70)], "opening": [(0, 200)], "period": [(0, 25)], "r08": [(0, 45)]}
+    row = lambda hz, eev, sh, dmo, pr=0.0, out=48.0, bus=25: {
+        "compressor_frequency": hz, "main_eev": eev, "suction_superheat": sh, "discharge_minus_outlet": dmo,
+        "ambient": pr, "water_outlet": out, BUS_LIVE: bus}
+    # Run 1 (0..11): boost 0..1 (eev 180), pinned 2..7 (6 rows = 3.0 min, SH 2.1->1.6, DmO 10.0->8.0), defrost at 8..9 (eev 450), off 10..11
+    spec = ([row(44, 180, 5.0, 5.0)] * 2
+            + [row(35, 80, 2.1, 10.0), row(35, 80, 2.0, 10.0), row(35, 80, 1.9, 9.5),
+               row(35, 80, 1.8, 9.0), row(35, 80, 1.7, 8.2), row(35, 80, 1.6, 8.0)]
+            + [row(45, 450, 15.0, 2.0)] * 2 + [row(0, 350, 5.0, 0.0)] * 2)
+    rows = [(i * GRID, r) for i, r in enumerate(spec)]
+    onsets = [8 * GRID]
+    spans, pre = eevfloor_audit(rows, Te, onsets)
+    chk("eevfloor: 1 pinned span of 3.0 min ending in defrost, SH 2.0->1.6, DmO 10.0->8.0",
+        len(spans) == 1 and spans[0]["min"] == 3.0 and spans[0]["sh_min"] == 1.6
+        and abs(spans[0]["sh_start"] - 2.05) < 1e-9 and abs(spans[0]["sh_end"] - 1.65) < 1e-9
+        and abs(spans[0]["dmo_start"] - 10.0) < 1e-9 and abs(spans[0]["dmo_end"] - 8.1) < 1e-9
+        and spans[0]["outcome"].startswith("defr "))
+    chk("eevfloor: pre-defrost 5 min captures last pinned samples and flags pinned",
+        len(pre) == 1 and pre[0]["sh_min"] == 1.6 and pre[0]["sh_end"] == 1.6 and pre[0]["eev_end"] == 80)
+    out = captured(cmd_eevfloor, rows, Te, onsets)
+    chk("eevfloor report prints span, summary, and pre-defrost table",
+        "PINNED" in out and "sag>=1.5K: 1" in out and "pre-defrost: 1 onsets (1 pinned)" in out)
 
 
 def selftest_aux_hourly(chk):
@@ -2549,7 +2847,8 @@ def main():
     if cmd == "cycle":
         need_cycle(" ".join([cmd] + [f'"{x}"' for x in args[1:3]]))
     T = timeline()
-    S, last = pull(a, b, ENTITIES + EXTRA_ENTITIES.get(cmd, []), cache)
+    extra_key = "raw_detail" if (cmd == "raw" and "--detail" in args) else cmd
+    S, last = pull(a, b, ENTITIES + EXTRA_ENTITIES.get(extra_key, []), cache)
     end = data_end(b, last)
     if end <= a:
         sys.exit(f"no data in the window: the recorder's newest row is {cet(last, '%Y-%m-%d %H:%M:%S')}")
@@ -2571,7 +2870,11 @@ def main():
     elif cmd == "daily":
         cmd_daily(rows, T, onsets)
     elif cmd == "raw":
-        cmd_raw(rows, T, onsets)
+        cmd_raw(rows, T, onsets, "--detail" in args)
+    elif cmd == "trace":
+        cmd_trace(S, a, b if last is None else min(b, last + 0.001))
+    elif cmd == "eevfloor":
+        cmd_eevfloor(rows, T, onsets)
     elif cmd == "window":
         cmd_window(rows, T, onsets)
     elif cmd == "tariff":
