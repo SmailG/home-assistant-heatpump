@@ -544,9 +544,6 @@ input_boolean:
   heat_pump_mild_floor_enabled:
     name: Heat pump mild-weather target floor
     icon: mdi:thermometer-plus
-  heat_pump_mild_floor_initialized:
-    name: Heat pump mild-weather floor helpers initialized
-    icon: mdi:check-circle-outline
   heat_pump_tariff_history_loaded:
     name: Heat pump tariff meters hold the record since 12-02
     icon: mdi:database-check-outline
@@ -591,7 +588,7 @@ input_number:
   # The room-high trim applies only to a block whose forecast mean ambient is at or under this: the curve is long at the cold end (room
   # 24.2-24.3 at probe 0-3) and in band at the mild end at P23 39 (23.9-24.1 at probe 7-11, findings 12-16 15:5x). Replayed on 12-09..12-16:
   # with the gate the warm blocks after a cold night (12-10 07:00 and 13:00, 12-13 13:00) keep 39, the cold 22:00 and 07:00 ones still get 38.
-  # Away curve while the house is empty (owner 12-18). Created at 30 (8 steps under base 38, 4.8 K less water at P24 6).
+  # Away curve in the lower-tariff blocks while the house is empty (owner 12-18, 12-25); in the higher-tariff blocks the rule writes P23's minimum.
   # No `initial`: a later edit survives a restart.
   heat_pump_away_p23:
     name: Heat pump away curve (P23)
@@ -599,12 +596,6 @@ input_number:
     max: 40
     step: 1
     icon: mdi:bag-suitcase
-  heat_pump_away_saved_p23:
-    name: Heat pump P23 saved when away was turned on
-    min: 0
-    max: 40
-    step: 1
-    icon: mdi:content-save
   heat_pump_trim_ambient_max:
     name: Heat pump room-high trim only when the block's forecast ambient is at or under
     min: -10
