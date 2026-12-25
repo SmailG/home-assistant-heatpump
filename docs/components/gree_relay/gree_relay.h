@@ -18,6 +18,7 @@ class GreeRelay : public Component {
   void setup() override;
   void loop() override;
   float get_setup_priority() const override;
+  void set_allowed_client(const char *ip) { this->allowed_client_ = ip; }
 
  protected:
   static constexpr size_t kSlots = 4;
@@ -66,6 +67,7 @@ class GreeRelay : public Component {
   Phase phase_{Phase::kIdle};
   uint32_t deadline_{0};
   uint32_t self_addr_{0};
+  const char *allowed_client_{""};
   uint32_t bcast_addr_{0};
   uint32_t last_open_attempt_{0};
 };

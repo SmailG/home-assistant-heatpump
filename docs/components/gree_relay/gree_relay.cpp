@@ -199,6 +199,8 @@ void GreeRelay::read_client_() {
   uint32_t from_addr = 0;
   if (socket::sockaddr_to_ipv4(reinterpret_cast<struct sockaddr *>(&from), &from_addr) && from_addr == this->self_addr_)
     return;  // our own scan broadcast, delivered back to port 7000
+  if (from_addr != inet_addr(this->allowed_client_))
+    return;  // the hub forwards between WireGuard peers, so any of them could command the indoors
   this->client_ = from;
   this->client_len_ = from_len;
   this->have_client_ = true;

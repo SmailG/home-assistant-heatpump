@@ -171,10 +171,11 @@ external_components:
       type: local
       path: components
 
-# Gree/EWPE indoor adapters on the home LAN. UDP 7000, reached from the LAN or from
-# WireGuard (10.88.0.10). Forwards by adapter MAC and re-learns the IP from a scan
+# Gree/EWPE indoor adapters on the home LAN. UDP 7000, reached over WireGuard
+# (10.88.0.10) from allowed_client only. Forwards by adapter MAC and re-learns the IP from a scan
 # when the cached address stops answering. Wi-Fi only: no UART, no GPIO.
 gree_relay:
+  allowed_client: 10.88.0.11   # the Odroid (Home Assistant); every other sender is dropped
 
 # ---- Decoded values (block 0x0000, one reply about every 2.4 s). HA stores a row only when a value changes.
 globals:
