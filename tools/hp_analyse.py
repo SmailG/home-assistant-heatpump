@@ -861,14 +861,14 @@ def off_decay(rows, probe=None):
 
 
 def cmd_offdecay(rows, probe=None):
-    print("medians at each minute after the compressor stops, by the valve's standby park (steps); C, Te-pr = Te - ambient probe")
-    print(f"{'park':>5} {'min':>5} {'n':>4} {'Te':>6} {'Te-pr':>6} {'coil':>6} {'liq':>6} {'out':>6} {'probe':>6}")
+    print("medians at each minute after the compressor stops, by the valve's standby park (steps); C, Te-pr = Te - ambient probe, Te-c = Te - coil (vapour still condensing in the coil holds Te above it)")
+    print(f"{'park':>5} {'min':>5} {'n':>4} {'Te':>6} {'Te-pr':>6} {'Te-c':>6} {'coil':>6} {'liq':>6} {'out':>6} {'probe':>6}")
     for park, P in sorted(off_decay(rows, probe).items()):
         for m in OFFDECAY_MIN:
             V = [p[m] for p in P if m in p and p[m]["te"] is not None and p[m]["probe"] is not None]
             if V:
                 col = lambda k: q([v[k] for v in V if v[k] is not None])
-                print(f"{park:>5} {m:>5} {len(V):>4} {col('te'):>6} {q([v['te'] - v['probe'] for v in V]):>6} {col('coil'):>6} {col('liq'):>6} {col('out'):>6} {col('probe'):>6}")
+                print(f"{park:>5} {m:>5} {len(V):>4} {col('te'):>6} {q([v['te'] - v['probe'] for v in V]):>6} {q([v['te'] - v['coil'] for v in V if v['coil'] is not None]):>6} {col('coil'):>6} {col('liq'):>6} {col('out'):>6} {col('probe'):>6}")
 
 
 def off_buckets(P):
@@ -2613,7 +2613,7 @@ def selftest_offdecay(chk):
     chk("offdecay: values are read at the minute after the stop", D[80][0][3]["te"] == 6 and D[80][0][5]["liq"] == 30)
     chk("offdecay: a minute past the period's end is absent", 10 not in D[80][0])
     chk("offdecay: without --probe the cold period counts", len(off_decay(rows)[80]) == 2)
-    chk("offdecay report: a row per park and minute", "350     3    1    6.0    0.0" in captured(cmd_offdecay, rows, (4, 9)))
+    chk("offdecay report: a row per park and minute", "350     3    1    6.0    0.0    4.0    2.0" in captured(cmd_offdecay, rows, (4, 9)))
 
 
 def selftest_offperiods(chk):

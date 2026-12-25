@@ -18,8 +18,8 @@ In order. Items 1 to 3 are tool work on data already on disk; nothing here is a 
 ## Pending owner decisions (device changes)
 
 - **Away heats only in the lower tariff (12-25): the first Away is the judge.** `hp_analyse.py tariff` starts high = 0 while the return stays above 14 C (0 C outside and above); read back the first P23 = 0 write, never tried on this pump. Findings 12-25.
-- **Mild floor: on or off?** One decision per block since 12-25, toggle off, target 35. Evidence for about 38 above 9 C outside: `roomhold`, findings 12-25. Owner's switch on the dashboard.
-- **Standby valve position (A42) 80 or back to the factory 350: owner's decision.** No gain at 4 to 9 C (`hp_analyse.py offdecay`, 15 against 40 stops); no off period at probe <= +2 C and no defrost yet, no watcher. Recommendation 350. If kept: judge the first cold night with `offdecay ... --probe -5 2`. Findings 12-25, review of A42.
+- **Mild floor: on at 38 since 12-25 05:11 (owner).** Not yet engaged; read back the first block it takes over (coldest forecast hour above about 8 C at P23 38, 10 C at P23 40): P05 38, P22 off, and back on at the next block. Findings 12-25 05:13.
+- **Standby valve position (A42) 80: judge it on the first cold night (forecast 12-26 22:00 to 12-27 morning), then keep or go back to 350 (owner).** Made for stops at probe <= +2 C, where it has none yet; mild weather cannot show it. `hp_analyse.py offdecay "2026-12-26 20:00" TO --probe -5 2` against the baseline Te-c 3.1 / 2.1 / 1.4 K at 5 / 10 / 15 min. No watcher. Findings 12-25 05:13.
 
 - **C14 C-phase current compensation 8.2 A since the 2.2.0 update** (C13 0.3 A; both 0.0 before): unknown effect on this single-phase unit; watch `hydro` machine current and W at 49 Hz, then decide whether to put 0.0 back at the display: reference doc § Open; findings 12-14 16:23.
 

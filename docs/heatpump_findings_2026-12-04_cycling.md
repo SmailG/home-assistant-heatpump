@@ -4550,3 +4550,50 @@ Audited the 350-step main electronic expansion valve (EEV) parking, post-stop ne
 - **Two things the 12-18 record did not weigh.** The compressor spec (item 11) wants suction and discharge pressure fully balanced before a restart, which argues for a more open park; Te's plateau says they settle at 80 too, in this weather. And in the cold the coil sits at 0.0 C for the first minutes of the stop, consistent with frost melting (inference): less heat reaching it would not be a gain.
 - **Harm: none seen.** 119 starts, 0 faults, 0 defrosts from 12-18 21:36 to 12-25 04:55; no off period at probe <= +2 C.
 - **Recommendation (owner's decision):** back to the factory 350 (`parameter_group_6` index 5 = 175). The step is mechanically sound and was staged well, but its benefit is not shown, and cold operation at 80 is untested with no watcher. If it is kept for the cold test, the judge is `offdecay --probe -5 2` against the cold column above, not `offperiods` coil dT.
+
+### 2026-12-25 05:13: correction to the 04:55 A42 review: its verdict is withdrawn; 80 is untested in the weather it was made for (owner 04:59: "the 80 step was i think for the cold weather")
+
+Read in full: the 12-18 session that made the change (13:59 to 23:58). It set out to stop heat drifting to the coil in stops at probe <= +2 C, said before Stage 2 that mild off periods already decay cleanly at 350, and asked for 5 to 10 cold cycles before any verdict. The mild null in the 04:55 entry is what it predicted, not evidence against it.
+
+**Withdrawn from the 04:55 entry:**
+
+- "Prediction B fails": B is for probe <= +2 C only. No such off period exists at park 80.
+- "The low side is full before the valve parks" as a rebuttal: true for both parks, and the session relied on it for the restart pressure. Its claim is about the 15 to 20 minutes after.
+- "Two things the 12-18 record did not weigh": it weighed both. Pressure balance before restart (17:52) and the lost passive frost melt (21:25, as the tradeoff to watch).
+- The recommendation to go back to 350.
+
+**Why mild data cannot decide it.** The session's own judge is Te - coil (new `offdecay` column Te-c; C, medians):
+
+| min after stop | 350, probe 4 to 9 (15 stops) | 80, probe 4 to 9 (64 stops, 12-18 22:15 to 12-25 04:50) | 350, probe -5 to 2 (27 stops): the baseline |
+|---|---|---|---|
+| 1 | 3.6 | 3.1 | 3.5 |
+| 3 | 2.0 | 1.9 | 3.6 |
+| 5 | 1.8 | 1.7 | 3.1 |
+| 10 | 1.2 | 1.2 | 2.1 |
+| 15 | 1.0 | 1.1 | 1.4 |
+
+The two mild columns agree, so the park shows no effect there; the cold column stands apart and reproduces what the session saw (Te flat 2.6 K above ambient for 15 min, coil 0.0 to 2.2 C).
+
+**What the idea still has to show.** Three legs:
+
+| leg | state |
+|---|---|
+| liquid seal lost during the stop | falsified by the session itself before Stage 2 (liquid approach normal by minute 4.5) |
+| direct heat saved | small by its own estimate, 20 to 50 Wh a stop |
+| slower cold start (diluted oil) | never measured. `gap` table B at park 350, cold against mild: 37-43 Hz 0-3 min ofid 0.323 against 0.349; 44-52 Hz 3-8 min 0.421 against 0.450; 8-15 min 0.476 against 0.477. A deficit of about 7 % in the first 8 min, gone after; a cold shell explains it as well. Table C, cold, by off length: 0.334 after 10-20 min (143 rows), 0.309 after 20-40 min (26 rows): the right direction, too few rows |
+
+At probe 4 to 9 the runs at 80 read higher ofid than at 350: 0.384 against 0.349 (0-3 min), 0.471 against 0.450 (3-8), 0.505 against 0.477 (8-15). Not attributed to the park: the gain does not fade with run age as a start effect would, and the 80 group holds other days and settings (Away, P01 7, P24 7).
+
+**Prediction for the first cold night at 80** (Home Assistant forecast read 05:05: under +2 C from about 22:00 on 12-26, -2.6 C at 04:00 on 12-27). Judge: `offdecay "2026-12-26 20:00" TO --probe -5 2`, at least 5 stops, against the baseline column.
+
+- Works: Te-c at 5, 10 and 15 min at least 0.5 K under 3.1 / 2.1 / 1.4, and Te - ambient falling after minute 3 in place of flat at 2.6 K. Then `gap --probe -5 2` table B, 0-3 and 3-8 min, for the start.
+- Does not work: Te-c within 0.5 K of the baseline. Then 80 buys nothing and 350 is the default.
+- Stop early: a fault, a wet-suction or discharge-collapse alert, or more defrosts than the baseline's 0.15 per compressor-hour (3 in 20.5 h, too few to judge on one night).
+
+**Recommendation (owner's decision): keep 80 through that night, then decide.** Nothing read makes 80 unsafe in the cold: defrost has its own opening (A39), the valve moves to the run's opening 9 to 15 s before the compressor turns. A defrost and a cold start at 80 have still not been seen.
+
+### 2026-12-25 05:13: after the 05:00 reboot; dashboard tiles live; mild floor on at 38
+
+- Reboot (up 05:00:31): the heating rule did not fire, no write script ran, the shadow is unchanged, MQ attached 05:03:15, the AC relay answers.
+- Dashboard: one Cycle and one Defrost tile in place of six, md5 checked, read on screen.
+- Mild floor (owner 04:48 "yes do it"): fixed target 38 set 05:11:21, switched on 05:11:25. The rule ran on both edits, its first runs on Home Assistant, and wrote nothing: the shadow is unchanged (P22 on, P23 40, P05 44). Expected: the block's coldest forecast hour is 2.6 C, far under the 10 C where 38 would take over. The write path itself is still unproven.
