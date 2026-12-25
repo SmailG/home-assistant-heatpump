@@ -17,7 +17,8 @@ In order. Items 1 to 3 are tool work on data already on disk; nothing here is a 
 
 ## Pending owner decisions (device changes)
 
-- **One heating rule instead of three** (proposed 12-25, findings that day): remove the mild floor with its scripts, helpers and start triggers; make Away an input of the P23 rule (no saved P23); slope (P24) 7 while the room is more than 0.8 K under room_low. Waits for the owner's go.
+- **Away heats only in the lower tariff (12-25): the first Away is the judge.** `hp_analyse.py tariff` starts high = 0 while the return stays above 14 C (0 C outside and above); read back the first P23 = 0 write, never tried on this pump. Findings 12-25.
+- **Mild floor: on or off?** One decision per block since 12-25, toggle off, target 35. Evidence for about 38 above 9 C outside: `roomhold`, findings 12-25. Owner's switch on the dashboard.
 - **Standby valve position (A42) 80: first defrost and first off period at probe <= +2 C, unguarded** (no watcher). When either has happened: `hp_analyse.py defrosts`, `alerts` and `offperiods` from "2026-12-18 21:36", against the 27 cold off periods 12-16 23:35 to 12-18 19:05.
 
 - **C14 C-phase current compensation 8.2 A since the 2.2.0 update** (C13 0.3 A; both 0.0 before): unknown effect on this single-phase unit; watch `hydro` machine current and W at 49 Hz, then decide whether to put 0.0 back at the display: reference doc § Open; findings 12-14 16:23.

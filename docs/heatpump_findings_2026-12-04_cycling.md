@@ -4497,3 +4497,34 @@ Audited the 350-step main electronic expansion valve (EEV) parking, post-stop ne
   The mild bands run about 0.2 K cooler and do not keep falling. The table mixes P23 38 to 40 and includes the floor's own hours. The 12-18 drop to 23.5 had P23 cut to 38 at 16:00 with the room already low, which the same evening's rule fix removed.
 - **Away and recovery.** Restart differential (P01) was 7 from 12-20 11:27 to 12-23 12:57, which is why the return sat 6 to 7 K under the target without a start until 12-22 18:23. The room fell to 21.2. After it, slope (P24) 7 with P23 40 from 14:46 to 20:58 raised the room about 0.22 K/h (15:00 to 21:00); slope 6 with P23 40 then gave about 0.05 K/h (22:00 to 09:00). At base 38 + raise 2 the rule sits on P23's maximum of 40, so it has nothing left for a recovery.
 - **A42 = 80.** Still no off period at probe <= +2 C and no defrost since the write (`offperiods`, `defrosts`, 12-18 21:36 to 12-25 04:00).
+
+### 2026-12-25 04:37: two corrections to the 12-25 04:21 entry, and one heating rule (owner 04:27: "away mode should only run the heat pump in lower tariff blocks")
+
+- **Correction, mild floor.** The 04:21 table pooled the floor's own hours with the curve's, and most mild hours were the floor's, so it did not show that the floor was not needed. Split by setting (`hp_analyse.py roomhold "2026-12-10 00:00" "2026-12-20 11:00"`, new subcommand):
+
+| probe C | setting | hours | spans | room K/h | room C | water mean C |
+|---|---|---|---|---|---|---|
+| 9 to 12 | curve 40/6 | 10 | 3 | -0.036 | 23.75 | 35.4 |
+| 9 to 12 | curve 38/6 | 4 | 2 | -0.052 | 23.70 | 34.5 |
+| 9 to 12 | fixed 38 | 2 | 2 | -0.006 | 24.00 | 37.2 |
+| 12 to 15 | curve 40/6 | 3 | 2 | -0.064 | 23.66 | 34.8 |
+| 12 to 15 | fixed 38 | 5 | 3 | +0.025 | 24.08 | 36.5 |
+| 15 to 18 | fixed 38 | 4 | 1 | -0.008 | 24.02 | 36.7 |
+
+  Above about 9 C the curve let the room fall even at P23's maximum of 40, and the fixed 38 held it. Few hours and 1 to 3 spans per cell, sun and wind not separated: it supports keeping the floor, it does not size it.
+- **Correction, recovery.** The 0.22 against 0.05 K/h after Away is not evidence for slope (P24) 7: the first span started 2 K under the band, the second 0.7 K under it, in different weather. No slope step is built.
+- **Built.** `heat_pump_tariff_p23_schedule` is now the only automation that writes heating settings (P23, P05, P22). It replaces `heat_pump_away`, `heat_pump_mild_target_floor_control` and `heat_pump_mild_floor_init`, computes everything from the current state, saves nothing, and has no start trigger. Away: P23 0 in a higher-tariff block, the away curve (25) in a lower one. Mild floor: decided once per block, only when the curve is under the floor at the block's coldest forecast hour; its toggle stays off.
+- **Away by the measured control formulas** (target = 20 + P24/10 x (P23 - ambient), clamped 20 to 70; start at return = target - P01 - 1), P24 6, P01 5:
+
+| outside C | higher block: target / starts at return | lower block (25): target / starts at return |
+|---|---|---|
+| -10 | 26 / 20 | 41 / 35 |
+| -5 | 23 / 17 | 38 / 32 |
+| 0 | 20 / 14 | 35 / 29 |
+| 5 | 20 / 14 | 32 / 26 |
+| 10 | 20 / 14 | 29 / 23 |
+
+  So in hard frost with a cooled house the compressor can still start in a higher block; that is kept as frost protection. The lowest P23 ever written to this pump is 23 (12-14 reset) and 25 (12-20): 0 is inside the manual's range and has not been tried.
+- **Tests.** `tools/test_heating_rule.py` runs the YAML itself against a simulated clock, forecast, room and pump; 19 mutants. Replay on the hourly record 12-09 to 12-25 without the away days (observed ambient in place of the forecast, 52 blocks): 33 writes with the floor off, 40 with it on, fixed target in 6 blocks (12-18 13:00 and 16:00, 12-19 07:00, 13:00 and 16:00, 12-20 07:00).
+- **Prediction for the first Away.** Higher blocks: 0 compressor starts while the return stays above the table's figure. Judge with `hp_analyse.py tariff` (new columns, starts high / low); control 12-20 12:00 to 12-23 12:00 under the old Away: 5 starts in higher blocks, 6 in lower.
+- **Deployed 04:38, Away off, floor off.** MQ attached 04:39:57, the rule is on, the three old automations read unavailable (registry leftovers), no write script ran, shadow against 04:37: 0 changes; the relay answers from inside the Home Assistant container. The rule has not run on Home Assistant itself yet: the first scheduled run is 12-25 07:00.
