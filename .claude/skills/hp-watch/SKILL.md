@@ -23,6 +23,7 @@ recorded failure (findings 12-08 09:50, 11:10; `.claude/rules/watchers-arming.md
 
 ```bash
 bash tools/param_watch.sh GROUP INDEX REVERT_STORED selftest                       # predicates on fixed values
+bash tools/test_param_watch.sh                                                     # end to end on a stub recorder and cloud (about 10 s); after any edit
 AT="<CET defrost>" DRY=1 bash tools/param_watch.sh GROUP INDEX REVERT_STORED replay # must print "decision: none"
 AT="<CET start>"   DRY=1 bash tools/param_watch.sh ... replay                        # must print "decision: none"
 ONSET_WINDOW=18000 AT="2026-12-05 00:05" DRY=1 bash tools/param_watch.sh ... replay  # must print a REVERT (the must-fire control)
@@ -33,6 +34,7 @@ ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 FROM="<CET>"
 - A replay at two chosen instants is not a proof: the 12-08 09:50 watcher passed one and reverted falsely twice.
 - Run the watcher **on the Odroid** (`LOCAL=1`, copy `param_write.py` and `shadow_read.py` next to it). The ZeroTier link from the Mac
   dropped three times on 12-07 and twice on the morning of 12-08 while the Odroid ran on; the Mac sleeps. Detach with `( nohup cmd >/dev/null 2>&1 & )`: macOS has no `setsid`.
+- After arming, read the first lines of its log: "armed: ... reads N now". "NOT ARMED" names what is missing.
 - One watcher at a time on the device. It is armed before the first start that can exercise the change, and it is named in the
   timeline row of the write. A Monitor expires after 30 min and cannot write: it never guards a write.
 - Never overwrite a running watcher's file on the Odroid (bash reads a script as it executes); deploy under a new name or after it ends.

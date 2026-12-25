@@ -190,7 +190,7 @@ bash tools/hp_wait.sh test && SINCE="$(date +'%Y-%m-%d %H:%M')" TIMEOUT_MIN=240 
   what `tools/hp_analyse.py` does. The recorder starts 2026-12-02 and keeps 60 days. The room is `sensor.wifi_t_h_temperature`, which
   only `hp_analyse.py room` reads: hourly means from the recorder's `statistics` table.
 - `weather.home` in the recorder holds current conditions only (no forecast attributes): "will tonight reach −5" is judged from the probe trend and the owner.
-- There is no linter and no repo-wide test suite; the tools carry their own checks (`hp_analyse.py selftest`, `param_watch.sh … selftest`, `hp_wait.sh test`, `shadow_snapshot.sh selftest`, `tools/sniffer_decode_test.cpp`, `python3 -I tools/test_param_write.py` for the DP 118 write path, `tools/test_heating_rule.py` for the heating rule). A Home Assistant change is verified on the live system: config check, restart, log, then the entity state or a shadow read.
+- There is no linter and no repo-wide test suite; the tools carry their own checks (`hp_analyse.py selftest`, `param_watch.sh … selftest` and `tools/test_param_watch.sh` (end to end), `hp_wait.sh test`, `shadow_snapshot.sh selftest`, `tools/sniffer_decode_test.cpp`, `python3 -I tools/test_param_write.py` for the DP 118 write path, `tools/test_heating_rule.py` for the heating rule). A Home Assistant change is verified on the live system: config check, restart, log, then the entity state or a shadow read.
 
 ## Current state, 2026-12-25 05:13
 
