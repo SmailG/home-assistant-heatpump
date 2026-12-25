@@ -4701,3 +4701,24 @@ Corrects the 05:43 entry. Template entities restore their own last saved state a
 - **Unavailable gap:** `binary_sensor.heat_pump_compressor_running` now holds its last value while the frequency has none. In a long outage of both the bus and Tuya it therefore shows the last known state; the no-reading alert covers that.
 - Proof on a throwaway HA 2026.11.3 with no pump connection, old and new sensor side by side (real starts / old count / new count): readings lost in a run 1 / 2 / 1; clean restart in a run with late readings 1 / 2 / 1; second real start still counted 2 / 3 / 2. Killed with an old save: the false off appears with both sensors, so only the longer stop time covers it; a power cut or crash still can produce one.
 - Not yet seen on the live system: a 05:00 reboot in the middle of a run with the new setting (next reboot 12-27).
+
+### 2026-12-25 09:31: one heating curve run from Home Assistant: design, replay, predictions (owner 08:39, 09:06, 09:20); built on branch `weather-curve`, not live
+
+Owner: "a throttle feature on the HA side which would work with the p23 parameter", "incorporate the tariffis saving into this so its a single feature. Then git rid of mild weather toggle and related controls and logic", "4 updates was only due to tariff block switches".
+
+- **Why.** Holding the room needs about 38 C of water from about +8 C up and a rising line below. One straight curve cannot do both, and at slope (P24) 6 the reference point (P23) needed in mild weather is at or over its limit of 40.
+- **Rule.** water = line through the water at +5 C and at -5 C, never under the mild water, plus tariff shift, plus 1.5 K per K of room error (at most 2 K). P23 = outdoor + (water - 20) / slope. Runs at half past every hour, at the tariff boundaries, on an edit, a slope change and Away. No forecast, nothing saved. It switches the curve (P22) on when it is off.
+- **Start values (setpoint estimates, unchecked):** 46.5 C at -5, 40.5 at +5, mild 38, tariff shift 0.6 K, room target 24.0, Away cut 8.5 K. `roomhold` cells above 9 C hold 1 to 10 hours, and there is one hour under -6 C.
+- **Replay** (`tools/test_heating_rule.py replay`, 12-09 to 12-25, start values; the recorded room did not see the new water, so the room term is not judged):
+
+| Slope (P24) | Writes a day | Over 1 K off, under 8 C | Over 1 K off, 8 C and over |
+|---|---|---|---|
+| 6 | 3.0 | 8 % | 60 % |
+| 7 | 7.5 | 0 % | 21 % |
+| 8 | 8.6 | 2 % | 13 % |
+
+- **Found on the way:** the live rule does not see Friday night after midnight as preload for Saturday (`h < 7 and wd <= 4`). Harmless with its four runs, fixed in the new rule.
+- **Proof:** 15 tests, 47 of 47 mutants caught, Home Assistant's config check on the live version from a separate folder (first commit; repeat before the deploy).
+- **Predictions:** room 23.8 to 24.2 in every outdoor band (`room`, `roomhold` label "HA curve"); no fall over 0.03 K/h at 9 to 15 C; no clear change in consumption; 6 to 11 P23 writes a day.
+- **Changes for the owner to know:** the room is read every hour and not only at the boundaries; Sundays and Saturday night run on the plain curve, about 0.7 K more water than now; the heating curve switch no longer stays off.
+- **Switch-over, after the cold night and on the owner's go, compressor off:** shadow snapshot; merge, deploy, config check, restart; with the rule idle (new helpers at their minimum) write P23 to the computed value, then slope 8, never the other order (8 with P23 40 is 48 C at +5); fill in the helpers, the -5 C water last; read back the first write, the shadow diff and the next half-hour run; timeline rows for P24 and `ha_curve,1`; repeat the Away test. Back: `ha_curve,0`, revert the merge, P24 6 first and then P23 38.
