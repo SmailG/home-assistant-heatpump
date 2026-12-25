@@ -4741,3 +4741,16 @@ Owner: "a throttle feature on the HA side which would work with the p23 paramete
 - **Measured now** (`tariff`, weekdays 12-10 to 12-18): 49 to 62 % of the electricity in the lower tariff, about 30 kWh a day. About 7 points more is about 2 kWh a day moved, about 0.2 KM a weekday at the rate gap in the `tariff` costs (about 0.10 KM/kWh), before the small loss from warmer water at night.
 - **Prediction:** room 0.2 to 0.4 K lower at 22:00 than at 07:00 on weekdays. Basis: at 9 to 12 C the room fell about 0.05 K/h with the water mean about 2 K short (`roomhold`, 14 hours in 5 spans). Judge: `tariff` low share and `room` at 07:00, 13:00, 16:00 and 22:00 over at least five weekdays. If the room goes under 23.5 in a higher block, lower the shift first.
 - 16 tests, 50 of 50 mutants caught.
+
+### 2026-12-25 13:00: heating curve, independent review and the fixes (branch `weather-curve`, not live)
+
+- **Bug, fixed:** Home Assistant (2026.11.3, `automation/entity.py` line 503) renders an automation's top-level `variables` when the trigger fires, before a queued run waits its turn. Away switched on and off within one write left P23 at 0 until the next run (up to 60 min). The guard and the variables are action steps now.
+- **Proof in a disposable Home Assistant 2026.11.3** with a simulated pump (5 s a write), P23 starting at the wanted 27: Away on, off 1 s later: old version ends at 0, new at 27. Run by hand with the curve not filled in: old writes 27, new leaves the value.
+- **The rule live now has the same shape** (`mode: queued`, top-level `variables`): leave Away on for at least 30 s before switching it back.
+- **Alert:** the "changed outside Home Assistant" alert excuses only P23 and P22 after a rule write; a stamp that covered every parameter would hide a change at the app several times a day.
+- **Room reading:** no age limit. The sensor reports on change only; gaps between changes reach 361 min in the record (105 of 506 over 2 h), so a limit would drop good readings. The logbook line gives the age.
+- **Limit of the mild water:** P23 ends at 40, so 38 C is reached up to 17.5 C outside at slope 8, 10 C at slope 6.
+- **`roomhold`** labels "HA curve N": the timeline row `ha_curve` takes a new number at every helper edit, 0 = off.
+- 21 tests, 53 of 53 mutants caught; config check of the final config files passed before these fixes, repeat at the deploy.
+- **Switch-over, replaces the order in the 09:31 entry:** (1) the rule's automation OFF, compressor off, shadow snapshot; (2) deploy, config check, restart, and switch the automation off again (`initial_state: true` turns it on at every start); (3) P23 to the computed value, then slope 8; (4) fill in all seven helpers; (5) automation on, read back the first run, shadow diff, timeline rows. Filling the helpers with the rule on would write from half-filled values.
+- **Back:** automation off, revert the merge, restart, automation off, set the old helpers by hand (base 38, raise 2, room high 24.3, low 23.8, trim 3, Away 25, mild floor target 38 and on), P24 6 first and then P23 38, `ha_curve,0` and a P23 row, automation on. Helpers restored after more than 7 days may start at their minimum (unchecked for YAML helpers).
