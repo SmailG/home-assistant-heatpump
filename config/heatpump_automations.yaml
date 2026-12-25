@@ -169,41 +169,41 @@
           sensor fault; consider reverting the last parameter change.
 
 # ---------------------------------------------------------------------------------------------------------------------------------
-# One heating rule, 2026-12-25 (owner 04:27 "away mode should only run the heat pump in lower tariff blocks"; one rule in place of the
-# P23 schedule, the Away automation and the mild-floor automation of 12-15 to 12-18). It works out all outputs from the current state on
-# every run, so nothing is saved or restored. It runs at 07:00, 13:00, 16:00, 22:00 (the four tariff boundaries, owner 12-16), 5 s after a
-# helper edit, and when Away or the mild floor is switched. No Home Assistant start trigger (owner 12-18 05:46).
-# EPBiH household winter clock: lower tariff 13-16 and 22-07 Monday to Saturday, all Sunday.
-# Curve ambient point (P23):
-#   Away, higher tariff   -> the entity's minimum (0): target 20 C at 0 C outside and above, 26 at -10. The compressor starts only when the return
-#                            falls to target - P01 - 1; the circulation pump keeps running (DP 1 off would stop it).
-#   Away, lower tariff    -> heat_pump_away_p23.
-#   room >= room_high and the block's mean forecast <= trim_ambient_max -> base - 1.
-#   room <  room_low, or a lower-tariff block with a higher one after it (preload) -> base + raise.
-#   otherwise             -> base. Clamped to the entity's min / max.
-# Mild floor (heat_pump_mild_floor_enabled, off by default): for a block whose coldest forecast hour still puts the curve under
-# heat_pump_mild_target_floor, the fixed heating target (P05 = floor, then P22 off) holds the water; decided once per block, never on a live
-# threshold (12-19: 8 switches in a day on the live target and room). Compared at the coldest hour, so the fixed target is never under the curve.
-# Not while Away, not at room >= room_high, not without a forecast. If Home Assistant stops in such a block, the fixed target stays.
-# Each write is checked by its read-back (api.py set_param); a failed one does not stop the others. Change the helpers, never P23.
+# One heating curve, run from Home Assistant (owner 2026-12-25 08:39 and 09:20: "a throttle ... with the p23 parameter", "incorporate the
+# tariffs saving into this so its a single feature"). It replaces the P23 tariff schedule and the mild-weather fixed target.
+#
+#   water = the curve at the outdoor temperature now: a straight line through the water at +5 C and at -5 C, never under the mild water
+#         + tariff: +shift in a lower-tariff block that a higher one follows, -shift in a higher-tariff block, 0 in the other lower ones
+#         + room:   1.5 K of water per K the room is under its target, at most 2 K either way; 0 without a room reading
+#   Away:   lower tariff -> the curve minus the Away cut; higher tariff -> P23 at its minimum, so the compressor stays off
+#   P23 = outdoor + (water - 20) / (P24 / 10), rounded, inside the entity's range; written when the live value is over 0.9 steps off
+#
+# The pump's own straight curve (P22 on, slope P24) carries the target between two runs, on the same probe this rule reads. P24 is read
+# live and never written here. Runs at half past every hour (the Odroid reboots at 05:00), at the tariff boundaries, 5 s after a helper
+# edit and when Away is switched; no Home Assistant start trigger (owner 12-18 05:46). Everything comes from the current state, nothing is
+# saved. If Home Assistant stops, P23 stays: warmer water if it gets colder, cooler if it gets milder.
+# A new helper starts at its minimum: with the -5 C water not above the +5 C water the rule does nothing, so set that one last.
+# EPBiH household winter clock: lower tariff 13-16 and 22-07 Monday to Saturday, all Sunday. Change the helpers, never P23.
 - id: heat_pump_tariff_p23_schedule
-  alias: "Heat pump: heating rule (Away, tariff block, room, forecast)"
+  alias: "Heat pump: heating curve (weather, tariff, room, Away)"
   initial_state: true
   mode: queued
   max: 10
   triggers:
+    - trigger: time_pattern
+      minutes: 30
+      id: weather
     - trigger: time
       at: ["07:00:00", "13:00:00", "16:00:00", "22:00:00"]
       id: boundary
     - trigger: state
       entity_id:
-        - input_number.heat_pump_tariff_p23_base
-        - input_number.heat_pump_tariff_p23_raise
-        - input_number.heat_pump_room_high
-        - input_number.heat_pump_room_low
-        - input_number.heat_pump_trim_ambient_max
-        - input_number.heat_pump_away_p23
-        - input_number.heat_pump_mild_target_floor
+        - input_number.heat_pump_water_at_minus_5
+        - input_number.heat_pump_water_at_plus_5
+        - input_number.heat_pump_water_mild
+        - input_number.heat_pump_tariff_shift
+        - input_number.heat_pump_room_target
+        - input_number.heat_pump_away_cut
       for: {seconds: 5}
       id: helper
     - trigger: state
@@ -216,16 +216,6 @@
       from: "on"
       to: "off"
       id: away
-    - trigger: state
-      entity_id: input_boolean.heat_pump_mild_floor_enabled
-      from: "off"
-      to: "on"
-      id: floor
-    - trigger: state
-      entity_id: input_boolean.heat_pump_mild_floor_enabled
-      from: "on"
-      to: "off"
-      id: floor
   conditions:
     - condition: template
       value_template: >
@@ -237,94 +227,48 @@
     - condition: template
       value_template: >
         {{ has_value('number.heat_pump_curve_ambient_point_p23') and has_value('number.heat_pump_curve_slope_p24')
-           and has_value('number.heat_pump_heating_target') and has_value('switch.heat_pump_heating_curve_p22') }}
+           and has_value('sensor.heat_pump_ambient_best')
+           and states('input_number.heat_pump_water_at_minus_5') | float(0) > states('input_number.heat_pump_water_at_plus_5') | float(99) }}
   variables:
     h: "{{ now().hour }}"
     wd: "{{ now().weekday() }}"
-    block_end_hour: "{{ 7 if (h >= 22 or h < 7) else (13 if h < 13 else (16 if h < 16 else 22)) }}"
-    block_end: >
-      {% set d = now().replace(minute=0, second=0, microsecond=0) %}
-      {% set e = d.replace(hour=block_end_hour) %}
-      {{ (e + timedelta(days=1) if e <= now() else e).isoformat() }}
-    away: "{{ is_state('input_boolean.heat_pump_away', 'on') }}"
-    floor_on: "{{ is_state('input_boolean.heat_pump_mild_floor_enabled', 'on') }}"
-    floor: "{{ states('input_number.heat_pump_mild_target_floor') | int }}"
-    base: "{{ states('input_number.heat_pump_tariff_p23_base') | int }}"
-    raise_by: "{{ states('input_number.heat_pump_tariff_p23_raise') | int }}"
+    amb: "{{ states('sensor.heat_pump_ambient_best') | float }}"
     room: "{{ states('sensor.wifi_t_h_temperature') | float(none) }}"
-    room_age_min: >
-      {% set st = states.sensor.wifi_t_h_temperature %}
-      {{ ((now() - (st.last_reported if st is not none and st.last_reported is defined else st.last_updated)).total_seconds() / 60) | round(0) | int if st is not none else -1 }}
-    room_high: "{{ room is not none and room >= states('input_number.heat_pump_room_high') | float }}"
-    room_low: "{{ room is not none and room < states('input_number.heat_pump_room_low') | float }}"
+    away: "{{ is_state('input_boolean.heat_pump_away', 'on') }}"
     low_tariff: "{{ wd == 6 or h >= 22 or h < 7 or 13 <= h < 16 }}"
     in_preload: >
-      {{ (h >= 22 and (wd <= 4 or wd == 6)) or (h < 7 and wd <= 4) or (13 <= h < 16 and wd <= 5) }}
+      {{ (h >= 22 and (wd <= 4 or wd == 6)) or (h < 7 and wd <= 5) or (13 <= h < 16 and wd <= 5) }}
+    curve: >
+      {% set cold = states('input_number.heat_pump_water_at_minus_5') | float %}
+      {% set cool = states('input_number.heat_pump_water_at_plus_5') | float %}
+      {{ [cool + (cold - cool) / 10 * (5 - amb), states('input_number.heat_pump_water_mild') | float] | max }}
+    tariff_k: >
+      {% set shift = states('input_number.heat_pump_tariff_shift') | float %}
+      {{ shift if in_preload else (0 if low_tariff else -shift) }}
+    room_k: >
+      {{ [[1.5 * (states('input_number.heat_pump_room_target') | float - room), 2] | min, -2] | max if room is not none else 0 }}
+    water: >
+      {{ curve - states('input_number.heat_pump_away_cut') | float if away else curve + tariff_k + room_k }}
     pmin: "{{ state_attr('number.heat_pump_curve_ambient_point_p23', 'min') | int(0) }}"
     pmax: "{{ state_attr('number.heat_pump_curve_ambient_point_p23', 'max') | int(40) }}"
+    exact: "{{ amb + (water - 20) / (states('number.heat_pump_curve_slope_p24') | float / 10) }}"
+    desired: "{{ pmin if away and not low_tariff else [[exact | round(0) | int, pmax] | min, pmin] | max }}"
+    p23_was: "{{ states('number.heat_pump_curve_ambient_point_p23') | int }}"
   actions:
-    - action: weather.get_forecasts
-      target: {entity_id: weather.home}
-      data: {type: hourly}
-      response_variable: fc
-      continue_on_error: true
-    - variables:
-        block_temps: >
-          {% set ns = namespace(t=[]) %}
-          {% set rows = (fc['weather.home']['forecast'] if fc is defined and fc is mapping and 'weather.home' in fc else []) %}
-          {% for r in rows if r.datetime is defined and r.temperature is defined and as_datetime(r.datetime) < as_datetime(block_end) and as_datetime(r.datetime) >= now() - timedelta(hours=1) %}
-            {% set ns.t = ns.t + [r.temperature | float] %}
-          {% endfor %}
-          {{ ns.t }}
-        block_amb: >
-          {{ (block_temps | average) if block_temps | count > 0 else states('sensor.heat_pump_ambient_best') | float(none) }}
-        amb_source: "{{ 'forecast ' ~ (block_temps | count) ~ ' h' if block_temps | count > 0 else 'live probe (no forecast)' }}"
-        trim_ok: "{{ block_amb is not none and block_amb | float <= states('input_number.heat_pump_trim_ambient_max') | float }}"
-        step: >
-          {{ -1 if (room_high and trim_ok) else (raise_by if (room_low or (low_tariff and in_preload)) else 0) }}
-        wanted: >
-          {{ (states('input_number.heat_pump_away_p23') | int if low_tariff else pmin) if away else base + step }}
-        desired: "{{ [[wanted, pmax] | min, pmin] | max }}"
-        curve_coldest: >
-          {{ (20 + states('number.heat_pump_curve_slope_p24') | float / 10 * (desired - (block_temps | min))) | round(1) if block_temps | count > 0 else none }}
-        use_floor: "{{ floor_on and not away and not room_high and curve_coldest is not none and curve_coldest < floor }}"
-        curve_back: "{{ not use_floor and (away or floor_on or trigger.id == 'floor') }}"
-        p23_was: "{{ states('number.heat_pump_curve_ambient_point_p23') | int }}"
-        p22_was: "{{ states('switch.heat_pump_heating_curve_p22') }}"
     - condition: template
-      value_template: >
-        {{ p23_was != desired or (use_floor and (p22_was == 'on' or states('number.heat_pump_heating_target') | int != floor))
-           or (curve_back and p22_was == 'off') }}
-    - if: "{{ p23_was != desired }}"
-      then:
-        - action: script.heat_pump_write_p23
-          data: {value: "{{ desired }}"}
-          continue_on_error: true
-    - if: "{{ use_floor and states('number.heat_pump_heating_target') | int != floor }}"
-      then:
-        - action: script.heat_pump_write_p05
-          data: {value: "{{ floor }}"}
-          continue_on_error: true
-    # P22 goes off only on a confirmed floor: with an old P05 the pump would hold whatever that was.
-    - if: "{{ use_floor and p22_was == 'on' and states('number.heat_pump_heating_target') | int(0) == floor }}"
-      then:
-        - action: script.heat_pump_write_p22
-          data: {state: "off"}
-          continue_on_error: true
-    - if: "{{ curve_back and p22_was == 'off' }}"
-      then:
-        - action: script.heat_pump_write_p22
-          data: {state: "on"}
-          continue_on_error: true
+      value_template: "{{ p23_was != desired and (away or (exact - p23_was) | abs > 0.9) }}"
+    - action: script.heat_pump_write_p23
+      data: {value: "{{ desired }}"}
+      continue_on_error: true
     - action: logbook.log
       data:
-        name: Heat pump heating rule
+        name: Heat pump heating curve
         entity_id: number.heat_pump_curve_ambient_point_p23
         message: >
-          P23 {{ p23_was }} -> {{ desired }}, reads {{ states('number.heat_pump_curve_ambient_point_p23') }}; curve {{ p22_was }}, reads {{ states('switch.heat_pump_heating_curve_p22') }}{{ ', fixed target ' ~ floor if use_floor else '' }}{{ ' (away)' if away else '' }}
-          (room {{ room }} read {{ room_age_min }} min ago: {{ 'high' if room_high else ('low' if room_low else 'in band') }};
-          block to {{ as_datetime(block_end).strftime('%H:%M') }} ambient {{ block_amb | round(1) if block_amb is not none else '-' }} C by {{ amb_source }},
-          curve at its coldest hour {{ curve_coldest }}; {{ 'lower tariff' if low_tariff else 'higher tariff' }}{{ ', preload' if low_tariff and in_preload else '' }})
+          P23 {{ p23_was }} -> {{ desired }}, reads {{ states('number.heat_pump_curve_ambient_point_p23') }}: outdoor {{ amb }} C, water
+          {{ 'off until the lower tariff' if away and not low_tariff else water | round(1) }}
+          (curve {{ curve | round(1) }}, {{ 'Away' if away else 'tariff ' ~ tariff_k | round(1) ~ ', room ' ~ room_k | round(1) }}; room {{ room }};
+          {{ 'lower' if low_tariff else 'higher' }} tariff)
 
 - id: heat_pump_alert_power_off
   alias: "Heat pump: notify when the power switch is off for 10 min"
