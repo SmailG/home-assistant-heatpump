@@ -4722,3 +4722,22 @@ Owner: "a throttle feature on the HA side which would work with the p23 paramete
 - **Predictions:** room 23.8 to 24.2 in every outdoor band (`room`, `roomhold` label "HA curve"); no fall over 0.03 K/h at 9 to 15 C; no clear change in consumption; 6 to 11 P23 writes a day.
 - **Changes for the owner to know:** the room is read every hour and not only at the boundaries; Sundays and Saturday night run on the plain curve, about 0.7 K more water than now; the heating curve switch no longer stays off.
 - **Switch-over, after the cold night and on the owner's go, compressor off:** shadow snapshot; merge, deploy, config check, restart; with the rule idle (new helpers at their minimum) write P23 to the computed value, then slope 8, never the other order (8 with P23 40 is 48 C at +5); fill in the helpers, the -5 C water last; read back the first write, the shadow diff and the next half-hour run; timeline rows for P24 and `ha_curve,1`; repeat the Away test. Back: `ha_curve,0`, revert the merge, P24 6 first and then P23 38.
+
+### 2026-12-25 09:46: heating curve, tariff part made stronger (owner 09:44: hourly room correction kept, "more energy is pushed is the low tariff block and less in the high tariff blocks with the indoor temperature varying a bit"); branch, not live
+
+- **Change.** The room target moves with the tariff: +swing in a lower block that a higher one follows, -swing in a higher block, 0 on Saturday night and Sunday. With one fixed target the hourly room term would undo part of the tariff shift. New helper `heat_pump_room_swing`.
+- **Start values now: shift 2.0 K, swing 0.4 K** (were 0.6 and none). The other start values stand.
+- **Estimate** (`replay` at slope 8, radiator constant, recorded room, weekdays; compare rows, not the level):
+
+| Shift K | Swing K | Heat in the lower tariff | Writes a day |
+|---|---|---|---|
+| 0 | 0 | 51.5 % | 6.7 |
+| 0.6 | 0 | 53.7 % | 8.6 |
+| 1.5 | 0.3 | 58.7 % | 8.5 |
+| **2.0** | **0.4** | **61.2 %** | **8.2** |
+| 2.5 | 0.5 | 63.6 % | 8.5 |
+| 3.0 | 0.5 | 65.3 % | 8.8 |
+
+- **Measured now** (`tariff`, weekdays 12-10 to 12-18): 49 to 62 % of the electricity in the lower tariff, about 30 kWh a day. About 7 points more is about 2 kWh a day moved, about 0.2 KM a weekday at the rate gap in the `tariff` costs (about 0.10 KM/kWh), before the small loss from warmer water at night.
+- **Prediction:** room 0.2 to 0.4 K lower at 22:00 than at 07:00 on weekdays. Basis: at 9 to 12 C the room fell about 0.05 K/h with the water mean about 2 K short (`roomhold`, 14 hours in 5 spans). Judge: `tariff` low share and `room` at 07:00, 13:00, 16:00 and 22:00 over at least five weekdays. If the room goes under 23.5 in a higher block, lower the shift first.
+- 16 tests, 50 of 50 mutants caught.
