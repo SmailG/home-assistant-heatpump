@@ -60,6 +60,7 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              'off' = compressor 0 between two runs. Compares a Silent cycle, a capped start, a pump setting or two bands.
   tools/hp_analyse.py offperiods FROM TO      every off period between two runs: start, minutes, median probe, median W, share of samples >= 60 W, median
                                              water flow; then a summary by probe bucket (<= +2 C and above)
+  tools/hp_analyse.py offdecay FROM TO [--probe LO HI]  Te, coil, liquid line and outlet at fixed minutes after each stop, by the valve's standby park (A42)
   tools/hp_analyse.py room     FROM TO        hourly means (recorder statistics table) of the room, the ambient probe, the curve target and the water inlet
   tools/hp_analyse.py weather  FROM TO        hourly means of weather.home's recorded conditions (temperature, humidity, dew point, wind; modal condition)
   tools/hp_analyse.py aux      FROM TO        non-zero aux_eev recorder rows split by compressor on / off: first and last time, range, discharge at the rows
@@ -146,6 +147,7 @@ MERGED = ("suction_superheat", "low_pressure_saturation", "water_outlet", "water
 BUS_LIVE = "bus_block_0x0000_replies_per_minute"  # >= 10: the merged sensors read the bus
 EXTRA_ENTITIES = {"window": CYCLE_ENTITIES, "cycle": CYCLE_ENTITIES, "bands": CYCLE_ENTITIES + ["water_flow"], "starts": ["water_flow"],
                   "offperiods": ["water_flow", "water_outlet", "low_pressure_saturation"], "aux": ["aux_eev"],
+                  "offdecay": ["water_flow", "water_outlet", "low_pressure_saturation", "cooling_coil_condenser_liquid"],
                   "alerts": ["suction_gas", "low_pressure_saturation", "water_outlet"],
                   "hydro": HYDRO_ENTITIES, "gap": HYDRO_ENTITIES, "heatcheck": HYDRO_ENTITIES, "pairs": PAIR_ENTITIES,
                   "raw_detail": ["water_outlet", "low_pressure_saturation", "suction_gas", "cooling_coil_condenser_liquid"],
@@ -836,6 +838,37 @@ def cmd_offperiods(rows):
     print(f"# periods {len(P)}; a period's probe is the median of its samples; time before the first and after the last run is not counted; "
           f"coil/Te/out dT = end - start across the off period (coil warming with held Te > probe + 2 K signals off-cycle thermosiphoning); "
           f"{len(stopped)} period(s) with flow median < {OFF_FLOW_MIN} m3/h (circulation pump stopped, e.g. DP 1 off) are listed but left out of the buckets")
+
+
+OFFDECAY_MIN = (0.5, 1, 1.5, 2, 3, 5, 10, 15, 20)  # minutes after the stop
+OFFDECAY_KEYS = (("te", "low_pressure_saturation"), ("coil", "evaporator_coil"), ("liq", "cooling_coil_condenser_liquid"), ("out", "water_outlet"), ("probe", "ambient"))
+
+
+def off_decay(rows, probe=None):
+    """{park step: [{minute: {te, coil, liq, out, probe}}]} per off period, on the grid row at each minute after the stop. The park is the valve's
+    median from 4 min after the stop (the homing sweep is over); a period too short to park (about 5 min), or outside `probe` (lo, hi; its median), is left out."""
+    at, out = dict(rows), {}
+    for p in off_periods(rows):
+        if not p["probe"] or (probe and not probe[0] <= st.median(p["probe"]) <= probe[1]):
+            continue
+        end = p["start"] + p["minutes"] * 60
+        parked = [r["main_eev"] for t, r in rows if p["start"] + 240 <= t < end - 60 and r.get("main_eev") is not None]
+        if not parked:
+            continue
+        out.setdefault(round(st.median(parked)), []).append(
+            {m: {k: at[p["start"] + m * 60].get(e) for k, e in OFFDECAY_KEYS} for m in OFFDECAY_MIN if p["start"] + m * 60 < end and p["start"] + m * 60 in at})
+    return out
+
+
+def cmd_offdecay(rows, probe=None):
+    print("medians at each minute after the compressor stops, by the valve's standby park (steps); C, Te-pr = Te - ambient probe")
+    print(f"{'park':>5} {'min':>5} {'n':>4} {'Te':>6} {'Te-pr':>6} {'coil':>6} {'liq':>6} {'out':>6} {'probe':>6}")
+    for park, P in sorted(off_decay(rows, probe).items()):
+        for m in OFFDECAY_MIN:
+            V = [p[m] for p in P if m in p and p[m]["te"] is not None and p[m]["probe"] is not None]
+            if V:
+                col = lambda k: q([v[k] for v in V if v[k] is not None])
+                print(f"{park:>5} {m:>5} {len(V):>4} {col('te'):>6} {q([v['te'] - v['probe'] for v in V]):>6} {col('coil'):>6} {col('liq'):>6} {col('out'):>6} {col('probe'):>6}")
 
 
 def off_buckets(P):
@@ -2382,6 +2415,7 @@ def selftest():
     selftest_room_window(chk)
     selftest_bands(chk)
     selftest_offperiods(chk)
+    selftest_offdecay(chk)
     selftest_trace(chk)
     selftest_eevfloor(chk)
     selftest_aux_hourly(chk)
@@ -2565,6 +2599,21 @@ def selftest_weather(chk):
         abs(H[h0]["humidity"] - 85) < 1e-9 and abs(H[h0]["dew_point"] + 1.5) < 1e-9 and abs(H[h0]["temperature"] - 2.0) < 1e-9)
     chk("weather: the condition is the modal state of the hour", H[h0]["state"] == "cloudy" and H[h0 + 7200]["state"] == "sunny")
     chk("weather: an attribute with no value in the hour reads None, not 0", weather_hourly(f"{h0}|cloudy|1.0|||\n")[h0]["humidity"] is None)
+
+
+def selftest_offdecay(chk):
+    def period(park, probe, n):  # 1 min homing sweep at 500, then the park; Te climbs 1 K a row from 0
+        return [{"compressor_frequency": 0, "main_eev": 500 if i < 2 else park, "ambient": probe, "low_pressure_saturation": i, "evaporator_coil": 2,
+                 "cooling_coil_condenser_liquid": 40 - i, "water_outlet": 45} for i in range(n)]
+    on = [{"compressor_frequency": 35, "main_eev": 100, "ambient": 6, "low_pressure_saturation": -2}] * 2
+    seq = on + period(350, 6, 14) + on + period(80, 6, 14) + on + period(80, 6, 8) + on + period(80, 0, 14) + on
+    rows = [(i * GRID, r) for i, r in enumerate(seq)]
+    D = off_decay(rows, (4, 9))
+    chk("offdecay: one period per park, the 4 min period and the cold one left out", {k: len(v) for k, v in D.items()} == {350: 1, 80: 1})
+    chk("offdecay: values are read at the minute after the stop", D[80][0][3]["te"] == 6 and D[80][0][5]["liq"] == 30)
+    chk("offdecay: a minute past the period's end is absent", 10 not in D[80][0])
+    chk("offdecay: without --probe the cold period counts", len(off_decay(rows)[80]) == 2)
+    chk("offdecay report: a row per park and minute", "350     3    1    6.0    0.0" in captured(cmd_offdecay, rows, (4, 9)))
 
 
 def selftest_offperiods(chk):
@@ -2974,6 +3023,9 @@ def main():
         cmd_cycle(rows)
     elif cmd == "offperiods":
         cmd_offperiods(rows)
+    elif cmd == "offdecay":
+        pd = args.index("--probe") if "--probe" in args else None
+        cmd_offdecay(rows, (float(args[pd + 1]), float(args[pd + 2])) if pd is not None else None)
     elif cmd == "pairs":
         cmd_pairs(rows, S)
     elif cmd == "hydro":

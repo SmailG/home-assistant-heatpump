@@ -4530,3 +4530,23 @@ Audited the 350-step main electronic expansion valve (EEV) parking, post-stop ne
 - **Deployed 04:38, Away off, floor off.** MQ attached 04:39:57, the rule is on, the three old automations read unavailable (registry leftovers), no write script ran, shadow against 04:37: 0 changes; the relay answers from inside the Home Assistant container. The rule has not run on Home Assistant itself yet: the first scheduled run is 12-25 07:00.
 - **Checks after the deploy (04:45).** Recorder `automation_triggered` events: the rule has not fired since the 04:38 restart (control: the same query returns its 12-23 13:00 run). "No write" alone would not show that: the rule wanted 40 and the pump read 40. The 07:00 run will also be silent if the room is still under 23.8, so the new write path is proven only at the first boundary where the wanted value differs from the live one. No retry for a missed boundary write: of 27 P23 writes from Home Assistant, 2 did not land, both the 41-out-of-range values of 12-15, which the clamp stops; one unavailable span over 2 min since 12-02 (12-09 13:51, 30 min, not at a boundary).
 - The mild floor at its current 35 engages only when a block's coldest hour is above 13 C (P23 38) or 15 C (P23 40); at 38, above 8 or 10 C.
+
+### 2026-12-25 04:55: review of the standby valve position (A42) 350 -> 80 (owner: "is it sound?"): the expected gain is not there in mild weather
+
+`hp_analyse.py offdecay` (new): medians at fixed minutes after each stop, by park. Ambient probe 4 to 9 C, 12-16 23:35 to 12-18 19:10 (park 350, 15 stops) against 12-23 20:00 to 12-25 04:55 (park 80, 40 stops); cold column 12-16 23:35 to 12-18 19:10, probe -5 to 2 C (27 stops, park 350 only).
+
+| min after stop | Te - ambient, 350 | Te - ambient, 80 | liquid line C, 350 | liquid line C, 80 | cold, 350: Te - ambient | cold, 350: coil C |
+|---|---|---|---|---|---|---|
+| 0.5 | 4.7 | 4.7 | 34.5 | 36.0 | 1.9 | 0.0 |
+| 1 | 6.5 | 6.5 | 33.5 | 34.0 | 2.8 | 0.0 |
+| 3 | 5.5 | 6.4 | 30.5 | 30.0 | 2.6 | 0.0 |
+| 5 | 5.0 | 5.9 | 27.5 | 26.8 | 2.6 | 0.5 |
+| 10 | 3.7 | 5.0 | 21.5 | 22.0 | 2.6 | 1.5 |
+| 15 | 3.5 | 4.6 | 19.0 | 19.0 | 2.6 | 2.2 |
+
+- **The low side is full before the valve parks.** Te reaches its plateau 1 min after the stop, with the valve still where the run left it (105 to 115 steps in the two stops read with `raw --detail`, 12-17 17:37 and 12-25 02:35); the homing sweep then opens it to about 500 for every park, and the park is reached at about 2 min. A42 acts only after that.
+- **80 steps is not closed.** It is the running lower limit (A32 to A34), where the valve carries the whole floor flow. Prediction B (Te - ambient collapses, the liquid line cools slower) fails at 4 to 9 C: Te - ambient is 0 to 1.3 K higher at 80 (the water was 1 to 2 K warmer) and the liquid line the same.
+- **The 12-18 evidence had confounds.** The coil warming after a stop is first its return from below ambient, and at probe <= +2 C the 109 W in every cold off period is the base-plate heater. "Thermosiphoning" also needs a return path the circuit does not show (inference, not measured): what is seen is a one-way shift of charge, bounded at 0.12 to 0.14 kWh per stop if all 1.4 kg of R290 evaporated (CoolProp latent heat).
+- **Two things the 12-18 record did not weigh.** The compressor spec (item 11) wants suction and discharge pressure fully balanced before a restart, which argues for a more open park; Te's plateau says they settle at 80 too, in this weather. And in the cold the coil sits at 0.0 C for the first minutes of the stop, consistent with frost melting (inference): less heat reaching it would not be a gain.
+- **Harm: none seen.** 119 starts, 0 faults, 0 defrosts from 12-18 21:36 to 12-25 04:55; no off period at probe <= +2 C.
+- **Recommendation (owner's decision):** back to the factory 350 (`parameter_group_6` index 5 = 175). The step is mechanically sound and was staged well, but its benefit is not shown, and cold operation at 80 is untested with no watcher. If it is kept for the cold test, the judge is `offdecay --probe -5 2` against the cold column above, not `offperiods` coil dT.
