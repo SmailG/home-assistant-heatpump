@@ -23,7 +23,7 @@ Applies to every session: a write goes out through `ssh`, not through a file edi
 - **Never expose or write DP 125** (`reset`, factory defaults), never press "Reset" in the app's Factory Parameters nor "Factory data reset"
   on the display (the "data reset" button on the R pages).
 - **Never start the stopped Mac copy of Home Assistant** (`~/docker-apps/homeassistant`) while the Odroid one runs: the Tuya session tokens are
-  shared, so there is one HA instance only. The Mac copy stays as a rollback until about 2026-12-09.
+  shared, so there is one HA instance only.
 
 ## Checking a write
 

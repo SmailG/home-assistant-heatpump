@@ -37,5 +37,5 @@ ssh odroid 'docker exec -i homeassistant python3 - on|off' < tools/power_write.p
 ## Record
 
 Findings entry (what, why, prediction, the pump's state), CLAUDE.md state bullet (live table and pending line), design doc or plan item,
-reference doc live value, deploy with md5 check, commit. The report to the owner names the write with the parameter's full name and the
+reference doc live value, commit (documents are not deployed; a changed `config/` file is, with the md5 check). The report to the owner names the write with the parameter's full name and the
 code in brackets, the pump's state, the watcher, and the one-line undo.

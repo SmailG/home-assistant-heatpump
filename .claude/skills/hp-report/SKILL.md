@@ -9,7 +9,7 @@ Each line is a mistake made and corrected in this project (findings 12-07 17:58 
 
 ## Figures
 
-- **Only `tools/hp_analyse.py` produces a figure** (`runs`, `pairs`, `phases [--by day|period]`, `defrosts`, `daily`, `window`, `raw`, `starts`, `boost`, `rises`, `cycle`, `offperiods`, `room`, `weather`, `aux`, `alerts`, `hydro`, `tariff`). Run `selftest` first; `live-controls` checks the predicates on known real cases.
+- **Only `tools/hp_analyse.py` produces a figure** (subcommands: `CLAUDE.md` § Commands). Run `selftest` first; `live-controls` checks the predicates on known real cases.
   No ad-hoc analysis script; a throwaway check that becomes an argument gets a subcommand.
 - **Read the header's `last data` and the `+` marker.** A run that reaches the end of the data is not finished and its length is not final:
   a "60-minute run" reported on 12-07 was 32 minutes when the pull caught up.
@@ -21,9 +21,9 @@ Each line is a mistake made and corrected in this project (findings 12-07 17:58 
 - **A band or opening question: `bands` then `hydro --by opening --probe LO HI`**, never the period-grouped `hydro` (it labels every row with A17). Read the
   probe x opening table for a step between openings at the same probe; the per-phase table names the losing phase (pinned share).
 - **Settings across different weather: `of ideal`** (`window` column, `cycle` per run; run `cycle` under `.venv/bin/python -I`). It divides out the lift; the
+  condensing temperature is assumed, and no compressor efficiency is ever quoted from the discharge sensor.
   Of ideal is not flat against lift (0.40–0.44 mild, 0.43–0.47 cold): bin the `cycle` rows by ideal COP and compare like regimes; a whole-day figure mixes them
   (findings 12-14 00:05). Prefer a within-day A/B, the same day split at the change, to any between-day comparison.
-  condensing temperature is assumed, and no compressor efficiency is ever quoted from the discharge sensor.
 - **A figure in a briefing is recomputed over the whole window at the time of the briefing**, never carried from an earlier message in the
   day (12-16 23:43: "five runs" quoted from the morning while 18 were on record).
 - **Two settings changed on one day are each judged on the group the other did not touch** (12-16: band 01, opening 300, was the clean
@@ -50,7 +50,8 @@ Each line is a mistake made and corrected in this project (findings 12-07 17:58 
 ## Writing it down
 
 - Findings entry first (timestamped, predictions before the data where there is a test), then the CLAUDE.md state bullet, then the
-  reference doc or design doc, then deploy with the md5 check, then commit. The findings log is append-only; a reference doc replaces.
+  reference doc or design doc, then commit. Documents are not deployed; a changed `config/` file is, with the md5 check, before the commit.
+  The findings log is append-only; a reference doc replaces.
 - **Full parameter names in prose, the code in brackets** ("the ambient reference point of the heating curve (P23)"); codes alone only in
   tables and timeline rows. The owner asked twice.
 - No em-dashes in new prose. Numbers in tables, not sentences. The report leads with what changed since the last report.

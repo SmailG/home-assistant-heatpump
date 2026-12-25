@@ -39,10 +39,10 @@ not in this folder:
 | What could still be optimised, with a verdict per item and what would change it; where the datasheet figures come from; the capacity shortfall against the table (item 15) | `docs/heatpump_potential_optimisations.md` (tracker) |
 | What was asked of the manufacturer (four questions, sent 2026-12-04; unanswered; the drafted follow-up was dropped 12-08: they do not answer) | `docs/powerworld_email_2026-12-04.md` |
 | Write one user parameter (DP 118) from outside HA, with read-back | `tools/param_write.py` (command under § Commands) |
-| Watch a factory write and revert it on bounds (selftest, replay, history over the recorded span, Odroid-local mode) | `tools/param_watch.sh` (`a18_watch.sh` is its band 04 wrapper); checklist `.Codex/skills/hp-watch/SKILL.md` |
+| Watch a factory write and revert it on bounds (selftest, replay, history over the recorded span, Odroid-local mode) | `tools/param_watch.sh` (`a18_watch.sh` is its band 04 wrapper); checklist `.claude/skills/hp-watch/SKILL.md` |
 | Wait for a run end, a start, a threshold or a fault in the recorder (proven on recorded instants) | `tools/hp_wait.sh` (`test` first) |
-| Before reporting a figure, a cause or a judgement; before any write to the pump | `.Codex/skills/hp-report/SKILL.md`, `.Codex/skills/hp-write/SKILL.md` |
-| The rules (what never to do, checklists), all loaded every session | `.Codex/rules/`: `pump-writes.md`, `figures-and-reports.md`, `mechanism-first.md` (name the losing side of the cycle with `hydro` before any step; a phase is judged by efficiency, not length), `watchers-arming.md`, `tuya-network-secrets.md`, `docs.md`, `odroid-sync-deploy.md`, `watchers.md` (editing a watcher script); the checklists `.Codex/skills/hp-write`, `hp-report`, `hp-watch` |
+| Before reporting a figure, a cause or a judgement; before any write to the pump | `.claude/skills/hp-report/SKILL.md`, `.claude/skills/hp-write/SKILL.md` |
+| The rules (what never to do, checklists), all loaded every session | `.claude/rules/`: `pump-writes.md`, `figures-and-reports.md`, `mechanism-first.md` (name the losing side of the cycle with `hydro` before any step; a phase is judged by efficiency, not length), `watchers-arming.md`, `tuya-network-secrets.md`, `docs.md`, `odroid-sync-deploy.md`, `watchers.md` (editing a watcher script); the checklists `.claude/skills/hp-write`, `hp-report`, `hp-watch` |
 | See the parameter values as first read | `docs/heatpump_params_snapshot_2026-12-03.json` |
 | The compressor's own limits (natural frequencies 15.3 / 20.4 / 29.1 / 33.3 Hz, discharge superheat ≥ 10 K, ≤ 6 starts/h, 900–6600 rpm) | `docs/heatpump_compressor_WHP32900VSKTQ9JK_spec_20221028.pdf`; summary in the reference doc's compressor entry |
 | The RS485 sniffer (receive-only ESPHome tap on CN1) and the bus data: what is built, the `*_best` sensors, the registers: reference doc § Modbus protocol; its bring-up log, "State now" on top, recovery (safe mode = OTA 3232 open, API 6053 closed), `tools/sniffer_scan.py` | `docs/heatpump_rs485_sniffer_handoff_2026-12-09.md` |
@@ -50,7 +50,7 @@ not in this folder:
 
 `docs/heatpump_manual_params.md` is the older German-manual transcription, superseded (banner at its top).
 
-`AGENTS.md` mirrors this file: after editing CLAUDE.md regenerate it with `sed -e 's/^# CLAUDE.md/# AGENTS.md/' -e 's/to Claude Code (claude.ai\/code)/to Codex (claude.ai\/code)/' -e 's/\.claude\//.Codex\//g' CLAUDE.md > AGENTS.md`.
+`AGENTS.md` mirrors this file: after editing CLAUDE.md regenerate it with `sed -e 's/^# CLAUDE.md/# AGENTS.md/' -e 's/to Claude Code (claude.ai\/code)/to Codex (claude.ai\/code)/' CLAUDE.md > AGENTS.md`.
 
 ## Architecture
 
@@ -91,7 +91,7 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 parameter_g
 # `config/heatpump_automations.yaml` and `config/heatpump_dashboard.yaml` are HA files, not documents: never glob `config/heatpump_*`;
 # documents are selected by extension (the sync script's exclude list is the pattern).
 
-# Deploy one edited or new file (rules: .Codex/rules/odroid-sync-deploy.md)
+# Deploy one edited or new file (rules: .claude/rules/odroid-sync-deploy.md)
 scp config/<file> odroid:/srv/nvme/docker-apps/homeassistant/config/<file>
 # Dashboard YAML: parse before deploying (`docker exec -i homeassistant python3 -c "import yaml,sys; yaml.safe_load(sys.stdin)" < config/heatpump_dashboard.yaml`);
 # a heading with a colon is quoted; a tile is one section column wide with `grid_options: {columns: 12}` (`full` spans the whole section on desktop). No restart needed.
@@ -165,7 +165,7 @@ ssh odroid 'docker exec -i homeassistant python3 - off' < tools/power_write.py
 # a 28–32 °C return: `bands` / `starts` flag it `cut` (flow < 0.3 m³/h in the preceding off period) and leave it out of every by-probe table.
 
 # Write ONE parameter value with read-back and a whole-set diff (prints before / sent / after, which index moved,
-# and "other groups: no change" or SIDE EFFECTS). Rules before any write: .Codex/rules/pump-writes.md
+# and "other groups: no change" or SIDE EFFECTS). Rules before any write: .claude/rules/pump-writes.md
 # After a write made at the app or the display, the whole-set diff is mechanical: snapshot every group to logs/shadow/ and diff against the previous one.
 # ALSO after any MCU / display firmware update: the 2.2.0 update (12-14 15:06) reset every group to the manual's defaults and switched DP 1 off.
 # The last snapshot before the update is the restore list; replay it as one param_write.py call per changed index (owner go first; DP 124 never by cloud),
@@ -175,7 +175,7 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
 # parameter_group_N is DP 117+N (group_1 = 118 user parameters … group_7 = 124; group_8 = 126): A01 = parameter_group_4 index 4, R08 / R09 = parameter_group_2 18 / 19
 
 # Staged watcher for a parameter test (generic: GROUP INDEX REVERT_STORED HOURS; a18_watch.sh = parameter_group_5 1 with LABEL=A18), on the Odroid.
-# Rules and the checklist: .Codex/rules/watchers-arming.md, /hp-watch.
+# Rules and the checklist: .claude/rules/watchers-arming.md, /hp-watch.
 ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 bash param_watch.sh parameter_group_5 1 100 selftest && (LOCAL=1 LABEL=A18 nohup bash param_watch.sh parameter_group_5 1 100 24 >/dev/null 2>&1 &)'
 # Wait for one recorder event (run-end | run-start | defrost (valve >= 440 with the compressor on; a shutdown stroke does not count) | ge SENSOR V | le SENSOR V | fault | data-after "YYYY-MM-DD HH:MM", the recorder has reached that instant; wait on it, never on row counts), transition-based, read-only; `test` proves it on recorded instants:
 bash tools/hp_wait.sh test && SINCE="$(date +'%Y-%m-%d %H:%M')" TIMEOUT_MIN=240 bash tools/hp_wait.sh run-end
@@ -187,7 +187,7 @@ bash tools/hp_wait.sh test && SINCE="$(date +'%Y-%m-%d %H:%M')" TIMEOUT_MIN=240 
   what `tools/hp_analyse.py` does. The recorder starts 2026-12-02 and keeps 60 days. The room is `sensor.wifi_t_h_temperature`, which
   only `hp_analyse.py room` reads: hourly means from the recorder's `statistics` table.
 - `weather.home` in the recorder holds current conditions only (no forecast attributes): "will tonight reach −5" is judged from the probe trend and the owner.
-- There are no tests or linters. A change is verified on the live system: config check, restart, log, then the entity state or a shadow read.
+- There is no linter and no repo-wide test suite; the tools carry their own checks (`hp_analyse.py selftest`, `param_watch.sh … selftest`, `hp_wait.sh test`, `shadow_snapshot.sh selftest`, `tools/sniffer_decode_test.cpp`). A Home Assistant change is verified on the live system: config check, restart, log, then the entity state or a shadow read.
 
 ## Current state, 2026-12-18 23:56
 
@@ -207,7 +207,7 @@ One line per topic, replaced as it changes; measurements and history are in the 
   signature (`heat_pump_open_valve_modulation`), a running superheat below 1 K for 2 min (`heat_pump_wet_suction`) and a discharge − outlet
   below 3 K for 3 min in a run ≥ 15 min old (`heat_pump_discharge_collapse`); both replayed 12-02..12-08 with 0 fires (`alerts`, findings 12-08 16:58). The open-valve rule is 38–68 Hz, valve > 120, superheat ≥ 4 K and run age ≥ 15 min (inside the template, so the hold starts once the run is old enough) for 15 min, since 12-09 17:27 (every boost sits in the band since points 50 / 65; `alerts` replays it: fires only on the 12-08 branch, findings 12-09 17:22 and 17:30).
 - **Bus (RS485 sniffer, 12-10):** **powered permanently from the display's 12 V (CN1 red / white) since 12-16 23:31 (owner 23:36); replies 25 / min, every `*_best` reading is the bus value again from 23:31** (the pump was off 23:04:23 to 23:34:36 for the wiring, its restart an "after a power cut" start; findings 12-16 23:4x); from 12-11 13:06 to that instant every merged reading came from Tuya (findings 12-13 20:53). Receive-only tap on CN1 yellow / blue (the display's spare terminals carry nothing), reached over COMEX WireGuard (peer 10.88.0.10; the Odroid routes only that /32). Since 12-18 03:40 the same board relays Gree/EWPE UDP 7000 by adapter MAC (`docs/components/gree_relay/`); since 12-18 15:3x (`hp::frame_gate` + `hp::due_gate`) fast (10 s) and slow (30 s) bus sensors publish synchronously on one frame clock and flush immediately on compressor/defrost transitions (`findings 12-18 15:42`); the Tuya path stays the fallback. The bus gives finer steps of the same sensors, not a more accurate one. Open: the floor superheat by bus (prediction for the night 12-10/11, findings 12-10 16:44), the chassis and backup heater flags on a cold night and the unidentified registers 0x0036 / 0x0037 (0x0032 is the machine current, 0x002D is not the heatsink); reference doc § Modbus protocol, tracker items 22, 23.
-- **Bands:** first opening 300 = band 01 (probe 8–11), 200 = band 02 (probe 3–7) and band 03 (probe ≤ 3) since A16 260 → 200 at 12-16 08:40. At 260 band 02 (76 starts 12-10..12-16) read of ideal 0.405–0.412 against 0.442–0.452 for band 03 at probe −1..2, and 0.419 against 0.460 at probe 3 where both served (findings 12-16 08:13): its runs never reached the pinned state (2 pinned samples in 351 floor samples at probe 2–4, 0 at probe 4–7, against 38 % for band 03 at the same probe; `hydro --by opening --probe 2 4`), the valve's closing time from 260 exceeding the run's floor phase (findings 12-16 08:33). **Day one at 200 (12-16 08:45–23:55): prediction A met, band 02 runs read 0.43–0.48 of ideal at probe 3–7 and 16 pinned samples appear in the 200 group; the second night is the rest of the judge** (findings 12-17 00:0x). Band 01 at 300 is unchanged (5 runs 0.386–0.432 against 0.407–0.420 before); mild runs' never pinning was the 260 opening, band 01's low figure is not attributed to the valve (findings 12-16 08:33, 12-10 18:59).
+- **Bands:** first opening 300 = band 01 (probe 8–11), 200 = band 02 (probe 3–7) and band 03 (probe ≤ 3) since A16 260 → 200 at 12-16 08:40. Day one at 200 met prediction A (band 02 runs 0.43–0.48 of ideal at probe 3–7, 16 pinned samples); the second night is the rest of the judge (findings 12-16 08:13, 08:33, 12-17 00:0x). Band 01's low figure at 300 is not attributed to the valve (findings 12-16 08:33, 12-10 18:59).
 - **Boost-loss spec after the 12-17 00:1x audit:** the two observations read as one start transient (`gap` table B at matched age), the A05 7 → 6 test is dropped (the band target does not set the boost superheat: band 03 at 7 K reads 4.7 K on the bus against 5.6–5.9 for the 6 K bands), A and F are reopened as untested, J (warm-up) is the leading candidate, and the 45 Hz step is judged on `window` el/heat and starts/h at matched probe, not reverted on ofid. First bus pinned-floor superheat: 1.7 K median (13 rows, 23:35 run). Three tool steps queued in the spec under J and C''.
 - **Away (12-18):** `input_boolean.heat_pump_away` on the dashboard. On writes `heat_pump_away_p23` (30, about 4.8 K less water than base 38 at P24 6) and stores the P23 it replaced; the boundary rule holds that value so the low-room raise cannot heat an empty house back up. Off writes the stored P23 back, and the next boundary applies the normal rule. The pump stays on.
 - **Gree indoors (12-18 04:07):** hass-gree `gree_custom` 5.0.12 on the Odroid, local only, host `10.88.0.10`. `climate.ch_s12ftxq_27a9` is the adapter `502cc69f27a9` (off, target 25 °C, room sensor 20 °C). The bind asks for outdoor temperature, humidity, compressor frequency and temperature, both coil temperatures and cumulative energy; this adapter answers none of them, so those entities do not exist. `502cc69f267d` is not on the LAN yet. `restore_states` is off.
@@ -218,4 +218,4 @@ One line per topic, replaced as it changes; measurements and history are in the 
   the gauge and resonance gates the owner would have to drop, Silent above −2 by automation, the pause after its room count).
 
 How the pump behaves (the two valve states, the poor branch, run logic, the "looks broken, isn't" table):
-`docs/heatpump_manuals_and_parameters.md` § What is normal now. What never to do and the checklists: `.Codex/rules/`.
+`docs/heatpump_manuals_and_parameters.md` § What is normal now. What never to do and the checklists: `.claude/rules/`.
