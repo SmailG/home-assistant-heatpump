@@ -104,6 +104,8 @@ Ideal cycle (`cycle`, and `ideal` / `of ideal` in `window`; maths and assumption
                  time before the first and after the last run is not a period. Heater sample: >= 60 W (the base-plate heater is about 85 W, standby 20-25 W).
                  A period whose median water flow is below 0.1 m3/h has the circulation pump stopped (DP 1 off): listed, left out of the probe buckets.
   aux row        a non-zero aux_eev (*_best) recorder row, classified by the last compressor_frequency row at or before it (not by the 30 s grid)
+  roomhold       room drift (K/h) by probe band and heating setting (curve P23/P24 or fixed P05, timeline), hours whose setting held; the judge of a mild-weather
+                 or curve change on the room side
   room           hourly mean of the recorder's long-term statistics (statistics joined to statistics_meta on statistic_id), the hour in progress has no row
 """
 import bisect, contextlib, csv, datetime as dt, io, hashlib, math, os, pathlib, statistics as st, subprocess, sys
@@ -680,6 +682,16 @@ def tariff_kwh(rows):
     return days
 
 
+def tariff_starts(rows):
+    """Compressor starts per calendar day and block, on the same blocks as tariff_kwh: {day: {'high': n, 'low': n}}. A run already going
+    when the window opens is not a start."""
+    days = {}
+    for s, _ in runs(rows):
+        if s != rows[0][0]:
+            days.setdefault(cet(s, "%m-%d"), {"high": 0, "low": 0})[tariff_block(s)] += 1
+    return days
+
+
 def tariff_cost(d):
     """(two-rate cost, single-rate cost) in KM for one day's {'high', 'low'} kWh."""
     two = d["high"] * TARIFF_KM_PER_KWH["high"] + d["low"] * TARIFF_KM_PER_KWH["low"]
@@ -688,17 +700,20 @@ def tariff_cost(d):
 
 def cmd_tariff(rows):
     days = tariff_kwh(rows)
-    print("day    weekday  kWh high  kWh low  low share  cost KM (two-rate)  cost KM (single)")
+    starts = tariff_starts(rows)
+    print("day    weekday  kWh high  kWh low  low share  cost KM (two-rate)  cost KM (single)  starts high  starts low")
     tot = {"high": 0.0, "low": 0.0}
     for day, d in days.items():
         two, one = tariff_cost(d)
         wd = dt.datetime.fromtimestamp(ts(f"2026-{day} 12:00"), CET).strftime("%a")
         e = d["high"] + d["low"]
-        print(f"{day}  {wd:>7}  {d['high']:8.2f}  {d['low']:7.2f}  {d['low'] / e if e else 0:9.0%}  {two:18.2f}  {one:16.2f}")
+        print(f"{day}  {wd:>7}  {d['high']:8.2f}  {d['low']:7.2f}  {d['low'] / e if e else 0:9.0%}  {two:18.2f}  {one:16.2f}  "
+              f"{starts.get(day, {}).get('high', 0):11d}  {starts.get(day, {}).get('low', 0):10d}")
         tot["high"] += d["high"]; tot["low"] += d["low"]
     two, one = tariff_cost(tot)
     e = tot["high"] + tot["low"]
-    print(f"total           {tot['high']:8.2f}  {tot['low']:7.2f}  {tot['low'] / e if e else 0:9.0%}  {two:18.2f}  {one:16.2f}")
+    print(f"total           {tot['high']:8.2f}  {tot['low']:7.2f}  {tot['low'] / e if e else 0:9.0%}  {two:18.2f}  {one:16.2f}  "
+          f"{sum(d['high'] for d in starts.values()):11d}  {sum(d['low'] for d in starts.values()):10d}")
     print("# electricity from the pump's own W reading on the 30 s grid (standby and the base-plate heater included; an externally fed backup heater is not);"
           " blocks by the EPBiH household winter clock (lower 13-16, 22-07 Mon-Sat, all Sunday); prices excl. VAT and the renewables fee;"
           " the first and last day cover only the window's part of them")
@@ -1256,6 +1271,54 @@ def cmd_room(a, b):
     print("# target-inlet = the cycling offset (the pump controls on the return, between target - P01 - 1 and target + 2); water mean = (inlet + outlet) / 2,"
           " what the radiators run at: judge a curve, hysteresis or flow change by the water mean and the room, never by the target;"
           f" OFF = the hour's minimum flow under {ROOM_OFF_FLOW} m3/h (circulation stopped inside it, DP 1 off): leave the hour out of a by-probe table")
+
+
+HOLD_BAND_C = 3   # probe band width of `roomhold`
+
+
+def hold_groups(H, off_hours, setting):
+    """{(probe band low, setting label): [(t, K/h, room, water mean)]} over hours with both neighbours present, the setting the same through
+    the three hours and no stopped circulation in them. K/h = (room next hour - room previous hour) / 2. `setting(t)` labels an hour."""
+    room, amb = "sensor.wifi_t_h_temperature", entity_id("ambient")
+    G = {}
+    for t in sorted(H):
+        three = (t - 3600, t, t + 3600)
+        if any(room not in H.get(x, {}) or x in off_hours for x in three) or amb not in H[t]:
+            continue
+        labels = {setting(x) for x in three} | {setting(t + 7199)}
+        mean = room_derived(H[t])[1]
+        if len(labels) != 1 or mean is None:
+            continue
+        band = int(H[t][amb] // HOLD_BAND_C * HOLD_BAND_C)
+        G.setdefault((band, labels.pop()), []).append((t, (H[t + 3600][room] - H[t - 3600][room]) / 2, H[t][room], mean))
+    return G
+
+
+def spans_of(hours):
+    """Number of separate stretches in a list of hour starts: hours of one stretch are not independent."""
+    return sum(1 for i, t in enumerate(hours) if i == 0 or t - hours[i - 1] > 3600)
+
+
+def heating_setting(T, t):
+    """'curve P23/P24' while the heating curve (P22) is on, 'fixed P05' while it is off."""
+    if param(T, "p22", t):
+        return f"curve {param(T, 'p23', t):.0f}/{param(T, 'p24', t):.0f}"
+    return f"fixed {param(T, 'p05', t):.0f}"
+
+
+def cmd_roomhold(a, b):
+    T = timeline()
+    H = pull_hourly(a, b, [i for _, i in ROOM_STATS])
+    flow = entity_id("water_flow")
+    off = {t for t, v in pull_hourly(a, b, [flow], col="min").items() if room_flag(v.get(flow))}
+    G = hold_groups(H, off, lambda t: heating_setting(T, t))
+    print("probe C   setting         hours  spans  room K/h  room C  water mean C")
+    for band, label in sorted(G):
+        g = G[(band, label)]
+        print(f"{band:3d}..{band + HOLD_BAND_C:<3d}  {label:<14}  {len(g):5d}  {spans_of([x[0] for x in g]):5d}  {st.mean(x[1] for x in g):+8.3f}  "
+              f"{st.mean(x[2] for x in g):6.2f}  {st.mean(x[3] for x in g):12.1f}")
+    print("# hours whose setting held from the hour before to the hour after (timeline); K/h = centred change of the hourly room mean; a span is one"
+          " stretch of consecutive hours, so few spans is an episode and not a population; sun, wind and people are not separated")
 
 
 WEATHER_ENTITY = "weather.home"   # current conditions only (no forecast attributes); a row is stored on change, about hourly
@@ -2314,6 +2377,7 @@ def selftest():
             chk(name, fn())
         else:
             skipped_cycle.append(name)
+    selftest_roomhold(chk)
     selftest_tariff(chk)
     selftest_room_window(chk)
     selftest_bands(chk)
@@ -2416,6 +2480,23 @@ def selftest_room_window(chk):
     chk("el-weighted outlet weights by W and skips a missing value, 0 W and a missing W", abs(el_weighted_mean(on, "water_outlet") - 46.0) < 1e-9)
     chk("el-weighted outlet None with no data", el_weighted_mean([({"electrical_power": 500, "water_outlet": None}, {})], "water_outlet") is None)
     chk("el-weighted outlet None on an empty window", el_weighted_mean([], "water_outlet") is None)
+
+
+def selftest_roomhold(chk):
+    room, amb, inl, out = "sensor.wifi_t_h_temperature", entity_id("ambient"), entity_id("water_inlet"), entity_id("water_outlet")
+    base = ts("2026-12-18 00:00")
+    H = {base + 3600 * i: {room: 24.0 - 0.1 * i, amb: 10.0, inl: 34.0, out: 36.0} for i in range(8)}
+    G = hold_groups(H, set(), lambda t: "a" if t < base + 4 * 3600 else "b")
+    chk("roomhold: a falling room reads -0.1 K/h, water mean 35, band 9", all(abs(x[1] + 0.1) < 1e-9 and x[3] == 35 for x in G[(9, "a")]))
+    chk("roomhold: the hours touching a setting change are left out", [len(G[(9, k)]) for k in "ab"] == [2, 2])
+    chk("roomhold: a stopped-pump hour drops itself and its neighbours", sum(map(len, hold_groups(H, {base + 3 * 3600}, lambda t: "a").values())) == 3)
+    chk("roomhold: spans count stretches", spans_of([0, 3600, 7200, 18000]) == 2)
+    T = {"p22": [(0, 1.0), (100, 0.0)], "p23": [(0, 38.0)], "p24": [(0, 6.0)], "p05": [(0, 39.0)]}
+    chk("roomhold: curve or fixed by P22", (heating_setting(T, 50), heating_setting(T, 150)) == ("curve 38/6", "fixed 39"))
+    a = ts("2026-12-21 12:50")   # Monday: 13:00 opens the lower block
+    hz = [40] * 10 + [0] * 5 + [40] * 10 + [0] * 5 + [40] * 10 + [0] * 5   # 12:50 running, 12:57:30 start (high), 13:05 start (low)
+    rows = [(a + GRID * i, {"compressor_frequency": v}) for i, v in enumerate(hz)]
+    chk("tariff starts: by block, the run already going is not a start", tariff_starts(rows) == {"12-21": {"high": 1, "low": 1}})
 
 
 def selftest_tariff(chk):
@@ -2842,6 +2923,8 @@ def main():
         sys.exit(f"TO must be after FROM ({args[1]} .. {args[2]})")
     if cmd == "room":
         return cmd_room(a, b)
+    if cmd == "roomhold":
+        return cmd_roomhold(a, b)
     if cmd == "weather":
         return cmd_weather(a, b)
     if cmd == "cycle":
