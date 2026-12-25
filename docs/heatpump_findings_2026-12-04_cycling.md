@@ -4597,3 +4597,39 @@ At probe 4 to 9 the runs at 80 read higher ofid than at 350: 0.384 against 0.349
 - Reboot (up 05:00:31): the heating rule did not fire, no write script ran, the shadow is unchanged, MQ attached 05:03:15, the AC relay answers.
 - Dashboard: one Cycle and one Defrost tile in place of six, md5 checked, read on screen.
 - Mild floor (owner 04:48 "yes do it"): fixed target 38 set 05:11:21, switched on 05:11:25. The rule ran on both edits, its first runs on Home Assistant, and wrote nothing: the shadow is unchanged (P22 on, P23 40, P05 44). Expected: the block's coldest forecast hour is 2.6 C, far under the 10 C where 38 would take over. The write path itself is still unproven.
+
+### 2026-12-25 05:35: frost carries over from run to run in cold stops; the A42 judge for 12-26/27 amended before its data (owner 05:24: does that diagnosis uncover something new?)
+
+New: `offdecay` ends with a list per stop, the minutes until the coil first reads above 0.25 C (`thaw`). Probe <= 2 C, 12-16 23:35 to 12-18 19:10, park 350, 27 stops:
+
+| chain between defrosts (`defrosts`) | thaw minutes, stop by stop |
+|---|---|
+| 12-17 00:04 to 03:43, then the defrost at 04:31 | 1.5, 2.0, 2.0, 3.0, 3.5, 6.0 |
+| 12-17 05:03 to 08:50, then a warm day | 4.0, 5.0, 5.0, 6.0, 6.5, 6.0 |
+| 12-17 22:21 to 12-18 02:37, then the defrost at 03:18 | 2.5, 2.5, 3.5, 3.5, 4.5, 5.5, 8.0 |
+| 12-18 03:47 to 07:41, then the defrost at 08:12 | 4.5, 4.5, 6.0, 6.0, 8.0, 8.0 |
+| 12-18 08:27, 09:05 | 4.0, 4.0 |
+
+- **Measured:** the coil sits at or under 0 C after every cold stop, longer from run to run, and shorter again after each of the 3 defrosts (6.0 to 4.0, 8.0 to 4.5, 8.0 to 4.0). It always left 0 C before the next start.
+- **Reading (inference):** the plateau is frost melting, and part of the frost stays on the coil away from the sensor, since the next plateau starts from more. The probe drifted 0.5 to 1.5 K colder along two chains, which adds to the growth; across the defrosts it moved 0.5 K or less.
+- **Consequence for A42:** heat reaching the coil in a stop does work there. The 12-18 session named the lost melt as the tradeoff to watch; this is its size and its measure.
+
+**Longer stops do not make a cold start worse on the record.** `gap` table C (ramp-up ofid by the off period before, probe -8 to 2 C), each window one setting of the boost speed or valve opening except the first, which mixes several:
+
+| window | after 10-20 min | after 20-40 min |
+|---|---|---|
+| 12-04 12:00 to 12-09 03:00 | 0.293 (843 rows) | 0.335 (5) |
+| 12-09 09:00 to 12-14 15:00 | 0.326 (293) | 0.349 (74) |
+| 12-14 16:30 to 12-16 08:30 | 0.345 (86) | 0.341 (14) |
+| 12-16 09:00 to 12-18 19:10 | 0.334 (143) | 0.309 (26) |
+
+No consistent direction. The start's cost therefore reads as fixed per start (candidate J, 0.06 to 0.08 kWh each), not as something the stop's length adds. It does not separate the park, which only a cold night at 80 can.
+
+**Amended judge for 12-26/27, replacing the 05:13 criteria.** Te - coil is confounded: in the cold baseline Te is flat at 3.6 C, so its fall is only the coil leaving 0 C, that is the frost load.
+
+- Overlap only: the baseline's stops lie at probe 0.5 to 2 C and the night goes to about -2.6. Compare stops at probe 0.5 to 2; colder ones are described, not judged. At least 5 stops.
+- Primary: Te - ambient from minute 3 (350: flat at 2.6 K) and the liquid line (350: 28.5 / 25.5 / 20.0 / 16.0 C at 3 / 5 / 10 / 15 min). 80 works if Te - ambient falls by 0.5 K or more between minutes 3 and 15 and the liquid line stays warmer at the same outlet temperature.
+- Frost side: `thaw` against the chain above at the same position after a defrost, "never" counted, and the defrost interval. 80 hurts if thaw is longer, a stop never clears 0 C at probe 0.5 to 2, or the defrosts come closer together than the baseline's 5 to 23 h. Below 0 C the air melts nothing, so that part of the night has no 350 control.
+- Then `gap` table C and table B 0-8 min for the start.
+
+**Corrections to the 05:24 answer in chat:** the valve holding its opening after a stop was already on record (12-05 entry and the reference doc); fewer starts is the existing cycling plan and candidate J, not a discovery; the "30 % of running time" and "5 % electricity" were hand-made from row counts and are withdrawn.

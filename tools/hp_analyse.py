@@ -60,7 +60,7 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              'off' = compressor 0 between two runs. Compares a Silent cycle, a capped start, a pump setting or two bands.
   tools/hp_analyse.py offperiods FROM TO      every off period between two runs: start, minutes, median probe, median W, share of samples >= 60 W, median
                                              water flow; then a summary by probe bucket (<= +2 C and above)
-  tools/hp_analyse.py offdecay FROM TO [--probe LO HI]  Te, coil, liquid line and outlet at fixed minutes after each stop, by the valve's standby park (A42)
+  tools/hp_analyse.py offdecay FROM TO [--probe LO HI]  Te, coil, liquid line and outlet at fixed minutes after each stop, by the valve's standby park (A42); then per stop the minutes until the coil leaves 0 C
   tools/hp_analyse.py room     FROM TO        hourly means (recorder statistics table) of the room, the ambient probe, the curve target and the water inlet
   tools/hp_analyse.py weather  FROM TO        hourly means of weather.home's recorded conditions (temperature, humidity, dew point, wind; modal condition)
   tools/hp_analyse.py aux      FROM TO        non-zero aux_eev recorder rows split by compressor on / off: first and last time, range, discharge at the rows
@@ -869,6 +869,35 @@ def cmd_offdecay(rows, probe=None):
             if V:
                 col = lambda k: q([v[k] for v in V if v[k] is not None])
                 print(f"{park:>5} {m:>5} {len(V):>4} {col('te'):>6} {q([v['te'] - v['probe'] for v in V]):>6} {q([v['te'] - v['coil'] for v in V if v['coil'] is not None]):>6} {col('coil'):>6} {col('liq'):>6} {col('out'):>6} {col('probe'):>6}")
+
+
+THAW_C = 0.25  # the coil has left the melting plateau at its first reading above this (bus step 0.5 K, so 0.5 C)
+
+
+def coil_thaw(rows, probe=None):
+    """Per off period: start, park, median probe, minutes of the run before it, off minutes, and `thaw` = minutes from the stop until the coil first reads above
+    THAW_C (None = it never did before the next start: whatever held it at 0 C, frost for one, was still there). Same period filter as off_decay."""
+    ran, out = {e: (e - s) / 60 for s, e in runs(rows)}, []
+    for p in off_periods(rows):
+        if not p["probe"] or (probe and not probe[0] <= st.median(p["probe"]) <= probe[1]):
+            continue
+        end = p["start"] + p["minutes"] * 60
+        seg = [(t, r) for t, r in rows if p["start"] <= t < end]
+        parked = [r["main_eev"] for t, r in seg if p["start"] + 240 <= t < end - 60 and r.get("main_eev") is not None]
+        out.append({"start": p["start"], "park": round(st.median(parked)) if parked else None, "probe": st.median(p["probe"]), "ran": ran.get(p["start"]),
+                    "off": p["minutes"], "thaw": next(((t - p["start"]) / 60 for t, r in seg if (r.get("evaporator_coil") or 0) > THAW_C), None)})
+    return out
+
+
+def cmd_coil_thaw(rows, probe=None):
+    P = coil_thaw(rows, probe)
+    print(f"\nper stop: minutes until the coil first reads above {THAW_C} C; never = still at or under it at the next start")
+    print("stop         park  probe  ran min  off min  thaw min")
+    for p in P:
+        print(f"{cet(p['start'])}  {p['park'] or '-':>4}  {p['probe']:5.1f}  {p['ran'] or 0:7.1f}  {p['off']:7.1f}  {'never' if p['thaw'] is None else format(p['thaw'], '.1f'):>8}")
+    for park in sorted({p["park"] for p in P if p["park"]}):
+        G = [p for p in P if p["park"] == park]
+        print(f"# park {park}: {len(G)} stops, thaw med {q([p['thaw'] for p in G if p['thaw'] is not None])} min, never {sum(p['thaw'] is None for p in G)}")
 
 
 def off_buckets(P):
@@ -2614,6 +2643,15 @@ def selftest_offdecay(chk):
     chk("offdecay: a minute past the period's end is absent", 10 not in D[80][0])
     chk("offdecay: without --probe the cold period counts", len(off_decay(rows)[80]) == 2)
     chk("offdecay report: a row per park and minute", "350     3    1    6.0    0.0    4.0    2.0" in captured(cmd_offdecay, rows, (4, 9)))
+    cold = [dict(r, evaporator_coil=c) for r, c in zip(period(80, 1, 14), [-3, 0, 0, 0] + [0.5] * 10)]
+    froze = [dict(r, evaporator_coil=0) for r in period(350, 1, 14)]
+    seq2 = on * 2 + cold + on + froze + on + period(80, 6, 14) + on
+    rows2 = [(i * GRID, r) for i, r in enumerate(seq2)]
+    H = coil_thaw(rows2, (-5, 2))
+    chk("coil thaw: minutes to the first reading above 0.25 C, None when it never came, the mild stop left out", [(h["park"], h["thaw"]) for h in H] == [(80, 2.0), (350, None)])
+    chk("coil thaw: the run before the stop is the one that ended there", [h["ran"] for h in H] == [2.0, 1.0])
+    txt = captured(cmd_coil_thaw, rows2, (-5, 2))
+    chk("coil thaw report: never is counted per park", "# park 350: 1 stops, thaw med - min, never 1" in txt and "# park 80: 1 stops, thaw med 2.0 min, never 0" in txt)
 
 
 def selftest_offperiods(chk):
@@ -3026,6 +3064,7 @@ def main():
     elif cmd == "offdecay":
         pd = args.index("--probe") if "--probe" in args else None
         cmd_offdecay(rows, (float(args[pd + 1]), float(args[pd + 2])) if pd is not None else None)
+        cmd_coil_thaw(rows, (float(args[pd + 1]), float(args[pd + 2])) if pd is not None else None)
     elif cmd == "pairs":
         cmd_pairs(rows, S)
     elif cmd == "hydro":
