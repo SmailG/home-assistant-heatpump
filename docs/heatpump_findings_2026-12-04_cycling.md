@@ -4633,3 +4633,22 @@ No consistent direction. The start's cost therefore reads as fixed per start (ca
 - Then `gap` table C and table B 0-8 min for the start.
 
 **Corrections to the 05:24 answer in chat:** the valve holding its opening after a stop was already on record (12-05 entry and the reference doc); fewer starts is the existing cycling plan and candidate J, not a discovery; the "30 % of running time" and "5 % electricity" were hand-made from row counts and are withdrawn.
+
+### 2026-12-25 05:50: what the carried frost costs, and whether an earlier defrost would pay (owner go 05:30)
+
+New subcommand `frost FROM TO [--probe LO HI]`: per run, the thaw time of the stop before it against efficiency from the air (`ofair` = COP over the Carnot figure between the outdoor probe and the condensing water). `of ideal` starts from the measured Te and cannot see an evaporator loss. Compared at run age 8 to 15 min, probe -8 to 2 C; excess = the run's electricity x its shortfall against the first two runs of the chain (the 8-15 min figure applied to the whole run, an approximation).
+
+| chain between defrosts | runs | ofair first two | last | change | excess kWh |
+|---|---|---|---|---|---|
+| 12-12 03:19 to 07:55 | 8 | 0.361 | 0.322 | -11 % | +0.29 |
+| 12-12 18:55 to 23:48 | 8 | 0.355 | 0.317 | -11 % | +0.50 |
+| 12-17 00:21 to 04:00 | 6 | 0.354 | 0.339 | -4 % | +0.10 |
+| 12-18 04:04 to 07:59 | 6 | 0.343 | 0.325 | -5 % | +0.18 |
+| 12-13 00:33 to 03:47 (probe -1 to -2) | 5 | 0.320 | 0.327 | +2 % | -0.15 |
+
+- **Frost costs 4 to 11 % by the end of a chain that starts clean or nearly so.** The cleanest case is 12-12 evening: 49 Hz, probe 0 to 1 C and outlet 46 to 47 C throughout, thaw 2 to 10 min, ofair 0.354 to 0.317, probe - Te 6.0 to 8.5 K.
+- **An earlier defrost would not pay.** A defrost costs 0.41 to 0.43 kWh in these windows, without its stop and restart; the frost had cost 0.10 to 0.50 by the time the pump started one. For a loss that grows steadily the best moment is when the two are equal, so the pump defrosts near it or a little early, not late.
+- **A defrost does not bring the clean figure back.** The runs after one read 0.334 (12-12 08:46), 0.320 (12-13 00:33), 0.342 (12-17 05:22) and 0.343 (12-18 04:04) against 0.354 to 0.361 at a chain's clean start, and the thaw time restarts at 4 to 8.5 min against 0.5 to 2.5. The clean figure returned after a mild spell (12-12 18:55, 12-17 22:38). Reading, not shown: the 3 min reversal leaves frost on the coil. The nights were also colder after the defrosts, so weather is not excluded.
+- **Not covered:** one longer stop in place of a defrost. Thaw reached 13.5 min and twice did not end before the next start (12-13 03:06 and 06:14), so at probe <= -1 the stops are too short to clear the coil at all.
+
+**Next:** does the reversal end by coil temperature or by time, and what does the coil read when it ends. That is on the record (`raw`, `defrosts`); a change to a defrost setting is an owner decision after it.

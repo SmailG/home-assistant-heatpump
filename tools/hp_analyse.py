@@ -60,6 +60,7 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              'off' = compressor 0 between two runs. Compares a Silent cycle, a capped start, a pump setting or two bands.
   tools/hp_analyse.py offperiods FROM TO      every off period between two runs: start, minutes, median probe, median W, share of samples >= 60 W, median
                                              water flow; then a summary by probe bucket (<= +2 C and above)
+  tools/hp_analyse.py frost FROM TO [--probe LO HI]  per run: the frost carried in (thaw time of the stop before) against efficiency from the air (sees an evaporator loss)
   tools/hp_analyse.py offdecay FROM TO [--probe LO HI]  Te, coil, liquid line and outlet at fixed minutes after each stop, by the valve's standby park (A42); then per stop the minutes until the coil leaves 0 C
   tools/hp_analyse.py room     FROM TO        hourly means (recorder statistics table) of the room, the ambient probe, the curve target and the water inlet
   tools/hp_analyse.py weather  FROM TO        hourly means of weather.home's recorded conditions (temperature, humidity, dew point, wind; modal condition)
@@ -148,6 +149,7 @@ BUS_LIVE = "bus_block_0x0000_replies_per_minute"  # >= 10: the merged sensors re
 EXTRA_ENTITIES = {"window": CYCLE_ENTITIES, "cycle": CYCLE_ENTITIES, "bands": CYCLE_ENTITIES + ["water_flow"], "starts": ["water_flow"],
                   "offperiods": ["water_flow", "water_outlet", "low_pressure_saturation"], "aux": ["aux_eev"],
                   "offdecay": ["water_flow", "water_outlet", "low_pressure_saturation", "cooling_coil_condenser_liquid"],
+                  "frost": ["water_flow", "water_outlet", "low_pressure_saturation"],
                   "alerts": ["suction_gas", "low_pressure_saturation", "water_outlet"],
                   "hydro": HYDRO_ENTITIES, "gap": HYDRO_ENTITIES, "heatcheck": HYDRO_ENTITIES, "pairs": PAIR_ENTITIES,
                   "raw_detail": ["water_outlet", "low_pressure_saturation", "suction_gas", "cooling_coil_condenser_liquid"],
@@ -898,6 +900,87 @@ def cmd_coil_thaw(rows, probe=None):
     for park in sorted({p["park"] for p in P if p["park"]}):
         G = [p for p in P if p["park"] == park]
         print(f"# park {park}: {len(G)} stops, thaw med {q([p['thaw'] for p in G if p['thaw'] is not None])} min, never {sum(p['thaw'] is None for p in G)}")
+
+
+FROST_AGES = ((8, 15), (15, 30))  # run age in minutes: past the start transient, then the floor
+FROST_THAW_SPLIT = 4.0  # min of thaw before a run: at or under = little frost carried in, over = more
+
+
+def air_carnot(probe, out):
+    """Carnot COP between the outdoor air and the condensing water (outlet + CONDENSING_APPROACH_K). `of ideal` starts from the measured Te, so an evaporator
+    loss is invisible to it; measured COP over this figure shows it."""
+    tc = out + hp_cycle.CONDENSING_APPROACH_K
+    return (tc + hp_cycle.K) / (tc - probe) if tc - probe >= hp_cycle.MIN_LIFT_K else None
+
+
+def frost_runs(rows, onsets, probe=None):
+    """Per run that follows an off period: the thaw time of that off period, the run's number since the last defrost (None before the window's first), whether a
+    defrost falls in the run, and per FROST_AGES bin the sums and medians. Rows from a defrost onset on are left out of the run."""
+    stops, out = {round(p["start"] + p["off"] * 60): p for p in coil_thaw(rows, probe)}, []
+    for s, e in runs(rows):
+        p = stops.get(round(s))
+        if p is None:
+            continue
+        inside = [o for o in onsets if s <= o < e]
+        past = [o for o in onsets if o < s]
+        rec = {"start": s, "el": integrate_kwh([(t, r) for t, r in rows if s <= t <= e], "electrical_power", unit_w=1.0), "thaw": p["thaw"], "off": p["off"], "defrost": bool(inside),
+               "nth": sum(1 for s2, _ in runs(rows) if past[-1] < s2 <= s) if past else None, "age": {}}
+        for lo, hi in FROST_AGES:
+            R = [r for t, r in rows if s + lo * 60 <= t < min([e, s + hi * 60] + inside) and (r.get("compressor_frequency") or 0) > 0
+                 and all(r.get(k) is not None for k in ("electrical_power", "heat_output", "ambient", "water_outlet", "low_pressure_saturation"))]
+            C = [(r, air_carnot(r["ambient"], r["water_outlet"])) for r in R]
+            C = [(r, c) for r, c in C if c]
+            if C:
+                heat, best = sum(r["heat_output"] * 1000 for r, _ in C), sum(r["electrical_power"] * c for r, c in C)
+                med = lambda f: st.median(f(r) for r, _ in C)
+                rec["age"][(lo, hi)] = {"n": len(C), "hz": med(lambda r: r["compressor_frequency"]), "p_te": med(lambda r: r["ambient"] - r["low_pressure_saturation"]),
+                                        "probe": med(lambda r: r["ambient"]), "out": med(lambda r: r["water_outlet"]), "heat": st.mean(r["heat_output"] for r, _ in C),
+                                        "cop": heat / sum(r["electrical_power"] for r, _ in C), "air": heat / best}
+        out.append(rec)
+    return out
+
+
+def frost_chains(F):
+    """The runs of frost_runs grouped into chains that end with a run holding a defrost. Per chain of 3 or more runs with a figure at 8-15 min: ref = median of-air of
+    its first two runs, last = of its last, and excess = electricity above what the ref efficiency would have used, sum of el x (1 - of air / ref)."""
+    chains, cur = [], []
+    for f in F:
+        cur.append(f)
+        if f["defrost"]:
+            chains.append(cur)
+            cur = []
+    out = []
+    for c in chains + [cur]:
+        G = [f for f in c if FROST_AGES[0] in f["age"]]
+        if len(G) >= 3:
+            air = [f["age"][FROST_AGES[0]]["air"] for f in G]
+            ref = st.median(air[:2])
+            out.append({"start": G[0]["start"], "end": G[-1]["start"], "n": len(G), "closed": c[-1]["defrost"], "ref": ref, "last": air[-1],
+                        "el": sum(f["el"] for f in G), "excess": sum(f["el"] * (1 - a / ref) for f, a in zip(G, air))})
+    return out
+
+
+def cmd_frost(rows, onsets, probe=None):
+    F = frost_runs(rows, onsets, probe)
+    print("per run by the frost carried in: thaw = minutes the coil stayed at 0 C in the stop before it, nth = run number since the last defrost, D = a defrost falls in the run")
+    print("start         nth  thaw | " + " | ".join(f"{lo}-{hi} min: n   Hz  p-Te probe  out  heat   COP  ofair" for lo, hi in FROST_AGES))
+    for f in F:
+        cells = [f["age"].get(a) for a in FROST_AGES]
+        print(f"{cet(f['start'])} {'D' if f['defrost'] else ' '} {f['nth'] or '-':>3} {'never' if f['thaw'] is None else format(f['thaw'], '.1f'):>5} | " + " | ".join(
+            f"{c['n']:12} {c['hz']:4.0f} {c['p_te']:5.1f} {c['probe']:5.1f} {c['out']:4.0f} {c['heat']:5.2f} {c['cop']:5.2f} {c['air']:6.3f}" if c else f"{'-':>54}" for c in cells))
+    for lab, G in ((f"thaw <= {FROST_THAW_SPLIT:g}", [f for f in F if f["thaw"] is not None and f["thaw"] <= FROST_THAW_SPLIT]),
+                   (f"thaw >  {FROST_THAW_SPLIT:g}", [f for f in F if f["thaw"] is None or f["thaw"] > FROST_THAW_SPLIT])):
+        for a in FROST_AGES:
+            C = [f["age"][a] for f in G if a in f["age"]]
+            print(f"# {lab} min, age {a[0]}-{a[1]}: {len(C)} runs, medians: " + ", ".join(f"{n} {q([c[k] for c in C], fm)}" for n, k, fm in (
+                ("Hz", "hz", "{:.0f}"), ("p-Te", "p_te", "{:.1f}"), ("probe", "probe", "{:.1f}"), ("out", "out", "{:.1f}"), ("heat", "heat", "{:.2f}"), ("COP", "cop", "{:.2f}"), ("ofair", "air", "{:.3f}"))))
+    for c in frost_chains(F):
+        print(f"# chain {cet(c['start'])}..{cet(c['end'])}: {c['n']} runs, {'ends in a defrost' if c['closed'] else 'no defrost at its end'}; ofair 8-15 min first two {c['ref']:.3f}, last {c['last']:.3f} "
+              f"({100 * (c['last'] / c['ref'] - 1):+.0f} %); el {c['el']:.2f} kWh, excess over the first two runs' efficiency {c['excess']:+.2f} kWh")
+    cost = [x[4] for x in defrost_costs(rows, onsets)[1] if x[4] is not None]
+    print(f"# defrosts in the window: {len(cost)}, cost med {q(cost, '{:.2f}')} kWh el each (`defrosts`; the stop and restart it causes are not in it)")
+    print("# ofair = heat / (electricity x Carnot COP between the outdoor probe and the water outlet + 2 K, assumed): it sees an evaporator loss, which `of ideal` cannot; "
+          "compare at one age and near-equal probe and outlet")
 
 
 def off_buckets(P):
@@ -2445,6 +2528,7 @@ def selftest():
     selftest_bands(chk)
     selftest_offperiods(chk)
     selftest_offdecay(chk)
+    selftest_frost(chk)
     selftest_trace(chk)
     selftest_eevfloor(chk)
     selftest_aux_hourly(chk)
@@ -2652,6 +2736,30 @@ def selftest_offdecay(chk):
     chk("coil thaw: the run before the stop is the one that ended there", [h["ran"] for h in H] == [2.0, 1.0])
     txt = captured(cmd_coil_thaw, rows2, (-5, 2))
     chk("coil thaw report: never is counted per park", "# park 350: 1 stops, thaw med - min, never 1" in txt and "# park 80: 1 stops, thaw med 2.0 min, never 0" in txt)
+
+
+def selftest_frost(chk):
+    chk("air carnot: 0 C air against 48 + 2 C water", abs(air_carnot(0, 48) - 323.15 / 50) < 1e-9 and air_carnot(60, 40) is None)
+    on = lambda n, **k: [dict({"compressor_frequency": 40, "main_eev": 100, "ambient": 0, "low_pressure_saturation": -4, "evaporator_coil": -3, "water_outlet": 48,
+                               "electrical_power": 2000, "heat_output": 6}, **k)] * n
+    off = lambda n, z: [{"compressor_frequency": 0, "main_eev": 350, "ambient": 0, "evaporator_coil": 0 if i < z else 1, "electrical_power": 100, "heat_output": 0} for i in range(n)]
+    seq = off(2, 0) + on(20) + off(14, 4) + on(16) + on(14, heat_output=5) + off(14, 12) + on(18) + on(6, main_eev=450, heat_output=-20) + on(4) + off(14, 14) + on(40) + off(2, 0)
+    rows = [(i * GRID, r) for i, r in enumerate(seq)]
+    ons = defrost_onsets(rows)
+    F = frost_runs(rows, ons)
+    chk("frost: one record per run that follows an off period, with that period's thaw", [f["thaw"] for f in F] == [2.0, 6.0, None])
+    chk("frost: 8-15 min heat is a mean of the rows in the bin", F[0]["age"][(8, 15)]["n"] == 14 and abs(F[0]["age"][(8, 15)]["heat"] - 5) < 1e-9)
+    chk("frost: of air = COP over the air-to-water Carnot figure", abs(F[0]["age"][(8, 15)]["air"] - 2.5 / (323.15 / 50)) < 1e-9)
+    chk("frost: the defrost run is flagged and its rows from the onset on are out", [f["defrost"] for f in F] == [False, True, False] and F[1]["age"][(8, 15)]["n"] == 2
+        and F[1]["age"][(8, 15)]["heat"] == 6)
+    chk("frost: runs are numbered from the last defrost", [f["nth"] for f in F] == [None, None, 1])
+    mk = lambda air, d=False, el=1.0: {"start": 0, "el": el, "defrost": d, "age": {(8, 15): {"air": air}}}
+    C = frost_chains([mk(0.4), mk(0.4), mk(0.3, True, 2.0), mk(0.4), mk(0.4)])
+    chk("frost chain: ends at the defrost run, excess is el x the shortfall, a chain of two is left out",
+        len(C) == 1 and C[0]["closed"] and C[0]["n"] == 3 and abs(C[0]["excess"] - 0.5) < 1e-9 and C[0]["last"] == 0.3)
+    chk("frost: a run's electricity is its own", abs(F[0]["el"] - 2.0 * 30 * GRID / 3600) < 0.02)
+    txt = captured(cmd_frost, rows, ons)
+    chk("frost report: never counts as more frost", "# thaw <= 4 min, age 8-15: 1 runs" in txt and "# thaw >  4 min, age 8-15: 2 runs" in txt)
 
 
 def selftest_offperiods(chk):
@@ -3061,6 +3169,9 @@ def main():
         cmd_cycle(rows)
     elif cmd == "offperiods":
         cmd_offperiods(rows)
+    elif cmd == "frost":
+        pf = args.index("--probe") if "--probe" in args else None
+        cmd_frost(rows, onsets, (float(args[pf + 1]), float(args[pf + 2])) if pf is not None else None)
     elif cmd == "offdecay":
         pd = args.index("--probe") if "--probe" in args else None
         cmd_offdecay(rows, (float(args[pd + 1]), float(args[pd + 2])) if pd is not None else None)
