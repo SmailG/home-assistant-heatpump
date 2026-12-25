@@ -2489,6 +2489,8 @@ def selftest_roomhold(chk):
     G = hold_groups(H, set(), lambda t: "a" if t < base + 4 * 3600 else "b")
     chk("roomhold: a falling room reads -0.1 K/h, water mean 35, band 9", all(abs(x[1] + 0.1) < 1e-9 and x[3] == 35 for x in G[(9, "a")]))
     chk("roomhold: the hours touching a setting change are left out", [len(G[(9, k)]) for k in "ab"] == [2, 2])
+    G = hold_groups(H, set(), lambda t: "a" if t < base + 5.5 * 3600 else "b")   # changes at 05:30, inside the last hour of the 04:00 triple
+    chk("roomhold: a change inside the following hour drops the hour", len(G[(9, "a")]) == 3 and (9, "b") not in G)
     chk("roomhold: a stopped-pump hour drops itself and its neighbours", sum(map(len, hold_groups(H, {base + 3 * 3600}, lambda t: "a").values())) == 3)
     chk("roomhold: spans count stretches", spans_of([0, 3600, 7200, 18000]) == 2)
     T = {"p22": [(0, 1.0), (100, 0.0)], "p23": [(0, 38.0)], "p24": [(0, 6.0)], "p05": [(0, 39.0)]}
