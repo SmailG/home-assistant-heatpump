@@ -10,6 +10,8 @@ recorder:
   # re-compare a pair, take its two entities out of this list for a few hours (tracker item 24).
   exclude:
     entities:
+      - sensor.heat_pump_cycle_status
+      - sensor.heat_pump_defrost_status
       - sensor.heat_pump_ambient
       - sensor.heat_pump_water_inlet
       - sensor.heat_pump_water_outlet
@@ -190,6 +192,28 @@ template:
         state: >
           {% set t = as_datetime(states('sensor.heat_pump_compressor_state_since')) %}
           {{ ((now() - t).total_seconds() / 60)|round(0) if t is not none and is_state('binary_sensor.heat_pump_compressor_running', 'off') else 0 }}
+      # One line each for the dashboard's Cycle and Defrost tiles (12-25); text that changes every minute, so excluded from the recorder.
+      - name: "Heat pump cycle status"
+        unique_id: pw_hp_cycle_status
+        icon: "{{ 'mdi:timer-play-outline' if is_state('binary_sensor.heat_pump_compressor_running', 'on') else 'mdi:timer-pause-outline' }}"
+        state: >
+          {% macro span(m) %}{{ (m // 60) ~ ' h ' ~ (m % 60) ~ ' min' if m >= 60 else m ~ ' min' }}{% endmacro %}
+          {% set on = is_state('binary_sensor.heat_pump_compressor_running', 'on') %}
+          {% set m = states('sensor.heat_pump_current_cycle' if on else 'sensor.heat_pump_off_period') | int(0) %}
+          {{ 'Running' if on else 'Off' }} {{ span(m) }}{% if has_value('sensor.heat_pump_last_cycle') %} · last run {{ span(states('sensor.heat_pump_last_cycle') | int(0)) }}{% endif %}
+        availability: "{{ has_value('binary_sensor.heat_pump_compressor_running') }}"
+      - name: "Heat pump defrost status"
+        unique_id: pw_hp_defrost_status
+        icon: mdi:snowflake-melt
+        state: >
+          {% set n = states('sensor.heat_pump_defrosts_today') | int(0) %}
+          {% set t = as_datetime(states('sensor.heat_pump_last_defrost'), none) %}
+          {% if is_state('binary_sensor.heat_pump_defrosting', 'on') %}Defrosting now · {{ n }} today
+          {% else %}
+            {% set d = (now().date() - as_local(t).date()).days if t is not none else none %}
+            {{ n if n > 0 else 'None' }} today{% if d is not none %} · last: {{ 'at ' ~ as_local(t).strftime('%H:%M') if d == 0 else ('yesterday' if d == 1 else d ~ ' days ago') }}{% endif %}
+          {% endif %}
+        availability: "{{ has_value('binary_sensor.heat_pump_defrosting') }}"
       # Cost at the EPBiH 2025-09-01 household price list (19.88 / 9.94 feninga per kWh, energy only, no VAT or network fees), hp_analyse.py `tariff`.
       - name: "Heat pump electricity cost since 12-02"
         unique_id: pw_hp_cost_by_tariff

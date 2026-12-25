@@ -47,13 +47,9 @@ views:
             heading: Cycle
             icon: mdi:sync
           - {type: tile, entity: binary_sensor.heat_pump_compressor_running, name: Compressor, icon: mdi:engine-outline}
-          - {type: tile, entity: sensor.heat_pump_current_cycle, name: Running for, icon: mdi:timer-play-outline}
-          - {type: tile, entity: sensor.heat_pump_off_period, name: Off for, icon: mdi:timer-pause-outline}
-          - {type: tile, entity: sensor.heat_pump_last_cycle, name: Last cycle, icon: mdi:timer-outline}
+          - {type: tile, entity: sensor.heat_pump_cycle_status, name: Cycle, grid_options: {columns: 12}}
           - {type: tile, entity: sensor.heat_pump_starts_last_hour, name: Starts last hour, icon: mdi:restart}
-          - {type: tile, entity: binary_sensor.heat_pump_defrosting, name: Defrosting, icon: mdi:snowflake-melt}
-          - {type: tile, entity: sensor.heat_pump_last_defrost, name: Last defrost, icon: mdi:snowflake-melt}
-          - {type: tile, entity: sensor.heat_pump_defrosts_today, name: Defrosts today, icon: mdi:snowflake}
+          - {type: tile, entity: sensor.heat_pump_defrost_status, name: Defrost, grid_options: {columns: 12}}
           - {type: tile, entity: binary_sensor.hp_rs485_sniffer_bus_heating_electric_heater, name: Backup heater, icon: mdi:radiator}
           - {type: tile, entity: binary_sensor.hp_rs485_sniffer_bus_chassis_base_plate_heater, name: Base-plate heater, icon: mdi:heating-coil}
           - {type: tile, entity: binary_sensor.hp_rs485_sniffer_bus_crankcase_heater, name: Crankcase heater, icon: mdi:heating-coil}
