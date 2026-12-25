@@ -31,10 +31,10 @@ with ESPHome, listening on the display↔outdoor-board Modbus bus (9600 8N1).
 - Never write to the pump bus. This board only listens.
 
 ## Board state on 12-09 (superseded by State now)
-- **Board IP:** `192.168.68.58` (mDNS `hp-rs485-sniffer.local`; it has drifted across the /24 when
+- **Board IP:** use the mDNS name, the address drifts (`192.168.68.51` on 12-25; `.58` was then the Mac's own) (mDNS `hp-rs485-sniffer.local`; it has drifted across the /24 when
   power was unstable — re-resolve with `dns-sd -G v4 hp-rs485-sniffer.local`).
 - **API `:6053` is OPEN and PLAINTEXT right now** (the board rolled back to an earlier scratch build
-  that had no encryption). Connect with `esphome logs <cfg> --device 192.168.68.58` — no key needed.
+  that had no encryption). Connect with `esphome logs <cfg> --device hp-rs485-sniffer.local` — no key needed.
 - **OTA `:3232` is open** — full remote reflash works, no USB needed.
 - **Running firmware:** a rolled-back scratch build = transceiver powered (GPIO16/19/17 on) but
   **no UART sniffer** → it is stable but captures nothing. (ESP-IDF app-rollback reverts any crashing
@@ -116,9 +116,9 @@ cd /Users/smail/Documents/Projects/home-assistant-heatpump
 # locate it (IP drifts):
 dns-sd -G v4 hp-rs485-sniffer.local            # or: for i in $(seq 40 90); do nc -z -G1 192.168.68.$i 6053 2>/dev/null && echo .$i; done
 # stream logs (plaintext API right now):
-esphome logs <config.yaml> --device 192.168.68.58
+esphome logs <config.yaml> --device hp-rs485-sniffer.local
 # reflash over the air:
-esphome run <config.yaml> --device 192.168.68.58 --no-logs
+esphome run <config.yaml> --device hp-rs485-sniffer.local --no-logs
 ```
 ESPHome is installed via pipx on Python 3.12 (`esphome` on PATH; 2026.11.2). `docs/secrets.yaml`
 (gitignored) holds wifi_ssid/password + api_encryption_key. A copy of secrets is also at

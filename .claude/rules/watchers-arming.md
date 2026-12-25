@@ -7,6 +7,8 @@ checklist is `.claude/skills/hp-watch/SKILL.md`; use `/hp-watch` before arming a
 
 - **A staged watcher runs ON THE ODROID with `LOCAL=1`, never on the Mac:** the ZeroTier link dropped three times on 12-07 and twice on the
   morning of 12-08 while the Odroid ran on, and the Mac sleeps.
+- **The Odroid reboots at 05:00 on odd days (root cron) and a watcher does not survive it:** arm it right after an odd-day reboot, or arm it again
+  after the reboot and read the log's last line before saying it ran its span (A16 ended 12-17 04:38, A42 12-19 04:34; neither ran its 24 h).
 - **`tools/` is not synced.** Copy `param_watch.sh` (and its wrapper `a18_watch.sh`), `param_write.py` and `shadow_read.py` to
   `/srv/nvme/docker-apps/homeassistant/tools/`; logs land in `tools/logs/` there.
 - **One watcher at a time on the device:** two watchers each read the other's revert as a side effect (findings 12-05 18:23). Never overwrite a running watcher's file (bash reads a script as it executes): deploy under a new

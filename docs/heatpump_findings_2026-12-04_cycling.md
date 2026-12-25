@@ -4478,3 +4478,22 @@ Audited the 350-step main electronic expansion valve (EEV) parking, post-stop ne
   - Both `80 -> 300` pre-start openings completed inside the pre-start lead (`min_sh_60s` `3.5–3.7 K`) and all three post-stop homing sweeps (`22:17`, `22:57`, `23:41`) parked on `80`. Pooled `22:36..23:55` vs `19:00..22:16` (`hydro` / `gap --probe 9 14`): boost `bSH 5.6` (`p10 5.2`) vs `5.8` (`5.5`), `c-Te 3.7` vs `3.7 K`, `liq-out -4.3..-4.4` vs `-4.7 K`, `ret-liq -0.1..+0.1` vs `0.0..+0.2 K`; descent `bSH 4.4` (`p10 4.1`) vs `4.8` (`4.5`), `Te 3.3` vs `2.4 C`, `liq-out -3.6` vs `-3.8..-4.0 K`, `ret-liq +0.1..+0.2` vs `+0.1..+0.2 K`; `0` skipped cycle samples, `180/180` normal discharge check (`-7.7 K` med). Lower raw COP (`2.61–2.66` vs `2.88–3.26`) reflects higher `Tc` (`44.6–44.9 C`) from `heating target (P05) = 39`. Cold `probe <= +2 C` thermosiphoning (`Prediction B`) remains pending cold weather.
 
 
+
+### 2026-12-25 04:21: review of the 12-18 to 12-20 changes: lost DP 118 write fixed, relay restricted, the mild floor judged
+
+- **Lost write.** 12-20 11:22:59: Away on started `write_p22` (on) and `write_p23` (30) 16 ms apart; P23 landed, P22 did not until a second write at 11:24:26. The `_param_lock` of 12-18 22:38 did not prevent it: it was released right after `issue`, before the shadow showed the new array, so the second write could read and send the old one (`api.py` before today; reproduced in `tools/test_param_write.py` with a lagging shadow, not on the pump). Now `set_param` holds the lock until the value reads back (2 s poll, 12 s limit), sends once more on the fresh array if it did not land, never overwrites a value the app changed meanwhile, and raises if the write is not confirmed. Tests: 4 of 5 fail on the old code, 5 pass on the new, 5 mutants killed. Deployed 04:17, MQ attached 04:18:52, no write script ran. The first real write through it is the 07:00 rule or the next setting change: read it back.
+- **Gree relay.** It answered any host: this Mac got a scan reply over the LAN and as VPN peer 10.88.0.9. `allowed_client: 10.88.0.11` (the Odroid) flashed 04:19; the Mac is refused on both paths, the Odroid still gets its reply. The board's LAN address is now 192.168.68.51 by mDNS; 192.168.68.58, the address in the docs, had become this Mac's own.
+- **Mild floor, what it did.** 12 P22 changes from 12-18 22:36 to 12-20 11:24: 4 on the curve target crossing the floor, 4 on the room crossing room_high 24.3 with no hysteresis (12-19 20:01 to 23:22), 1 from a floor edit plus the 07:18 crossing after it, 1 at the deploy, 1 when the owner switched it off. Switched off by the owner 12-20 11:24:19 and off since.
+- **Mild floor, was it needed.** Hourly `room` rows 12-09 to 12-20 11:00, room drift over 6 h by probe band (one-off calculation on the `room` output, not a subcommand):
+
+| probe C | hours | drift K/h | room C | water mean C |
+|---|---|---|---|---|
+| -1 to 2 | 60 | +0.003 | 24.15 | 42.4 |
+| 2 to 5 | 42 | +0.019 | 24.05 | 39.9 |
+| 5 to 8 | 67 | +0.004 | 23.89 | 38.1 |
+| 8 to 11 | 48 | -0.011 | 23.92 | 36.3 |
+| 11 to 14 | 19 | -0.002 | 23.91 | 35.5 |
+
+  The mild bands run about 0.2 K cooler and do not keep falling. The table mixes P23 38 to 40 and includes the floor's own hours. The 12-18 drop to 23.5 had P23 cut to 38 at 16:00 with the room already low, which the same evening's rule fix removed.
+- **Away and recovery.** Restart differential (P01) was 7 from 12-20 11:27 to 12-23 12:57, which is why the return sat 6 to 7 K under the target without a start until 12-22 18:23. The room fell to 21.2. After it, slope (P24) 7 with P23 40 from 14:46 to 20:58 raised the room about 0.22 K/h (15:00 to 21:00); slope 6 with P23 40 then gave about 0.05 K/h (22:00 to 09:00). At base 38 + raise 2 the rule sits on P23's maximum of 40, so it has nothing left for a recovery.
+- **A42 = 80.** Still no off period at probe <= +2 C and no defrost since the write (`offperiods`, `defrosts`, 12-18 21:36 to 12-25 04:00).

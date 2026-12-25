@@ -146,3 +146,33 @@ cet,param,value,source
 2026-12-18 21:35,A42,80,Stage 2: standby park / manual steps (0x0062, DP 123[5]) 250 -> 80 (125 -> 40 stored, matching A32-A34 80 and above A40 70) by param_write.py while off and parked at 250; owner go 21:25; watcher A42 (24 h, revert to factory 175 = 350 P) armed on Odroid (findings 12-18 21:35)
 2026-12-18 22:36,P05,39,owner go 22:32 ("Separatly apply the fixes for the mild ambient temp"): heating target DP 118[4] 46 -> 39 via HA mild-weather target floor automation (heat_pump_mild_target_floor_control, written before P22 off; findings 12-18 22:38)
 2026-12-18 22:36,P22,0,owner go 22:32: heating curve DP 118[11] 1 -> 0 via HA mild-weather target floor automation while curve_target 37.7 < floor 39.0 and room 23.7 < 24.3; returns to 1 when curve_target >= 39.5, room >= room_high, or away is on (findings 12-18 22:38)
+2026-12-19 02:23,P05,38,mild floor automation after a floor helper edit 39 -> 38 (recorder; backfilled 12-25)
+2026-12-19 02:55,P22,1,mild floor automation: curve target 38.9 >= 38.5
+2026-12-19 03:53,P22,0,mild floor automation: curve target 37.7 < 38
+2026-12-19 05:06,P22,1,mild floor automation: curve target 38.6 >= 38.5 (4 min after the 05:00 reboot)
+2026-12-19 06:35,P22,0,mild floor automation: curve target 37.4 < 38
+2026-12-19 07:00,P23,38,rule heat_pump_tariff_p23_schedule
+2026-12-19 13:00,P23,40,rule heat_pump_tariff_p23_schedule
+2026-12-19 15:03,P05,39,mild floor automation after a floor helper edit 38 -> 39
+2026-12-19 16:00,P23,38,rule heat_pump_tariff_p23_schedule
+2026-12-19 16:56,P05,38,mild floor automation after a floor helper edit 39 -> 38
+2026-12-19 20:01,P22,1,mild floor automation: room 24.4 >= room_high 24.3
+2026-12-19 22:04,P22,0,mild floor automation: room 24.2 < 24.3
+2026-12-19 22:21,P22,1,mild floor automation: room 24.4 >= 24.3
+2026-12-19 23:22,P22,0,mild floor automation: room 24.2 < 24.3
+2026-12-20 06:06,P22,1,mild floor automation after a floor helper edit 38 -> 35: curve target 35.6 >= 35.5
+2026-12-20 06:06,P05,36,recorder; the write script did not run at this time: origin not established
+2026-12-20 06:07,P05,35,recorder; the write script did not run at this time: origin not established
+2026-12-20 07:18,P22,0,mild floor automation: curve target 34.4 < 35
+2026-12-20 11:23,P23,30,Away on 11:22:59; the P22 write started 16 ms earlier was lost (findings 12-25 04:3x)
+2026-12-20 11:24,P22,1,mild floor switched off by the owner 11:24:19
+2026-12-20 11:24,P23,28,Away toggled off and on after the away curve helper was changed to 28
+2026-12-20 11:25,P23,25,Away toggled off and on after the away curve helper was changed to 25
+2026-12-20 11:27,P01,7,recorder; no write script for P01 exists: origin not established; ran the whole away period
+2026-12-23 12:56,P23,38,Away off 12:56:34: saved P23 restored
+2026-12-23 12:57,P01,5,recorder; origin not established
+2026-12-23 13:00,P23,40,rule heat_pump_tariff_p23_schedule (room 21.2 below room_low)
+2026-12-23 14:46,P24,7,recorder; external-change alert fired: origin not established (app; display; or the HA page)
+2026-12-23 15:57,P05,41,as 14:46; inactive while P22 is on
+2026-12-23 17:05,P05,44,as 14:46; inactive while P22 is on
+2026-12-23 20:58,P24,6,as 14:46
