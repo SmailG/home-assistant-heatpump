@@ -4686,3 +4686,18 @@ An independent review of `tools/param_watch.sh` found 2 critical, 2 high and 7 m
 
 - Proof: selftest; `tools/test_param_watch.sh` (27 end-to-end cases on a stub recorder and cloud, fault to confirmed write included) on the Mac and the Odroid; 20 mutants, all caught (one only after its test was repaired); the replays (defrost 12-18 03:20 and start 06:28 none, 12-05 00:05 must-fire REVERT); history 12-02 12:00 to 12-25 05:40 on a copy of the recorder: **0 revert episodes in 32,740 minutes, 6 not judged**.
 - Not fixed: it does not survive the 05:00 reboot on odd days (arm again after it). On the Odroid as `tools/param_watch_v6.sh`; not armed.
+
+### 2026-12-25 08:38: the false start: two causes, both fixed; 12-19 was a real start (owner go 08:27)
+
+Corrects the 05:43 entry. Template entities restore their own last saved state at an HA start (`components/template/entity.py` `async_restore_last_state`; saved every 15 min and at a clean stop, `helpers/restore_state.py`). It is not the sniffer's entities that come back old.
+
+| Reboot | Before | First value after | Then | Reading |
+|---|---|---|---|---|
+| 12-25 05:00 | 39 Hz, valve 195, outlet 40.3 | 0 Hz, valve 80, outlet 37.2 | 45 Hz, valve 186 | **false start**: the save was older than the 04:57 start; `recorder_runs` marks the session closed incorrectly, the container ended at 05:00:18 |
+| 12-19 05:00 | 0 Hz since 04:33, valve 80, outlet 33.5 | the same values | 39 Hz, valve 300, outlet 36.6 | **a real start** during the reboot: clean shutdown, valve at its initial opening. The 05:43 entry called it false: wrong |
+| 12-13 05:00 | 34 Hz | 34 Hz, then unavailable 13 s | 34 Hz | **false start** of a second kind: on, unavailable, on counted as two (count 1 to 2 at 05:02:58) |
+
+- **Old states:** Docker kills a container 10 s after the stop signal unless told otherwise. A clean stop took 14 s at 08:36 today, so 10 s can cut it off before the save. `compose.yml` now has `stop_grace_period: 60s`.
+- **Unavailable gap:** `binary_sensor.heat_pump_compressor_running` now holds its last value while the frequency has none. In a long outage of both the bus and Tuya it therefore shows the last known state; the no-reading alert covers that.
+- Proof on a throwaway HA 2026.11.3 with no pump connection, old and new sensor side by side (real starts / old count / new count): readings lost in a run 1 / 2 / 1; clean restart in a run with late readings 1 / 2 / 1; second real start still counted 2 / 3 / 2. Killed with an old save: the false off appears with both sensors, so only the longer stop time covers it; a power cut or crash still can produce one.
+- Not yet seen on the live system: a 05:00 reboot in the middle of a run with the new setting (next reboot 12-27).
