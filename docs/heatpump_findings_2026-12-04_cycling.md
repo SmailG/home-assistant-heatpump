@@ -4598,7 +4598,7 @@ At probe 4 to 9 the runs at 80 read higher ofid than at 350: 0.384 against 0.349
 - Dashboard: one Cycle and one Defrost tile in place of six, md5 checked, read on screen.
 - Mild floor (owner 04:48 "yes do it"): fixed target 38 set 05:11:21, switched on 05:11:25. The rule ran on both edits, its first runs on Home Assistant, and wrote nothing: the shadow is unchanged (P22 on, P23 40, P05 44). Expected: the block's coldest forecast hour is 2.6 C, far under the 10 C where 38 would take over. The write path itself is still unproven.
 
-### 2026-12-25 05:35: frost carries over from run to run in cold stops; the A42 judge for 12-26/27 amended before its data (owner 05:24: does that diagnosis uncover something new?)
+### 2026-12-25 05:29: frost carries over from run to run in cold stops; the A42 judge for 12-26/27 amended before its data (owner 05:24: does that diagnosis uncover something new?)
 
 New: `offdecay` ends with a list per stop, the minutes until the coil first reads above 0.25 C (`thaw`). Probe <= 2 C, 12-16 23:35 to 12-18 19:10, park 350, 27 stops:
 
@@ -4634,7 +4634,7 @@ No consistent direction. The start's cost therefore reads as fixed per start (ca
 
 **Corrections to the 05:24 answer in chat:** the valve holding its opening after a stop was already on record (12-05 entry and the reference doc); fewer starts is the existing cycling plan and candidate J, not a discovery; the "30 % of running time" and "5 % electricity" were hand-made from row counts and are withdrawn.
 
-### 2026-12-25 05:50: what the carried frost costs, and whether an earlier defrost would pay (owner go 05:30)
+### 2026-12-25 05:32: what the carried frost costs, and whether an earlier defrost would pay (owner go 05:30)
 
 New subcommand `frost FROM TO [--probe LO HI]`: per run, the thaw time of the stop before it against efficiency from the air (`ofair` = COP over the Carnot figure between the outdoor probe and the condensing water). `of ideal` starts from the measured Te and cannot see an evaporator loss. Compared at run age 8 to 15 min, probe -8 to 2 C; excess = the run's electricity x its shortfall against the first two runs of the chain (the 8-15 min figure applied to the whole run, an approximation).
 
@@ -4652,3 +4652,14 @@ New subcommand `frost FROM TO [--probe LO HI]`: per run, the thaw time of the st
 - **Not covered:** one longer stop in place of a defrost. Thaw reached 13.5 min and twice did not end before the next start (12-13 03:06 and 06:14), so at probe <= -1 the stops are too short to clear the coil at all.
 
 **Next:** does the reversal end by coil temperature or by time, and what does the coil read when it ends. That is on the record (`raw`, `defrosts`); a change to a defrost setting is an owner decision after it.
+
+### 2026-12-25 05:33: how the defrosts end (`trace`, bus data, the 3 of 12-17 and 12-18)
+
+| defrost | coil at 0 to 0.5 C | coil passes 15 C (P13) | reversal ends (valve leaves 450) | coil at the end |
+|---|---|---|---|---|
+| 12-17 04:31 | 04:31:41 to 04:32:05 | 04:33:32 | 04:34:22 | 42.5 C |
+| 12-18 03:17 | 03:18:08 to 03:18:42 | 03:20:06 (19.5) | 03:20:52 | 41.5 C |
+| 12-18 08:11 | 08:11:53 to 08:12:27 | 08:13:51 (23.5) | 08:14:31 | 40.5 C |
+
+- They end by temperature, not by time: 3 min against the 8 min limit (P12), 40 to 50 s after the coil sensor passed the 15 C exit (P13). What fills those 40 to 50 s is not known (a ramp-down, a hold or another sensor).
+- **This weakens the reading in the entry before.** The spot under the sensor is far above melting at the end, so a longer defrost is not shown to be the cure. Frost left away from the sensor, meltwater freezing again and the colder weather after each defrost remain open, and no sensor here tells them apart. A look or a photo of the coil a few minutes after a defrost would. No setting change proposed.
