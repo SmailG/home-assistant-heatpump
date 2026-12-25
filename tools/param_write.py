@@ -15,7 +15,7 @@ import aiohttp
 import yaml
 
 sys.path.insert(0, "/config/custom_components/pw_heatpump")
-from api import TuyaOpenAPI, decode_ints  # noqa: E402
+from api import TuyaError, TuyaOpenAPI, decode_ints  # noqa: E402
 
 GROUPS = {"parameter_group_%d" % i: dp for i, dp in zip(range(1, 8), (118, 119, 120, 121, 122, 123, 124))}
 ALL_GROUPS = dict(GROUPS, parameter_group_8=126)
@@ -60,8 +60,10 @@ async def main(code, index, value):
         if before[index] == value:
             print("unchanged: value already", value)
             return
-        sent = await api.set_param(code, dp, index, value)
-        print("sent  ", dp, sent)
+        try:
+            print("landed", dp, await api.set_param(code, dp, index, value))
+        except TuyaError as err:  # still print the whole-set diff below
+            print("NOT CONFIRMED:", err)
         await asyncio.sleep(READBACK_DELAY_S)
         snap_after = await snapshot(api)
         after = snap_after[dp]

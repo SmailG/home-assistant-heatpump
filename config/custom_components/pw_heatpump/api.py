@@ -15,6 +15,9 @@ import aiohttp
 
 TOKEN_MARGIN_S = 120
 REQUEST_TIMEOUT_S = 15
+CONFIRM_POLL_S = 2
+CONFIRM_TIMEOUT_S = 12  # the pump re-reports a changed DP within about 5 s (tested 2026-12-02)
+WRITE_ATTEMPTS = 2
 
 
 def decode_ints(b64: str) -> list[int]:
@@ -82,12 +85,38 @@ class TuyaOpenAPI:
                              {"properties": json.dumps(props)}, token=await self._get_token())
 
     async def set_param(self, group_code: str, group_dp: int, index: int, value: int) -> list[int]:
-        """Read-modify-write one value of a raw int32 parameter group. Returns the array sent."""
+        """Read-modify-write one value of a raw int32 parameter group and wait until the shadow shows it. Returns the array read back.
+
+        The shadow lags a write by seconds, so the lock is held until the value reads back: a second write that starts
+        earlier would send the old array and undo this one (12-20 11:22:59). The lock covers Home Assistant only, not
+        the app, the display or tools/param_write.py.
+        """
+        value = int(value)
         async with self._param_lock:
-            current = (await self.get_shadow([group_code]))[group_dp]
-            arr = decode_ints(current)
+            arr = await self._read_group(group_code, group_dp)
             if index >= len(arr):
                 raise TuyaError(f"{group_code} has {len(arr)} values, no index {index}")
-            arr[index] = int(value)
-            await self.issue({group_code: encode_ints(arr)})
+            before = arr[index]
+            for _attempt in range(WRITE_ATTEMPTS):
+                if arr[index] == value:
+                    break
+                if arr[index] != before:  # changed by the app or the display meanwhile: theirs stands
+                    break
+                arr[index] = value
+                await self.issue({group_code: encode_ints(arr)})
+                arr = await self._wait_for(group_code, group_dp, index, value)
+            if arr[index] != value:
+                raise TuyaError(f"{group_code}[{index}] reads {arr[index]} after writing {value}")
             return arr
+
+    async def _read_group(self, group_code: str, group_dp: int) -> list[int]:
+        return decode_ints((await self.get_shadow([group_code]))[group_dp])
+
+    async def _wait_for(self, group_code: str, group_dp: int, index: int, value: int) -> list[int]:
+        """Poll until the index reads value or the timeout passes; return the last array read."""
+        deadline = time.monotonic() + CONFIRM_TIMEOUT_S
+        while True:
+            await asyncio.sleep(CONFIRM_POLL_S)
+            arr = await self._read_group(group_code, group_dp)
+            if arr[index] == value or time.monotonic() >= deadline:
+                return arr
