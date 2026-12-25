@@ -106,8 +106,14 @@ views:
             grid_options: {columns: 12}
           - type: tile
             entity: input_number.heat_pump_tariff_shift
-            name: "Tariff: warmer before, cooler during the higher tariff"
+            name: "Tariff: water this much warmer before, cooler during"
             icon: mdi:swap-vertical
+            features: [{type: numeric-input, style: slider}]
+            grid_options: {columns: 12}
+          - type: tile
+            entity: input_number.heat_pump_room_swing
+            name: "Tariff: room may be this much warmer before, cooler during"
+            icon: mdi:home-thermometer-outline
             features: [{type: numeric-input, style: slider}]
             grid_options: {columns: 12}
           - type: tile

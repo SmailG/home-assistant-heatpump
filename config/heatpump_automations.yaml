@@ -174,7 +174,9 @@
 #
 #   water = the curve at the outdoor temperature now: a straight line through the water at +5 C and at -5 C, never under the mild water
 #         + tariff: +shift in a lower-tariff block that a higher one follows, -shift in a higher-tariff block, 0 in the other lower ones
-#         + room:   1.5 K of water per K the room is under its target, at most 2 K either way; 0 without a room reading
+#         + room:   1.5 K of water per K the room is under its target, at most 2 K either way; 0 without a room reading. The target itself is
+#                   +swing before and -swing during the higher tariff (owner 09:44 "more energy is pushed is the low tariff block and less in the
+#                   high tariff blocks with the indoor temperature varying a bit"): with one fixed target this term would undo the tariff term.
 #   Away:   lower tariff -> the curve minus the Away cut; higher tariff -> P23 at its minimum, so the compressor stays off
 #   P23 = outdoor + (water - 20) / (P24 / 10), rounded, inside the entity's range. The half-hour runs leave a live value
 #   within 0.9 steps alone (8 writes a day instead of 13); a boundary, an edit and Away always write.
@@ -205,6 +207,7 @@
         - input_number.heat_pump_water_mild
         - input_number.heat_pump_tariff_shift
         - input_number.heat_pump_room_target
+        - input_number.heat_pump_room_swing
         - input_number.heat_pump_away_cut
         - number.heat_pump_curve_slope_p24
       for: {seconds: 5}
@@ -245,11 +248,11 @@
       {% set cold = states('input_number.heat_pump_water_at_minus_5') | float %}
       {% set cool = states('input_number.heat_pump_water_at_plus_5') | float %}
       {{ [cool + (cold - cool) / 10 * (5 - amb), states('input_number.heat_pump_water_mild') | float] | max }}
-    tariff_k: >
-      {% set shift = states('input_number.heat_pump_tariff_shift') | float %}
-      {{ shift if in_preload else (0 if low_tariff else -shift) }}
+    tariff_sign: "{{ 1 if in_preload else (0 if low_tariff else -1) }}"
+    tariff_k: "{{ tariff_sign * states('input_number.heat_pump_tariff_shift') | float }}"
+    room_aim: "{{ states('input_number.heat_pump_room_target') | float + tariff_sign * states('input_number.heat_pump_room_swing') | float }}"
     room_k: >
-      {{ [[1.5 * (states('input_number.heat_pump_room_target') | float - room), 2] | min, -2] | max if room is not none else 0 }}
+      {{ [[1.5 * (room_aim - room), 2] | min, -2] | max if room is not none else 0 }}
     water: >
       {{ curve - states('input_number.heat_pump_away_cut') | float if away else curve + tariff_k + room_k }}
     pmin: "{{ state_attr('number.heat_pump_curve_ambient_point_p23', 'min') | int(0) }}"
@@ -278,7 +281,7 @@
         message: >
           P23 {{ p23_was }} -> {{ desired }}, reads {{ states('number.heat_pump_curve_ambient_point_p23') }}{{ '; curve (P22) was off, reads ' ~ states('switch.heat_pump_heating_curve_p22') if curve_off else '' }}: outdoor {{ amb }} C, water
           {{ 'off until the lower tariff' if away and not low_tariff else water | round(1) }}
-          (curve {{ curve | round(1) }}, {{ 'Away' if away else 'tariff ' ~ tariff_k | round(1) ~ ', room ' ~ room_k | round(1) }}; room {{ room }};
+          (curve {{ curve | round(1) }}, {{ 'Away' if away else 'tariff ' ~ tariff_k | round(1) ~ ', room ' ~ room_k | round(1) }}; room {{ room }}, aim {{ room_aim | round(1) }};
           {{ 'lower' if low_tariff else 'higher' }} tariff)
 
 - id: heat_pump_alert_power_off

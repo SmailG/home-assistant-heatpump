@@ -1,7 +1,7 @@
 """Runs the real heating rule from config/heatpump_automations.yaml against a simulated clock, outdoor probe, room and pump.
 
 Run: uv run --with jinja2 --with pyyaml python tools/test_heating_rule.py [path to the automations file]
-     ... tools/test_heating_rule.py replay OUTDOOR ROOM [SLOPE]   (two files of "unix_ts|value" recorder rows): the rule over the record
+     ... tools/test_heating_rule.py replay OUTDOOR ROOM [SLOPE SHIFT SWING]   (two files of "unix_ts|value" recorder rows): the rule over the record
 It renders templates as Home Assistant does (text, stripped, then read as a literal) and supports the action types the rule uses.
 It does not prove Home Assistant's own trigger handling: the first scheduled run is still read back in the log.
 """
@@ -15,14 +15,14 @@ import unittest
 import jinja2
 import yaml
 
-REPLAY = sys.argv[2:5] if sys.argv[1:2] == ["replay"] else None
+REPLAY = sys.argv[2:7] if sys.argv[1:2] == ["replay"] else None
 FILE = pathlib.Path(sys.argv.pop(1)) if len(sys.argv) > 1 and not REPLAY else (
     pathlib.Path(__file__).resolve().parents[1] / "config/heatpump_automations.yaml")
 CET = dt.timezone(dt.timedelta(hours=1))
 P23, P24 = ("number.heat_pump_" + n for n in ("curve_ambient_point_p23", "curve_slope_p24"))
 OUT, ROOM, AWAY = "sensor.heat_pump_ambient_best", "sensor.wifi_t_h_temperature", "input_boolean.heat_pump_away"
-COLD, COOL, MILD, SHIFT, TARGET, CUT = ("input_number.heat_pump_" + n for n in (
-    "water_at_minus_5", "water_at_plus_5", "water_mild", "tariff_shift", "room_target", "away_cut"))
+COLD, COOL, MILD, SHIFT, TARGET, SWING, CUT = ("input_number.heat_pump_" + n for n in (
+    "water_at_minus_5", "water_at_plus_5", "water_mild", "tariff_shift", "room_target", "room_swing", "away_cut"))
 P22 = "switch.heat_pump_heating_curve_p22"
 WRITES = {"script.heat_pump_write_p23": P23, "script.heat_pump_write_p22_on": P22}
 RULE = next(a for a in yaml.safe_load(FILE.read_text()) if a["id"] == "heat_pump_tariff_p23_schedule")
@@ -40,9 +40,9 @@ class House:
         self.now = dt.datetime.strptime(when, "%Y-%m-%d %H:%M").replace(tzinfo=CET)
         self.broken, self.writes = broken, []
         self.s = {P23: "0", P24: "8", P22: "on", OUT: "5", ROOM: "24.0", AWAY: "off",
-                  COLD: "46.5", COOL: "40.5", MILD: "38.0", SHIFT: "0.6", TARGET: "24.0", CUT: "8.5"}
+                  COLD: "46.5", COOL: "40.5", MILD: "38.0", SHIFT: "0.6", TARGET: "24.0", SWING: "0", CUT: "8.5"}
         names = {"p23": P23, "p22": P22, "slope": P24, "out": OUT, "room": ROOM, "away": AWAY, "cold": COLD, "cool": COOL, "mild": MILD, "shift": SHIFT,
-                 "target": TARGET, "cut": CUT}
+                 "target": TARGET, "swing": SWING, "cut": CUT}
         self.s.update({names[k]: str(v) for k, v in states.items()})
 
         def to_float(v, default=jinja2.Undefined):
@@ -138,6 +138,12 @@ class HeatingCurve(unittest.TestCase):
         for room, k in ((24.0, 0), (23.6, 0.6), (24.4, -0.6), (21.2, 2), (26, -2), ("unavailable", 0)):
             self.assertAlmostEqual(self.water(room=room) - 40.5, k, msg=room)
 
+    def test_the_room_aim_moves_with_the_tariff(self):
+        kw = {"shift": 1.5, "swing": 0.4}
+        for when, room, k in ((BEFORE, 24.0, 2.1), (BEFORE, 24.4, 1.5), (HIGHER, 24.0, -2.1), (HIGHER, 23.6, -1.5), (HIGHER, 23.0, -0.6),
+                              (PLAIN, 24.0, 0), (PLAIN, 23.6, 0.6)):
+            self.assertAlmostEqual(self.water(when, room=room, **kw) - 40.5, k, msg=(when, room))
+
     def test_corrections_reach_the_mild_water_too(self):
         self.assertAlmostEqual(self.water(BEFORE, out=12, room=23.8), 38.9)
 
@@ -193,13 +199,13 @@ class HeatingCurve(unittest.TestCase):
         self.assertEqual(set(t), {"weather", "boundary", "helper", "away"})
         self.assertEqual((t["weather"]["trigger"], t["weather"]["minutes"]), ("time_pattern", 30))
         self.assertEqual(t["boundary"]["at"], ["07:00:00", "13:00:00", "16:00:00", "22:00:00"])
-        self.assertEqual(set(t["helper"]["entity_id"]), {COLD, COOL, MILD, SHIFT, TARGET, CUT, P24})
+        self.assertEqual(set(t["helper"]["entity_id"]), {COLD, COOL, MILD, SHIFT, TARGET, SWING, CUT, P24})
         self.assertEqual([(x["from"], x["to"]) for x in RULE["triggers"] if x["id"] == "away"], [("off", "on"), ("on", "off")])
 
     def test_every_helper_exists_and_nothing_of_the_old_rule_is_left(self):
         conf = (FILE.parent / "configuration.yaml").read_text()
         dash = (FILE.parent / "heatpump_dashboard.yaml").read_text()
-        for e in (COLD, COOL, MILD, SHIFT, TARGET, CUT, AWAY):
+        for e in (COLD, COOL, MILD, SHIFT, TARGET, SWING, CUT, AWAY):
             self.assertIn("\n  " + e.split(".")[1] + ":\n", conf)
             self.assertIn(e, dash)
         for old in ("mild_floor", "mild_target_floor", "tariff_p23_base", "tariff_p23_raise", "room_high", "room_low", "trim_ambient_max", "away_p23",
@@ -215,12 +221,14 @@ def load(path):
     return keys[0], keys[-1], lambda t: rows[max(0, bisect.bisect_right(keys, t) - 1)][1]
 
 
-def replay(outdoor, room, slope=8):
-    """The rule over the record, a run at every scheduled time. The room is the recorded one: its answer to the new water is not in it."""
+def replay(outdoor, room, slope=8, shift=0.6, swing=0):
+    """The rule over the record, a run at every scheduled time. The room is the recorded one: its answer to the new water is not in it.
+    Heat share: 0.097 kW x (water - 1 K - room)^1.3 (radiator constant, configuration plan), weekdays only; compare settings, not days."""
     first, end, out_at = load(outdoor)
     first_room, _, room_at = load(room)
     start = max(first, first_room) // 3600 * 3600 + 3600
-    h, writes, days, regions = House(PLAIN, slope=slope), 0, {}, {}
+    h, writes, days, regions = House(PLAIN, slope=slope, shift=shift, swing=swing), 0, {}, {}
+    heat = {True: 0.0, False: 0.0}
     for t in range(start, end, 120):
         h.now = now = dt.datetime.fromtimestamp(t, CET)
         h.s[OUT], h.s[ROOM] = str(out_at(t)), str(room_at(t))
@@ -232,9 +240,11 @@ def replay(outdoor, room, slope=8):
             p23 = h.s[P23]
             h.run()  # what the rule wants at this minute; its write is undone
             h.s[P23] = p23
+            if now.weekday() < 5:
+                heat[h.v["low_tariff"]] += max(20 + float(slope) / 10 * (int(p23) - out_at(t)) - 1 - room_at(t), 0) ** 1.3
             region = "under 8 C" if out_at(t) < 8 else "8 C and over"
             regions.setdefault(region, []).append(20 + float(slope) / 10 * (int(p23) - out_at(t)) - h.v["water"])
-    print(f"slope {slope}: {(end - start) / 86400:.1f} days, {writes} writes, {writes * 86400 / (end - start):.1f} a day, most in one day {max(days.values())}")
+    print(f"slope {slope}, shift {shift}, swing {swing}: {100 * heat[True] / sum(heat.values()):.1f} % of the weekday heat in the lower tariff; {(end - start) / 86400:.1f} days, {writes} writes, {writes * 86400 / (end - start):.1f} a day, most in one day {max(days.values())}")
     for name, e in sorted(regions.items(), reverse=True):
         print(f"{name:13} {len(e) / 6:4.0f} h: water minus wanted {sum(e) / len(e):+.2f} K on average, over 1 K off "
               f"{100 * sum(abs(x) > 1 for x in e) / len(e):.0f} % of the time, worst {min(e):+.1f} / {max(e):+.1f} K")
