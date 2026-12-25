@@ -1446,14 +1446,15 @@ def spans_of(hours):
 
 def ha_curve(T, t):
     """Whether Home Assistant ran the curve at t; before the first ha_curve row it did not."""
-    return "ha_curve" in T and T["ha_curve"][0][0] <= t and param(T, "ha_curve", t) == 1
+    return "ha_curve" in T and T["ha_curve"][0][0] <= t and param(T, "ha_curve", t) != 0
 
 
 def heating_setting(T, t):
-    """'HA curve' while Home Assistant moves P23 with the weather (timeline row ha_curve = 1: P23 then has no rows of its own),
+    """'HA curve' while Home Assistant moves P23 with the weather (timeline row ha_curve = 1, 2, ...: a new number for
+    every edit of its helpers, 0 = off; P23 then has no rows of its own),
     else 'curve P23/P24' while the heating curve (P22) is on, 'fixed P05' while it is off."""
     if ha_curve(T, t):
-        return "HA curve"
+        return f"HA curve {param(T, 'ha_curve', t):.0f}"
     if param(T, "p22", t):
         return f"curve {param(T, 'p23', t):.0f}/{param(T, 'p24', t):.0f}"
     return f"fixed {param(T, 'p05', t):.0f}"
@@ -2654,9 +2655,9 @@ def selftest_roomhold(chk):
     hz = [40] * 10 + [0] * 5 + [40] * 10 + [0] * 5 + [40] * 10 + [0] * 5   # 12:50 running, 12:57:30 start (high), 13:05 start (low)
     rows = [(a + GRID * i, {"compressor_frequency": v}) for i, v in enumerate(hz)]
     chk("tariff starts: by block, the run already going is not a start", tariff_starts(rows) == {"12-21": {"high": 1, "low": 1}})
-    T["ha_curve"] = [(200, 1.0), (300, 0.0)]
+    T["ha_curve"] = [(200, 1.0), (250, 2.0), (300, 0.0)]
     chk("heating_setting: 'HA curve' only between the ha_curve rows", [heating_setting(T, t) for t in (50, 199, 200, 299, 300)]
-        == ["curve 38/6", "fixed 39", "HA curve", "HA curve", "fixed 39"])
+        == ["curve 38/6", "fixed 39", "HA curve 1", "HA curve 2", "fixed 39"])
 
 
 def selftest_tariff(chk):

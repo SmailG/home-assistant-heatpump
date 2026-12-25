@@ -25,7 +25,9 @@ COLD, COOL, MILD, SHIFT, TARGET, SWING, CUT = ("input_number.heat_pump_" + n for
     "water_at_minus_5", "water_at_plus_5", "water_mild", "tariff_shift", "room_target", "room_swing", "away_cut"))
 P22 = "switch.heat_pump_heating_curve_p22"
 WRITES = {"script.heat_pump_write_p23": P23, "script.heat_pump_write_p22_on": P22}
-RULE = next(a for a in yaml.safe_load(FILE.read_text()) if a["id"] == "heat_pump_tariff_p23_schedule")
+RULES = {a["id"]: a for a in yaml.safe_load(FILE.read_text())}
+RULE, ALERT = RULES["heat_pump_tariff_p23_schedule"], RULES["heat_pump_alert_external_change"]
+STAMP = "input_datetime.heat_pump_last_ha_write"
 
 
 class Obj:
@@ -55,6 +57,8 @@ class House:
         env = self.env = jinja2.Environment(undefined=jinja2.StrictUndefined)
         env.filters.update(float=to_float, int=lambda v, d=jinja2.Undefined: d if (f := to_float(v, d)) is d else int(f))
         states_fn = lambda e: self.s.get(e, "unknown")
+        states_fn.sensor = Obj(wifi_t_h_temperature=Obj(last_updated=self.now - dt.timedelta(minutes=50)))
+        states_fn.input_datetime = Obj(heat_pump_last_ha_write=Obj(last_changed=self.now - dt.timedelta(minutes=2)))
         env.globals.update(states=states_fn, now=lambda: self.now, is_state=lambda e, v: states_fn(e) == v,
                            has_value=lambda e: states_fn(e) not in ("unknown", "unavailable"), state_attr=lambda e, a: {"min": 0, "max": 40}[a])
 
@@ -71,15 +75,16 @@ class House:
         v = {"trigger": Obj(id=trigger, from_state=state(old), to_state=state(new))}
         if not all(self.render(c["value_template"], v) is True for c in RULE["conditions"]):
             return self.writes
-        for k, t in RULE["variables"].items():
-            v[k] = self.render(t, v)
         self.v = v
         self.act(RULE["actions"], v)
         return self.writes
 
     def act(self, actions, v):
         for a in actions:
-            if "condition" in a:
+            if "variables" in a:
+                for k, t in a["variables"].items():
+                    v[k] = self.render(t, v)
+            elif "condition" in a:
                 if self.render(a["value_template"], v) is not True:
                     return
             elif "if" in a:
@@ -190,6 +195,41 @@ class HeatingCurve(unittest.TestCase):
         h = House(PLAIN, p23=30, out=6)  # wants 30.88
         self.assertEqual(h.run("helper", "40", "40.5"), [(P23, "31")])
 
+    def test_nothing_is_read_before_a_queued_run_gets_its_turn(self):
+        """Home Assistant renders top-level variables at the trigger, before the queue; action steps are rendered when the run starts."""
+        self.assertNotIn("variables", RULE)
+        self.assertEqual((RULE["mode"], ["condition" in a for a in RULE["actions"][:2]], "variables" in RULE["actions"][1]), ("queued", [True, False], True))
+        self.assertNotIn("states(", str(RULE["conditions"]))
+
+    def test_water_at_the_p23_limit(self):
+        for slope, last in ((6, 10), (8, 17.5)):
+            for out, short in ((last, 0), (last + 2, slope / 5)):
+                h = House(PLAIN, out=out, slope=slope)
+                h.run()
+                self.assertAlmostEqual(h.v["water"] - (20 + slope / 10 * (int(h.s[P23]) - out)), short, msg=(slope, out))
+
+    def test_away_heats_all_night_before_a_weekday(self):
+        self.assertEqual(House("2026-12-22 03:30", away="on", out=0).run(), [(P23, "19")])
+
+    def test_the_change_alert_excuses_only_what_the_rule_writes(self):
+        def fires(entity, **s):
+            h = House(PLAIN)
+            h.s[STAMP] = "2026-12-27 10:28:00"
+            h.s.update(s)
+            v = {"trigger": Obj(entity_id=entity, from_state=Obj(state="6"), to_state=Obj(state="7"))}
+            return all(h.render(c["value_template"], v) is True for c in ALERT["conditions"])
+        self.assertEqual([fires(e) for e in (P23, P22, P24, "number.heat_pump_restart_differential_p01")], [False, False, True, True])
+        self.assertTrue(fires(P23, **{STAMP: "unknown"}))
+
+    def test_the_write_scripts_stamp_first_and_write_the_right_entity(self):
+        class Loader(yaml.SafeLoader):
+            pass
+        Loader.add_multi_constructor("!", lambda loader, tag, node: None)
+        scripts = yaml.load((FILE.parent / "configuration.yaml").read_text(), Loader)["script"]
+        for name, action, entity in (("heat_pump_write_p23", "number.set_value", P23), ("heat_pump_write_p22_on", "switch.turn_on", P22)):
+            self.assertEqual([(a["action"], a["target"]["entity_id"]) for a in scripts[name]["sequence"]],
+                             [("input_datetime.set_datetime", STAMP), (action, entity)])
+
     def test_a_failed_write_is_tried_again_at_the_next_run(self):
         h = House(PLAIN, broken=(P23,))
         self.assertEqual((h.run(), h.run()), ([(P23, "31")], [(P23, "31")]))
@@ -198,6 +238,7 @@ class HeatingCurve(unittest.TestCase):
         t = {x["id"]: x for x in RULE["triggers"]}
         self.assertEqual(set(t), {"weather", "boundary", "helper", "away"})
         self.assertEqual((t["weather"]["trigger"], t["weather"]["minutes"]), ("time_pattern", 30))
+        self.assertEqual(t["helper"]["for"], {"seconds": 5})
         self.assertEqual(t["boundary"]["at"], ["07:00:00", "13:00:00", "16:00:00", "22:00:00"])
         self.assertEqual(set(t["helper"]["entity_id"]), {COLD, COOL, MILD, SHIFT, TARGET, SWING, CUT, P24})
         self.assertEqual([(x["from"], x["to"]) for x in RULE["triggers"] if x["id"] == "away"], [("off", "on"), ("on", "off")])

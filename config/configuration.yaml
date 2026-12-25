@@ -574,12 +574,8 @@ input_boolean:
     name: Heat pump monthly tariff meters hold December since 12-02
     icon: mdi:database-check-outline
 
-# P23 rule settings (dashboard "P23 rule: change these, not P23"). No `initial` key: Home Assistant
-# forces `initial` on every start and skips the restored value, so an edit died at the next restart
-# (12-17 03:18 values replaced at the 05:02 start; removed 12-18). The value survives in restore state.
-# Values in force at that fix: base 39, raise 1, room high 24.2, room low 23.9, forecast gate 3.
-# The heating curve in water temperatures (automation heat_pump_tariff_p23_schedule turns them into P23). No `initial`: an edit survives a
-# restart, and a new helper starts at its minimum (the rule waits until the -5 C water is above the +5 C water).
+# The heating curve in water temperatures (automation heat_pump_tariff_p23_schedule turns them into P23). No `initial`: Home Assistant
+# forces it on every start, so an edit would die at the next restart (12-17); without it an edit survives, and a new helper starts at its minimum (the rule waits until the -5 C water is above the +5 C water).
 input_number:
   heat_pump_water_at_minus_5:
     name: Heat pump water at -5 °C outside

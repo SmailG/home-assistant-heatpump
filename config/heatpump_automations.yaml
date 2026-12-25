@@ -177,7 +177,8 @@
 #         + room:   1.5 K of water per K the room is under its target, at most 2 K either way; 0 without a room reading. The target itself is
 #                   +swing before and -swing during the higher tariff (owner 09:44 "more energy is pushed is the low tariff block and less in the
 #                   high tariff blocks with the indoor temperature varying a bit"): with one fixed target this term would undo the tariff term.
-#   Away:   lower tariff -> the curve minus the Away cut; higher tariff -> P23 at its minimum, so the compressor stays off
+#   Away:   lower tariff -> the curve minus the Away cut; higher tariff -> P23 at its minimum: a target of 20 C at 0 C outside and
+#           above, 28 C at -10 C (slope 8), so the compressor starts only when the return falls under that
 #   P23 = outdoor + (water - 20) / (P24 / 10), rounded, inside the entity's range. The half-hour runs leave a live value
 #   within 0.9 steps alone (8 writes a day instead of 13); a boundary, an edit and Away always write.
 #
@@ -186,6 +187,9 @@
 # live and never written here. Runs at half past every hour (the Odroid reboots at 05:00), at the tariff boundaries, 5 s after a helper
 # or slope edit and when Away is switched; no Home Assistant start trigger (owner 12-18 05:46). Everything comes from the current state, nothing is
 # saved. If Home Assistant stops, P23 stays: warmer water if it gets colder, cooler if it gets milder.
+# P23 ends at 40: the mild water is reached up to 40 - (mild water - 20) / (P24 / 10) outside, 17.5 C at slope 8 but 10 C at slope 6.
+# The guard and the variables are action steps on purpose: Home Assistant renders top-level variables when the trigger fires, before a queued run
+# waits its turn, so Away switched on and off within one write (8-20 s) would leave P23 at the first run's value (review 12-25 12:54).
 # A new helper starts at its minimum: with the -5 C water not above the +5 C water the rule does nothing, so set that one last.
 # EPBiH household winter clock: lower tariff 13-16 and 22-07 Monday to Saturday, all Sunday. Change the helpers, never P23.
 - id: heat_pump_tariff_p23_schedule
@@ -230,39 +234,39 @@
                and trigger.from_state.state not in ['unknown', 'unavailable']
                and trigger.to_state.state not in ['unknown', 'unavailable']
                and trigger.from_state.state != trigger.to_state.state) }}
+  actions:
     - condition: template
       value_template: >
         {{ has_value('number.heat_pump_curve_ambient_point_p23') and has_value('number.heat_pump_curve_slope_p24')
            and has_value('sensor.heat_pump_ambient_best') and has_value('switch.heat_pump_heating_curve_p22')
            and states('input_number.heat_pump_water_at_minus_5') | float(0) > states('input_number.heat_pump_water_at_plus_5') | float(99) }}
-  variables:
-    h: "{{ now().hour }}"
-    wd: "{{ now().weekday() }}"
-    amb: "{{ states('sensor.heat_pump_ambient_best') | float }}"
-    room: "{{ states('sensor.wifi_t_h_temperature') | float(none) }}"
-    away: "{{ is_state('input_boolean.heat_pump_away', 'on') }}"
-    low_tariff: "{{ wd == 6 or h >= 22 or h < 7 or 13 <= h < 16 }}"
-    in_preload: >
-      {{ (h >= 22 and (wd <= 4 or wd == 6)) or (h < 7 and wd <= 5) or (13 <= h < 16 and wd <= 5) }}
-    curve: >
-      {% set cold = states('input_number.heat_pump_water_at_minus_5') | float %}
-      {% set cool = states('input_number.heat_pump_water_at_plus_5') | float %}
-      {{ [cool + (cold - cool) / 10 * (5 - amb), states('input_number.heat_pump_water_mild') | float] | max }}
-    tariff_sign: "{{ 1 if in_preload else (0 if low_tariff else -1) }}"
-    tariff_k: "{{ tariff_sign * states('input_number.heat_pump_tariff_shift') | float }}"
-    room_aim: "{{ states('input_number.heat_pump_room_target') | float + tariff_sign * states('input_number.heat_pump_room_swing') | float }}"
-    room_k: >
-      {{ [[1.5 * (room_aim - room), 2] | min, -2] | max if room is not none else 0 }}
-    water: >
-      {{ curve - states('input_number.heat_pump_away_cut') | float if away else curve + tariff_k + room_k }}
-    pmin: "{{ state_attr('number.heat_pump_curve_ambient_point_p23', 'min') | int(0) }}"
-    pmax: "{{ state_attr('number.heat_pump_curve_ambient_point_p23', 'max') | int(40) }}"
-    exact: "{{ amb + (water - 20) / (states('number.heat_pump_curve_slope_p24') | float / 10) }}"
-    desired: "{{ pmin if away and not low_tariff else [[exact | round(0) | int, pmax] | min, pmin] | max }}"
-    p23_was: "{{ states('number.heat_pump_curve_ambient_point_p23') | int }}"
-    write_p23: "{{ p23_was != desired and (trigger.id != 'weather' or away or (exact - p23_was) | abs > 0.9) }}"
-    curve_off: "{{ is_state('switch.heat_pump_heating_curve_p22', 'off') }}"
-  actions:
+    - variables:
+        h: "{{ now().hour }}"
+        wd: "{{ now().weekday() }}"
+        amb: "{{ states('sensor.heat_pump_ambient_best') | float }}"
+        room: "{{ states('sensor.wifi_t_h_temperature') | float(none) }}"
+        away: "{{ is_state('input_boolean.heat_pump_away', 'on') }}"
+        low_tariff: "{{ wd == 6 or h >= 22 or h < 7 or 13 <= h < 16 }}"
+        in_preload: >
+          {{ (h >= 22 and (wd <= 4 or wd == 6)) or (h < 7 and wd <= 5) or (13 <= h < 16 and wd <= 5) }}
+        curve: >
+          {% set cold = states('input_number.heat_pump_water_at_minus_5') | float %}
+          {% set cool = states('input_number.heat_pump_water_at_plus_5') | float %}
+          {{ [cool + (cold - cool) / 10 * (5 - amb), states('input_number.heat_pump_water_mild') | float] | max }}
+        tariff_sign: "{{ 1 if in_preload else (0 if low_tariff else -1) }}"
+        tariff_k: "{{ tariff_sign * states('input_number.heat_pump_tariff_shift') | float }}"
+        room_aim: "{{ states('input_number.heat_pump_room_target') | float + tariff_sign * states('input_number.heat_pump_room_swing') | float }}"
+        room_k: >
+          {{ [[1.5 * (room_aim - room), 2] | min, -2] | max if room is not none else 0 }}
+        water: >
+          {{ curve - states('input_number.heat_pump_away_cut') | float if away else curve + tariff_k + room_k }}
+        pmin: "{{ state_attr('number.heat_pump_curve_ambient_point_p23', 'min') | int(0) }}"
+        pmax: "{{ state_attr('number.heat_pump_curve_ambient_point_p23', 'max') | int(40) }}"
+        exact: "{{ amb + (water - 20) / (states('number.heat_pump_curve_slope_p24') | float / 10) }}"
+        desired: "{{ pmin if away and not low_tariff else [[exact | round(0) | int, pmax] | min, pmin] | max }}"
+        p23_was: "{{ states('number.heat_pump_curve_ambient_point_p23') | int }}"
+        write_p23: "{{ p23_was != desired and (trigger.id != 'weather' or away or (exact - p23_was) | abs > 0.9) }}"
+        curve_off: "{{ is_state('switch.heat_pump_heating_curve_p22', 'off') }}"
     - condition: template
       value_template: "{{ write_p23 or curve_off }}"
     - if: "{{ write_p23 }}"
@@ -281,7 +285,7 @@
         message: >
           P23 {{ p23_was }} -> {{ desired }}, reads {{ states('number.heat_pump_curve_ambient_point_p23') }}{{ '; curve (P22) was off, reads ' ~ states('switch.heat_pump_heating_curve_p22') if curve_off else '' }}: outdoor {{ amb }} C, water
           {{ 'off until the lower tariff' if away and not low_tariff else water | round(1) }}
-          (curve {{ curve | round(1) }}, {{ 'Away' if away else 'tariff ' ~ tariff_k | round(1) ~ ', room ' ~ room_k | round(1) }}; room {{ room }}, aim {{ room_aim | round(1) }};
+          (curve {{ curve | round(1) }}, {{ 'Away' if away else 'tariff ' ~ tariff_k | round(1) ~ ', room ' ~ room_k | round(1) }}; room {{ room }}{{ ' read ' ~ ((now() - states.sensor.wifi_t_h_temperature.last_updated).total_seconds() / 60) | round(0) | int ~ ' min ago' if room is not none else '' }}, aim {{ room_aim | round(1) }};
           {{ 'lower' if low_tariff else 'higher' }} tariff)
 
 - id: heat_pump_alert_power_off
@@ -310,8 +314,9 @@
   alias: "Heat pump: notify on a parameter change not made from Home Assistant"
   description: >
     The integration reports every change without a user context, ours included, so a change counts as external when no Home Assistant
-    write was stamped (input_datetime.heat_pump_last_ha_write, set by script.heat_pump_write_p23) in the last 10 min. A write made in
-    the HA UI by hand also fires once: it names the value, which is what the owner wants to see.
+    write was stamped (input_datetime.heat_pump_last_ha_write, set by script.heat_pump_write_p23 and _p22_on) in the last 10 min. Only P23
+    and P22 are excused: the curve rule writes several times a day, and a stamp that covered every parameter would hide a change made
+    at the app shortly before. A write made in the HA UI by hand also fires once: it names the value, which is what the owner wants to see.
   initial_state: true
   mode: queued
   triggers:
@@ -330,7 +335,8 @@
         {{ trigger.from_state is not none and trigger.to_state is not none
            and trigger.from_state.state not in ['unknown', 'unavailable'] and trigger.to_state.state not in ['unknown', 'unavailable']
            and trigger.from_state.state != trigger.to_state.state
-           and (not has_value('input_datetime.heat_pump_last_ha_write')
+           and (trigger.entity_id not in ['number.heat_pump_curve_ambient_point_p23', 'switch.heat_pump_heating_curve_p22']
+                or not has_value('input_datetime.heat_pump_last_ha_write')
                 or (now() - states.input_datetime.heat_pump_last_ha_write.last_changed).total_seconds() > 600) }}
   actions:
     - action: script.heat_pump_notify
