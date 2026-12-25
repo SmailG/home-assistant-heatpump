@@ -666,6 +666,17 @@ script:
       - action: number.set_value
         target: {entity_id: number.heat_pump_curve_ambient_point_p23}
         data: {value: "{{ value | int }}"}
+  heat_pump_write_p22_on:
+    alias: "Heat pump: switch the heating curve (P22) on and stamp the write"
+    mode: single
+    description: >
+      Stamps input_datetime.heat_pump_last_ha_write first, so heat_pump_alert_external_change knows it came from Home Assistant.
+    sequence:
+      - action: input_datetime.set_datetime
+        target: {entity_id: input_datetime.heat_pump_last_ha_write}
+        data: {datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"}
+      - action: switch.turn_on
+        target: {entity_id: switch.heat_pump_heating_curve_p22}
 
 automation heatpump: !include heatpump_automations.yaml
 

@@ -1,7 +1,7 @@
 """Runs the real heating rule from config/heatpump_automations.yaml against a simulated clock, outdoor probe, room and pump.
 
 Run: uv run --with jinja2 --with pyyaml python tools/test_heating_rule.py [path to the automations file]
-     ... tools/test_heating_rule.py replay OUTDOOR ROOM   (two files of "unix_ts|value" recorder rows): the rule over the record
+     ... tools/test_heating_rule.py replay OUTDOOR ROOM [SLOPE]   (two files of "unix_ts|value" recorder rows): the rule over the record
 It renders templates as Home Assistant does (text, stripped, then read as a literal) and supports the action types the rule uses.
 It does not prove Home Assistant's own trigger handling: the first scheduled run is still read back in the log.
 """
@@ -15,7 +15,7 @@ import unittest
 import jinja2
 import yaml
 
-REPLAY = sys.argv[2:4] if sys.argv[1:2] == ["replay"] else None
+REPLAY = sys.argv[2:5] if sys.argv[1:2] == ["replay"] else None
 FILE = pathlib.Path(sys.argv.pop(1)) if len(sys.argv) > 1 and not REPLAY else (
     pathlib.Path(__file__).resolve().parents[1] / "config/heatpump_automations.yaml")
 CET = dt.timezone(dt.timedelta(hours=1))
@@ -23,7 +23,8 @@ P23, P24 = ("number.heat_pump_" + n for n in ("curve_ambient_point_p23", "curve_
 OUT, ROOM, AWAY = "sensor.heat_pump_ambient_best", "sensor.wifi_t_h_temperature", "input_boolean.heat_pump_away"
 COLD, COOL, MILD, SHIFT, TARGET, CUT = ("input_number.heat_pump_" + n for n in (
     "water_at_minus_5", "water_at_plus_5", "water_mild", "tariff_shift", "room_target", "away_cut"))
-WRITES = {"script.heat_pump_write_p23": P23}
+P22 = "switch.heat_pump_heating_curve_p22"
+WRITES = {"script.heat_pump_write_p23": P23, "script.heat_pump_write_p22_on": P22}
 RULE = next(a for a in yaml.safe_load(FILE.read_text()) if a["id"] == "heat_pump_tariff_p23_schedule")
 
 
@@ -38,9 +39,9 @@ class House:
     def __init__(self, when, broken=(), **states):
         self.now = dt.datetime.strptime(when, "%Y-%m-%d %H:%M").replace(tzinfo=CET)
         self.broken, self.writes = broken, []
-        self.s = {P23: "0", P24: "8", OUT: "5", ROOM: "24.0", AWAY: "off",
+        self.s = {P23: "0", P24: "8", P22: "on", OUT: "5", ROOM: "24.0", AWAY: "off",
                   COLD: "46.5", COOL: "40.5", MILD: "38.0", SHIFT: "0.6", TARGET: "24.0", CUT: "8.5"}
-        names = {"p23": P23, "slope": P24, "out": OUT, "room": ROOM, "away": AWAY, "cold": COLD, "cool": COOL, "mild": MILD, "shift": SHIFT,
+        names = {"p23": P23, "p22": P22, "slope": P24, "out": OUT, "room": ROOM, "away": AWAY, "cold": COLD, "cool": COOL, "mild": MILD, "shift": SHIFT,
                  "target": TARGET, "cut": CUT}
         self.s.update({names[k]: str(v) for k, v in states.items()})
 
@@ -81,10 +82,13 @@ class House:
             if "condition" in a:
                 if self.render(a["value_template"], v) is not True:
                     return
+            elif "if" in a:
+                if self.render(a["if"], v) is True:
+                    self.act(a["then"], v)
             elif a["action"] in WRITES:
                 assert a["continue_on_error"]
                 entity = WRITES[a["action"]]
-                value = str(self.render(str(next(iter(a["data"].values()))), v))
+                value = str(self.render(str(next(iter(a["data"].values()))), v)) if "data" in a else "on"
                 self.writes.append((entity, value))
                 if entity not in self.broken:
                     self.s[entity] = value
@@ -153,7 +157,7 @@ class HeatingCurve(unittest.TestCase):
 
     def test_no_write_without_a_change_or_a_reading_or_a_filled_in_curve(self):
         self.assertEqual(House(PLAIN, p23=31).run(), [])
-        for kw in ({"p23": "unavailable"}, {"slope": "unknown"}, {"out": "unavailable"}, {"cold": 35, "cool": 35}, {"cold": 40, "cool": 41},
+        for kw in ({"p23": "unavailable"}, {"slope": "unknown"}, {"p22": "unavailable"}, {"out": "unavailable"}, {"cold": 35, "cool": 35}, {"cold": 40, "cool": 41},
                    {"cold": "unknown"}, {"cool": "unknown"}):
             self.assertEqual(House(PLAIN, **kw).run(), [], kw)
         for old, new in (("unavailable", "46.5"), ("46", "unknown"), ("46.5", "46.5"), (None, "46.5")):
@@ -164,7 +168,21 @@ class HeatingCurve(unittest.TestCase):
         self.assertEqual(House(PLAIN, p23=30, out=5.2).run(), [])  # wants 30.68
         self.assertEqual(House(PLAIN, p23=30, out=6).run(), [])  # 30.88
         self.assertEqual(House(PLAIN, p23=30, out=6.5).run(), [(P23, "31")])  # 31.0
-        self.assertEqual(House(HIGHER, p23=16, away="on", out=-10).run("away"), [(P23, "0")])  # the lower-tariff value would be 16
+        self.assertEqual(House(HIGHER, p23=16, away="on", out=-10).run(), [(P23, "0")])  # the lower-tariff value would be 16
+
+    def test_the_curve_is_switched_on_when_it_is_off(self):
+        self.assertEqual(House(HIGHER, p23=30, away="on", p22="off").run("away"), [(P23, "0"), (P22, "on")])
+        self.assertEqual(House(PLAIN, p23=31, p22="off").run(), [(P22, "on")])
+        self.assertEqual(House(PLAIN, p23=20, p22="off", broken=(P23,)).run(), [(P23, "31"), (P22, "on")])
+
+    def test_a_boundary_and_an_edit_write_inside_the_tolerance(self):
+        h = House("2026-12-21 15:30")
+        h.run()
+        self.assertEqual(h.s[P23], "31")
+        h.now = h.now.replace(hour=16, minute=0)  # the shift goes from +0.6 to -0.6
+        self.assertEqual(h.run("boundary"), [(P23, "30")])
+        h = House(PLAIN, p23=30, out=6)  # wants 30.88
+        self.assertEqual(h.run("helper", "40", "40.5"), [(P23, "31")])
 
     def test_a_failed_write_is_tried_again_at_the_next_run(self):
         h = House(PLAIN, broken=(P23,))
@@ -175,7 +193,7 @@ class HeatingCurve(unittest.TestCase):
         self.assertEqual(set(t), {"weather", "boundary", "helper", "away"})
         self.assertEqual((t["weather"]["trigger"], t["weather"]["minutes"]), ("time_pattern", 30))
         self.assertEqual(t["boundary"]["at"], ["07:00:00", "13:00:00", "16:00:00", "22:00:00"])
-        self.assertEqual(set(t["helper"]["entity_id"]), {COLD, COOL, MILD, SHIFT, TARGET, CUT})
+        self.assertEqual(set(t["helper"]["entity_id"]), {COLD, COOL, MILD, SHIFT, TARGET, CUT, P24})
         self.assertEqual([(x["from"], x["to"]) for x in RULE["triggers"] if x["id"] == "away"], [("off", "on"), ("on", "off")])
 
     def test_every_helper_exists_and_nothing_of_the_old_rule_is_left(self):
@@ -185,8 +203,8 @@ class HeatingCurve(unittest.TestCase):
             self.assertIn("\n  " + e.split(".")[1] + ":\n", conf)
             self.assertIn(e, dash)
         for old in ("mild_floor", "mild_target_floor", "tariff_p23_base", "tariff_p23_raise", "room_high", "room_low", "trim_ambient_max", "away_p23",
-                    "write_p05", "write_p22"):
-            self.assertNotIn(old, conf + dash + FILE.read_text())
+                    "write_p05", "write_p22:"):
+            self.assertFalse(old in conf + dash + FILE.read_text(), old)
 
 
 def load(path):
@@ -197,17 +215,17 @@ def load(path):
     return keys[0], keys[-1], lambda t: rows[max(0, bisect.bisect_right(keys, t) - 1)][1]
 
 
-def replay(outdoor, room):
+def replay(outdoor, room, slope=8):
     """The rule over the record, a run at every scheduled time. The room is the recorded one: its answer to the new water is not in it."""
     first, end, out_at = load(outdoor)
     first_room, _, room_at = load(room)
     start = max(first, first_room) // 3600 * 3600 + 3600
-    h, writes, days, regions = House(PLAIN), 0, {}, {}
+    h, writes, days, regions = House(PLAIN, slope=slope), 0, {}, {}
     for t in range(start, end, 120):
         h.now = now = dt.datetime.fromtimestamp(t, CET)
         h.s[OUT], h.s[ROOM] = str(out_at(t)), str(room_at(t))
         if now.minute == 30 or (now.minute == 0 and now.hour in (7, 13, 16, 22)) or t == start:
-            n = len(h.run())
+            n = len(h.run("boundary" if now.minute == 0 else "weather"))
             writes += n
             days[now.date()] = days.get(now.date(), 0) + n
         if now.minute % 10 == 0:
@@ -215,8 +233,8 @@ def replay(outdoor, room):
             h.run()  # what the rule wants at this minute; its write is undone
             h.s[P23] = p23
             region = "under 8 C" if out_at(t) < 8 else "8 C and over"
-            regions.setdefault(region, []).append(20 + 0.8 * (int(p23) - out_at(t)) - h.v["water"])
-    print(f"{(end - start) / 86400:.1f} days, {writes} writes, {writes * 86400 / (end - start):.1f} a day, most in one day {max(days.values())}")
+            regions.setdefault(region, []).append(20 + float(slope) / 10 * (int(p23) - out_at(t)) - h.v["water"])
+    print(f"slope {slope}: {(end - start) / 86400:.1f} days, {writes} writes, {writes * 86400 / (end - start):.1f} a day, most in one day {max(days.values())}")
     for name, e in sorted(regions.items(), reverse=True):
         print(f"{name:13} {len(e) / 6:4.0f} h: water minus wanted {sum(e) / len(e):+.2f} K on average, over 1 K off "
               f"{100 * sum(abs(x) > 1 for x in e) / len(e):.0f} % of the time, worst {min(e):+.1f} / {max(e):+.1f} K")

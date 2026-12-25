@@ -176,11 +176,13 @@
 #         + tariff: +shift in a lower-tariff block that a higher one follows, -shift in a higher-tariff block, 0 in the other lower ones
 #         + room:   1.5 K of water per K the room is under its target, at most 2 K either way; 0 without a room reading
 #   Away:   lower tariff -> the curve minus the Away cut; higher tariff -> P23 at its minimum, so the compressor stays off
-#   P23 = outdoor + (water - 20) / (P24 / 10), rounded, inside the entity's range; written when the live value is over 0.9 steps off
+#   P23 = outdoor + (water - 20) / (P24 / 10), rounded, inside the entity's range. The half-hour runs leave a live value
+#   within 0.9 steps alone (8 writes a day instead of 13); a boundary, an edit and Away always write.
 #
-# The pump's own straight curve (P22 on, slope P24) carries the target between two runs, on the same probe this rule reads. P24 is read
+# With the pump's curve (P22) off, P23 and Away do nothing, so the rule switches it on: after a firmware reset, or by hand.
+# The pump's own straight curve (slope P24) carries the target between two runs, on the same probe this rule reads. P24 is read
 # live and never written here. Runs at half past every hour (the Odroid reboots at 05:00), at the tariff boundaries, 5 s after a helper
-# edit and when Away is switched; no Home Assistant start trigger (owner 12-18 05:46). Everything comes from the current state, nothing is
+# or slope edit and when Away is switched; no Home Assistant start trigger (owner 12-18 05:46). Everything comes from the current state, nothing is
 # saved. If Home Assistant stops, P23 stays: warmer water if it gets colder, cooler if it gets milder.
 # A new helper starts at its minimum: with the -5 C water not above the +5 C water the rule does nothing, so set that one last.
 # EPBiH household winter clock: lower tariff 13-16 and 22-07 Monday to Saturday, all Sunday. Change the helpers, never P23.
@@ -204,6 +206,7 @@
         - input_number.heat_pump_tariff_shift
         - input_number.heat_pump_room_target
         - input_number.heat_pump_away_cut
+        - number.heat_pump_curve_slope_p24
       for: {seconds: 5}
       id: helper
     - trigger: state
@@ -227,7 +230,7 @@
     - condition: template
       value_template: >
         {{ has_value('number.heat_pump_curve_ambient_point_p23') and has_value('number.heat_pump_curve_slope_p24')
-           and has_value('sensor.heat_pump_ambient_best')
+           and has_value('sensor.heat_pump_ambient_best') and has_value('switch.heat_pump_heating_curve_p22')
            and states('input_number.heat_pump_water_at_minus_5') | float(0) > states('input_number.heat_pump_water_at_plus_5') | float(99) }}
   variables:
     h: "{{ now().hour }}"
@@ -254,18 +257,26 @@
     exact: "{{ amb + (water - 20) / (states('number.heat_pump_curve_slope_p24') | float / 10) }}"
     desired: "{{ pmin if away and not low_tariff else [[exact | round(0) | int, pmax] | min, pmin] | max }}"
     p23_was: "{{ states('number.heat_pump_curve_ambient_point_p23') | int }}"
+    write_p23: "{{ p23_was != desired and (trigger.id != 'weather' or away or (exact - p23_was) | abs > 0.9) }}"
+    curve_off: "{{ is_state('switch.heat_pump_heating_curve_p22', 'off') }}"
   actions:
     - condition: template
-      value_template: "{{ p23_was != desired and (away or (exact - p23_was) | abs > 0.9) }}"
-    - action: script.heat_pump_write_p23
-      data: {value: "{{ desired }}"}
-      continue_on_error: true
+      value_template: "{{ write_p23 or curve_off }}"
+    - if: "{{ write_p23 }}"
+      then:
+        - action: script.heat_pump_write_p23
+          data: {value: "{{ desired }}"}
+          continue_on_error: true
+    - if: "{{ curve_off }}"
+      then:
+        - action: script.heat_pump_write_p22_on
+          continue_on_error: true
     - action: logbook.log
       data:
         name: Heat pump heating curve
         entity_id: number.heat_pump_curve_ambient_point_p23
         message: >
-          P23 {{ p23_was }} -> {{ desired }}, reads {{ states('number.heat_pump_curve_ambient_point_p23') }}: outdoor {{ amb }} C, water
+          P23 {{ p23_was }} -> {{ desired }}, reads {{ states('number.heat_pump_curve_ambient_point_p23') }}{{ '; curve (P22) was off, reads ' ~ states('switch.heat_pump_heating_curve_p22') if curve_off else '' }}: outdoor {{ amb }} C, water
           {{ 'off until the lower tariff' if away and not low_tariff else water | round(1) }}
           (curve {{ curve | round(1) }}, {{ 'Away' if away else 'tariff ' ~ tariff_k | round(1) ~ ', room ' ~ room_k | round(1) }}; room {{ room }};
           {{ 'lower' if low_tariff else 'higher' }} tariff)
