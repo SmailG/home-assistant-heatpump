@@ -3,6 +3,8 @@ services:
     image: ghcr.io/home-assistant/home-assistant:stable
     container_name: homeassistant
     restart: unless-stopped
+    # Docker's default 10 s killed HA in the 12-25 05:00 reboot before it saved its states: it came back with old ones.
+    stop_grace_period: 60s
     mem_limit: 1g
     ports:
       - "8123:8123"

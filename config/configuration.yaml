@@ -71,9 +71,11 @@ template:
   - binary_sensor:
       - name: "Heat pump compressor running"
         unique_id: pw_hp_comp_running
-        state: "{{ states('sensor.heat_pump_compressor_frequency_best')|float(0) > 0 }}"
-        # Unavailable, not off, until the frequency has a value: at startup it read off for 14 s (12-11 00:27:05), a false stop.
-        availability: "{{ has_value('sensor.heat_pump_compressor_frequency_best') }}"
+        # Holds its last value while the frequency has none (a restart, a bus and Tuya dropout): off there was a false stop
+        # (12-11 00:27:05) and unavailable made history_stats count the same run twice (12-13 05:02:58).
+        state: >
+          {{ states('sensor.heat_pump_compressor_frequency_best')|float(0) > 0
+             if has_value('sensor.heat_pump_compressor_frequency_best') else this.state }}
       # A defrost: the main valve at its defrost stroke (450 steps) with the compressor running. The same stroke with the
       # compressor off is the shutdown stroke and is not a defrost (findings 12-09 07:40).
       - name: "Heat pump defrosting"
