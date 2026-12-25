@@ -4663,3 +4663,26 @@ New subcommand `frost FROM TO [--probe LO HI]`: per run, the thaw time of the st
 
 - They end by temperature, not by time: 3 min against the 8 min limit (P12), 40 to 50 s after the coil sensor passed the 15 C exit (P13). What fills those 40 to 50 s is not known (a ramp-down, a hold or another sensor).
 - **This weakens the reading in the entry before.** The spot under the sensor is far above melting at the end, so a longer defrost is not shown to be the cure. Frost left away from the sensor, meltwater freezing again and the colder weather after each defrost remain open, and no sensor here tells them apart. A look or a photo of the coil a few minutes after a defrost would. No setting change proposed.
+
+### 2026-12-25 05:43: "3 starts in the last hour" (owner, 05:40): one of them is false
+
+- `sensor.heat_pump_starts_last_hour` read 3 at 05:37:48. Real starts: 04:57 and 05:38 (the one before, 04:20). The third is a reboot artefact: the compressor ran through the Odroid's 05:00 reboot (39 Hz at 04:59, 45 Hz at 05:03:04), and at 05:02:53 the merged frequency read 0 with source "bus" for 10 s, before the sniffer's entities went unavailable (05:02:55) and came back live. Same on 12-19 05:02:43 (0 for 9 s, then 39). Reading, not shown: the ESPHome entities come back with the last value HA had saved, here from the stop at 04:38 to 04:57.
+- It also cuts the run in two in "last run" (12 min) and in `runs` / `starts` / `tariff` (04:57 to 05:03 and 05:03 to 05:15 are one 18 min run), and could trip the short-cycling notification (above 3).
+- The real rate did rise a little: a cycle took 43 to 45 min on 12-24 17:00 to 22:00 (probe 7, off 25 to 28 min, on 16) and 37 to 45 min on 12-25 01:00 to 05:40 (probe 4 to 6, off 20 to 24, on 18 to 20). Per day (`tariff`): 34, 34, 32 on 12-16 to 12-18, 33 on 12-24; 14, 0, 4 on 12-20 to 12-22, the owner's days away on a lowered curve. No setting changed in the night (recorder, 03:00 to 05:40) apart from the mild floor, which wrote nothing.
+- Open: treat the bus value as live only after the sniffer has reported since the HA start (macro `live` in `hp_best.jinja`), needs an HA restart; owner's go.
+
+### 2026-12-25 06:04: the A42 watcher reviewed and rewritten before arming (owner 05:19: "I want it bug free")
+
+An independent review of `tools/param_watch.sh` found 2 critical, 2 high and 7 medium points. Fixed in one batch:
+
+| Was | Now |
+|---|---|
+| read only the fault code (DP 199), not the fault bitmap (DP 15) that the HA alert uses | both, and any row of the last 90 s |
+| old or unavailable data read as a calm pump; a failed query read as "nothing there" | FAILED POLL, no decision except on a fault |
+| missing helper, unreadable parameter or sensor found only when a bound fired | checked at start: NOT ARMED, exit 2 |
+| superheat and discharge could act on one read or a read taken with the compressor off | two reads, compressor on at both |
+| nothing saw a valve that stays at the park | valve <= 90 steps on two reads, 2 to 8 min into a run |
+| a hung `docker exec` stopped it for good; `replay` could write; a bad HOURS ended it at once; a kill left no line | timeout and retry; replay never writes; refused; logged |
+
+- Proof: selftest; `tools/test_param_watch.sh` (27 end-to-end cases on a stub recorder and cloud, fault to confirmed write included) on the Mac and the Odroid; 20 mutants, all caught (one only after its test was repaired); the replays (defrost 12-18 03:20 and start 06:28 none, 12-05 00:05 must-fire REVERT); history 12-02 12:00 to 12-25 05:40 on a copy of the recorder: **0 revert episodes in 32,740 minutes, 6 not judged**.
+- Not fixed: it does not survive the 05:00 reboot on odd days (arm again after it). On the Odroid as `tools/param_watch_v6.sh`; not armed.
