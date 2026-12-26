@@ -4818,4 +4818,7 @@ and stayed was never reported. The age is now part of the trigger. `alerts` 12-0
 corrected before anything was installed. Also corrected: a rollback onto an automation that was broken before no longer blocks the repair, a secret with a comment behind it is blanked too,
 and the `alerts` variants use the same run-age gate as the rule (below 5 K: 20 fires 12-02 to 12-26; 2, 3 and 4 K: 0).
 
+**History replay** (12-02 12:00 to 12-25 05:40): the version before the second pass 0 reverts in 32,740 minutes, 6 not judged. The final one differs from it only in minutes with a missing
+reading; those are the same 6 (the frequency sensor had no value in each), and both versions decide "none" there. Installed on the Odroid 16:40.
+
 **Left as they are:** one notification for all watcher messages (only a later `arm` replaces a revert notice); no lock against two deploys at the same time (suspected only, one operator).
