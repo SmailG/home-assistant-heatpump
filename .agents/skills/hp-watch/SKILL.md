@@ -7,7 +7,7 @@ description: Design, prove and arm a staged watcher (automatic revert on bounds)
 
 The recorder stores a state row only on change. A watcher reads it once a minute and reverts one parameter when a bound is crossed;
 a waiter reports one event. Both have failed in this project in ways that read as success, so each step below exists because of a
-recorded failure (findings 12-08 09:50, 11:10; `.Codex/rules/watchers-arming.md`).
+recorded failure (findings 12-08 09:50, 11:10; `.claude/rules/watchers-arming.md`).
 
 ## Before writing a bound
 
@@ -19,23 +19,25 @@ recorded failure (findings 12-08 09:50, 11:10; `.Codex/rules/watchers-arming.md`
    probe reading above the band under test.
 3. **Two consecutive reads** for a value bound; the fault code acts on one.
 
-## Prove, then arm (every item, every time)
+## Prove, then arm
 
 ```bash
-bash tools/param_watch.sh GROUP INDEX REVERT_STORED selftest                       # predicates on fixed values
-AT="<CET defrost>" DRY=1 bash tools/param_watch.sh GROUP INDEX REVERT_STORED replay # must print "decision: none"
-AT="<CET start>"   DRY=1 bash tools/param_watch.sh ... replay                        # must print "decision: none"
-ONSET_WINDOW=18000 AT="2026-12-05 00:05" DRY=1 bash tools/param_watch.sh ... replay  # must print a REVERT (the must-fire control)
-# then on the Odroid, the whole recorded span; 0 revert episodes on normal operation or the bound is wrong, not the pump:
-ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 FROM="<CET>" TO="<CET>" nohup bash param_watch.sh ... history > logs/history_<name>.log 2>&1 &'
+bash tools/test_param_watch.sh                                                     # after any change to the script, with the case for the change
+bash tools/hp_deploy.sh tools                                                      # installs script, helpers and unit; not while a watch is recorded (`status`): it would resume with an unproven script
+# after any change to the script: the whole recorded span; 0 revert episodes on normal operation or the bound is wrong, not the pump
+ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 FROM="<CET>" TO="<CET>" nohup bash param_watch.sh GROUP INDEX REVERT_STORED history > logs/history_<name>.log 2>&1 &'
+ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 LABEL=<code> bash param_watch.sh GROUP INDEX REVERT_STORED arm 24'
+ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 bash param_watch.sh status'
 ```
 
-- A replay at two chosen instants is not a proof: the 12-08 09:50 watcher passed one and reverted falsely twice.
-- Run the watcher **on the Odroid** (`LOCAL=1`, copy `param_write.py` and `shadow_read.py` next to it). The ZeroTier link from the Mac
-  dropped three times on 12-07 and twice on the morning of 12-08 while the Odroid ran on; the Mac sleeps. Detach with `( nohup cmd >/dev/null 2>&1 & )`: macOS has no `setsid`.
-- One watcher at a time on the device. It is armed before the first start that can exercise the change, and it is named in the
-  timeline row of the write. A Monitor expires after 30 min and cannot write: it never guards a write.
-- Never overwrite a running watcher's file on the Odroid (bash reads a script as it executes); deploy under a new name or after it ends.
+- `arm` refuses unless the selftest passes, two recorded instants decide "none" on good data (`QUIET_AT`) and a recorded defrost cluster fires (`FIRE_AT`). The
+  recorder keeps 60 days: when it says an instant is not good data, pick a newer one and change the default in the script.
+- Good only when it prints the "armed: … reads N now" line and the end time. It is named in the timeline row of the write it guards, and armed before the
+  first start that can exercise the change.
+- A replay at two chosen instants is not a proof: the 12-08 09:50 watcher passed one and reverted falsely twice. Hence `history` after a change.
+- It resumes after the 05:00 reboot by itself. It tells Home Assistant (persistent notification) when it reverted, when a revert does not land, when it cannot
+  resume and when the owner changed the parameter meanwhile (seen at a revert or a resume, not at once).
+- `stop` ends the watch and writes nothing to the pump. A Monitor expires after 30 min and cannot write: it never guards a write.
 
 ## When a watcher fires
 

@@ -50,7 +50,7 @@ Each line is a mistake made and corrected in this project (findings 12-07 17:58 
 ## Writing it down
 
 - Findings entry first (timestamped, predictions before the data where there is a test), then the CLAUDE.md state bullet, then the
-  reference doc or design doc, then commit. Documents are not deployed; a changed `config/` file is, with the md5 check, before the commit.
+  reference doc or design doc, then commit. Documents are not deployed; a changed `config/` file is, with `bash tools/hp_deploy.sh config`, before the commit.
   The findings log is append-only; a reference doc replaces.
 - **Full parameter names in prose, the code in brackets** ("the ambient reference point of the heating curve (P23)"); codes alone only in
   tables and timeline rows. The owner asked twice.

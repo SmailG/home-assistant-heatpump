@@ -8,11 +8,12 @@ Loads every session (no `paths`): files are edited and copied with shell command
 - **Deploy every edited or NEW `config/` file before the next sync, with `bash tools/hp_deploy.sh config [FILE...]`** (12-26). The sync mirrors `config/` with
   `--delete`, so a new repo file not yet on the Odroid is removed. The command refuses to overwrite a live change this branch does not contain, runs HA's
   config check on a copy before anything is replaced, keeps a backup, reads the files back, restarts when needed and reads the log and the automations.
+  Without file names it takes tracked files only: `git add` a new file first, or name it.
 - **Never copy `secrets.yaml` or `.storage/` into the repo:** `.gitignore` alone does not stop rsync, which is why the script carries its own
   exclude list.
-- **No restart within 3 min of the hour or half past:** the heating rule and the tariff meters run then, and a missed run is not made up. The command refuses it.
-- **Card or dashboard edits under `config/www/hp-compare/` need no restart:** bump `?v=N` on the resource URL in `configuration.yaml` and call
-  `lovelace.reload_resources`. `/local` is cached for 31 days and every card module imports the others with that same `?v=`.
+- **No restart from 3 min before to 2 min after the hour and half past:** the heating rule and the tariff meters run then, and a missed run is not made up. The command refuses it.
+- **Card or dashboard edits under `config/www/hp-compare/` need no restart by themselves:** bump `?v=N` on the resource URL in `configuration.yaml`;
+  `hp_deploy.sh config` restarts for that file, which loads it. `/local` is cached for 31 days and every card module imports the others with that same `?v=`.
 - **Rollback:** `bash tools/hp_deploy.sh rollback <STAMP>` puts back what a deploy replaced; for the rest, git. Older `.bak-YYYYMMDD` copies and `backup-pw_heatpump-20261203/` stay on the
   Odroid only.
 

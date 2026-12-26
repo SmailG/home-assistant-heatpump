@@ -121,7 +121,8 @@ ssh odroid 'docker exec -i homeassistant python3 - mute' < tools/mode_write.py  
 ssh odroid 'docker exec -i homeassistant python3 - off' < tools/power_write.py      # DP 1: on | off; off also stops the circulation pump, and the next start boosts at point 10
 ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < tools/shadow_read.py   # read-only
 # parameter_group_N is DP 117+N (group_1 = 118 user parameters … group_7 = 124; group_8 = 126): A01 = parameter_group_4 index 4, R08 / R09 = parameter_group_2 18 / 19
-# After a firmware update the last snapshot before it is the restore list (pattern: logs/restore_mcu220_20261214.log). DP 1 in HA: switch.stan_katanga_hvac_switch.
+# After a firmware update the last snapshot before it is the restore list (one param_write.py call per changed index, then DP 1 on;
+# pattern: logs/restore_mcu220_20261214.log). DP 1 in HA: switch.stan_katanga_hvac_switch; a toggle at the app or the unit has an empty context_user_id_bin in the recorder.
 
 # Watcher for a parameter test, on the Odroid (/hp-watch): GROUP INDEX REVERT_STORED arm HOURS. It proves itself, starts one systemd user unit and resumes after a reboot.
 ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 LABEL=A42 bash param_watch.sh parameter_group_6 5 175 arm 24'
@@ -129,7 +130,7 @@ ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 bash param_w
 # Wait for one recorder event: run-end | run-start | defrost | ge SENSOR V | le SENSOR V | fault | data-after "YYYY-MM-DD HH:MM"
 bash tools/hp_wait.sh test && SINCE="$(date +'%Y-%m-%d %H:%M')" TIMEOUT_MIN=240 bash tools/hp_wait.sh run-end
 
-# RS485 sniffer (receive-only; never add a modbus master or uart.write): build and flash over OTA from docs/; capture, scan and trace tools: the hand-off doc
+# RS485 sniffer (receive-only; never add a modbus master or uart.write): build and flash over OTA from docs/; capture: the hand-off doc; tools/sniffer_scan.py and sniffer_trace.py: their docstrings
 cd docs && esphome upload heatpump_rs485_sniffer.yaml --device hp-rs485-sniffer.local   # Mac on the home LAN; HA reaches it at 10.88.0.10 over COMEX WireGuard
 ```
 
@@ -137,7 +138,8 @@ cd docs && esphome upload heatpump_rs485_sniffer.yaml --device hp-rs485-sniffer.
   does not re-arm); a value an action needs is read in an action step, not in top-level `variables` (those are rendered at the trigger, before a queued
   run waits); a one-shot automation is gated on an input_boolean, never on numeric_state at HA start. Replay an alert with `hp_analyse.py alerts`.
 - `config/heatpump_automations.yaml` and `config/heatpump_dashboard.yaml` are HA files, not documents: never glob `config/heatpump_*`.
-- A dashboard heading with a colon is quoted; a tile is one section column wide with `grid_options: {columns: 12}`.
+- Parse the dashboard before deploying it (HA's config check does not read it):
+  `ssh odroid 'docker exec -i homeassistant python3 -c "import yaml,sys; yaml.safe_load(sys.stdin)"' < config/heatpump_dashboard.yaml`. A heading with a colon is quoted; a tile is one section column wide with `grid_options: {columns: 12}`.
 - A findings entry is stamped from `date +%H:%M` at the moment of writing.
 - **History and statistics** are read from the recorder over ssh, read-only (`sqlite3 "file:<path>/home-assistant_v2.db?mode=ro"`), which is
   what `tools/hp_analyse.py` does. The recorder starts 2026-12-02 and keeps 60 days. The room is `sensor.wifi_t_h_temperature`, which
@@ -150,20 +152,21 @@ cd docs && esphome upload heatpump_rs485_sniffer.yaml --device hp-rs485-sniffer.
 One line per topic, replaced as it changes. Dates, owner quotes and how each value came about: the findings log by timestamp, `docs/heatpump_param_timeline.csv`
 and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
 
-- **Firmware:** MCU 2.2.0 since 12-14 15:06. The update reset every parameter to the manual's defaults; all were restored the same day. DP 126 [0], [1]
+- **Firmware:** MCU 2.2.0 since 12-14 15:06. The update reset every parameter to the manual's defaults; all were restored the same day (heat and COP of 12-14 15:06 to 16:22 are
+  not comparable: C10 read 0). DP 126 [0], [1]
   (C13 / C14 current compensation 0.3 / 8.2 A) are the update's own, effect unknown.
 - **Live settings:**
 
 | Setting | Value | Position |
 |---|---|---|
 | Minimum speed (R12) | 35 Hz (factory 40), holds at 34 | DP 120[2] |
-| Boost speeds, frequency points 9 / 10 (R08 / R09) | 45 / 65 Hz since 12-16 08:45; point 10 serves starts at about −3 °C and below | DP 119[18], [19] |
+| Boost speeds, frequency points 9 / 10 (R08 / R09) | 45 / 65 Hz since 12-16 08:45; point 10 serves starts at about −3 °C and below and relies on the 7 K band targets to close the valve (12-08) | DP 119[18], [19] |
 | Valve lower limits, bands 02 / 03 (A33) / 04; overall minimum (0x0061) | 80 / 80 / 80; 70 steps | 122[15–17]; 123[3] |
 | Standby valve position (A42) | **80 steps since 12-18 21:36** (stored 40; factory 350 = 175), made for stops at ≤ +2 °C, none seen yet; judge: findings 12-25 05:29 | 123[5] |
 | Valve period (A01) | 25 s (factory 30), effect not shown | 121[4] |
 | Initial openings, heating ladder (A14–A21) | 350, 300, **200**, 200, 160, 190, 120, 100 (A16 260 → 200 on 12-16; A18 160 never started at) | 121[17]–122[4] |
-| Band target superheats (A03–A10) | 7, 6, 6, 7, 7, 4, 4, 4 K | 121[5–12] |
-| Fan (D06), in/out compensation (C10) | 70, −0.6 K | display only |
+| Band target superheats (A02–A09) | 7, 6, 6, 7, 7, 4, 4, 4 K | 121[5–12] |
+| Fan (D06), in/out compensation (C10) | 70, −0.6 K | written at the display only; C10 reads at DP 124[17] |
 | Heating curve | P22 on, slope P24 6, P23 by the rule below; fixed target P05 44, inactive while P22 is on | DP 118 |
 | Restart differential (P01) | 5 K | DP 118[0] |
 | Ambient − coil difference to defrost (P14) | 6 K | DP 119[7] |
@@ -180,7 +183,8 @@ and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
   run for real.
 - **Watcher:** A42 (reverts to 175 stored = 350 steps). Until the 12-27 05:00 reboot the older copy `param_watch_v6.sh` runs, started by hand 12-26 12:32 (its reverts
   go only to its log `param_watch_A42_20261226_1232.log`); from that reboot the unit `hp-watch.service` goes on with the watch recorded in `tools/watch.state`,
-  until 12-28 05:00. State: `param_watch.sh status`. Before 12-26 a reboot ended every watcher (A16 12-17, A42 12-19; no reverts up to there).
+  until 12-28 05:00. **The v6 copy takes no lock: until that reboot `stop` does not end it and `status` does not show its process; arm nothing.** Its process:
+  `ssh odroid 'ps -eo pid,etime,args | grep "[b]ash param_watch"'`. From then on: `param_watch.sh status`. Before 12-26 a reboot ended every watcher (A16 12-17, A42 12-19; no reverts up to there).
 - **Alerts:** wet suction (superheat < 1 K for 2 min), discharge collapse (discharge − outlet < 3 K for 3 min, run ≥ 15 min), open valve (38–68 Hz, valve > 120,
   superheat ≥ 4 K, run ≥ 15 min, for 15 min).
 - **Bus:** the RS485 sniffer is powered from the display's 12 V since 12-16 23:31, about 25 replies a minute; bus-live figures 12-10 13:16 to 12-11 13:06 and from
@@ -190,7 +194,8 @@ and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
   rest of the judge (findings 12-16 08:13, 12-17 00:0x).
 - **Boost-loss spec:** warm-up (J) is the leading candidate; A and F are untested; the 45 Hz step is judged on `window` el/heat and starts/h at matched probe.
 - **Frost** carries over from run to run in the cold and resets at a defrost; an earlier defrost would not pay (findings 12-25 05:29, 05:32).
-- **Gree indoors:** `climate.ch_s12ftxq_27a9` through hass-gree 5.0.12 at `10.88.0.10`, local only; `502cc69f267d` is not on the LAN yet.
+- **Gree indoors:** `climate.ch_s12ftxq_27a9` through hass-gree 5.0.12 at `10.88.0.10`, local only; the adapter answers no outdoor, humidity, compressor, coil or energy query, so
+  those entities do not exist; `502cc69f267d` is not on the LAN yet.
 - **Pending owner decisions:** `TODO.md` (band 04 forced start, `DMO_REVERT=1`, A06, A17, P14, A01, R12), conditions in `docs/heatpump_band_design_2026-12-08.md` § 7; curve misses on one side only are
   corrected by the slope, not by moving P23 (owner 12-10 05:47).
 
