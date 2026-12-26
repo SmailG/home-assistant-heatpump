@@ -2047,14 +2047,19 @@ def cmd_rises(rows, T, onsets):
 # seconds without a break (HA `for:`, reset by any momentary false), and, checked at the fire instant like an HA condition, the compressor has been on
 # for `on_for` seconds (binary_sensor compressor_running `for:`), which keeps the start ramp (4-15 min of low margin on every start) out.
 ALERT_RULES = (("wet suction: superheat below 1 K, 2 min", "suction_superheat", 1, 120, 0),
-               ("discharge collapse: discharge - outlet below 3 K, 3 min, run >= 15 min", "discharge_minus_outlet", 3, 180, 900),
-               ("  variant: below 2 K", "discharge_minus_outlet", 2, 180, 900),
-               ("  variant: below 4 K", "discharge_minus_outlet", 4, 180, 900),
-               ("  variant: below 5 K", "discharge_minus_outlet", 5, 180, 900),
+               ("discharge collapse: discharge - outlet below 3 K, run age >= 15 min, held 3 min", ("compressor_frequency", "main_eev", "discharge_minus_outlet"),
+                lambda v: v["discharge_minus_outlet"] < 3 and v["run_age"] >= 900, 180, 0),
+               ("  variant: below 2 K", ("compressor_frequency", "main_eev", "discharge_minus_outlet"),
+                lambda v: v["discharge_minus_outlet"] < 2 and v["run_age"] >= 900, 180, 0),
+               ("  variant: below 4 K", ("compressor_frequency", "main_eev", "discharge_minus_outlet"),
+                lambda v: v["discharge_minus_outlet"] < 4 and v["run_age"] >= 900, 180, 0),
+               ("  variant: below 5 K", ("compressor_frequency", "main_eev", "discharge_minus_outlet"),
+                lambda v: v["discharge_minus_outlet"] < 5 and v["run_age"] >= 900, 180, 0),
                ("open valve: 38-68 Hz, valve > 120, superheat >= 4 K, run age >= 15 min, held 15 min", ("compressor_frequency", "main_eev", "suction_superheat"),
                 lambda v: 38 <= v["compressor_frequency"] <= 68 and v["main_eev"] > 120 and v["suction_superheat"] >= 4 and v["run_age"] >= 900, 900, 0),
                ("  deployed until 12-09: 44-68 Hz, no run-age gate", ("compressor_frequency", "main_eev", "suction_superheat"),
-                lambda v: 44 <= v["compressor_frequency"] <= 68 and v["main_eev"] > 120 and v["suction_superheat"] >= 4, 900, 0))
+                lambda v: 44 <= v["compressor_frequency"] <= 68 and v["main_eev"] > 120 and v["suction_superheat"] >= 4, 900, 0),
+               ("discharge collapse as deployed until 12-26: run age read once, at the fire instant", "discharge_minus_outlet", 3, 180, 900))
 # A compound rule gives its keys as a tuple and its predicate in place of `below`; the valve < DEFROST_VALVE and compressor > 0 gates apply to it too.
 # Its predicate also sees v["run_age"] (seconds since the run's first non-zero compressor row), the HA form being the current-cycle sensor in the template:
 # a run-age test INSIDE the template starts the `for:` hold when the run is old enough, whereas a run-age condition outside it is evaluated once, at the
@@ -2194,11 +2199,15 @@ def selftest_alerts(chk):
         suction_superheat=[(0, 5), (90, 0), (600, 3)]), sh)] == [520])
     chk("alerts: one fire per true span", len(fires(S_with(suction_superheat=[(0, 5), (100, 0), (1000, 2)]), sh)) == 1)
     chk("alerts: still true at the window end fires", [f[0] for f in alert_fires(S_with(suction_superheat=[(0, 5), (100, 0)]), 0, 400, *sh[1:])[0]] == [220])
-    dmo = ALERT_RULES[1]
+    dmo, dmo_old = ALERT_RULES[1], ALERT_RULES[7]
+    chk("alerts: a margin of 1 K that stays low from the ramp on fires in every variant", [len(fires(S_with(discharge_minus_outlet=[(0, 10), (100, 1)]), r)) for r in ALERT_RULES[1:5]] == [1] * 4)
+    chk("alerts: margin low in the start ramp only does not fire", fires(S_with(discharge_minus_outlet=[(0, 10), (100, 2), (900, 8)]), dmo) == [])
+    chk("alerts: margin low from the ramp on and staying fires at run start + 15 + 3 min; the form deployed until 12-26 never does",
+        [f[0] for f in fires(S_with(discharge_minus_outlet=[(0, 10), (100, 2)]), dmo)] == [60 + 900 + 180] and fires(S_with(discharge_minus_outlet=[(0, 10), (100, 2)]), dmo_old) == [])
     chk("alerts: margin low in the start ramp does not fire (run 220 s old at the fire instant)",
-        fires(S_with(discharge_minus_outlet=[(0, 10), (100, 2)]), dmo) == [])
+        fires(S_with(discharge_minus_outlet=[(0, 10), (100, 2)]), dmo_old) == [])
     chk("alerts: the rejected span is reported with its run age at the fire instant and at its end",
-        alert_fires(S_with(discharge_minus_outlet=[(0, 10), (100, 2), (500, 8)]), 0, 3000, *dmo[1:])[2] == [(100, 500, 220, 440)])
+        alert_fires(S_with(discharge_minus_outlet=[(0, 10), (100, 2), (500, 8)]), 0, 3000, *dmo_old[1:])[2] == [(100, 500, 220, 440)])
     chk("alerts: margin low in an old run fires", [f[0] for f in fires(S_with(compressor_frequency=[(-1000, 35), (3000, 0)],
         discharge_minus_outlet=[(0, 10), (100, 2)]), dmo)] == [280])
     chk("alerts: below is strict", fires(S_with(compressor_frequency=[(-1000, 35), (3000, 0)], discharge_minus_outlet=[(0, 10), (100, 3)]), dmo) == []
@@ -2207,7 +2216,7 @@ def selftest_alerts(chk):
         and run_start_before(base, 3100) is None)
     out = captured(cmd_alerts, S_with(compressor_frequency=[(-1000, 35), (3000, 0)], discharge_minus_outlet=[(0, 10), (100, 2)]), 0, 3000)
     chk("alerts: report names each rule with its fire count", "wet suction: superheat below 1 K, 2 min: fires 0" in out and
-        "below 3 K, 3 min, run >= 15 min: fires 1 (" in out and "held 48.3 min" in out)
+        "below 3 K, run age >= 15 min, held 3 min: fires 1 (" in out and "held 48.3 min" in out)
     # between-updates classification: a span opened 0.2 s after a suction_gas row and closed 0.3 s after a saturation row is an artefact; one input only is not
     S2 = S_with(suction_superheat=[(0, 5), (100.2, 0), (110.3, 5), (200.2, 0), (210.2, 5)], suction_gas=[(0, 3), (100, 2), (200, 1), (210, 3)],
                 low_pressure_saturation=[(0, -2), (110, -3)])

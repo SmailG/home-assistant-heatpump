@@ -23,9 +23,9 @@ recorded failure (findings 12-08 09:50, 11:10; `.claude/rules/watchers-arming.md
 
 ```bash
 bash tools/test_param_watch.sh                                                     # after any change to the script, with the case for the change
+bash tools/hp_deploy.sh tools                                                      # installs script, helpers and unit; not while a watch is recorded (`status`): it would resume with an unproven script
 # after any change to the script: the whole recorded span; 0 revert episodes on normal operation or the bound is wrong, not the pump
 ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 FROM="<CET>" TO="<CET>" nohup bash param_watch.sh GROUP INDEX REVERT_STORED history > logs/history_<name>.log 2>&1 &'
-bash tools/hp_deploy.sh tools                                                      # installs script, helpers and unit
 ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 LABEL=<code> bash param_watch.sh GROUP INDEX REVERT_STORED arm 24'
 ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 bash param_watch.sh status'
 ```
@@ -36,7 +36,7 @@ ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 bash param_w
   first start that can exercise the change.
 - A replay at two chosen instants is not a proof: the 12-08 09:50 watcher passed one and reverted falsely twice. Hence `history` after a change.
 - It resumes after the 05:00 reboot by itself. It tells Home Assistant (persistent notification) when it reverted, when a revert does not land, when it cannot
-  resume and when the owner changed the parameter meanwhile.
+  resume and when the owner changed the parameter meanwhile (seen at a revert or a resume, not at once).
 - `stop` ends the watch and writes nothing to the pump. A Monitor expires after 30 min and cannot write: it never guards a write.
 
 ## When a watcher fires

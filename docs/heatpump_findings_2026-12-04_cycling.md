@@ -4790,3 +4790,32 @@ Tonight the old v6 copy still guards A42; the unit takes over at the reboot, unt
 - The reviewer confirmed the four serious findings fixed and found nothing new in the watcher. In `hp_deploy.sh` it reproduced two faults, both fixed: a rollback refused near the hour told the user to run `config`, which deployed the rolled-back version again (the minute is now checked first, and `config` refuses while a rollback is unfinished); a second try after a broken automation took it for normal (the list from before the first try is kept until a restart ends clean).
 - 32 cases, 50 of 50 mutants caught. The tool runs from the Mac, nothing on the Odroid changed.
 - Left as is: "armed" after a boot can print from readings recorded before it; the polls then fail until the data is fresh, a fault code still acts, and 30 failed polls send a message.
+
+### 2026-12-26 16:06: the tooling commits reviewed by two fresh reviewers before the push (owner 15:16 "first review them , address any findings then push them to main")
+
+**Measured on the way** (throwaway container of the same Home Assistant image, no network):
+
+| Question | Result |
+|---|---|
+| How a removed automation differs from a broken one in the recorder | both read `unavailable`; the removed one's record keeps its `id`, the broken one's has none (one removed, two broken; the four removed ones on the live system agree) |
+| Does the config check print secrets | yes: a section that fails is printed with its `!secret` values resolved (dummy value). No deploy had failed that way before the fix |
+
+**Fixed in `hp_deploy.sh`:** a rollback of a deploy that added an automation always failed and then blocked every deploy (no stored baseline any more, the `id` decides); secrets are
+blanked inside the container; a failed ssh call was read as "no restart pending"; a second deploy before the pending restart keeps the first one's backup; a file git does not track
+stops `config` (the next sync would delete it); the unit file has the same guard as the scripts.
+
+**Fixed in `param_watch.sh`:** a value the owner sets while the revert's writes do not land is left alone; a blind period that nobody was told about, because Home Assistant was down too, is
+told afterwards; a sensor that is `unavailable` is a missing reading and no longer its last value (longest such row of the superheat 118 s, 12-02 to 12-26): it
+switches off the bounds that need it, the others and the fault code still act, and `arm` refuses without every reading; two `arm` runs cannot overlap; `DMO_REVERT` is
+checked before arming. The unit restarts the watcher after a stray kill.
+
+**Fixed in Home Assistant** (deployed 16:02, one restart): the discharge collapse alert read the run age once, at the end of its 3 min hold, so a collapse that began in the first minutes of a run
+and stayed was never reported. The age is now part of the trigger. `alerts` 12-02 12:00 to 12-26 15:56: 0 fires for either form.
+
+**Documents:** the band target superheats are A02 to A09, not A03 to A10; four facts that shortening `CLAUDE.md` had left only in the archive are back; the three `.agents` copies of the skills are current.
+
+**Second pass (the same reviewer on the fixes):** the first form of the missing-reading fix made any missing reading switch off every bound, and after a reboot even the fault code;
+corrected before anything was installed. Also corrected: a rollback onto an automation that was broken before no longer blocks the repair, a secret with a comment behind it is blanked too,
+and the `alerts` variants use the same run-age gate as the rule (below 5 K: 20 fires 12-02 to 12-26; 2, 3 and 4 K: 0).
+
+**Left as they are:** one notification for all watcher messages (only a later `arm` replaces a revert notice); no lock against two deploys at the same time (suspected only, one operator).

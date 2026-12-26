@@ -6,7 +6,6 @@ Description=Heat pump parameter watcher (tools/param_watch.sh)
 [Service]
 Environment=LOCAL=1
 ExecStart=/bin/bash /srv/nvme/docker-apps/homeassistant/tools/param_watch.sh resume
-SuccessExitStatus=143
 Restart=on-failure
 RestartSec=60
 
