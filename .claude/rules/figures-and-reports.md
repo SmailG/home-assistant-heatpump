@@ -49,6 +49,8 @@ Applies to every session: a report is written in the chat, not in a file, so thi
 
 ## Reports
 
+- **Judge a setting or change in the conditions it was made for: first read the findings entry or session that made it** (2026-12-25: the standby
+  valve position (A42) verdict from mild weather was withdrawn 18 min later; it was made for cold stops).
 - **Name a parameter by its full name with the code in brackets** ("the ambient reference point of the heating curve (P23)"). Codes alone only
   in tables and timeline rows (owner, asked twice).
 - **Never propose asking Power World (the manufacturer) to settle an unknown: they do not answer** (owner, 2026-12-08 14:13). Settle it from

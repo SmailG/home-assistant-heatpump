@@ -127,6 +127,10 @@ ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < to
 # Watcher for a parameter test, on the Odroid (/hp-watch): GROUP INDEX REVERT_STORED arm HOURS. It proves itself, starts one systemd user unit and resumes after a reboot.
 ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 LABEL=A42 bash param_watch.sh parameter_group_6 5 175 arm 24'
 ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 bash param_watch.sh status'      # or stop
+# A watcher's history over the whole record, on the Mac from a copy, 2 parts at background priority (never hand-started parts: 12-26 load); `hp_replay.sh stop` ends it
+bash tools/hp_replay.sh copy <scratch>/rec.db && bash tools/hp_replay.sh run <scratch>/rec.db "<FROM>" "<TO>" parameter_group_6 5 175
+# Planted faults: a one-off list (never committed), each on a copy of the repo; usage in the script
+python3 -I tools/mutate.py <scratch>/mutants.json -- bash tools/test_param_watch.sh
 # Wait for one recorder event: run-end | run-start | defrost | ge SENSOR V | le SENSOR V | fault | data-after "YYYY-MM-DD HH:MM"
 bash tools/hp_wait.sh test && SINCE="$(date +'%Y-%m-%d %H:%M')" TIMEOUT_MIN=240 bash tools/hp_wait.sh run-end
 

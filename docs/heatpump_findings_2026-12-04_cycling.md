@@ -4822,3 +4822,9 @@ and the `alerts` variants use the same run-age gate as the rule (below 5 K: 20 f
 reading; those are the same 6 (the frequency sensor had no value in each), and both versions decide "none" there. Installed on the Odroid 16:40.
 
 **Left as they are:** one notification for all watcher messages (only a later `arm` replaces a revert notice); no lock against two deploys at the same time (suspected only, one operator).
+
+### 2026-12-26 17:06: session harvest: two tools for jobs done by hand on 12-25 and 12-26 (owner: "harvest this session"); no pump write, no Odroid contact
+
+- `tools/hp_replay.sh`: the watcher's history replay from a copy of the recorder, 2 parts at background priority, one run at a time, `stop` ends the whole tree, finished parts reused. Replaces the hand-started parts of 12-26 16:29 (high load on the Mac). The stop that failed then: the pattern matched the workers by their full path, the driver had been started by a relative one and went on starting parts. A history run does end on TERM (rc 143, stub database), so "TERM is trapped" was not the cause.
+- `tools/mutate.py`: planted faults on a copy of the repo, replacing the one-off mutant scripts written that day. It refuses a red baseline, reports a fault that was not applied or does not parse, and puts failing `ssh` / `scp` stubs first on PATH.
+- Proof: `tools/test_hp_replay.sh` 16 cases, 21 of 21 planted faults caught after two cases were strengthened; `tools/test_mutate.sh` 15 cases, 18 of 18 after one was. The copy from the live recorder (`hp_replay.sh copy`) has run against a stub `ssh` only.

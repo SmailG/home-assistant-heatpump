@@ -70,6 +70,19 @@ cloud stream as fallback, and enter the local key in HA directly (never in a cha
 - Host `ss` does not show remote clients of a published container port (Docker DNAT): check inside the
   container or with conntrack before concluding nobody is connected.
 
+## A throwaway Home Assistant on the Odroid
+
+To see what an automation or a restart does without the live instance or the pump: run the live container's own image with no network and a
+synthetic configuration, read `docker logs` or its recorder database, then remove the container (`docker rm -f ha_scratch`).
+
+```bash
+I=$(docker inspect -f '{{.Config.Image}}' homeassistant)
+docker run -d --pull never --network none --name ha_scratch -v /tmp/ha_scratch/configuration.yaml:/config/configuration.yaml:ro "$I"
+```
+
+`--network none` is what keeps it away from the pump and Tuya. Used for the double start count after a restart (findings 12-25 08:38), a queued
+run's stale variables (12-25 13:00) and how removed and broken automations differ in the recorder (12-26 16:06).
+
 ## The Mac copy
 
 `~/docker-apps/homeassistant` on the MacBook is the pre-migration install (2026-12-02), stopped, kept as a

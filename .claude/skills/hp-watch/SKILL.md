@@ -25,7 +25,8 @@ recorded failure (findings 12-08 09:50, 11:10; `.claude/rules/watchers-arming.md
 bash tools/test_param_watch.sh                                                     # after any change to the script, with the case for the change
 bash tools/hp_deploy.sh tools                                                      # installs script, helpers and unit; not while a watch is recorded (`status`): it would resume with an unproven script
 # after any change to the script: the whole recorded span; 0 revert episodes on normal operation or the bound is wrong, not the pump
-ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 FROM="<CET>" TO="<CET>" nohup bash param_watch.sh GROUP INDEX REVERT_STORED history > logs/history_<name>.log 2>&1 &'
+bash tools/hp_replay.sh copy <scratch>/rec.db                                       # once per proof; read-only on the Odroid
+bash tools/hp_replay.sh run <scratch>/rec.db "<CET>" "<CET>" GROUP INDEX REVERT_STORED   # in the background; `stop` ends it, a rerun goes on
 ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 LABEL=<code> bash param_watch.sh GROUP INDEX REVERT_STORED arm 24'
 ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 bash param_watch.sh status'
 ```
@@ -34,6 +35,9 @@ ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 bash param_w
   recorder keeps 60 days: when it says an instant is not good data, pick a newer one and change the default in the script.
 - Good only when it prints the "armed: … reads N now" line and the end time. It is named in the timeline row of the write it guards, and armed before the
   first start that can exercise the change.
+- To re-prove a late edit that can only change some minutes (for example those with a missing reading), list those minutes from the copy and run
+  `hp_replay.sh run` over a short span round each, once with `WATCHER=<old copy>` and once with the new script; the decisions must match. It proves
+  only what the edit cannot reach, so say which minutes and why in the findings entry (12-26: 6 minutes).
 - A replay at two chosen instants is not a proof: the 12-08 09:50 watcher passed one and reverted falsely twice. Hence `history` after a change.
 - It resumes after the 05:00 reboot by itself. It tells Home Assistant (persistent notification) when it reverted, when a revert does not land, when it cannot
   resume and when the owner changed the parameter meanwhile (seen at a revert or a resume, not at once).
