@@ -15,7 +15,7 @@ checklist is `.claude/skills/hp-watch/SKILL.md`; use `/hp-watch` before arming a
 - **One watcher at a time on the device:** two watchers each read the other's revert as a side effect (findings 12-05 18:23); the lock refuses a second one.
   Never write into a running watcher's file (bash reads a script as it executes): `hp_deploy.sh` replaces it by rename.
 - **What is running: `param_watch.sh status`** (it sees the unit only, not a copy started by hand: `ps -eo pid,args | grep "[b]ash param_watch"`). A `pgrep -f` over ssh matches its own command line (12-26: it stopped an arming that way).
-- **Detach a long `history` run on macOS with `( nohup cmd >/dev/null 2>&1 & )`** (no `setsid`).
+- **A long `history` replay runs on the Mac through `tools/hp_replay.sh`** (a copy of the recorder, 2 parts at background priority), never as hand-started parts (12-26: they overloaded the Mac).
 - **Never `pkill -f` with a pattern that matches your own ssh command.**
 - **Watcher and test logs kept in the repo live in `logs/`:** `config/*.log` is gitignored (findings 12-07 10:20).
 - **A Monitor expires after 30 min and cannot write, so it never guards a write.**
