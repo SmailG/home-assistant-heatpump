@@ -4784,3 +4784,9 @@ Tonight the old v6 copy still guards A42; the unit takes over at the reboot, unt
 - A copy of the watcher with a `param_write.py` that writes nothing, started as the unit starts it (`systemd-run --user`, only `LOCAL=1` passed plus a dead message address): 14:07:12 "armed: parameter_group_6[5] ... reads 40 now", 14:10:14 "the end time passed without a revert; 0 polls could not be judged", exit 0, its state file removed. The copy is deleted. Not proven until 12-27 05:00: the start at a real boot, with Docker and Home Assistant still coming up.
 - The history replay (finished 13:40) ran on the copy from before the review fixes. Its decision section (`num` to the `history` mode) differs from the installed file in no line; the fixes changed arming, resume, stop, revert and messages only.
 - Mutants rerun on the committed tests: watcher 59 of 59, deploy 44 of 44 (two of the earlier 46 aimed at the line removed since).
+
+### 2026-12-26 14:19: verification pass on the tooling fixes
+
+- The reviewer confirmed the four serious findings fixed and found nothing new in the watcher. In `hp_deploy.sh` it reproduced two faults, both fixed: a rollback refused near the hour told the user to run `config`, which deployed the rolled-back version again (the minute is now checked first, and `config` refuses while a rollback is unfinished); a second try after a broken automation took it for normal (the list from before the first try is kept until a restart ends clean).
+- 32 cases, 50 of 50 mutants caught. The tool runs from the Mac, nothing on the Odroid changed.
+- Left as is: "armed" after a boot can print from readings recorded before it; the polls then fail until the data is fresh, a fault code still acts, and 30 failed polls send a message.

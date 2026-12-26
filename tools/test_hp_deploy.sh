@@ -15,9 +15,9 @@ new() { D=$TOP/$1; mkdir -p "$D/repo/tools" "$D/repo/config/www" "$D/live/tools"
 D=$(cd "$(dirname "$0")/.." && pwd); echo "$1" >>"$D/docker"
 case "$1" in
   inspect) echo img;;
-  restart) [ -e "$D/norestart" ] && exit 1; sqlite3 "$D/live/config/home-assistant_v2.db" "insert into states_meta values(7,'automation.y'); insert into states values(20,'unavailable',$(date +%s),7),(21,'on',$(date +%s),7)"  # gone while HA stops, back after
+  restart) [ -e "$D/norestart" ] && exit 1; sqlite3 "$D/live/config/home-assistant_v2.db" "insert or ignore into states_meta values(7,'automation.y'); insert or replace into states values(20,'unavailable',$(date +%s),7),(21,'on',$(date +%s),7)"  # gone while HA stops, back after
     [ -e "$D/dead" ] || echo "$(date '+%F') 23:59:59.000 INFO attached to tuya MQ" >>"$D/live/config/home-assistant.log"
-    [ -e "$D/badauto" ] && sqlite3 "$D/live/config/home-assistant_v2.db" "insert into states_meta values(1,'automation.x'); insert into states values(10,'unavailable',$(date +%s)+5,1)"; exit 0;;
+    [ -e "$D/badauto" ] && sqlite3 "$D/live/config/home-assistant_v2.db" "insert or ignore into states_meta values(1,'automation.x'); insert or replace into states values(10,'unavailable',$(date +%s)+5,1)"; exit 0;;
   run) case "$*" in *chown*) exit 0;; esac
     c=$(echo "$*" | sed -n 's/.*-v \([^ ]*\/check\):.*/\1/p'); cp "$c/configuration.yaml" "$D/checked"; echo "$*" >"$D/run_args"; ls -A "$c" >"$D/check_files"; cat "$c/secrets.yaml" >"$D/check_secrets"
     grep -q SILENT "$c/configuration.yaml" && exit 0; echo "Testing configuration at /config"; grep -q INVALID "$c/configuration.yaml" && { echo "Invalid config for 'automation'"; exit 0; }
@@ -28,6 +28,7 @@ EOF
   printf '#!/bin/bash\nD=$(cd "$(dirname "$0")/.." && pwd); [ "$1" = +%%M ] && { cat "$D/min"; exit; }; exec /bin/date "$@"\n' >"$D/bin/date"; echo 15 >"$D/min"; printf '#!/bin/bash\necho "tried to reach the Odroid" >>"$(cd "$(dirname "$0")/.." && pwd)/failed"; exit 255\n' >"$D/bin/ssh"; chmod +x "$D"/bin/*; }
 dep() { (cd "$D/repo" && HOME=$D/home HP_LOCAL=1 HP_ROOT=$D/live HP_BACKUPS=$D/bk HP_STAGE=$D/stage WAIT_S=2 SETTLE_S=0 PATH="$D/bin:$PATH" bash tools/hp_deploy.sh "$@" >"$D/out" 2>&1; echo $? >"$D/rc"); }
 fail() { echo "$1" >>"$D/failed"; }
+hasnt() { grep -qF -- "$1" "$D/out" && fail "unexpected: $1"; }
 has() { grep -qF -- "$1" "$D/out" || fail "missing: $1 (got: $(tail -n 2 "$D/out"))"; }
 rc() { [ "$(cat "$D/rc")" = "$1" ] || fail "exit $(cat "$D/rc"), expected $1: $(tail -n 2 "$D/out")"; }
 live() { [ "$(cat "$D/live/$1")" = "$2" ] || fail "live $1 is '$(cat "$D/live/$1")', expected '$2'"; }
@@ -35,7 +36,8 @@ restarts() { local n; n=$(grep -c '^restart$' "$D/docker" 2>/dev/null); [ "${n:-
 
 c_deploys() { echo "a: 2" >config/configuration.yaml; dep config; rc 0; has "DEPLOYED 1 files"; live config/configuration.yaml "a: 2"; restarts 1; grep -q "a: 2" "$D/checked" || fail "the check did not see the new file"
   grep -q "/secrets.yaml:ro" "$D/run_args" && grep -q -- "--network none" "$D/run_args" || fail "the check container is not closed: $(cat "$D/run_args")"; [ ! -s "$D/check_secrets" ] || fail "secrets.yaml was copied"; grep -qE 'storage|bak|\.db' "$D/check_files" && fail "copied for the check: $(tr '\n' ' ' <"$D/check_files")"
-  [ "$(cat "$D"/bk/*/config/configuration.yaml)" = "a: 1" ] || fail "no backup"; [ ! -e "$D/stage" ] || fail "staging left behind"; }
+  [ "$(cat "$D"/bk/*/config/configuration.yaml)" = "a: 1" ] || fail "no backup"; [ ! -e "$D/stage" ] || fail "staging left behind";
+  [ ! -e "$D/bk/unavailable_before" ] && [ ! -e "$D/bk/restart_pending" ] || fail "markers left after a clean run"; }
 c_nothing() { dep config; rc 0; has "nothing to deploy"; restarts 0; }
 c_new_file() { echo n >config/new.yaml; git add config/new.yaml; dep config; rc 0; live config/new.yaml n; }
 c_dashboard_needs_no_restart() { echo "d: 2" >config/heatpump_dashboard.yaml; dep config; rc 0; has "no restart needed"; live config/heatpump_dashboard.yaml "d: 2"; restarts 0; }
@@ -43,7 +45,7 @@ c_broken_yaml() { echo "BROKEN" >config/configuration.yaml; dep config; rc 1; ha
 c_check_says_nothing() { echo "SILENT" >config/configuration.yaml; dep config; rc 1; live config/configuration.yaml "a: 1"; }
 c_check_invalid() { echo "INVALID" >config/configuration.yaml; dep config; rc 1; has "Invalid config"; live config/configuration.yaml "a: 1"; }
 c_www_needs_no_restart() { echo y >config/www/card.js; dep config; rc 0; restarts 0; live config/www/card.js y; }
-c_restart_is_not_forgotten() { : >"$D/norestart"; echo "a: 2" >config/configuration.yaml; dep config; rc 1; rm "$D/norestart"; dep status; has "restart is pending"; sleep 1; dep config; rc 0; has "RESTARTED"; dep config; rc 0; has "nothing to deploy"; restarts 2; }
+c_restart_is_not_forgotten() { : >"$D/norestart"; echo "a: 2" >config/configuration.yaml; dep config; rc 1; rm "$D/norestart"; dep status; has "restart is pending"; echo 00 >"$D/min"; dep config; rc 1; has "too close"; restarts 1; echo 15 >"$D/min"; sleep 1; dep config; rc 0; has "RESTARTED"; dep config; rc 0; has "nothing to deploy"; restarts 2; }
 c_backup_fails() { chmod 500 "$D/bk"; echo "a: 2" >config/configuration.yaml; dep config; rc 1; has "nothing was changed"; live config/configuration.yaml "a: 1"; git checkout -q config; echo "v: 2" >config/heatpump_dashboard.yaml; dep config; chmod 700 "$D/bk"; rc 1; has "the backup failed"; restarts 0; }
 c_copy_fails() { echo "a: 2" >config/configuration.yaml; chmod 400 "$D/live/config/configuration.yaml"; dep config; chmod 600 "$D/live/config/configuration.yaml"; rc 1; has "the copy failed half way"; restarts 0; }
 c_recorder_unreadable() { : >"$D/live/config/home-assistant_v2.db"; echo "a: 2" >config/configuration.yaml; dep config; rc 1; has "not restarted"; restarts 0; }
@@ -59,7 +61,9 @@ c_bad_automation() { : >"$D/badauto"; echo "a: 2" >config/configuration.yaml; de
 c_rollback() { echo "a: 2" >config/configuration.yaml; dep config; sleep 1; dep rollback "$(ls "$D/bk")"; rc 0; live config/configuration.yaml "a: 1"; restarts 2; dep rollback 20200101_000000; rc 1; has "no backup"; dep rollback x; rc 1; has "needs the STAMP"; sleep 1; dep rollback "$(ls "$D/bk" | grep 2 | tail -n 1)"; rc 0; live config/configuration.yaml "a: 2"; }
 c_rollback_of_new_files() { echo n >config/new.yaml; git add config/new.yaml; dep config; sleep 1; dep rollback "$(ls "$D/bk" | head -n 1)"; rc 0; has "config/new.yaml"; }
 c_rollback_restore_fails() { echo n >config/new.yaml; git add config/new.yaml; echo "a: 2" >config/configuration.yaml; dep config; sleep 1; chmod 400 "$D/live/config/configuration.yaml"; dep rollback "$(ls "$D/bk" | head -n 1)"; chmod 600 "$D/live/config/configuration.yaml"; rc 1; has "THE RESTORE FAILED"; restarts 1; }
-c_rollback_waits_for_a_quiet_minute() { echo "a: 2" >config/configuration.yaml; dep config; echo 00 >"$D/min"; sleep 1; dep rollback "$(ls "$D/bk" | head -n 1)"; rc 1; restarts 1; echo 15 >"$D/min"; git checkout -q config; dep config; rc 0; has "RESTARTED"; }
+c_rollback_waits_for_a_quiet_minute() { echo "a: 2" >config/configuration.yaml; dep config; echo 00 >"$D/min"; sleep 1; dep rollback "$(ls "$D/bk" | grep 2 | head -n 1)"; rc 1; has "nothing was changed"; restarts 1; live config/configuration.yaml "a: 2"; dep status; hasnt "unfinished"; }
+c_unfinished_rollback_is_not_undone() { echo "a: 2" >config/configuration.yaml; dep config; local s; s=$(ls "$D/bk" | grep 2 | head -n 1); : >"$D/norestart"; sleep 1; dep rollback "$s"; rc 1; live config/configuration.yaml "a: 1"; rm "$D/norestart"; dep status; has "unfinished: hp_deploy.sh rollback $s"; dep config; rc 1; has "would undo it"; live config/configuration.yaml "a: 1"; sleep 1; dep rollback "$s"; rc 0; has "ROLLED BACK"; live config/configuration.yaml "a: 1"; dep config; rc 0; live config/configuration.yaml "a: 2"; }
+c_broken_automation_stays_broken() { : >"$D/badauto"; echo "a: 2" >config/configuration.yaml; dep config; rc 1; sleep 1; dep config; rc 1; has "automation.x"; dep config; rc 1; rm "$D/badauto"; rm "$D/bk/unavailable_before"; dep config; rc 0; }
 c_tools() { echo new >tools/param_watch.sh; dep tools; rc 0; live tools/param_watch.sh new; [ -x "$D/live/tools/param_watch.sh" ] || fail "not executable"; [ -e "$D/home/.config/systemd/user/hp-watch.service" ] || fail "no unit"; grep -q "enable hp-watch" "$D/systemctl" || fail "the unit is not enabled"; }
 c_tools_keep_running_script() { local i; i=$(ls -i "$D/live/tools/param_watch.sh" | awk '{print $1}'); echo new >tools/param_watch.sh; dep tools; [ "$i" != "$(ls -i "$D/live/tools/param_watch.sh" | awk '{print $1}')" ] || fail "overwritten in place"; }
 c_tools_live_change() { echo "edited there" >"$D/live/tools/hp_wait.sh"; echo new >tools/param_watch.sh; dep tools; rc 1; has "does not contain"; live tools/param_watch.sh "old param_watch.sh"; }
