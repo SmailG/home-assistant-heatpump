@@ -2040,9 +2040,12 @@ def cmd_rises(rows, T, onsets):
 ALERT_RULES = (("wet suction: superheat below 1 K, 2 min", "suction_superheat", 1, 120, 0),
                ("discharge collapse: discharge - outlet below 3 K, run age >= 15 min, held 3 min", ("compressor_frequency", "main_eev", "discharge_minus_outlet"),
                 lambda v: v["discharge_minus_outlet"] < 3 and v["run_age"] >= 900, 180, 0),
-               ("  variant: below 2 K", "discharge_minus_outlet", 2, 180, 900),
-               ("  variant: below 4 K", "discharge_minus_outlet", 4, 180, 900),
-               ("  variant: below 5 K", "discharge_minus_outlet", 5, 180, 900),
+               ("  variant: below 2 K", ("compressor_frequency", "main_eev", "discharge_minus_outlet"),
+                lambda v: v["discharge_minus_outlet"] < 2 and v["run_age"] >= 900, 180, 0),
+               ("  variant: below 4 K", ("compressor_frequency", "main_eev", "discharge_minus_outlet"),
+                lambda v: v["discharge_minus_outlet"] < 4 and v["run_age"] >= 900, 180, 0),
+               ("  variant: below 5 K", ("compressor_frequency", "main_eev", "discharge_minus_outlet"),
+                lambda v: v["discharge_minus_outlet"] < 5 and v["run_age"] >= 900, 180, 0),
                ("open valve: 38-68 Hz, valve > 120, superheat >= 4 K, run age >= 15 min, held 15 min", ("compressor_frequency", "main_eev", "suction_superheat"),
                 lambda v: 38 <= v["compressor_frequency"] <= 68 and v["main_eev"] > 120 and v["suction_superheat"] >= 4 and v["run_age"] >= 900, 900, 0),
                ("  deployed until 12-09: 44-68 Hz, no run-age gate", ("compressor_frequency", "main_eev", "suction_superheat"),
@@ -2188,6 +2191,7 @@ def selftest_alerts(chk):
     chk("alerts: one fire per true span", len(fires(S_with(suction_superheat=[(0, 5), (100, 0), (1000, 2)]), sh)) == 1)
     chk("alerts: still true at the window end fires", [f[0] for f in alert_fires(S_with(suction_superheat=[(0, 5), (100, 0)]), 0, 400, *sh[1:])[0]] == [220])
     dmo, dmo_old = ALERT_RULES[1], ALERT_RULES[7]
+    chk("alerts: a margin of 1 K that stays low from the ramp on fires in every variant", [len(fires(S_with(discharge_minus_outlet=[(0, 10), (100, 1)]), r)) for r in ALERT_RULES[1:5]] == [1] * 4)
     chk("alerts: margin low in the start ramp only does not fire", fires(S_with(discharge_minus_outlet=[(0, 10), (100, 2), (900, 8)]), dmo) == [])
     chk("alerts: margin low from the ramp on and staying fires at run start + 15 + 3 min; the form deployed until 12-26 never does",
         [f[0] for f in fires(S_with(discharge_minus_outlet=[(0, 10), (100, 2)]), dmo)] == [60 + 900 + 180] and fires(S_with(discharge_minus_outlet=[(0, 10), (100, 2)]), dmo_old) == [])

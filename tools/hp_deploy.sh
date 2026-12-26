@@ -45,14 +45,14 @@ quiet_minute() { local m; m=$(R "date +%M") || return 1; m=$((10#$m % 30)); [ $m
 
 # The new files over a copy of the live config, checked by the same image, with no network and nothing of ours writable. The check prints the section that
 # fails with its secrets resolved, so every value of secrets.yaml is blanked before the output leaves the container
-REDACT='import sys; s = sys.stdin.read(); v = [l.split(\":\", 1)[1].strip().strip(chr(34) + chr(39)) for l in open(\"/config/secrets.yaml\") if \":\" in l]; [s := s.replace(x, \"***\") for x in sorted(v, key=len, reverse=True) if len(x) > 3]; print(s)'
+REDACT='import sys, yaml; s = sys.stdin.read(); v = [str(x) for x in (yaml.load(open(\"/config/secrets.yaml\"), yaml.BaseLoader) or {}).values()]; [s := s.replace(x, \"***\") for x in sorted(v, key=len, reverse=True) if len(x) > 3]; print(s)'
 config_check() { local out rc
   out=$(R "cd $ROOT && mkdir -p $STAGE/check && tar cf - --exclude='*secrets.yaml*' --exclude='*.bak*' --exclude=./.storage --exclude=./.cloud --exclude=./tts --exclude='*.db' --exclude='*.db-*' --exclude='*.log*' -C config . | tar xf - -C $STAGE/check \
     && cp -Rf $STAGE/config/. $STAGE/check/ && touch $STAGE/check/secrets.yaml \
-    && docker run --rm --pull never --network none --entrypoint sh -v $STAGE/check:/config -v $ROOT/config/secrets.yaml:/config/secrets.yaml:ro \$(docker inspect homeassistant --format '{{.Image}}') -c 'set -o pipefail; python -m homeassistant --script check_config -c /config 2>&1 | python3 -c \"$REDACT\"'" 2>&1); rc=$?
-  if [ $rc -ne 0 ] || [[ $out != *"Testing configuration"* ]] || grep -qiE 'failed config|invalid config|error|traceback' <<<"$out"; then echo "$out" | tail -n 25; return 1; fi; }
+    && docker run --rm --pull never --network none --entrypoint sh -v $STAGE/check:/config -v $ROOT/config/secrets.yaml:/config/secrets.yaml:ro \$(docker inspect homeassistant --format '{{.Image}}') -c 'set -o pipefail; python -m homeassistant --script check_config -c /config 2>&1 | python3 -c \"$REDACT\" 2>/dev/null'" 2>&1); rc=$?
+  if [ $rc -ne 0 ] || [[ $out != *"Testing configuration"* ]] || grep -qiE 'failed config|invalid config|error|traceback' <<<"$out"; then echo "${out:-the check printed nothing (or secrets.yaml cannot be read)}" | tail -n 25; return 1; fi; }
 
-# restart AGAIN: AGAIN is the command that finishes the job when this one cannot
+# restart AGAIN: AGAIN is the command that finishes the job when this one cannot. 1 = it did not come up or cannot be judged, 2 = it is up with broken automations
 restart() { local since t0; quiet_minute || die "too close to the hour or half past (a rule runs then). The files are in place but not loaded: run \`hp_deploy.sh $1\` again in a few minutes"
   broken 0 >/dev/null || die "the recorder cannot be read; not restarted"
   since=$(R "date '+%F %T %s'"); t0=${since##* }; since=${since% *}; [[ $t0 =~ ^[0-9]+$ ]] || die "the Odroid's clock cannot be read; not restarted"; echo "restarting Home Assistant"; R "docker restart homeassistant >/dev/null" || die "docker restart failed"
@@ -61,7 +61,7 @@ restart() { local since t0; quiet_minute || die "too close to the hour or half p
   echo "Home Assistant is up; warnings and errors since the restart:"; R "grep -E ' (WARNING|ERROR|CRITICAL) ' $ROOT/config/home-assistant.log | cut -c1-220 | tail -n 15"
   # an automation that does not validate is loaded as 'unavailable', which the config check does not report. The recorder writes every 30 s
   R "sleep ${SETTLE_S:-45}"; broken "$t0" >"$TMP/bad" || { echo "the recorder cannot be read: look at the automations yourself"; return 1; }
-  [ -s "$TMP/bad" ] && { echo "automations that did not load:"; cat "$TMP/bad"; return 1; }
+  [ -s "$TMP/bad" ] && { echo "automations that did not load:"; cat "$TMP/bad"; return 2; }
   R "rm -f $PEND"; }
 # what an unfinished run left: "config STAMP" or "rollback STAMP"
 pending() { R "cat $PEND 2>/dev/null || true"; }
@@ -112,7 +112,10 @@ case "$cmd" in
     backup <"$TMP/back" || die "could not keep a copy of the live files; nothing was changed"; echo "what is live now is kept as $STAMP"
     R "echo rollback $1 >$PEND && cd $BACKUPS/$1 && { [ ! -d config ] || cp -R config/. $ROOT/config/; }" || die "THE RESTORE FAILED: some files may be back, others not. Home Assistant was not restarted. Run this rollback again"
     n=$(R "cat $BACKUPS/$1/new_files 2>/dev/null"); [ -n "$n" ] && echo "these files were new and stay in place, unused by the restored config: $n"
-    restart "rollback $1" || die "Home Assistant did not come up clean after the rollback: read the log"; echo "ROLLED BACK to before $1";;
+    restart "rollback $1"; rc=$?
+    # the files are back, so the rollback is done: a marker left here would refuse the deploy that repairs an automation that was broken before
+    [ $rc = 2 ] && { R "rm -f $PEND"; die "rolled back to before $1 and Home Assistant is up, but these automations did not load then either: deploy a repair"; }
+    [ $rc = 0 ] || die "Home Assistant did not come up clean after the rollback: read the log"; echo "ROLLED BACK to before $1";;
   tools)
     # shellcheck disable=SC2086
     for p in $TOOL_FILES; do echo "$p"; done | differing >"$TMP/d" || die "the Odroid does not answer"
