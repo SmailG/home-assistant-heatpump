@@ -29,8 +29,8 @@ checklist is `.claude/skills/hp-watch/SKILL.md`; use `/hp-watch` before arming a
 
 ## What a watcher does
 
-- It reverts the last change first. Discharge and superheat need the compressor on and are blind for 20 min after a defrost onset; the standby-park bound acts 2 to 8 min after a start; the fault code and the defrost count always act
-  (`decide()`). A missing reading switches off only the bounds that need it and is logged as a failed poll.
+- It reverts the last change first. Discharge and superheat need the compressor on and are blind for 20 min after a defrost onset; the standby-park bound acts 2 to 8 min after a start; the fault code always acts,
+  the defrost count on every minute that can be judged (`judge()`, `decide()`). A missing reading switches off only the bounds that need it and is logged as a failed poll.
 - **The recorder stores a state row only on change:** a waiter for two equal consecutive rows never fires. Detect transitions and first
   crossings.
 - **An HA template trigger's `for:` resets on any momentary false:** replay a notification rule on the raw state rows, not on the 30 s grid.

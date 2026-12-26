@@ -9,14 +9,17 @@ COMMAND runs with the copy as its directory, e.g.  -- bash tools/test_param_watc
 give an absolute interpreter path). Every name may carry "env" to run fewer cases; a case name that does not exist shows as SURVIVED.
 
 Each result: caught | SURVIVED | NOT APPLIED (the text is not there exactly once) | BROKEN (bash -n or compile fails: nothing was tested)
-| TIMEOUT. The unmutated copy must pass first, with each env used. Every run gets its own TMPDIR, removed with the work directory, and
-ssh, scp and rsync stubs that fail: no mutant reaches the Odroid. Whatever a run leaves behind is killed and counted.
--j 2 by default (at most 4), background priority. COMMAND gets JOBS=4 (the cases a suite runs side by side) unless JOBS is set.
+| TIMEOUT. A caught line ends with the first failure line of the output, else its last line: read it. A file that is neither .sh nor .py is not parsed, so a fault that only
+breaks its syntax reads as caught there. The unmutated copy must pass first, with each env used. Every run gets its own TMPDIR, removed with the work directory, and
+ssh, scp and rsync stubs that fail: no mutant reaches the Odroid. Whatever a run leaves behind is killed and counted
+(its descendants, its process group, and any process that names its directory or works in it).
+-j 1 by default (at most 4: a suite with timing cases can go red from load alone), background priority. COMMAND gets JOBS=4 (the cases a suite runs side by side) unless JOBS is set.
 Exit 0 = every mutant caught, 1 = not, 2 = usage or a red baseline.
 """
 import concurrent.futures as cf
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -25,6 +28,8 @@ import tempfile
 from pathlib import Path
 
 MAX_WORKERS = 4
+OUTER_MARGIN_S = 30
+FAILURE = re.compile(r"(FAIL|ERROR|\w*Error)\b")
 STUBBED = ("ssh", "scp", "rsync")
 
 
@@ -38,7 +43,7 @@ def parse(argv):
         fail("no -- COMMAND")
     cut = argv.index("--")
     head, command = argv[:cut], argv[cut + 1:]
-    opts = {"-j": "2", "--timeout": "300", "--only": ""}
+    opts = {"-j": "1", "--timeout": "300", "--only": ""}
     rest = []
     i = 0
     while i < len(head):
@@ -102,7 +107,7 @@ def copy_tree(root, files, dest):
 def apply(tree, mutant):
     """None when the fault is in place and the file still parses, else the verdict."""
     path = tree / mutant["file"]
-    if not path.is_file() or path.is_symlink():
+    if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(tree.resolve()):
         return "NOT APPLIED"
     text = path.read_text()
     if text.count(mutant["old"]) != 1 or mutant["old"] == mutant["new"]:
@@ -135,6 +140,20 @@ def descendants(rows, top):
     return found - {top}
 
 
+def working_in(directory):
+    """pids whose current directory is below it: `timeout x &` has its own process group and need not name the directory"""
+    if not shutil.which("lsof"):
+        return set()
+    out = subprocess.run(["lsof", "-a", "-u", str(os.getuid()), "-d", "cwd", "-Fpn"], capture_output=True, text=True).stdout
+    found, pid = set(), None
+    for line in out.splitlines():
+        if line[0] == "p":
+            pid = int(line[1:])
+        elif line[0] == "n" and (line[1:] + os.sep).startswith(directory):
+            found.add(pid)
+    return found
+
+
 def send(pids, sig):
     for pid in pids:
         try:
@@ -145,13 +164,15 @@ def send(pids, sig):
 
 def kill_run(proc, mark):
     """Stop, then kill, what the run started: its descendants, its process group (a child whose parent has gone keeps it), and
-    anything naming its directory."""
+    anything naming its directory or working in it."""
     rows = processes()
     pids = descendants(rows, proc.pid) | {pid for pid, _, group, cmd in rows if group == proc.pid or mark in cmd}
+    pids |= working_in(mark)
     pids -= {os.getpid(), proc.pid}
     send(pids, signal.SIGSTOP)
     send(pids, signal.SIGKILL)
-    send([proc.pid], signal.SIGKILL)
+    if proc.returncode is None:
+        send([proc.pid], signal.SIGKILL)
     return len(pids)
 
 
@@ -163,6 +184,9 @@ def run(command, tree, box, env, timeout):
     full.update(PATH=f"{box.parent / 'stub'}{os.pathsep}{os.environ['PATH']}", TMPDIR=str(tmp), MUTATE_STUB_LOG=str(box / "stubbed"))
     full.setdefault("JOBS", "4")
     low = ["taskpolicy", "-b"] if shutil.which("taskpolicy") else []
+    # an outer bound that still holds when this script itself is killed
+    if shutil.which("timeout"):
+        low += ["timeout", "-k", "10", str(timeout + OUTER_MARGIN_S)]
     log = box / "output"
     with log.open("wb") as out:
         proc = subprocess.Popen(low + command, cwd=tree, env=full, stdin=subprocess.DEVNULL, stdout=out, stderr=out,
@@ -185,8 +209,12 @@ def one(index, mutant, context):
     verdict = apply(tree, mutant)
     notes = []
     if verdict is None:
-        code, left, _ = run(command, tree, box, mutant.get("env", {}), timeout)
+        code, left, tail = run(command, tree, box, mutant.get("env", {}), timeout)
         verdict = "TIMEOUT" if code is None else "SURVIVED" if code == 0 else "caught"
+        if verdict == "caught":
+            said = [line.strip() for line in tail.splitlines() if line.strip()]
+            said = [line for line in said if FAILURE.match(line)][:1] or said[-1:] or ["no output"]
+            notes.append(f"exit {code}: {said[0][:160]}")
         if left:
             notes.append(f"{left} processes left behind, killed")
         if (box / "stubbed").exists():
@@ -226,15 +254,15 @@ def main(argv):
 
     def interrupted(*_):
         rows = processes()
-        mine = descendants(rows, os.getpid()) | {row[0] for row in rows if str(work) + os.sep in row[3]}
+        mine = descendants(rows, os.getpid()) | {row[0] for row in rows if str(work) + os.sep in row[3]} | working_in(str(work) + os.sep)
         mine.discard(os.getpid())
         send(mine, signal.SIGSTOP)
         send(mine, signal.SIGKILL)
         shutil.rmtree(work, ignore_errors=True)
         os._exit(143)
 
-    signal.signal(signal.SIGTERM, interrupted)
-    signal.signal(signal.SIGINT, interrupted)
+    for stop in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(stop, interrupted)
     try:
         make_stubs(work)
         context = (root, files, work, command, timeout)

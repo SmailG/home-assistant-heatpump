@@ -48,8 +48,9 @@ EOF
 }
 left() { local p n=0; for p in $(cat "$D/pids" 2>/dev/null); do kill -0 "$p" 2>/dev/null && { n=$((n + 1)); kill -KILL "$p"; }; done; [ $n = 0 ] || fail "$n processes left running"; }
 
-c_low_priority() { calm; printf '#!/bin/bash\nDB=%s\necho "low $HP_REPLAY_LOW nice $(ps -o nice= -p $$)"; echo "history a .. b: 0 revert episodes, 0 warn minutes, 2 minutes read, 0 of them could not be judged"\n' "'file:none'" >"$D/ni.sh"
-  HP_REPLAY_LOW= WATCHER="$D/ni.sh" full; rc 0; grep -qE '^low 1 nice *(19|20)$' "$D"/cache/*/slice_*.log || fail "not at background priority: $(head -qn1 "$D"/cache/*/slice_*.log | tr '\n' ' ')"; }
+# nice and taskpolicy are stubs that record their arguments: the caller's own priority must not decide this case
+c_low_priority() { calm; printf '#!/bin/bash\necho "nice $1 $2" >>"%s/low"; shift 2; exec "$@"\n' "$D" >"$D/bin/nice"; printf '#!/bin/bash\necho "taskpolicy $1" >>"%s/low"; shift; exec "$@"\n' "$D" >"$D/bin/taskpolicy"; chmod +x "$D/bin/nice" "$D/bin/taskpolicy"
+  HP_REPLAY_LOW= full; rc 0; [ "$(tr '\n' ' ' <"$D/low")" = "nice -n 19 taskpolicy -b " ] || fail "not at background priority: $(tr '\n' ' ' <"$D/low")"; }
 c_calm_span() { calm; full; rc 0; has "3 slices, 0 reused"; has "0 revert episodes"; has "6 of 6 minutes read"; nossh; [ ! -d "$D/cache/lock" ] || fail "lock left"; }
 c_it_would_revert() { calm; row fault_code 7 $((AT_S - 100)); row fault_code 0 $((AT_S - 50)); full; rc 1; has "1 revert episodes"; has "WOULD REVERT: fault 7"; nossh; }
 c_finished_slices_are_reused() { calm; full; full; rc 0; has "3 slices, 3 reused"; has "6 of 6 minutes read"
@@ -60,26 +61,32 @@ c_slice_without_a_count() { calm; printf '#!/bin/bash\nDB=%s\necho "boom"; exit 
   WATCHER="$D/dead.sh" full; has "3 slices, 0 reused"; }
 c_minutes_that_do_not_add_up() { calm; printf '#!/bin/bash\nDB=%s\necho "history a .. b: 0 revert episodes, 0 warn minutes, 1 minutes read, 0 of them could not be judged"\n' "'file:none'" >"$D/short.sh"; WATCHER="$D/short.sh" full; rc 3; has "3 of 6 minutes read"; }
 c_nothing_recorded() { row other 1 $((AT_S - 90000)); full; rc 3; has "NOT A PROOF"; }
-c_a_tenth_not_judged() { calm; row compressor_frequency_best unavailable $((AT_S - 100)); full; rc 3; has "NOT A PROOF"; }
+c_a_tenth_not_judged() { calm; row compressor_frequency_best unavailable $((AT_S - 100)); full; rc 3; has "NOT A PROOF"; has "BLIND SLICE: 1 of 2"
+  full; rc 3; has "3 slices, 2 reused"; }
 c_no_db_line() { calm; echo 'echo hello' >"$D/nodb.sh"; WATCHER="$D/nodb.sh" full; rc 2; has "no single DB= line"; nossh; }
 c_bad_arguments() { calm; JOBS=5 full; rc 2; has "JOBS must be 1 to 4"; rp run "$D/ha.db" "$TO" "$FROM" $G; rc 2; rp run "$D/ha.db" "$FROM" "" $G; rc 2; rp run "$D/none.db" "$FROM" "$TO" $G; rc 2; rp run; rc 2; }
 c_stop_ends_everything() { calm; hanging; WATCHER="$D/hang.sh" rp run "$D/ha.db" "$FROM" "$TO" $G & local bg=$! k; until_file "$D/hung"
   for k in $(seq 1 300); do [ "$(wc -l <"$D/pids" | tr -d ' ')" -ge 4 ] && break; sleep 0.1; done; sleep 1
   [ "$(wc -l <"$D/pids" | tr -d ' ')" = 4 ] || fail "expected 2 parts at a time, pids: $(tr '\n' ' ' <"$D/pids")"
   rp stop; rc 0; has "stopped replay"; wait $bg; sleep 0.3; left; [ ! -d "$D/cache/lock" ] || fail "lock left"; }
+# the first run writes to its own file: its orphaned shells still report there while the later commands run
+c_stop_after_the_run_was_killed() { calm; hanging; local k bg
+  (cd "$D" && PATH="$D/bin:$PATH" HP_REPLAY_LOW=1 HP_REPLAY_DIR="$D/cache" SLICE_MIN=2 WATCHER="$D/hang.sh" exec bash "$D/hp_replay.sh" run "$D/ha.db" "$FROM" "$TO" $G >"$D/first" 2>&1) & bg=$!; until_file "$D/hung"
+  for k in $(seq 1 300); do [ "$(wc -l <"$D/pids" | tr -d ' ')" -ge 4 ] && break; sleep 0.1; done
+  kill -KILL "$(cat "$D/cache/lock/pid")"; wait $bg; full; rc 4; has "parts of a killed replay still run"; rp stop; rc 0; has "stopped the parts"; sleep 0.3; left; full; rc 0; }
 c_one_at_a_time() { calm; hanging; WATCHER="$D/hang.sh" rp run "$D/ha.db" "$FROM" "$TO" $G & local bg=$!; until_file "$D/hung"
   (cd "$D" && PATH="$D/bin:$PATH" HP_REPLAY_DIR="$D/cache" timeout -k 2 30 bash "$D/hp_replay.sh" run "$D/ha.db" "$FROM" "$TO" $G >"$D/second" 2>&1; echo $? >"$D/rc2")
   [ "$(cat "$D/rc2")" = 4 ] || fail "second run exit $(cat "$D/rc2"), expected 4"; rp stop; wait $bg; sleep 0.3; left; }
 c_stale_lock() { calm; mkdir -p "$D/cache/lock"; echo $$ >"$D/cache/lock/pid"; full; rc 0; }
 c_stop_with_nothing_running() { mkdir -p "$D/cache/lock"; echo $$ >"$D/cache/lock/pid"; rp stop; rc 0; has "no replay is running"; }
 c_copy() { calm; HP_LIVE_DB="$D/ha.db" rp copy "$D/slim.db"; rc 0; has "rows,"; [ "$(sqlite3 "$D/slim.db" 'select count(*) from states')" = "$(sqlite3 "$D/ha.db" 'select count(*) from states')" ] || fail "rows differ"
-  grep -q "^-o ConnectTimeout=20 odroid " "$D/ssh_called" || fail "not the Odroid"; HP_LIVE_DB="$D/ha.db" rp copy "$D/slim.db"; rc 2; rp run "$D/slim.db" "$FROM" "$TO" $G; rc 0; }
+  grep -q "^-o ConnectTimeout=20 -o ServerAliveInterval=15 odroid " "$D/ssh_called" || fail "not the Odroid"; HP_LIVE_DB="$D/ha.db" rp copy "$D/slim.db"; rc 2; rp run "$D/slim.db" "$FROM" "$TO" $G; rc 0; }
 c_copy_fails() { : >"$D/ssh_dead"; rp copy "$D/slim.db"; rc 1; [ ! -e "$D/slim.db" ] && [ ! -e "$D/slim.db.part" ] || fail "a file was left"
   rm "$D/ssh_dead"; HP_LIVE_DB="$D/nowhere.db" rp copy "$D/slim.db"; rc 1; [ ! -e "$D/slim.db" ] || fail "a copy of nothing was kept"
   : >"$D/ssh_silent"; rp copy "$D/slim.db"; rc 1; [ ! -e "$D/slim.db" ] || fail "an empty copy was kept"
   rm "$D/ssh_silent"; calm; : >"$D/ssh_cut"; HP_LIVE_DB="$D/ha.db" rp copy "$D/slim.db"; rc 1; [ ! -e "$D/slim.db" ] || fail "a copy from a cut connection was kept"; }
 
 CASES=${ONLY:-$(declare -F | awk '{print $3}' | grep '^c_')}
-nf=0; n=0; for c in $CASES; do n=$((n + 1)); (new "$c"; $c) >/dev/null 2>&1; D=$ROOT/$c; left >/dev/null 2>&1; [ -e "$D/failed" ] && { nf=$((nf + 1)); echo "FAIL $c: $(tr '\n' ';' <"$D/failed")"; }; done
+nf=0; n=0; for c in $CASES; do n=$((n + 1)); declare -F "$c" >/dev/null || { nf=$((nf + 1)); echo "FAIL $c: no such case"; continue; }; (new "$c"; $c) >/dev/null 2>&1; D=$ROOT/$c; left >/dev/null 2>&1; [ -e "$D/failed" ] && { nf=$((nf + 1)); echo "FAIL $c: $(tr '\n' ';' <"$D/failed")"; }; done
 [ $nf = 0 ] && { echo "hp_replay: all $n passed"; rm -r "$ROOT"; exit 0; }
 echo "hp_replay: $nf of $n FAILED, kept in $ROOT"; exit 1

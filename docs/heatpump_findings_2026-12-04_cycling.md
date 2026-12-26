@@ -4845,3 +4845,15 @@ One read-only reviewer, 75 findings (6 that could lead to a wrong write, 35 wron
 ### 2026-12-26 17:38: owner decision: the heating curve's own P23 writes get no timeline rows (12-26 17:38)
 
 Asked "Once the new heating curve is live, may I log only the switch-over and changes to your settings?", owner: "Yes proceed". From the switch-over on, `docs/heatpump_param_timeline.csv` gets a row for the switch-over and for each change of the curve's helpers; the recorder keeps every P23 change. Until then every change gets its row as before. The rule text changes on branch `weather-curve`.
+
+### 2026-12-26 18:03: the 10 commits after fb4b2f9 reviewed before the push (owner 17:38 "Yes if they are reviewed"); no pump write
+
+One fresh reviewer: nothing critical or high, 7 medium, 8 low. Fixed:
+
+- **Two wrong sentences about the watcher** (rule `watchers-arming.md`, skill `hp-watch`): a watch that ends normally sends no message, only the log has it; the defrost count acts only on a minute that can be judged, the fault code always.
+- `hp_replay.sh`: parts left by a run that was itself killed are found, `stop` ends them and `run` refuses beside them; a slice with a minute that could not be judged is tried again, and a slice with a tenth or more of them is named; the copy ends when the link drops.
+- `mutate.py`: one mutant at a time by default, an outer `timeout`, each caught line shows its failure, leftovers are also found by their working directory, a closed terminal ends the runs, and a path through a link cannot leave the copy.
+- Tests for the absolute path, the links, the groups the write tool reads (DP 118 to 124, 126) and a misspelt case name. 18 of 18 planted faults on these changes caught, each for its own reason; `test_all.sh offline` 11 of 11.
+- The 16:00 run of the heating rule (P23 40 to 38) had no timeline row; added.
+
+**Left as they are:** the lock race of two replays started in the same instant (not reproduced in 12 tries, one operator); a check command for files that are neither shell nor Python (the failure shown on each caught line covers it); a wrong group name in a replay ends as NOT A PROOF, not as a usage error.

@@ -5,7 +5,7 @@
 #   bash tools/hp_replay.sh copy OUT.db      slim copy (states, states_meta) of the live recorder over ssh, read-only on the Odroid
 #   bash tools/hp_replay.sh run DB "YYYY-MM-DD HH:MM" "YYYY-MM-DD HH:MM" GROUP INDEX REVERT_STORED
 #   bash tools/hp_replay.sh stop             end the running replay and everything it started
-# The span is cut into slices (SLICE_MIN=720), JOBS=2 at a time (at most 4), at background priority. A finished slice is kept and reused until
+# The span is cut into slices (SLICE_MIN=720), JOBS=2 at a time (at most 4), at background priority. A slice judged in full is kept and reused until
 # the watcher script, the database or the arguments change, so a stopped run goes on where it was. DMO_REVERT, ONSET_WINDOW and ONSET_PROBE_MAX
 # are passed to the watcher. WATCHER=path replays another version of the script: run both and compare the slice logs of the two directories.
 # Exit: 0 no revert episode and the whole span was read; 1 it would have reverted; 3 not a proof (a slice without its count line, minutes that do
@@ -23,16 +23,18 @@ runner() { local p; p=$(cat "$LOCK/pid" 2>/dev/null) || return 1; [[ $p =~ ^[0-9
 # every process below $1
 below() { ps -eo pid=,ppid= | awk -v r="$1" '{up[$1]=$2} END{for (p in up) {q=p; for (n=0; n<50 && (q in up); n++) {q=up[q]; if (q==r) {print p; break}}}}'; }
 # stop them all first, so that none starts another or loses its parent while the list is read, then kill
-kill_below() { local all="" new round; for round in 1 2 3; do new=$(below $$); [ -n "$new" ] || break; kill -STOP $new 2>/dev/null; all="$all $new"; done; [ -z "$all" ] || kill -KILL $all 2>/dev/null; }
+kill_found() { local all="" new round; for round in 1 2 3; do new=$("$@"); [ -n "$new" ] || break; kill -STOP $new 2>/dev/null; all="$all $new"; done; [ -z "$all" ] || kill -KILL $all 2>/dev/null; }
+# parts under this ROOT, with what they started: what a run that was itself killed with -9 leaves behind
+parts() { local p; for p in $(ps -ww -eo pid=,command= | R="$ROOT/" awk 'index($0, ENVIRON["R"]) && $2 ~ /(^|\/)bash$/ && /\/watcher[.]sh /{print $1}'); do echo "$p"; below "$p"; done; }
 
 case "${1:-}" in
-  stop) [ $# = 1 ] || usage; p=$(runner) || { echo "no replay is running"; exit 0; }
+  stop) [ $# = 1 ] || usage; p=$(runner) || { [ -n "$(parts)" ] || { echo "no replay is running"; exit 0; }; kill_found parts; echo "stopped the parts of a killed replay"; exit 0; }
     kill -TERM "$p"; for k in $(seq 1 300); do kill -0 "$p" 2>/dev/null || { echo "stopped replay $p"; exit 0; }; sleep 0.1; done; die "replay $p did not end in 30 s" 1;;
   copy) [ $# = 2 ] || usage; out=$2; [ ! -e "$out" ] || die "$out exists"
     live=${HP_LIVE_DB:-/srv/nvme/docker-apps/homeassistant/config/home-assistant_v2.db}
     sql="attach 'file:$live?mode=ro' as s; create table states_meta as select metadata_id, entity_id from s.states_meta; create table states as select state, last_updated_ts, metadata_id from s.states; create index i1 on states(metadata_id, last_updated_ts); create index i2 on states(last_updated_ts);"
     # one connection: build in a new directory there, stream it here, remove the directory
-    ssh -o ConnectTimeout=20 odroid "t=\$(mktemp -d /tmp/hp_slim.XXXXXX) || exit 1; nice -n 15 sqlite3 -bail -cmd '.timeout 8000' \"file:\$t/slim.db\" \"$sql\" && cat \"\$t/slim.db\"; rc=\$?; rm -r \"\$t\"; exit \$rc" >"$out.part" || { rm -f "$out.part"; die "the copy failed, nothing written" 1; }
+    ssh -o ConnectTimeout=20 -o ServerAliveInterval=15 odroid "t=\$(mktemp -d /tmp/hp_slim.XXXXXX) || exit 1; nice -n 15 sqlite3 -bail -cmd '.timeout 8000' \"file:\$t/slim.db\" \"$sql\" && cat \"\$t/slim.db\"; rc=\$?; rm -r \"\$t\"; exit \$rc" >"$out.part" || { rm -f "$out.part"; die "the copy failed, nothing written" 1; }
     n=$(sqlite3 "$out.part" "select count(*) from states" 2>/dev/null); [ "${n:-0}" -gt 0 ] || { rm -f "$out.part"; die "the copy has no rows, nothing written" 1; }
     mv "$out.part" "$out"; echo "$out: $n rows, $(sqlite3 "$out" "select datetime(min(last_updated_ts),'unixepoch','localtime') || ' .. ' || datetime(max(last_updated_ts),'unixepoch','localtime') from states")"; exit 0;;
   run) [ $# = 7 ] || usage;;
@@ -59,7 +61,8 @@ fi
 echo $$ >"$LOCK/pid"
 unlock() { rm -f "$LOCK/pid"; rmdir "$LOCK" 2>/dev/null; }
 trap unlock EXIT
-trap 'echo "hp_replay: stopped, the finished slices are kept" >&2; kill_below; exit 143' TERM INT HUP
+[ -z "$(parts)" ] || die "parts of a killed replay still run (bash tools/hp_replay.sh stop)" 4
+trap 'echo "hp_replay: stopped, the finished slices are kept" >&2; kill_found below $$; exit 143' TERM INT HUP
 
 # the results belong to exactly this script, this database and these values
 key=$({ cat "$WATCHER"; cksum <"$DB_FILE"; echo "$GROUP $INDEX $REVERT ${DMO_REVERT:-} ${ONSET_WINDOW:-} ${ONSET_PROBE_MAX:-}"; } | cksum | tr ' ' '_')
@@ -67,8 +70,8 @@ DIR=$ROOT/$key; mkdir -p "$DIR" || die "cannot write $DIR"
 sed "s#^DB='file:.*#DB='file:$DB_FILE?mode=ro'#" "$WATCHER" >"$DIR/watcher.sh"
 [ "$(grep -cF "DB='file:$DB_FILE?mode=ro'" "$DIR/watcher.sh")" = 1 ] || die "the watcher has no single DB= line to point at the copy"
 
-# a slice is done when its count line is there, whatever its exit
-done_slice() { grep '^history .* minutes read' "$1" >/dev/null 2>&1; }
+# a slice is done when its count line is there and every minute was judged, whatever its exit: a failed query gets another try
+done_slice() { grep '^history .* minutes read, 0 of them' "$1" >/dev/null 2>&1; }
 one() { LOCAL=1 FROM="$2" TO="$3" bash "$DIR/watcher.sh" "$GROUP" "$INDEX" "$REVERT" history >"$1" 2>&1 </dev/null; echo "rc $?" >>"$1"; }
 logs=(); reused=0; t=$a
 while [ "$t" -lt "$b" ]; do
@@ -88,6 +91,7 @@ for f in "${logs[@]}"; do
   line=$(sed -n 's/^history .*: \([0-9]*\) revert episodes, \([0-9]*\) warn minutes, \([0-9]*\) minutes read, \([0-9]*\) of them.*/\1 \2 \3 \4/p' "$f")
   [ -n "$line" ] || { missing=$((missing + 1)); echo "NO COUNT: $f: $(tail -n 2 "$f" | tr '\n' ' ')"; continue; }
   read -r r w m u <<<"$line"; nrev=$((nrev + r)); nwarn=$((nwarn + w)); nmin=$((nmin + m)); nbad=$((nbad + u))
+  [ $((u * 10)) -lt "$m" ] || echo "BLIND SLICE: $u of $m minutes not judged: $f"
 done
 grep -h 'WOULD REVERT' "${logs[@]}" | head -n 20
 want=$(((b - a + 59) / 60))

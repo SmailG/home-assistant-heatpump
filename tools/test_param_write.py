@@ -97,7 +97,7 @@ class ParamWriteTool(unittest.TestCase):
                 mock.patch.object(sys, "argv", ["param_write.py", group, "17", "0"]), \
                 mock.patch("asyncio.run", side_effect=lambda coro: coro.close()) as run:
             try:
-                runpy.run_path(str(pathlib.Path(__file__).with_name("param_write.py")))
+                self.names = runpy.run_path(str(pathlib.Path(__file__).with_name("param_write.py")))
             except SystemExit as stop:
                 return run.call_count, str(stop)
             return run.call_count, ""
@@ -110,6 +110,12 @@ class ParamWriteTool(unittest.TestCase):
     def test_user_and_factory_test_groups_go_through(self):
         for group in ("parameter_group_1", "parameter_group_6"):
             self.assertEqual(self.start(group), (1, ""))
+
+    def test_the_diff_reads_every_group_at_its_own_dp(self):
+        self.start("parameter_group_1")
+        expected = {f"parameter_group_{n}": 117 + n for n in range(1, 8)} | {"parameter_group_8": 126}
+        self.assertEqual(self.names["ALL_GROUPS"], expected)
+        self.assertNotIn("parameter_group_7", self.names["GROUPS"])
 
 
 if __name__ == "__main__":

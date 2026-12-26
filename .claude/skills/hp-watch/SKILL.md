@@ -14,7 +14,7 @@ recorded failure (findings 12-08 09:50, 11:10; `.claude/rules/watchers-arming.md
 1. **Name the failure path of THIS change** that the bound alone stops, in the change's direction. A closing valve step raises the
    discharge margin, so "discharge − outlet < 5 K" could only fire on the baseline (it did: 121 episodes in 107 starts). No path, no bound.
 2. **Windows** (after a defrost onset superheat reads 23–36 K, margin 2 K, valve 450–550, also at 0 Hz; after a start the margin is 0–4 K):
-   discharge and superheat need the compressor on and are blind for 20 min after a defrost onset; the standby-park bound acts 2 to 8 min after a start; the fault code and the defrost count always act; the discharge − outlet margin is also blind for 20 min after a start. A sun-heated probe (the old position, until 12-08 12:54; the shaded position is not yet characterised) drives the P14 defrost rule: an onsets bound must not count daytime defrosts at a
+   discharge and superheat need the compressor on and are blind for 20 min after a defrost onset; the standby-park bound acts 2 to 8 min after a start; the fault code always acts, the defrost count on every minute that can be judged; the discharge − outlet margin is also blind for 20 min after a start. A sun-heated probe (the old position, until 12-08 12:54; the shaded position is not yet characterised) drives the P14 defrost rule: an onsets bound must not count daytime defrosts at a
    probe reading above the band under test.
 3. **Two consecutive reads** for a value bound; the fault code acts on one.
 
@@ -23,7 +23,7 @@ recorded failure (findings 12-08 09:50, 11:10; `.claude/rules/watchers-arming.md
 ```bash
 bash tools/test_param_watch.sh                                                     # after any change to the script, with the case for the change
 bash tools/hp_deploy.sh tools                                                      # installs script, helpers and unit; not while a watch is recorded (`status`): it would resume with an unproven script
-# after any change to the script: the whole recorded span; 0 revert episodes on normal operation or the bound is wrong, not the pump
+# after any change to the script: the whole recorded span; a pass is exit 0 (a "NOT A PROOF" prints 0 revert episodes too). A revert on normal operation: the bound is wrong, not the pump
 bash tools/hp_replay.sh copy <scratch>/rec.db                                       # once per proof; read-only on the Odroid
 bash tools/hp_replay.sh run <scratch>/rec.db "<CET>" "<CET>" GROUP INDEX REVERT_STORED   # in the background; `stop` ends it, a rerun goes on
 ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 LABEL=<code> bash param_watch.sh GROUP INDEX REVERT_STORED arm 24'
@@ -39,7 +39,8 @@ ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 bash param_w
   only what the edit cannot reach, so say which minutes and why in the findings entry (12-26: 6 minutes).
 - A replay at two chosen instants is not a proof: the 12-08 09:50 watcher passed one and reverted falsely twice. Hence `history` after a change.
 - It resumes after the 05:00 reboot by itself. It tells Home Assistant (persistent notification) when it is armed, when it reverted, when a revert does not land, when it cannot
-  resume, when it has been blind for 30 min, when the watch is over and when the owner changed the parameter meanwhile (seen at a revert or a resume, not at once).
+  resume, when it has been blind for 30 min, when the watch ends while blind or not guarding, and when the owner changed the parameter meanwhile (seen at a revert or a
+  resume, not at once). **A normal end sends nothing**, it is only in the log: read `status`, silence is not guarding.
 - `stop` ends the watch and writes nothing to the pump. A Monitor expires after 30 min and cannot write: it never guards a write.
 
 ## When a watcher fires
