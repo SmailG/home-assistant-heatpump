@@ -31,7 +31,7 @@ differing() { local ids id p; ids=$(live_ids) || return 1
 # contained ID PATH: the live content is a version this branch has already seen, so replacing it loses nothing
 LOST="run tools/sync_from_odroid.sh in the main clone and merge. If it is your own uncommitted deploy, commit that version or roll it back instead: a sync would overwrite your edits"
 contained() { [ "$1" = - ] || [ -n "$(git log -1 --format=%h --find-object="$1" HEAD -- "$2")" ]; }
-send() { tar cf - "$@" | R "mkdir -p -m 700 $STAGE && tar xf - -C $STAGE"; }
+send() { tar --no-xattrs -cf - "$@" | R "mkdir -p -m 700 $STAGE && tar xf - -C $STAGE"; }
 refuse_unsafe() { local p
   for p in "$@"; do
     case "$p" in *..*|*secrets.yaml*|config/.storage*|config/.cloud*|*.db|*.db-*) die "$p is never deployed";; config/*) ;; *) die "$p is not under config/";; esac
