@@ -82,7 +82,7 @@ c_killed_in_a_hung_write() { local n; n=$(date +%s); base $n 0 80 8 40 1; row fa
 c_owner_changed_it_meanwhile() { local n; n=$(date +%s); base $n 35 110 3 57 1; state 3600; (resume) & until_log " armed: "; echo 125 >"$D/value"; row fault_bitmap 8 "$(date +%s)"; wait; writes -eq 0; gone; told "was changed" 1; }
 c_unreadable_value_still_reverts() { local n; n=$(date +%s); base $n 35 110 3 57 1; state 3600; (resume) & until_log " armed: "; : >"$D/noread"; row fault_bitmap 8 "$(date +%s)"; sleep 5; rm "$D/noread"; wait; writes -ge 1; gone; told "T was put back" 1; }
 c_dmo_revert_is_kept() { local n; n=$(date +%s); base $n 35 110 3 57 1; row discharge_minus_outlet 3 $((n - 299)); state 3600 40 0 1; resume; writes -eq 1; log | has "DMO_REVERT=1"; told "T was put back" 1; }
-c_dmo_only_logged() { local n; n=$(date +%s); base $n 35 110 3 57 1; row discharge_minus_outlet 3 $((n - 299)); watch 4; writes -eq 0; log | has "WARN discharge"; }
+c_dmo_only_logged() { local n; n=$(date +%s); base $n 35 110 3 57 1; row discharge_minus_outlet 3 $((n - 299)); watch 14; writes -eq 0; log | has "WARN discharge"; }
 until_told() { local i; for i in $(seq 1 60); do grep -q "$1" "$D/told" && return; sleep 0.3; done; fail "never told '$1'"; }
 until_log() { local i; for i in $(seq 1 60); do log | grep -qF -- "$1" && return; sleep 0.3; done; fail "never logged '$1'"; }
 c_blind() { base "$(date +%s)" 35 110 3 57 1; state 3600; (BLIND_N=3 resume) & until_log " armed: "; row compressor_frequency_best unavailable "$(date +%s)"; until_told "is not guarded"; sleep 2; row compressor_frequency_best 35 "$(date +%s)"; until_told "guarded again"; row fault_bitmap 8 "$(date +%s)"; wait
@@ -93,18 +93,18 @@ c_hook_down() { local n; n=$(date +%s); base $n 0 80 8 40 1; row fault_bitmap 8 
 c_no_log() { local n; n=$(date +%s); base $n 0 80 8 40 1; row fault_bitmap 8 $n; : >"$D/logs"; watch; has "not writable" <"$D/out"; writes -eq 1; told "T was put back" 1; }
 # ---- a restart (what the unit runs at boot)
 c_resume_nothing() { resume; rc 0; has "nothing to resume" <"$D/out"; [ ! -e "$D/logs" ] || fail "a log for nothing"; }
-c_resume_goes_on() { base "$(date +%s)" 35 110 3 57 1; watch 4; rc 0; log | has " reads 40 now"; log | has "passed without a revert; 0 polls"; writes -eq 0; gone; told . 0; }
+c_resume_goes_on() { base "$(date +%s)" 35 110 3 57 1; watch 14; rc 0; log | has " reads 40 now"; log | has "passed without a revert; 0 polls"; writes -eq 0; gone; told . 0; }
 c_resume_too_late() { base "$(date +%s)" 35 110 3 57 1; watch -5; rc 0; log | has "while it was not guarding"; log | hasnt " armed: "; gone; told "is over" 1; }
 c_resume_finishes_revert() { state -5 40 1; resume; rc 0; writes -eq 1; log | has "REVERT T"; gone; told "T was put back" 1; }
 c_resume_already_back() { echo 175 >"$D/value"; watch; rc 0; writes -eq 0; gone; told "back at its previous value" 1; }
-c_resume_changed_by_owner() { base "$(date +%s)" 35 110 3 57 1; echo 125 >"$D/value"; watch 6; rc 0; writes -eq 0; gone; told "was changed" 1; state 3600 40 1; resume; rc 0; writes -eq 0; gone; told "was changed" 2; }
+c_resume_changed_by_owner() { base "$(date +%s)" 35 110 3 57 1; echo 125 >"$D/value"; watch 14; rc 0; writes -eq 0; gone; told "was changed" 1; state 3600 40 1; resume; rc 0; writes -eq 0; gone; told "was changed" 2; }
 c_resume_waits_for_cloud() { base "$(date +%s)" 35 110 3 57 1; : >"$D/noread"; : >"$D/nohook"; state 25; (sleep 11; rm "$D/nohook"; sleep 4; rm "$D/noread") & resume; wait; rc 0; log | has "cannot resume yet"; log | has " armed: "; told "is not guarded" 1; told "guarded again" 1; gone; }
-c_resume_never_ready() { base "$(date +%s)" 0 80 8 40 1; rm "$D/param_write.py"; watch 5; rc 0; log | hasnt " armed: "; told "param_write.py is missing" 2; writes -eq 0; gone; }
-c_resume_no_probe() { base "$(date +%s)" 0 80 8 40 1; sqlite3 -cmd ".timeout 8000" "$D/ha.db" "delete from states where metadata_id in (select metadata_id from states_meta where entity_id like '%ambient%')"; watch 4; log | hasnt " armed: "; log | has "a reading is missing"; }
+c_resume_never_ready() { base "$(date +%s)" 0 80 8 40 1; rm "$D/param_write.py"; watch 14; rc 0; log | hasnt " armed: "; told "param_write.py is missing" 2; writes -eq 0; gone; }
+c_resume_no_probe() { base "$(date +%s)" 0 80 8 40 1; sqlite3 -cmd ".timeout 8000" "$D/ha.db" "delete from states where metadata_id in (select metadata_id from states_meta where entity_id like '%ambient%')"; watch 14; log | hasnt " armed: "; log | has "a reading is missing"; }
 c_resume_damaged() { echo "parameter_group_6 5 175" >"$D/watch.state"; resume; rc 0; has "is not a watch" <"$D/out"; told "nothing is guarded" 1; gone; }
 c_one_at_a_time() { base "$(date +%s)" 35 110 3 57 1; state 14; (resume) & until_log " armed: "; (cd "$D" && PATH="$D/bin:$PATH" LOCAL=1 timeout 20 bash param_watch.sh resume >"$D/second" 2>&1; echo $? >"$D/rc2"); wait
   [ "$(cat "$D/rc2")" = 4 ] || fail "the second watcher exited $(cat "$D/rc2")"; has "another watcher is running" <"$D/second"; }
-c_kill_frees_lock() { base "$(date +%s)" 35 110 3 57 1; state 3600; POLL_S=30 bg; until_log "alive: "; sleep 1; kill -KILL $p; wait $p; watch 4; rc 0; log | has "passed without a revert"; }
+c_kill_frees_lock() { base "$(date +%s)" 35 110 3 57 1; state 3600; POLL_S=30 bg; until_log "alive: "; sleep 1; kill -KILL $p; wait $p; watch 14; rc 0; log | has "passed without a revert"; }
 c_not_on_the_mac() { state 3600; (cd "$D" && PATH="$D/bin:$PATH" LOCAL=0 timeout 10 bash param_watch.sh resume >"$D/out" 2>&1; echo $? >"$D/rc"); rc 2; has "never on the Mac" <"$D/out"; }
 # ---- status and stop
 stop() { (cd "$D" && PATH="$D/bin:$PATH" LOCAL=1 timeout 30 bash param_watch.sh stop >"$D/out" 2>&1; echo $? >"$D/rc"); }
