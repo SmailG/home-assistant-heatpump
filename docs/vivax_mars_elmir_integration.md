@@ -86,7 +86,7 @@ print(asyncio.run(discover(ip_address=\"192.168.1.X\")))"'
 ssh odroid 'timeout 2 bash -c "echo > /dev/tcp/192.168.1.X/6444" && echo 6444 open'
 ```
 
-## 4. Next steps (owner follows up with Elmir on 12-17)
+## 4. Next steps (owner follows up with Elmir; no outcome recorded by 12-26)
 
 The path is decided by what Elmir already has: Modbus RTU from the controller through an EBYTE Wi-Fi gateway, working in HA on his PC.
 The Midea LAN and cloud options in section 2 are not needed while that runs.

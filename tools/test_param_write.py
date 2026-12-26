@@ -6,9 +6,11 @@ Case 1 is the 2026-12-20 11:22:59 loss: P22 and P23 written 16 ms apart, P23 lan
 import asyncio
 import importlib.util
 import pathlib
+import runpy
 import sys
 import types
 import unittest
+from unittest import mock
 
 sys.modules.setdefault("aiohttp", types.ModuleType("aiohttp"))
 sys.modules["aiohttp"].ClientSession = object
@@ -81,6 +83,33 @@ class ParamWrite(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(api.TuyaError):
             await pump.set_param(CODE, DP, 20, 1)
         self.assertEqual(pump.sent, [])
+
+
+class LoaderStub:
+    add_constructor = add_multi_constructor = classmethod(lambda cls, tag, fn: None)
+
+
+class ParamWriteTool(unittest.TestCase):
+    """tools/param_write.py with its libraries stubbed: which groups it lets through to the write."""
+
+    def start(self, group):
+        with mock.patch.dict(sys.modules, aiohttp=mock.MagicMock(), yaml=types.SimpleNamespace(SafeLoader=LoaderStub), api=mock.MagicMock()), \
+                mock.patch.object(sys, "argv", ["param_write.py", group, "17", "0"]), \
+                mock.patch("asyncio.run", side_effect=lambda coro: coro.close()) as run:
+            try:
+                runpy.run_path(str(pathlib.Path(__file__).with_name("param_write.py")))
+            except SystemExit as stop:
+                return run.call_count, str(stop)
+            return run.call_count, ""
+
+    def test_dp_124_is_refused_before_anything_is_sent(self):
+        calls, why = self.start("parameter_group_7")
+        self.assertEqual(calls, 0)
+        self.assertIn("DP 124", why)
+
+    def test_user_and_factory_test_groups_go_through(self):
+        for group in ("parameter_group_1", "parameter_group_6"):
+            self.assertEqual(self.start(group), (1, ""))
 
 
 if __name__ == "__main__":

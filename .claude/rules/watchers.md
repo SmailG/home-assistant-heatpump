@@ -12,4 +12,4 @@ Loads every session (no `paths`): the scripts are edited with shell commands, wh
 - Install with `bash tools/hp_deploy.sh tools` (replaced by rename, same name), never by copying over the running file.
 - The recorder stores rows only on change: detect transitions and first crossings, never equal consecutive rows.
 - `date -j -f "%Y-%m-%d %H:%M"` (macOS) fills the seconds from the clock; `date -d` (Linux) reads :00. Keep both forms.
-- These scripts are read-only on the recorder except the one revert write, which always reads back and retries.
+- These scripts only read the recorder; their one write is the revert to the pump, which always reads back and retries.

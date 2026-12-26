@@ -1,10 +1,10 @@
 # Power World PW060 heat pump — PASSIVE RS485 / Modbus sniffer
 # Board: LilyGO T-CAN485 (ESP32 + MAX13487E RS485 transceiver + onboard boost).
 # Purpose: listen-only on the display <-> CC1010B main-board Modbus bus (9600 8N1) and
-#          log every frame as hex, to (1) confirm the display's spare A/B terminals carry
-#          the live bus, and (2) capture which registers the display polls and their values
-#          (the real suction-superheat margin is register 0x0028, low-pressure saturation x0.1).
-# Repo-only artifact (docs/, never deployed to the Odroid). Decoding to HA sensors is the next step.
+#          decode block 0x0000 into Home Assistant entities (docs/heatpump_rs485_decode.h). It taps
+#          connector CN1 (yellow / blue); the display's spare A/B terminals carry nothing.
+#          (The suction-superheat margin uses register 0x0028, low-pressure saturation x0.1.)
+# Repo-only artifact (docs/, never deployed to the Odroid).
 #
 # WHY THIS CANNOT DRIVE THE BUS (safety, a live bus — a wrong transmit = Er 09 on the pump):
 #   The MAX13487E is an AUTO-DIRECTION transceiver with NO DE input (datasheet, Analog MAX13487E):
@@ -36,7 +36,7 @@ esphome:
     then:
       - output.turn_on: me2107_en     # GPIO16 HIGH: power the RS485 boost
       - output.turn_on: rs485_shdn    # GPIO19 HIGH: transceiver awake (SHDN)
-      - output.turn_on: rs485_re       # GPIO17 HIGH: Receive Enable (per LilyGO RS485 example; earlier LOW left the receiver off)
+      - output.turn_on: rs485_re       # GPIO17 HIGH: AutoDirection, the receiver is on while the driver is off
 
 esp32:
   board: esp32dev

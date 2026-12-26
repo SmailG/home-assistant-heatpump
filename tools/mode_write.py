@@ -1,7 +1,7 @@
 """Write the frequency mode (DP 2: smart | mute | strong), read it back, and diff EVERY parameter group.
 
-Same discipline as param_write.py (every write is followed by a whole-set diff of DP 118-124, 126), for the one
-non-parameter write this project makes from outside HA. Runs inside the HA container; prints no secret.
+Same discipline as param_write.py (every write is followed by a whole-set diff of DP 118-124, 126), for one of
+the two non-parameter writes (the other: power_write.py) this project makes from outside HA. Runs inside the HA container; prints no secret.
     ssh odroid 'docker exec -i homeassistant python3 - <smart|mute|strong>' < tools/mode_write.py
 """
 import asyncio

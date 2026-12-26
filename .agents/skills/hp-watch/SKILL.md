@@ -13,9 +13,8 @@ recorded failure (findings 12-08 09:50, 11:10; `.claude/rules/watchers-arming.md
 
 1. **Name the failure path of THIS change** that the bound alone stops, in the change's direction. A closing valve step raises the
    discharge margin, so "discharge − outlet < 5 K" could only fire on the baseline (it did: 121 episodes in 107 starts). No path, no bound.
-2. **Windows:** every bound except the fault code is blind for 20 min after a defrost onset (superheat reads 23–36 K, margin 2 K, valve
-   450–550, also at 0 Hz) and for 20 min after a compressor start (the discharge gas is cold: margin 0–4 K), and is gated on the
-   compressor running. A sun-heated probe (the old position, until 12-08 12:54; the shaded position is not yet characterised) drives the P14 defrost rule: an onsets bound must not count daytime defrosts at a
+2. **Windows** (after a defrost onset superheat reads 23–36 K, margin 2 K, valve 450–550, also at 0 Hz; after a start the margin is 0–4 K):
+   discharge and superheat need the compressor on and are blind for 20 min after a defrost onset; the standby-park bound acts 2 to 8 min after a start; the fault code and the defrost count always act; the discharge − outlet margin is also blind for 20 min after a start. A sun-heated probe (the old position, until 12-08 12:54; the shaded position is not yet characterised) drives the P14 defrost rule: an onsets bound must not count daytime defrosts at a
    probe reading above the band under test.
 3. **Two consecutive reads** for a value bound; the fault code acts on one.
 
@@ -39,8 +38,8 @@ ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 bash param_w
   `hp_replay.sh run` over a short span round each, once with `WATCHER=<old copy>` and once with the new script; the decisions must match. It proves
   only what the edit cannot reach, so say which minutes and why in the findings entry (12-26: 6 minutes).
 - A replay at two chosen instants is not a proof: the 12-08 09:50 watcher passed one and reverted falsely twice. Hence `history` after a change.
-- It resumes after the 05:00 reboot by itself. It tells Home Assistant (persistent notification) when it reverted, when a revert does not land, when it cannot
-  resume and when the owner changed the parameter meanwhile (seen at a revert or a resume, not at once).
+- It resumes after the 05:00 reboot by itself. It tells Home Assistant (persistent notification) when it is armed, when it reverted, when a revert does not land, when it cannot
+  resume, when it has been blind for 30 min, when the watch is over and when the owner changed the parameter meanwhile (seen at a revert or a resume, not at once).
 - `stop` ends the watch and writes nothing to the pump. A Monitor expires after 30 min and cannot write: it never guards a write.
 
 ## When a watcher fires
@@ -51,7 +50,7 @@ record the false revert in the findings. If the pump was not fine, the revert st
 
 ## Waiters
 
-Use `tools/hp_wait.sh` (events: run-end, run-start, ge SENSOR V, le SENSOR V, fault; `SINCE=`, `TIMEOUT_MIN=`, `LOCAL=1`). It detects
+Use `tools/hp_wait.sh` (events: run-end, run-start, defrost, ge SENSOR V, le SENSOR V, fault, data-after "YYYY-MM-DD HH:MM"; `SINCE=`, `TIMEOUT_MIN=`, `LOCAL=1`). It detects
 transitions and first crossings, never "two equal rows" (which cannot exist in a change-only recorder: the 12-07 waiter never fired).
 Run `bash tools/hp_wait.sh test` first: it finds recorded instants and must not find events in spans that have none. A waiter is
 read-only; it reports, the session acts.
