@@ -178,3 +178,4 @@ cet,param,value,source
 2026-12-23 20:58,P24,6,owner (confirmed 12-25 04:27)
 2026-12-26 07:00,P23,38,rule heat_pump_tariff_p23_schedule (07:00 run; read back in the shadow 12:31)
 2026-12-26 13:00,P23,40,rule heat_pump_tariff_p23_schedule (13:00 run; shadow 13:20)
+2026-12-26 16:00,P23,38,rule heat_pump_tariff_p23_schedule (16:00 run; recorder 16:00:04)

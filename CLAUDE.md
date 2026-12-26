@@ -121,7 +121,7 @@ ssh odroid 'docker exec -i homeassistant python3 - mute' < tools/mode_write.py  
 ssh odroid 'docker exec -i homeassistant python3 - off' < tools/power_write.py      # DP 1: on | off; off also stops the circulation pump, and the next start boosts at point 10
 ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < tools/shadow_read.py   # read-only
 # parameter_group_N is DP 117+N up to N = 7 (group_1 = 118 user parameters … group_7 = 124; group_8 = 126): A01 = parameter_group_4 index 4, R08 / R09 = parameter_group_2 18 / 19
-# After a firmware update the last snapshot before it is the restore list (one param_write.py call per changed index, then DP 1 on;
+# After a firmware update the last snapshot before it is the restore list (one param_write.py call per changed index, DP 124 at the display, then DP 1 on;
 # pattern: logs/restore_mcu220_20261214.log). DP 1 in HA: switch.stan_katanga_hvac_switch; a toggle at the app or the unit has an empty context_user_id_bin in the recorder.
 
 # Watcher for a parameter test, on the Odroid (/hp-watch): GROUP INDEX REVERT_STORED arm HOURS. It proves itself, starts one systemd user unit and resumes after a reboot.
