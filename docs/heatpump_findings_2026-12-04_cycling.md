@@ -4760,3 +4760,21 @@ Owner: "a throttle feature on the HA side which would work with the p23 paramete
 - Watcher for the standby valve position (A42) armed 12:32:43 on the Odroid, 24 h, revert to 175 stored (350 P); it read 40 (80 P) at 12:32:47. Armed at midday instead of 20:12 so that it does not depend on the Mac session. Before arming: selftest passed, replays of 12-18 03:20 and 06:28 gave no decision, the forced instant 12-05 00:05 gave a revert (dry).
 - `offdecay` 12-25 12:00 to 12-26 12:30: 34 stops, all at probe 6.0 to 8.0 C, thaw 0 min in each. None is in the 0.5 to 2 C window that judges A42.
 - Shadow 12:31 against 12-25 08:39: one index moved, 118[12] 40 -> 38, the ambient reference point of the heating curve (P23), written by the rule at 07:00:10.
+
+### 2026-12-26 13:59: tooling rebuilt around the watcher and the deploy (owner 13:00 "Do all of it"); no pump write
+
+| Item | Now | Proof |
+|---|---|---|
+| Starting a watch | `param_watch.sh GROUP INDEX REVERT_STORED arm HOURS`, the only way; proofs first, one watcher by lock | 62 end-to-end cases on the Mac and on the Odroid; 59 mutants caught |
+| The 05:00 reboot | user unit `hp-watch.service` goes on with `tools/watch.state`, finishes an interrupted revert | unit started by hand 13:56 ("nothing to resume"), reads the pump from the unit's environment; the real reboot is 12-27 05:00 |
+| A revert or a blind watch | sent to Home Assistant, webhook `heat_pump_watcher` to `script.heat_pump_notify` | test message 13:54:53, automation and script run in the recorder |
+| Decisions | unchanged against the running v6 copy | replay 12-02 12:00 to 12-25 05:30: 32,730 min, 0 reverts, every line equal apart from the wall clock |
+| Deploy | `hp_deploy.sh config / tools / status / rollback` | 30 cases, 45 of 46 mutants caught (the last was a dead line, removed); on the Odroid a broken YAML and an invalid trigger were refused, live file unchanged; one real deploy with restart 13:52 |
+| All checks | `test_all.sh` | 11 of 11 |
+| `CLAUDE.md` | 42 kB to 20 kB; the old text whole in `archive/`, the tool reference in `docs/hp_analyse_reference.md` | live settings table compared with shadow 13:19 |
+
+An independent review found 4 serious faults in the first version (a stop that left a hand-started watcher running, an option that did not reach the unit, "armed"
+read from an old log line, a rollback that reported success after a failed restore); all fixed before anything was installed.
+Instrument lesson: a mutant that removed the "never on the Mac" check let a test watcher read the live Odroid for about 20 s, three times (13:15 to 13:20). It
+was never armed and wrote nothing (shadow 13:19 against 12:31: only P23 38 to 40, the 13:00 rule run). The tests now stub `ssh` and fail the case that calls it.
+Tonight the old v6 copy still guards A42; the unit takes over at the reboot, until 12-28 05:00.
