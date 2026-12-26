@@ -9,7 +9,7 @@ Applies to every session: a write goes out through `ssh`, not through a file edi
   owner sentence in `docs/heatpump_param_timeline.csv`. A standing go covers exactly what it named. A revert is itself a write.
 - **One parameter write a night**, so each effect is attributable, and the observable that judges each write is named before the next one
   (`docs/heatpump_band_design_2026-12-08.md` § 7).
-- **Every parameter change, cloud or display, gets a row in `docs/heatpump_param_timeline.csv` first.** The heating curve's own hourly P23 writes are the exception: the timeline gets the switch-over and each change of a curve helper (`ha_curve` = the next number); Home Assistant's recorder holds every P23 write. `hp_analyse.py` reads the keys
+- **Every parameter change, cloud or display, gets a row in `docs/heatpump_param_timeline.csv` first.** The heating curve's own hourly P23 writes are the exception (owner, 2026-12-26 17:38): the timeline gets the switch-over and each change of a curve helper (`ha_curve` = the next number); Home Assistant's recorder holds every P23 write. `hp_analyse.py` reads the keys
   case-insensitively (`P23` and `p23` are one parameter).
 
 ## Never
