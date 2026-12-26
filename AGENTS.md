@@ -191,7 +191,7 @@ and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
 - **Boost-loss spec:** warm-up (J) is the leading candidate; A and F are untested; the 45 Hz step is judged on `window` el/heat and starts/h at matched probe.
 - **Frost** carries over from run to run in the cold and resets at a defrost; an earlier defrost would not pay (findings 12-25 05:29, 05:32).
 - **Gree indoors:** `climate.ch_s12ftxq_27a9` through hass-gree 5.0.12 at `10.88.0.10`, local only; `502cc69f267d` is not on the LAN yet.
-- **Pending owner decisions:** the list with its conditions is in `docs/heatpump_band_design_2026-12-08.md` § 7 and the tracker; curve misses on one side only are
+- **Pending owner decisions:** `TODO.md` (band 04 forced start, `DMO_REVERT=1`, A06, A17, P14, A01, R12), conditions in `docs/heatpump_band_design_2026-12-08.md` § 7; curve misses on one side only are
   corrected by the slope, not by moving P23 (owner 12-10 05:47).
 
 How the pump behaves (the two valve states, the poor branch, run logic, the "looks broken, isn't" table):

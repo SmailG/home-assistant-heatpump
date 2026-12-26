@@ -39,7 +39,7 @@ In order. Items 1 to 3 are tool work on data already on disk; nothing here is a 
 
 - **P23 by tariff block, forecast-gated room trim, at the four boundaries, live since 12-16 (revised 15:4x)** (38 / 39 / 40; the −1 trim only for a block whose forecast mean ambient ≤ 3 °C; forecast step verified at the 16:00 write on 12-16 (6 forecast hours, 5.3 °C) and the 22:00:08 write (P23 40, preload, 9 forecast hours, 2.3 °C); judge over three nights by `room` binned by probe, OFF hours left out, against the 12-09..12-15 rows by the P23 in force; tracker item 26)
 - **Base-plate heating cable** (owner-added, 108 W at probe ≤ 2 °C in off periods): read the bus flag during runs on a cold night (0x0005 bit 0, read-only: the cable cannot be switched from the cloud or the bus), then a Tuya Wi-Fi relay in series with its live lead from spade ⑳, power-on state ON, with a post-defrost duty: item 27.
-- **Install the Home Assistant companion app** so `notify.notify` exists: until then the new alerts (DP 1 off, external parameter change, stale data) reach only the persistent-notification pane.
+- **Install the Home Assistant companion app** so `notify.notify` exists: until then the alerts (DP 1 off, external parameter change, stale data, the parameter watcher put a value back) reach only the persistent-notification pane.
 
 ## Judgements waiting for data
 
@@ -48,7 +48,7 @@ In order. Items 1 to 3 are tool work on data already on disk; nothing here is a 
 - Floor superheat by the bus: `hydro "2026-12-10 18:00" "2026-12-11 07:00"` with pinned nbus ≥ 30 and pinned bus superheat p10 ≥ 1.0 K (written before the data, findings 12-10 16:44); under 0.5 K the lever is A33 80; with nbus < 30 the question stays open. The notifications read the merged `*_best` stream since 12-11 01:30 (`alerts` replay 12-10 13:30 – 12-11 01:25: 0 fires).
 - Bus flags on a cold night: the chassis (base-plate) heater flag against the off-period draw (108 W at probe 1 against 23 W at probe 11), and the backup heater flag (0x0005 bit 5) at ambient under P26 4 °C (reference doc § Modbus protocol, output flags; tracker item 23).
 - Band 03 / 04 target superheats 7 K (12-08 16:46): the first cold night with long floor runs, `phases`; findings 12-08 16:50 predictions A / B.
-- Band 04 initial opening (A18) 160: the first start at probe ≤ −5, `starts`, paired `boost`; the watcher must be re-armed before it (the 12-09 17:28 run was armed for 24 h, so it ended 12-10 17:28 at the latest).
+- Band 04 initial opening (A18) 160: the first start at probe ≤ −5, `starts`, paired `boost`; arm its watcher before it (`tools/a18_watch.sh arm HOURS`; none runs since 12-10 17:28; one watcher at a time, so not while A42 is watched).
 - The ambient probe's new position: the first sunny off period (tracker item 17).
 
 ## Repo and tooling

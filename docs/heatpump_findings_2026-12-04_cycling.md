@@ -4778,3 +4778,9 @@ read from an old log line, a rollback that reported success after a failed resto
 Instrument lesson: a mutant that removed the "never on the Mac" check let a test watcher read the live Odroid for about 20 s, three times (13:15 to 13:20). It
 was never armed and wrote nothing (shadow 13:19 against 12:31: only P23 38 to 40, the 13:00 rule run). The tests now stub `ssh` and fail the case that calls it.
 Tonight the old v6 copy still guards A42; the unit takes over at the reboot, until 12-28 05:00.
+
+### 2026-12-26 14:10: the watcher's resume proven on the Odroid
+
+- A copy of the watcher with a `param_write.py` that writes nothing, started as the unit starts it (`systemd-run --user`, only `LOCAL=1` passed plus a dead message address): 14:07:12 "armed: parameter_group_6[5] ... reads 40 now", 14:10:14 "the end time passed without a revert; 0 polls could not be judged", exit 0, its state file removed. The copy is deleted. Not proven until 12-27 05:00: the start at a real boot, with Docker and Home Assistant still coming up.
+- The history replay (finished 13:40) ran on the copy from before the review fixes. Its decision section (`num` to the `history` mode) differs from the installed file in no line; the fixes changed arming, resume, stop, revert and messages only.
+- Mutants rerun on the committed tests: watcher 59 of 59, deploy 44 of 44 (two of the earlier 46 aimed at the line removed since).
