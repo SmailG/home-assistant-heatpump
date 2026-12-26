@@ -292,7 +292,7 @@ template:
       # (macros in custom_templates/hp_best.jinja; attribute `source` = bus | tuya). Only pairs that `tools/hp_analyse.py pairs` shows agree
       # (12-11 01:10: |median Tuya - bus| <= one Tuya step, p90 <= two; fan 1, pump speed and electrical power by hourly means, 12-11 02:20).
       # Not merged: heatsink vs 0x002D (hourly means 1.65 K apart, max 4.5 K): different readings. The Tuya history before each twin existed is merged in
-      # (tools/ha_merge_best_history.sql). The raw Tuya and bus entities stay recorded as the inputs.
+      # (tools/ha_merge_best_history.sql). The raw Tuya and bus entities feed them live and are excluded from the recorder since 12-11.
       - name: "Heat pump suction superheat best"
         unique_id: pw_hp_best_suction_superheat
         unit_of_measurement: "K"
@@ -699,7 +699,7 @@ lovelace:
 
 # Cooper & Hunter / Gree indoors, through the sniffer's UDP relay (gree-climate 5.0.12,
 # installed on the Odroid as custom_components/gree_custom, not in this repo).
-# Both adapters answer at 10.88.0.10; the packet MAC selects the unit.
+# The adapters answer at 10.88.0.10 and the packet MAC selects the unit (one of the two is on the LAN so far, 12-26).
 # restore_states is off so a restart reads the unit instead of pushing a stored setpoint.
 gree_custom:
   - devices:

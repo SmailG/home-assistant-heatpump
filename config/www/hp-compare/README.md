@@ -1,6 +1,6 @@
 # hp-compare: the "Compare parameters" chart on the Heat pump dashboard
 
-Custom Lovelace card `custom:hp-compare-card`, a full-width section under Controls in
+Custom Lovelace card `custom:hp-compare-card`, a full-width section in
 `heatpump_dashboard.yaml`. Loaded as a module resource in `configuration.yaml` (`lovelace: resources`).
 
 ## Files
@@ -35,5 +35,5 @@ Custom Lovelace card `custom:hp-compare-card`, a full-width section under Contro
 
 `/local` files are cached by browsers for 31 days. Every module imports the others with the card's own
 `?v=` query, so after any edit bump the one number in `configuration.yaml`
-(`/local/hp-compare/hp-compare-card.js?v=N`) and call `lovelace.reload_resources` (no restart needed).
-Current version: 14.
+(`/local/hp-compare/hp-compare-card.js?v=N`) and deploy with `bash tools/hp_deploy.sh config`,
+which restarts Home Assistant for that file. The number in `configuration.yaml` is the current version.

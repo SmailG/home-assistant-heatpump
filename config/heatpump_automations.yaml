@@ -1,10 +1,10 @@
 # Heat pump automations (included from configuration.yaml as `automation heatpump:`).
-# Plan and reasons: heatpump_configuration_plan_2026-12-04.md.
+# Plan and reasons: docs/heatpump_configuration_plan_2026-12-04.md.
 
 - id: heat_pump_frequency_mode_by_outdoor
   alias: "Heat pump: Power mode below -9 °C, back to Smart above -6 °C"
   description: >
-    By the pump's own output figures, 70 Hz (Smart) covers the house down to about -12 °C and Power (+15 Hz)
+    By the pump's own output figures (before 12-09, boost at 70 Hz; not re-measured at 45 / 65), Smart covers the house down to about -11 °C and Power (+15 Hz)
     to about -13 °C. initial_state: true keeps it on through every Home Assistant start (the cost: the
     last_triggered attribute resets at start). Set it to false to park the automation.
   initial_state: true
@@ -107,7 +107,7 @@
 - id: heat_pump_wet_suction
   alias: "Heat pump: notify on a suction superheat below 1 K while running (wet suction)"
   description: >
-    The superheat template (suction gas minus the low-pressure saturation temperature, both whole degrees) has read 1–2 K pinned under
+    The superheat template (suction gas minus the low-pressure saturation temperature; whole degrees from Tuya, 0.5 / 0.1 K steps from the bus) has read 1–2 K pinned under
     every setting tried since 12-02 and never below 1 K with the compressor on, except one defrost-start row (12-05 18:15). Below 1 K held
     2 min with the compressor running outside a defrost stroke (valve < 440) is new behaviour: liquid reaching the compressor, or a sensor
     fault. Replayed on the raw recorder rows 12-02..12-08 with `hp_analyse.py alerts`: 0 fires, 303 spans too short, the longest 0.5 min, all 303
