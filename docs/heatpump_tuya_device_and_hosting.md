@@ -14,7 +14,7 @@ What the pump is to Tuya, how it can be reached, and how the Home Assistant host
 | Added to Tuya | 2024-10-11 |
 | Cloud data points | Only DP 1 `switch` and DP 6 `temp_unit_convert` are described in Tuya's cloud model. All telemetry is in the raw DPs 101 and 140, which is why `pw_heatpump` exists. |
 | Local access | `support_local: true` |
-| LAN address (home) | `192.168.68.51`, TCP 6668; MAC `fc:67:1f:32:7d:3f` |
+| LAN address (home) | by DHCP, TCP 6668; MAC `fc:67:1f:32:7d:3f`. It was `192.168.68.51` on 12-09; on 12-26 that address belongs to the RS485 sniffer: look the MAC up (`arp -an`) |
 | Device time zone | +02:00 rather than +01:00. Cosmetic: logging is not affected. |
 | Community reference | `eksek/PowerWorld-PW-Tuya-HA-MQTT` on GitHub, same product ID |
 
@@ -32,7 +32,7 @@ issues a new key.
 
 ## Local mode (not used)
 
-Local mode means HA talks to the pump directly at `192.168.68.51:6668`. The pump is on the home LAN and
+Local mode means HA talks to the pump directly at its LAN address, port 6668. The pump is on the home LAN and
 the Odroid is at another site, so the Odroid cannot reach it unless the home LAN is routed into ZeroTier.
 
 | Option | What it takes | Verdict |
@@ -72,7 +72,7 @@ cloud stream as fallback, and enter the local key in HA directly (never in a cha
 
 ## The Mac copy
 
-`~/docker-apps/homeassistant` on the MacBook is the pre-migration install (2026-12-02), stopped, kept as a
-rollback until about 2026-12-09. Never start it while the Odroid instance runs: both would refresh the same
+`~/docker-apps/homeassistant` on the MacBook is the pre-migration install (2026-12-02), stopped, still there
+on 2026-12-26 as a rollback. Never start it while the Odroid instance runs: both would refresh the same
 Tuya session tokens. To roll back: `docker compose down` on the Odroid, `docker compose up -d` on the Mac;
 history recorded on the Odroid meanwhile is not merged back.

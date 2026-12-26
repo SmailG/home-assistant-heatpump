@@ -4822,3 +4822,16 @@ and the `alerts` variants use the same run-age gate as the rule (below 5 K: 20 f
 reading; those are the same 6 (the frequency sensor had no value in each), and both versions decide "none" there. Installed on the Odroid 16:40.
 
 **Left as they are:** one notification for all watcher messages (only a later `arm` replaces a revert notice); no lock against two deploys at the same time (suspected only, one operator).
+
+### 2026-12-26 17:06: every document checked against the code, the newest snapshot and the timeline (owner 16:45 "go over the docs and verify that there are no stale parts we missed")
+
+One read-only reviewer, 75 findings (6 that could lead to a wrong write, 35 wrong facts, 34 wording or links); each quoted line read before it was changed.
+
+- **Could have led to a wrong write:** the plan of 12-04 and the tracker still offered old values and by-hand steps for the ambient point (P23), the slope (P24), the restart differential (P01) and the backup-heater limit (P26);
+  the cycling plan still offered the floor frequency (R12) at 30 Hz; the band design would have stopped a correct first start at 160 steps; `param_write.py` named DP 124 as writable.
+- **`tools/param_write.py` now refuses DP 124** (parameter_group_7) before anything is sent: every cloud write there sets B63 from 5 to 16 (12-04 11:45 and 12:50), and nothing in the tool stopped it. The other groups pass as before.
+- **`tools/sniffer_blocks.py`** printed water tank, water outlet and low pressure with the scales from before 12-10 (0.5, 0.5, 0.1); now 0.1, 0.1, 0.01 as in the sniffer's configuration.
+- **Read live:** P05 44, P23 38 and the heating rule's helpers (base 38, raise 2, room 23.8 / 24.3, Away 25) match the documents. The address 192.168.68.51, listed as the pump's, belongs to the sniffer
+  (hardware address a0:dd:6c:67:ea:04); the pump's present address is not known.
+- Comment fixes in `config/` sit on branch `weather-curve` and go live with the switch-over, so that they cost no restart of their own.
+- **Not changed:** the revert log line that mentions the standby position for every parameter (log text only).

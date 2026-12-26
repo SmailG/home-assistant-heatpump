@@ -39,7 +39,7 @@ Applies to every session: a write goes out through `ssh`, not through a file edi
 ## Factory groups
 
 - **Factory groups (DP 119-126) are never written from outside**, except a test the owner asked for on a DP 119-123 index, with the whole-set
-  diff. `tools/param_write.py` is for DP 118 (user parameters).
+  diff. `tools/param_write.py` is for DP 118 (user parameters) and for such a test; it refuses DP 124.
 - **DP 124 is never written by cloud:** every cloud write to it sets [1] (B63, assistant valve closing difference) from 5 to 16 whatever the
   array carries, and neither the API nor the app can set it back; only the unit's display can. DP 124 changes go through the display.
 - **A factory change otherwise goes through the display's Factory parameters menu**, which works with the unit running (the app's needs it

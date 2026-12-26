@@ -1,4 +1,7 @@
-# Cycling plan, 2026-12-09 (draft 00:40; plan only, nothing written)
+# Cycling plan, 2026-12-09 (draft 00:40)
+
+**State 2026-12-26:** the restart differential (P01) step (§ 4) is done, 5 since 12-09 08:55. The boost points (§ 5, § 5a) are done, 45 / 65 Hz since 12-16. For the floor (§ 2) only 32 Hz is left:
+**30 Hz is out**, 0.9 Hz above the compressor's 29.1 Hz natural frequency. The pause (§ 3) is not built.
 
 Owner's asks (12-09 00:01 to 00:22): "we should really do something about this cycling"; a pause driven by what the house takes rather than
 a thermostat; the floor frequency (R12) 35 → 30 Hz defined now with what could be moved against wet suction; a ceiling frequency that follows
@@ -19,7 +22,7 @@ with P01 3, stop at target + 2: 6 K of return); with radiators and no buffer the
 does not touch this (a lower target lowers the radiators' output as much as the demand). What cycling costs at +1: the boost carries 21 % of
 the heat at COP 2.1 against 2.5–2.6 at the floor, an estimate of about 4 % of the electricity (`boost%` is the boost share of compressor-on samples), plus 31 starts a day (12-08).
 
-## 2. Floor frequency (R12) 35 → 30 Hz: the change
+## 2. Floor frequency (R12) 35 → 32 Hz: the change (written for 30, which is out since 12-10)
 
 **What it is.** R12, the lower limit of constant-temperature operating frequency, DP 120[2] (`parameter_group_3` index 2), 35 since 12-05 08:41
 (40 factory). Range 30–120 Hz, 1 Hz steps (Modbus 0x012B). 30 Hz is also frequency point 1 (R00, DP 119[10]), a step the controller already
@@ -45,8 +48,7 @@ stays the owner's decision to drop (without it the recorder's integer superheat 
 
 | step | what | why it should help | what argues against it | how it is judged |
 |---|---|---|---|---|
-| 0a | R12 35 → 32 alone, limits unchanged (the softer step, the owner's rule: 160 before 140) | tests "R12 alone" with a small step | 32 is 1.3 Hz under the 33.3 Hz and 2.9 Hz over the 29.1 Hz natural frequency (spec), the band's width unknown; 3 Hz is a 9 % change, near the noise of one window; a second night to reach 30. 30 directly is the alternative if the owner judges 32 too close | `phases` pinned row: superheat median, share ≤ 0 K, discharge − outlet; `window` of ideal; `runs` starts/h |
-| 0b | R12 → 30 (from 32, or directly if the owner prefers) | the full effect | the superheat may fall and the watcher reverts: that is the test's answer, not a loss | same |
+| 0a | R12 35 → 32 alone, limits unchanged (the softer step, the owner's rule: 160 before 140) | tests "R12 alone" with a small step | 32 is 1.3 Hz under the 33.3 Hz and 2.9 Hz over the 29.1 Hz natural frequency (spec), the band's width unknown; 3 Hz is a 9 % change, near the noise of one window | `phases` pinned row: superheat median, share ≤ 0 K, discharge − outlet; `window` of ideal; `runs` starts/h |
 | 1 | band 03 lower limit A33 80 → 70 (DP 122[16], stored 40 → 35; 70 is the global minimum 0x0061, DP 123[3], stored 35, so lower needs it too) | lets the valve close 10 more steps when the controller asks | the one period with a lower limit (76, 12-05/06) read worse, 53 % of pinned samples ≤ 1 K against 12–33 % at 80 (findings 12-08 16:50 table); unexplained, 390 samples, at 35 Hz | the same pinned row at 30 Hz with 70 against 80 |
 | 2 | fan speed at the floor (D06 70 → 80, display only, owner at the unit) | more air raises the evaporating temperature and the superheat at a given opening | effect size unmeasured here; fan power rises; D06 was reverted once (F4, no effect on COP) | pinned superheat and coil temperature by period |
 | not a step | band target superheats (A05 / A06, 7 K) | — | they act only while the valve is off its limit; the pinned reading did not move with them (findings 12-08 16:50) | — |
@@ -64,7 +66,7 @@ the same night as this test.
 forecast at or below −5 (band 04 at 160 is itself untested; two untested changes in one night cannot be told apart). Not before P01 (§ 4) is
 decided, so each night carries one change. Undo: `parameter_group_3 2 35`.
 
-**Predictions, to be copied into the findings entry before the write.** A: the floor reads 29–30 Hz, pinned heat 5.3–5.7 kW at 1.9–2.1 kW,
+**Predictions, to be copied into the findings entry before the write.** (Written for 30 Hz; rewrite them for 32 before a test.) A: the floor reads 29–30 Hz, pinned heat 5.3–5.7 kW at 1.9–2.1 kW,
 pinned superheat ≤ 0 K share stays 0 %, discharge − outlet ≥ 8 K, runs at +1 about 25 min, starts/h about 1.4, `of ideal` not under the 35 Hz
 nights (0.467–0.473). B: any running ≤ 0 K span of 2 min, or discharge − outlet under 3 K for 3 min in a run ≥ 15 min, or a fault: the watcher
 reverts to 35 and step 1 follows on a later night. A pinned ≤ 1 K share above the 35 Hz band (24–100 % by run) is reported, not a bound. Either
@@ -92,7 +94,7 @@ What a demand signal can and cannot do:
 | start | room ≥ 24.0 °C (the owner's band, 12-08 23:33) |
 | end | room ≤ 23.7 °C, or 120 min, or probe ≤ −3, or the room sensor unavailable, or a fault |
 | action | power switch (DP 1) off / on by `tools/power_write.py` (the restart is the "after a power cut" start at 29 Hz on a stagnant return; DP 1 off stops the circulation pump too and the unit reads 0 W, findings 12-08 14:00). The 109 W off-period draw at probe ≤ +2 is the base-plate heater (`offperiods`); what an hour or two without it does to the compressor at a start is unknown and goes to the risk row |
-| where | an Odroid-side script like `param_watch.sh` (replayable with `history` over 12-02..12-09: hours gated, pauses it would have made, starts saved), before an HA automation (DP 1 has no HA switch entity today) |
+| where | an Odroid-side script like `param_watch.sh` (replayable with `history` over 12-02..12-09: hours gated, pauses it would have made, starts saved), before an HA automation (DP 1 is `switch.stan_katanga_hvac_switch` in HA) |
 | judged by | starts/day and kWh per degree-day on alternating days; room minutes under 23.7 |
 
 **Replayed on the room table (12-09 00:50):** of 143 recorded hours since 12-03, 12 had room ≥ 24.0 at probe ≥ −2 (12-05 00–02 h at −1.7,
@@ -101,7 +103,7 @@ mild hours of 12-08 the room read 23.3–23.8 and the gate is shut. With the cur
 should grow; re-run the count after two mild days before building. Saving where it fires: the 109 W off-period draw per paused hour, the boost
 penalty on the cycles replaced (the 4 % estimate), starts.
 
-## 4. The band: restart differential (P01) 3 → 5 (the owner wrote 4 at 12-09 00:56; 5 is the next step if 4 reads as predicted)
+## 4. The band: restart differential (P01) 3 → 5: done 12-09 08:55 (the owner wrote 4 at 12-09 00:56; 5 is the next step if 4 reads as predicted)
 
 Measured 12-04 at −1 °C at the 40 Hz floor: runs 34–41 min, off 16–18 min, one start per 55 min (reference doc § What is normal now); about 30 % fewer starts for
 two steps, kWh-neutral (the two extra kelvins are heated in the boost, findings 12-07 19:45, 21:00). A user parameter (`parameter_group_1 0 5`),
@@ -123,7 +125,7 @@ so it changes the evaporator side too; it is not used as the ceiling's stand-in.
 Neither test was in the cycling regime (−3 to +2) nor judged by starts. What a lower ceiling can do there: the boost's surplus over the house is
 smaller, so the 4 K lift to the target takes longer and the run is longer; it cannot change the band (6 K of return) or the floor's surplus, so the
 starts fall only by the longer boost. The owner's shape (00:50): R08 70 → 55 for the mild starts, R09 75 → 70 for the cold ones, which spreads the
-two points instead of capping both. Status: untested in the regime that matters; the test is a static write of R08 / R09 (DP 119, cloud, whole-set
+two points instead of capping both. Status then: untested in the regime that matters (the points were stepped down to 45 / 65 by 12-16); the test was a static write of R08 / R09 (DP 119, cloud, whole-set
 diff; the 12-07 22:52 write showed no side effect) held over alternating evenings in the −3 to +2 regime, judged by starts/h, `boost` pairs at the
 same probe ± 1 K and return ± 2 K, and `window`. A ceiling rewritten by demand several times a day is not planned until the static test reads a gain.
 
@@ -151,10 +153,10 @@ floor, P01 and opening).
 
 ## 6. Order proposed
 
-1. P01 3 → 5 (§ 4), next night, judged by starts/h at matched probe and `window`.
-2. R12 35 → 32, then 30 (§ 2 steps 0a, 0b) with the low-side watcher proven first, on a −3 to +2 evening; step 1 (A33 70) only if it reverts.
+1. Done 12-09: P01 3 → 5 (§ 4), judged by starts/h at matched probe and `window`.
+2. R12 35 → 32 (§ 2 step 0a; 30 is out) with the low-side watcher proven first, on a −3 to +2 evening; step 1 (A33 70) only if it reverts.
    The tracker's gauge and resonance gates stand until the owner drops them.
-3. The boost's speed: R08 / R09 70 / 75 → 60 / 65 (§ 5a), the fan held by the cap, alternating evenings, judged lift-normalised against the floor;
+3. Done, 45 / 65 since 12-16: the boost's speed, R08 / R09 70 / 75 → 60 / 65 (§ 5a), the fan held by the cap, alternating evenings, judged lift-normalised against the floor;
    then 55 / 70 if it reads well. No valve step for the boost.
 4. The pause (§ 3) once the room count after the curve step says it would fire; built on the Odroid as a replayable script.
 A buffer tank remains the fix at the source (100 l at 6 K is about 0.7 kWh, doubling run and off times); hardware, the owner's call.

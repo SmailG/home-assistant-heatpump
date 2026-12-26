@@ -27,15 +27,15 @@ not in this folder:
 |---|---|
 | Know the pump: manuals, settings with live values and Tuya positions, factory parameters, faults | `docs/heatpump_manuals_and_parameters.md` (the reference doc; has its own routing table) |
 | Pick a subcommand of the analysis tool, or read its columns | `docs/hp_analyse_reference.md` |
-| Judge whether a reading is normal now (cycle pattern, pump flow, "looks broken, isn't"); see what is open | same doc, § What is normal now and § Open |
+| Judge whether a reading is normal now (cycle pattern, pump flow, "looks broken, isn't"); see what is open | `docs/heatpump_manuals_and_parameters.md` § What is normal now and § Open |
 | Decode the raw Tuya data points (DP 101 / 140, thing model, what is writable) | `docs/heatpump_dp_map.md` |
 | The board's Modbus RTU register map (names every factory parameter with its display code; the local-bus option) | `docs/heatpump_modbus_protocol_CC1010B_v1.0.pdf` and the reference doc § Modbus protocol |
 | Tuya device identity, local mode, cloud project, host and network setup, the Mac rollback copy | `docs/heatpump_tuya_device_and_hosting.md` |
 | Change the "Compare parameters" chart card | `config/www/hp-compare/README.md` |
 | How the pump cycles and modulates (48 h analysis, settings test, what to try) | `docs/heatpump_findings_2026-12-04_cycling.md` |
-| The settings to run, the rollout state (steps 1–5 done 2026-12-04; later state in § Current state and the findings log) and the metric that judges each change | `docs/heatpump_configuration_plan_2026-12-04.md` |
+| Why the settings of 2026-12-04 were chosen, and the metric that judges each change (not the values to write: § Current state) | `docs/heatpump_configuration_plan_2026-12-04.md` |
 | The per-band redesign (band map, boost COP by valve position, the per-band table, the one-write-a-night sequence; draft, owner's decision pending) | `docs/heatpump_band_design_2026-12-08.md` |
-| The cycling plan (demand against floor output; R12 35 → 32 → 30 with the low-side watcher and what can be moved against wet suction; the demand-gated pause; P01 5; a Silent ceiling by automation; plan only) | `docs/heatpump_cycling_plan_2026-12-09.md` |
+| The cycling plan (demand against floor output; R12 35 → 32 with the low-side watcher, 30 is out; the demand-gated pause; done: P01 5 and the boost points) | `docs/heatpump_cycling_plan_2026-12-09.md` |
 | Why the boost's evaporator runs 4 K colder and the start is the least efficient phase: candidates A–K, each with prediction, test, kill criterion and status (spec 12-16; the tests run one by one on the record and the bus) | `docs/heatpump_boost_loss_hypotheses_2026-12-16.md` |
 | What could still be optimised, with a verdict per item and what would change it; where the datasheet figures come from; the capacity shortfall against the table (item 15) | `docs/heatpump_potential_optimisations.md` (tracker) |
 | What was asked of the manufacturer (four questions, sent 2026-12-04; unanswered; the drafted follow-up was dropped 12-08: they do not answer) | `docs/powerworld_email_2026-12-04.md` |
@@ -105,7 +105,7 @@ bash tools/hp_deploy.sh config            # or: config config/<file> ...
 bash tools/hp_deploy.sh tools
 bash tools/hp_deploy.sh rollback <STAMP>
 ssh odroid 'tail -50 /srv/nvme/docker-apps/homeassistant/config/home-assistant.log'   # the previous run's log is .log.1
-# A changed compose.yml needs `docker compose up -d --no-deps --pull never homeassistant` instead (keeps the image); keep `stop_grace_period: 60s`: a stop
+# A changed compose.yml: copy it to the Odroid by hand (hp_deploy leaves it out, and a sync before that overwrites the edit), then `docker compose up -d --no-deps --pull never homeassistant` instead (keeps the image); keep `stop_grace_period: 60s`: a stop
 # takes about 14 s and Docker's default 10 s loses the saved states (12-25).
 
 # Every operating figure comes from this tool; FROM/TO in CET ("YYYY-MM-DD HH:MM"), flags AFTER them. What each subcommand prints: docs/hp_analyse_reference.md
@@ -120,7 +120,7 @@ ssh odroid 'docker exec -i homeassistant python3 - parameter_group_1 <index> <va
 ssh odroid 'docker exec -i homeassistant python3 - mute' < tools/mode_write.py      # DP 2: smart | mute | strong
 ssh odroid 'docker exec -i homeassistant python3 - off' < tools/power_write.py      # DP 1: on | off; off also stops the circulation pump, and the next start boosts at point 10
 ssh odroid 'docker exec -i homeassistant python3 - [parameter_group_N ...]' < tools/shadow_read.py   # read-only
-# parameter_group_N is DP 117+N (group_1 = 118 user parameters … group_7 = 124; group_8 = 126): A01 = parameter_group_4 index 4, R08 / R09 = parameter_group_2 18 / 19
+# parameter_group_N is DP 117+N up to N = 7 (group_1 = 118 user parameters … group_7 = 124; group_8 = 126): A01 = parameter_group_4 index 4, R08 / R09 = parameter_group_2 18 / 19
 # After a firmware update the last snapshot before it is the restore list (one param_write.py call per changed index, then DP 1 on;
 # pattern: logs/restore_mcu220_20261214.log). DP 1 in HA: switch.stan_katanga_hvac_switch; a toggle at the app or the unit has an empty context_user_id_bin in the recorder.
 
@@ -190,7 +190,7 @@ and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
 - **Bus:** the RS485 sniffer is powered from the display's 12 V since 12-16 23:31, about 25 replies a minute; bus-live figures 12-10 13:16 to 12-11 13:06 and from
   12-16 23:31, Tuya between. The same board relays the Gree adapter (UDP 7000) for the Odroid. Open: registers 0x0036 / 0x0037, the heater flags on a
   cold night (tracker items 22, 23).
-- **Bands:** first opening 300 = band 01 (probe 8–11), 200 = band 02 (3–7) and band 03 (≤ 3). Day one of A16 at 200 met its prediction; the second night is the
+- **Bands:** first opening 300 = band 01 (probe 8–11), 200 = band 02 (3–7) and band 03 (−4 to +2), 160 = band 04 (≤ −5, never started at). Day one of A16 at 200 met its prediction; the second night is the
   rest of the judge (findings 12-16 08:13, 12-17 00:0x).
 - **Boost-loss spec:** warm-up (J) is the leading candidate; A and F are untested; the 45 Hz step is judged on `window` el/heat and starts/h at matched probe.
 - **Frost** carries over from run to run in the cold and resets at a defrost; an earlier defrost would not pay (findings 12-25 05:29, 05:32).

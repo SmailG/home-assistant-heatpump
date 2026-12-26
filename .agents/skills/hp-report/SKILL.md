@@ -31,7 +31,7 @@ Each line is a mistake made and corrected in this project (findings 12-07 17:58 
 - **A phase or run-age question is a `gap` table at matched age AND lift** (`gap --age LO HI`, `gap --probe LO HI`), never two windows'
   medians: `of ideal` takes Te from the measured saturation, so it cannot see an evaporator loss at all, and it rises with run age at every
   speed (the start transient; findings 12-17 00:1x, 00:2x). A restart after DP 1 off is a `cut` run in `bands`, out of every table.
-- **One window is not a verdict.** Every pinned setting tried read 0.46–0.51 and the spread within one setting equals the spread between
+- **One window is not a verdict.** The spread within one setting equals the spread between
   settings. A judgement needs alternating nights, and read a sunny day with the probe in mind (at its old position, until 12-08 12:54, it read 8–13 K high with the fan off; the shaded position is not yet characterised; the owner reseated the probe about 18:25 on 12-08).
 
 ## Causes and mechanisms
