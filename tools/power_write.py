@@ -1,9 +1,10 @@
 """Write the power switch (DP 1: on | off), read it back, and diff EVERY parameter group.
 
-Same discipline as param_write.py (every write is followed by a whole-set diff of DP 118-124, 126), for the one
-non-parameter write this project makes from outside HA. Runs inside the HA container; prints no secret.
+Same discipline as param_write.py (every write is followed by a whole-set diff of DP 118-124, 126), for one of
+the two non-parameter writes (the other: mode_write.py) this project makes from outside HA. Runs inside the HA container; prints no secret.
     ssh odroid 'docker exec -i homeassistant python3 - <on|off>' < tools/power_write.py
-Used for the controlled baseline start of 2026-12-08 (design doc § 7 item 5). Off is a normal stop (shutdown stroke), on a normal start.
+Used for the controlled baseline start of 2026-12-08 (design doc § 7 item 5). Off also stops the circulation pump, so the next start is one
+after a power cut: it boosts at frequency point 10 on a stagnant return sensor.
 """
 import asyncio
 import sys

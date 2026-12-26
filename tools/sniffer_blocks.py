@@ -6,10 +6,10 @@ def regs(key):
 t, r = regs("0000")
 names = {0x03:("operating state bits",None),0x04:("output sign 1 bits",None),0x05:("output sign 2 bits",None),0x06:("output sign 3 bits",None),
  0x07:("fault 1",None),0x08:("fault 2",None),0x09:("fault 3",None),0x0A:("fault 4",None),0x0B:("fault 5",None),0x0C:("fault 6",None),0x0D:("fault 7",None),
- 0x0E:("water inlet",0.1),0x0F:("water tank",0.5),0x11:("ambient",0.5),0x12:("water outlet",0.5),0x15:("suction gas",0.5),0x16:("evaporator coil",0.5),
+ 0x0E:("water inlet",0.1),0x0F:("water tank",0.1),0x11:("ambient",0.5),0x12:("water outlet",0.1),0x15:("suction gas",0.5),0x16:("evaporator coil",0.5),
  0x1A:("internal coil",0.5),0x1B:("discharge",1),0x1C:("main EEV opening",None),0x1D:("assistant EEV opening",None),0x1E:("compressor Hz actual",None),
  0x1F:("inverter fault low",None),0x20:("inverter fault high",None),0x21:("DC bus V",None),0x23:("compressor current",None),0x24:("target Hz",None),
- 0x26:("fan 1 rpm",None),0x27:("fan 2 rpm",None),0x28:("low-pressure saturation temp",0.1),0x2A:("DC pump speed",None),0x2B:("low pressure bar",0.1),
+ 0x26:("fan 1 rpm",None),0x27:("fan 2 rpm",None),0x28:("low-pressure saturation temp",0.1),0x2A:("DC pump speed",None),0x2B:("low pressure bar",0.01),
  0x2C:("reserved (n*0.1 bar)",0.1),0x2E:("compressor power",None)}
 print(f"block 0x0000 at {t}")
 for a, v in enumerate(r):
