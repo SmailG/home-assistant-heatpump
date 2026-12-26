@@ -117,7 +117,7 @@ import hp_cycle
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 TIMELINE = REPO / "docs" / "heatpump_param_timeline.csv"
-CACHE = pathlib.Path(os.environ.get("HP_CACHE", "/private/tmp/claude-501/s/219739864186/scratchpad/hp_cache"))
+CACHE = pathlib.Path(os.environ.get("HP_CACHE", "~/.cache/hp_analyse")).expanduser()
 DB = "/srv/nvme/docker-apps/homeassistant/config/home-assistant_v2.db"
 CET = dt.timezone(dt.timedelta(hours=1))
 GRID = 30
@@ -239,6 +239,12 @@ def cache_key(a, b, entities):
     return hashlib.sha1(f"{a}|{b}|{','.join(entity_id(e) for e in entities)}|{PULL_VERSION}".encode()).hexdigest()[:12]
 
 
+def cache_final(text, b):
+    """A cached pull is reused only if the recorder had passed the window's end when it was made; before that the window was still filling."""
+    newest = last_row(text)
+    return newest is not None and newest >= b
+
+
 def pull(a, b, entities, cache=False):
     """(state changes for [a-1h, b], the recorder's newest valid row over `entities`) in ONE ssh query (one sqlite snapshot) and one cache file.
     The newest row has no upper bound, so a past window that ends in a quiet stretch (rows only on change) is not cut short. A cache file
@@ -246,7 +252,7 @@ def pull(a, b, entities, cache=False):
     key = cache_key(a, b, entities)
     CACHE.mkdir(parents=True, exist_ok=True)
     f = CACHE / f"{key}.txt"
-    if not (cache and f.exists() and last_row(f.read_text()) is not None):
+    if not (cache and f.exists() and cache_final(f.read_text(), b)):
         ids = ",".join(f'\\"{entity_id(e)}\\"' for e in entities)
         # the bus replies counter keeps its unknown / unavailable rows: they mean the bus is down (12-11 13:06 to 12-13 read 100 % live
         # while the board was off, because the last 24 was carried forward); parse_states reads them as 0 replies
@@ -2456,6 +2462,8 @@ def selftest():
     chk("merged names read the *_best twin, others and raw_ the Tuya entity", entity_id("water_outlet") == "sensor.heat_pump_water_outlet_best"
         and entity_id("heat_output") == "sensor.heat_pump_heat_output" and entity_id("raw_water_outlet") == "sensor.heat_pump_water_outlet"
         and entity_id("bus_ambient") == "sensor.hp_rs485_sniffer_bus_ambient")
+    chk("a cached pull is reused only when the recorder had passed the window's end", cache_final(f"{LAST}|200.0|0\n", 200)
+        and not cache_final(f"{LAST}|199.0|0\n", 200) and not cache_final("sensor.x|300.0|1\n", 200))
     chk("cache key follows the entity ids, so a remapped name misses an old cache file",
         cache_key(0, 1, ["water_outlet"]) != hashlib.sha1("0|1|water_outlet".encode()).hexdigest()[:12]
         and cache_key(0, 1, ["water_outlet"]) != cache_key(0, 1, ["raw_water_outlet"]))
@@ -2977,7 +2985,11 @@ def selftest_main(chk):
         run_main(["raw", "2026-12-03 00:00", "2026-12-03 00:10", "--cache"])
         chk("main: --cache pulls again when the cached file has no newest-row sentinel", len(calls) == 1)
         run_main(["raw", "2026-12-03 00:00", "2026-12-03 00:10", "--cache"])
-        chk("main: --cache reuses a file that has the sentinel", len(calls) == 1)
+        chk("main: --cache pulls again when the cached file ends before TO", len(calls) == 2)
+        recorder = lambda q_: calls.append(q_) or stub_recorder_text(a, 21, b)
+        run_main(["raw", "2026-12-03 00:00", "2026-12-03 00:10", "--cache"])
+        run_main(["raw", "2026-12-03 00:00", "2026-12-03 00:10", "--cache"])
+        chk("main: --cache reuses a file made after TO", len(calls) == 3)
     finally:
         recorder, cmd_alerts, CACHE = real_rec, real_alerts, real_cache
         tmp.cleanup()
