@@ -4754,3 +4754,9 @@ Owner: "a throttle feature on the HA side which would work with the p23 paramete
 - 21 tests, 53 of 53 mutants caught; config check of the final config files passed before these fixes, repeat at the deploy.
 - **Switch-over, replaces the order in the 09:31 entry:** (1) the rule's automation OFF, compressor off, shadow snapshot; (2) deploy, config check, restart, and switch the automation off again (`initial_state: true` turns it on at every start); (3) P23 to the computed value, then slope 8; (4) fill in all seven helpers; (5) automation on, read back the first run, shadow diff, timeline rows. Filling the helpers with the rule on would write from half-filled values.
 - **Back:** automation off, revert the merge, restart, automation off, set the old helpers by hand (base 38, raise 2, room high 24.3, low 23.8, trim 3, Away 25, mild floor target 38 and on), P24 6 first and then P23 38, `ha_curve,0` and a P23 row, automation on. Helpers restored after more than 7 days may start at their minimum (unchecked for YAML helpers).
+
+### 2026-12-26 12:34: A42 watcher armed early; no cold stop yet
+
+- Watcher for the standby valve position (A42) armed 12:32:43 on the Odroid, 24 h, revert to 175 stored (350 P); it read 40 (80 P) at 12:32:47. Armed at midday instead of 20:12 so that it does not depend on the Mac session. Before arming: selftest passed, replays of 12-18 03:20 and 06:28 gave no decision, the forced instant 12-05 00:05 gave a revert (dry).
+- `offdecay` 12-25 12:00 to 12-26 12:30: 34 stops, all at probe 6.0 to 8.0 C, thaw 0 min in each. None is in the 0.5 to 2 C window that judges A42.
+- Shadow 12:31 against 12-25 08:39: one index moved, 118[12] 40 -> 38, the ambient reference point of the heating curve (P23), written by the rule at 07:00:10.

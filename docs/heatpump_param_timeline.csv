@@ -176,3 +176,4 @@ cet,param,value,source
 2026-12-23 15:57,P05,41,owner (confirmed 12-25 04:27); inactive while P22 is on
 2026-12-23 17:05,P05,44,owner (confirmed 12-25 04:27); inactive while P22 is on
 2026-12-23 20:58,P24,6,owner (confirmed 12-25 04:27)
+2026-12-26 07:00,P23,38,rule heat_pump_tariff_p23_schedule (07:00 run; read back in the shadow 12:31)
