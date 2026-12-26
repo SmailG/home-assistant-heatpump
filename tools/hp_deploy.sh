@@ -12,7 +12,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.." || exit 2
 ROOT=${HP_ROOT:-/srv/nvme/docker-apps/homeassistant}; BACKUPS=${HP_BACKUPS:-/home/odroid/hp_deploy_backups}; WAIT_S=${WAIT_S:-180}
 TOOL_FILES="tools/param_watch.sh tools/a18_watch.sh tools/param_write.py tools/shadow_read.py tools/hp_wait.sh tools/test_param_watch.sh"
-UNIT=hp-watch.service; PEND=$BACKUPS/restart_pending
+UNIT=hp-watch.service; PEND=$BACKUPS/restart_pending; BASE=$BACKUPS/unavailable_before
 R() { if [ -n "${HP_LOCAL:-}" ]; then bash -c "$1"; else ssh -o ConnectTimeout=20 odroid "$1"; fi; }
 die() { echo "STOPPED: $*" >&2; exit 1; }
 
@@ -50,15 +50,19 @@ config_check() { local out rc
   if [ $rc -ne 0 ] || [[ $out != *"Testing configuration"* ]] || grep -qiE 'failed config|invalid config|error|traceback' <<<"$out"; then echo "$out" | tail -n 25; return 1; fi; }
 
 restart() { local since; quiet_minute || die "too close to the hour or half past (a rule runs then). The files are in place but not loaded: run \`hp_deploy.sh config\` again in a few minutes"
-  unavailable >"$TMP/bad0" || die "the recorder cannot be read; not restarted"
+  # kept until a restart ends clean: a second try must not take the first one's broken automation for normal
+  if R "[ -e $BASE ]"; then R "cat $BASE" >"$TMP/bad0" || die "cannot read $BASE; not restarted"
+  else unavailable >"$TMP/bad0" || die "the recorder cannot be read; not restarted"; R "cat >$BASE" <"$TMP/bad0" || die "cannot write $BASE; not restarted"; fi
   since=$(R "date '+%F %T'"); echo "restarting Home Assistant"; R "docker restart homeassistant >/dev/null" || die "docker restart failed"
   R "L=$ROOT/config/home-assistant.log; for i in \$(seq 1 $WAIT_S); do awk -v s='$since' '(\$1 \" \" \$2) >= s && /attached to tuya MQ/ {f=1} END {exit !f}' \$L 2>/dev/null && exit 0; sleep 1; done; exit 1" \
     || { echo "no \"attached to tuya MQ\" within $WAIT_S s; the log ends:"; R "tail -n 15 $ROOT/config/home-assistant.log"; return 1; }
   echo "Home Assistant is up; warnings and errors since the restart:"; R "grep -E ' (WARNING|ERROR|CRITICAL) ' $ROOT/config/home-assistant.log | cut -c1-220 | tail -n 15"
   # an automation that does not validate is loaded as 'unavailable', which the config check does not report. The recorder writes every 30 s
   R "sleep ${SETTLE_S:-45}"; unavailable >"$TMP/bad1" || { echo "the recorder cannot be read: look at the automations yourself"; return 1; }
-  comm -13 "$TMP/bad0" "$TMP/bad1" >"$TMP/bad"; [ -s "$TMP/bad" ] && { echo "automations that did not load:"; cat "$TMP/bad"; return 1; }
-  R "rm -f $PEND"; }
+  comm -13 "$TMP/bad0" "$TMP/bad1" >"$TMP/bad"; [ -s "$TMP/bad" ] && { echo "automations that did not load:"; cat "$TMP/bad"; echo "(removed on purpose? delete $BASE on the Odroid and run this again)"; return 1; }
+  R "rm -f $PEND $BASE"; }
+# what an unfinished run left: "config STAMP" or "rollback STAMP"
+pending() { R "cat $PEND 2>/dev/null || true"; }
 # the automations whose newest recorded state is 'unavailable' (a removed one stays so for good: only a new one counts)
 unavailable() { R "sqlite3 -cmd '.timeout 10000' 'file:$ROOT/config/home-assistant_v2.db?mode=ro' \"select m.entity_id from states s join states_meta m using(metadata_id) where s.state_id in (select max(state_id) from states group by metadata_id) and m.entity_id like 'automation.%' and s.state='unavailable' order by 1\""; }
 # backup: paths on stdin -> a copy of the live ones in $BACKUPS/$STAMP, the ones that do not exist yet listed in new_files
@@ -73,12 +77,13 @@ case "$cmd" in
     tracked | differing >"$TMP/c" || die "the Odroid does not answer"; tr ' ' '\n' <<<"$TOOL_FILES" | differing >"$TMP/t" || die "the Odroid does not answer"
     cat "$TMP/c" "$TMP/t" | while read -r id p; do [ "$id" = - ] && echo "new      $p" || { contained "$id" "$p" && echo "differs  $p" || echo "LIVE HAS A CHANGE THIS BRANCH DOES NOT CONTAIN  $p"; }; done
     { git log --diff-filter=D --name-only --format= HEAD -- config; git ls-files -d config; } | sort -u | while read -r p; do if [ -n "$p" ] && [ ! -e "$p" ]; then echo "$p"; fi; done | live_ids | grep -v '^- ' | sed 's/^[^ ]* /removed from git, still live  /'
-    R "[ -e $PEND ]" && echo "a restart is pending: hp_deploy.sh config"; echo "$(cat "$TMP/c" "$TMP/t" | grep -c .) files differ";;
+    P=$(pending); case "$P" in rollback*) echo "a rollback is unfinished: hp_deploy.sh $P";; config*) echo "a restart is pending: hp_deploy.sh config";; esac; echo "$(cat "$TMP/c" "$TMP/t" | grep -c .) files differ";;
   config)
+    P=$(pending) || die "the Odroid does not answer"; [[ $P != rollback* ]] || die "a rollback is unfinished, a deploy now would undo it: bash tools/hp_deploy.sh $P"
     if [ $# -gt 0 ]; then refuse_unsafe "$@"; printf '%s\n' "$@" | differing >"$TMP/d" || die "the Odroid does not answer"
     else tracked | differing >"$TMP/d" || die "the Odroid does not answer"; fi
-    [ -s "$TMP/d" ] || { R "[ -e $PEND ]" || { echo "nothing to deploy: the live files are this tree's"; exit 0; }
-      echo "the files are in place, their restart is still pending"; restart || die "Home Assistant did not come up clean: bash tools/hp_deploy.sh rollback $(R "cat $PEND")"; echo "RESTARTED"; exit 0; }
+    [ -s "$TMP/d" ] || { [ -n "$P" ] || { echo "nothing to deploy: the live files are this tree's"; exit 0; }
+      echo "the files are in place, their restart is still pending"; restart || die "Home Assistant did not come up clean: bash tools/hp_deploy.sh rollback ${P#config }"; echo "RESTARTED"; exit 0; }
     files=(); while read -r id p; do files+=("$p"); contained "$id" "$p" || die "the live $p holds a change this branch does not contain: $LOST"; done <"$TMP/d"
     refuse_unsafe "${files[@]}"; printf 'to deploy: %s\n' "${files[@]}"
     send "${files[@]}" || die "could not copy to the Odroid"
@@ -86,7 +91,7 @@ case "$cmd" in
     [ $ok = 0 ] || { R "rm -rf $STAGE"; die "the config check failed; nothing was changed"; }; echo "config check passed"
     if needs_restart "${files[@]}" && ! quiet_minute; then R "rm -rf $STAGE"; die "too close to the hour or half past (a rule runs then); nothing was changed, try again in a few minutes"; fi
     printf '%s\n' "${files[@]}" | backup || { R "rm -rf $STAGE"; die "the backup failed; nothing was changed"; }
-    if needs_restart "${files[@]}"; then R "echo $STAMP >$PEND" || die "cannot write $PEND; nothing was changed"; fi
+    if needs_restart "${files[@]}"; then R "echo config $STAMP >$PEND" || die "cannot write $PEND; nothing was changed"; fi
     printf '%s\n' "${files[@]}" | R "cd $ROOT && while read -r p; do mkdir -p \"\$(dirname \"\$p\")\" && cp \"$STAGE/\$p\" \"\$p\" || exit 1; done; rm -rf $STAGE" || die "the copy failed half way: bash tools/hp_deploy.sh rollback $STAMP"
     printf '%s\n' "${files[@]}" | differing >"$TMP/after" && [ ! -s "$TMP/after" ] || die "the read-back differs: bash tools/hp_deploy.sh rollback $STAMP"
     echo "copied and read back; backup $STAMP"
@@ -95,9 +100,10 @@ case "$cmd" in
   rollback)
     [[ ${1:-} =~ ^[0-9]{8}_[0-9]{6}$ ]] || die "rollback needs the STAMP that config printed"
     R "cd $BACKUPS/$1 2>/dev/null && { [ -d config ] || [ -e new_files ]; }" || die "no backup $1"
+    quiet_minute || die "too close to the hour or half past (a rule runs then); nothing was changed, try again in a few minutes"
     R "cd $BACKUPS/$1 && [ ! -d config ] || find config -type f" >"$TMP/back" || die "cannot read the backup"
     backup <"$TMP/back" || die "could not keep a copy of the live files; nothing was changed"; echo "what is live now is kept as $STAMP"
-    R "echo $STAMP >$PEND && cd $BACKUPS/$1 && { [ ! -d config ] || cp -R config/. $ROOT/config/; }" || die "THE RESTORE FAILED: some files may be back, others not. Home Assistant was not restarted"
+    R "echo rollback $1 >$PEND && cd $BACKUPS/$1 && { [ ! -d config ] || cp -R config/. $ROOT/config/; }" || die "THE RESTORE FAILED: some files may be back, others not. Home Assistant was not restarted. Run this rollback again"
     n=$(R "cat $BACKUPS/$1/new_files 2>/dev/null"); [ -n "$n" ] && echo "these files were new and stay in place, unused by the restored config: $n"
     restart || die "Home Assistant did not come up clean after the rollback: read the log"; echo "ROLLED BACK to before $1";;
   tools)
