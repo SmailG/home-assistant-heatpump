@@ -9,7 +9,7 @@ COMMAND runs with the copy as its directory, e.g.  -- bash tools/test_param_watc
 give an absolute interpreter path). Every name may carry "env" to run fewer cases; a case name that does not exist shows as SURVIVED.
 
 Each result: caught | SURVIVED | NOT APPLIED (the text is not there exactly once) | BROKEN (bash -n or compile fails: nothing was tested)
-| TIMEOUT. A caught line ends with the first failure line of the output, else its last line: read it. A file that is neither .sh nor .py is not parsed, so a fault that only
+| TIMEOUT. A caught line ends with the first failure line and the last error line of the output, else its last line: read it. A file that is neither .sh nor .py is not parsed, so a fault that only
 breaks its syntax reads as caught there. The unmutated copy must pass first, with each env used. Every run gets its own TMPDIR, removed with the work directory, and
 ssh, scp and rsync stubs that fail: no mutant reaches the Odroid. Whatever a run leaves behind is killed and counted
 (its descendants, its process group, and any process that names its directory or works in it).
@@ -29,7 +29,9 @@ from pathlib import Path
 
 MAX_WORKERS = 4
 OUTER_MARGIN_S = 30
-FAILURE = re.compile(r"(FAIL|ERROR|\w*Error)\b")
+FAILURE = re.compile(r"(FAIL|ERROR)\b")
+EXCEPTION = re.compile(r"[\w.]*(Error|Exception)\b")
+TAIL_CHARS = 1500
 STUBBED = ("ssh", "scp", "rsync")
 
 
@@ -177,7 +179,7 @@ def kill_run(proc, mark):
 
 
 def run(command, tree, box, env, timeout):
-    """(exit code or None on timeout, leftovers killed, tail of the output)"""
+    """(exit code or None on timeout, leftovers killed, the output)"""
     tmp = box / "tmp"
     tmp.mkdir(exist_ok=True)
     full = dict(os.environ, **env)
@@ -198,7 +200,7 @@ def run(command, tree, box, env, timeout):
         # a clean run has nothing left to kill
         left = kill_run(proc, str(box) + os.sep)
         proc.wait()
-    return code, left, log.read_text(errors="replace")[-1500:]
+    return code, left, log.read_text(errors="replace")
 
 
 def one(index, mutant, context):
@@ -209,12 +211,12 @@ def one(index, mutant, context):
     verdict = apply(tree, mutant)
     notes = []
     if verdict is None:
-        code, left, tail = run(command, tree, box, mutant.get("env", {}), timeout)
+        code, left, output = run(command, tree, box, mutant.get("env", {}), timeout)
         verdict = "TIMEOUT" if code is None else "SURVIVED" if code == 0 else "caught"
         if verdict == "caught":
-            said = [line.strip() for line in tail.splitlines() if line.strip()]
-            said = [line for line in said if FAILURE.match(line)][:1] or said[-1:] or ["no output"]
-            notes.append(f"exit {code}: {said[0][:160]}")
+            said = [line.strip() for line in output.splitlines() if line.strip()]
+            why = [line for line in said if FAILURE.match(line)][:1] + [line for line in said if EXCEPTION.match(line)][-1:]
+            notes.append(f"exit {code}: " + " / ".join(line[:160] for line in why or said[-1:] or ["no output"]))
         if left:
             notes.append(f"{left} processes left behind, killed")
         if (box / "stubbed").exists():
@@ -230,9 +232,9 @@ def baseline(mutants, context):
         box = work / f"base{index}"
         tree = box / "tree"
         copy_tree(root, files, tree)
-        code, _, tail = run(command, tree, box, json.loads(env), timeout)
+        code, _, output = run(command, tree, box, json.loads(env), timeout)
         if code != 0:
-            fail(f"the command fails on the unchanged copy (env {env}, exit {code}), so a red mutant would prove nothing:\n{tail}")
+            fail(f"the command fails on the unchanged copy (env {env}, exit {code}), so a red mutant would prove nothing:\n{output[-TAIL_CHARS:]}")
         shutil.rmtree(box, ignore_errors=True)
 
 
@@ -262,7 +264,8 @@ def main(argv):
         os._exit(143)
 
     for stop in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
-        signal.signal(stop, interrupted)
+        if signal.getsignal(stop) != signal.SIG_IGN:  # started with nohup: a closed terminal is meant to change nothing
+            signal.signal(stop, interrupted)
     try:
         make_stubs(work)
         context = (root, files, work, command, timeout)

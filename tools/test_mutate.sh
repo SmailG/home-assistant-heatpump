@@ -37,6 +37,10 @@ has() { grep -qF -- "$1" "$D/out" || fail "missing: $1"; }
 clean() { [ -z "$(ls -A "$D/tmp")" ] || fail "work directory left: $(ls "$D/tmp")"; }
 
 c_caught() { list wrong tools/calc.sh '* 2' '* 3' ''; test_cmd; rc 0; has "caught      wrong  [exit 1: FAIL double is wrong]"; has "1 of 1 caught"; clean; grep -qF '* 2' tools/calc.sh || fail "the real file was changed"; }
+c_the_error_is_shown() { list wrong tools/calc.sh '* 2' '* 3' ''; mu -- bash -c '. tools/calc.sh; [ "$(double 2)" = 4 ] || { echo "ERROR: test_rule"; echo "yaml.scanner.ScannerError: bad line"; echo "FAILED (errors=1)"; exit 1; }'; rc 0; has "[exit 1: ERROR: test_rule / yaml.scanner.ScannerError: bad line]"; }
+c_nohup_survives_a_hangup() { list wrong tools/calc.sh '* 2' '* 3' ''
+  (trap '' HUP; TMPDIR="$D/tmp" exec python3 -I tools/mutate.py "$D/m.json" -- bash -c ': >'"$D"'/up; sleep 2; . tools/calc.sh; [ "$(double 2)" = 4 ]' >"$D/out" 2>&1) & local p=$! k
+  for k in $(seq 1 200); do [ -e "$D/up" ] && break; sleep 0.1; done; kill -HUP $p; wait $p; echo $? >"$D/rc"; rc 0; has "1 of 1 caught"; }
 c_survived() { list idle tools/calc.sh 'unused=yes' 'unused=no' '' wrong tools/calc.sh '* 2' '* 3' ''; test_cmd; rc 1; has "SURVIVED    idle"; has "1 of 2 caught; 1 SURVIVED"; }
 c_not_applied() { list absent tools/calc.sh '* 9' '* 3' '' twice tools/calc.sh 'e' 'E' '' same tools/calc.sh '* 2' '* 2' '' nofile tools/none.sh a b ''; test_cmd; rc 1; has "0 of 4 caught; 4 NOT APPLIED"; }
 c_only_the_copy_is_changed() { list abs "$D/repo/tools/calc.sh" '* 2' '* 3' ''; test_cmd; rc 2; has "inside the repo"

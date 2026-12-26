@@ -39,7 +39,7 @@ ssh odroid 'cd /srv/nvme/docker-apps/homeassistant/tools && LOCAL=1 bash param_w
   only what the edit cannot reach, so say which minutes and why in the findings entry (12-26: 6 minutes).
 - A replay at two chosen instants is not a proof: the 12-08 09:50 watcher passed one and reverted falsely twice. Hence `history` after a change.
 - It resumes after the 05:00 reboot by itself. It tells Home Assistant (persistent notification) when it is armed, when it reverted, when a revert does not land, when it cannot
-  resume, when it has been blind for 30 min, when the watch ends while blind or not guarding, and when the owner changed the parameter meanwhile (seen at a revert or a
+  resume, when it has been blind for 30 min, when the watch ends after 30 min or more blind or while not guarding, and when the owner changed the parameter meanwhile (seen at a revert or a
   resume, not at once). **A normal end sends nothing**, it is only in the log: read `status`, silence is not guarding.
 - `stop` ends the watch and writes nothing to the pump. A Monitor expires after 30 min and cannot write: it never guards a write.
 

@@ -78,6 +78,12 @@ c_one_at_a_time() { calm; hanging; WATCHER="$D/hang.sh" rp run "$D/ha.db" "$FROM
   (cd "$D" && PATH="$D/bin:$PATH" HP_REPLAY_DIR="$D/cache" timeout -k 2 30 bash "$D/hp_replay.sh" run "$D/ha.db" "$FROM" "$TO" $G >"$D/second" 2>&1; echo $? >"$D/rc2")
   [ "$(cat "$D/rc2")" = 4 ] || fail "second run exit $(cat "$D/rc2"), expected 4"; rp stop; wait $bg; sleep 0.3; left; }
 c_stale_lock() { calm; mkdir -p "$D/cache/lock"; echo $$ >"$D/cache/lock/pid"; full; rc 0; }
+# a shell that only names a part, and a part of another directory, are not this replay's to end
+c_stop_spares_others() { calm; mkdir -p "$D/cache/k" "$D/x/cache/k"; printf '#!/bin/bash\nsleep 300\n' | tee "$D/cache/k/watcher.sh" >"$D/x/cache/k/watcher.sh"; local a b c k D1; D1=$(cd "$D" && pwd)  # as the script sees a relative directory
+  bash -c "sleep 300; : $D1/cache/k/watcher.sh x" & a=$!; bash "$D1/x/cache/k/watcher.sh" x & b=$!; bash "$D1/cache/k/watcher.sh" x & c=$!; sleep 0.5
+  (cd "$D" && PATH="$D/bin:$PATH" HP_REPLAY_DIR=cache timeout -k 2 30 bash "$D/hp_replay.sh" stop >"$D/out" 2>&1); has "stopped the parts"; sleep 0.3
+  kill -0 $a 2>/dev/null || fail "a shell that only names a part was ended"; kill -0 $b 2>/dev/null || fail "another directory's part was ended"; kill -0 $c 2>/dev/null && fail "the part still runs"
+  for k in $a $b $c; do pkill -KILL -P $k; kill -KILL $k; done 2>/dev/null; }
 c_stop_with_nothing_running() { mkdir -p "$D/cache/lock"; echo $$ >"$D/cache/lock/pid"; rp stop; rc 0; has "no replay is running"; }
 c_copy() { calm; HP_LIVE_DB="$D/ha.db" rp copy "$D/slim.db"; rc 0; has "rows,"; [ "$(sqlite3 "$D/slim.db" 'select count(*) from states')" = "$(sqlite3 "$D/ha.db" 'select count(*) from states')" ] || fail "rows differ"
   grep -q "^-o ConnectTimeout=20 -o ServerAliveInterval=15 odroid " "$D/ssh_called" || fail "not the Odroid"; HP_LIVE_DB="$D/ha.db" rp copy "$D/slim.db"; rc 2; rp run "$D/slim.db" "$FROM" "$TO" $G; rc 0; }

@@ -12,7 +12,7 @@
 # not add up, or a tenth or more not judged); 2 usage or setup; 4 another replay runs. An episode across a slice boundary counts twice.
 # 24 days: about 20 min with 8 parts (measured 12-25); with 2, an hour or more (estimate, no 2-part run was finished). Tests: bash tools/test_hp_replay.sh
 HERE=$(cd "$(dirname "$0")" && pwd); SELF=$HERE/$(basename "$0")
-ROOT=${HP_REPLAY_DIR:-$HOME/.cache/hp_replay}; LOCK=$ROOT/lock
+ROOT=${HP_REPLAY_DIR:-$HOME/.cache/hp_replay}; [[ $ROOT = /* ]] || ROOT=$PWD/$ROOT; LOCK=$ROOT/lock
 JOBS=${JOBS:-2}; SLICE_MIN=${SLICE_MIN:-720}; WATCHER=${WATCHER:-$HERE/param_watch.sh}
 die() { echo "hp_replay: $1" >&2; exit "${2:-2}"; }
 usage() { sed -n '4,7p' "$SELF" >&2; exit 2; }
@@ -24,8 +24,8 @@ runner() { local p; p=$(cat "$LOCK/pid" 2>/dev/null) || return 1; [[ $p =~ ^[0-9
 below() { ps -eo pid=,ppid= | awk -v r="$1" '{up[$1]=$2} END{for (p in up) {q=p; for (n=0; n<50 && (q in up); n++) {q=up[q]; if (q==r) {print p; break}}}}'; }
 # stop them all first, so that none starts another or loses its parent while the list is read, then kill
 kill_found() { local all="" new round; for round in 1 2 3; do new=$("$@"); [ -n "$new" ] || break; kill -STOP $new 2>/dev/null; all="$all $new"; done; [ -z "$all" ] || kill -KILL $all 2>/dev/null; }
-# parts under this ROOT, with what they started: what a run that was itself killed with -9 leaves behind
-parts() { local p; for p in $(ps -ww -eo pid=,command= | R="$ROOT/" awk 'index($0, ENVIRON["R"]) && $2 ~ /(^|\/)bash$/ && /\/watcher[.]sh /{print $1}'); do echo "$p"; below "$p"; done; }
+# parts (bash running a watcher.sh under this ROOT, not a shell that only names one), with what they started: what a run that was itself killed with -9 leaves behind
+parts() { local p; for p in $(ps -ww -eo pid=,command= | R="$ROOT/" awk '{p=$1} sub(/^ *[0-9]+ +([^ ]*\/)?bash +/, "") && index($0, ENVIRON["R"]) == 1 && /\/watcher[.]sh /{print p}'); do echo "$p"; below "$p"; done; }
 
 case "${1:-}" in
   stop) [ $# = 1 ] || usage; p=$(runner) || { [ -n "$(parts)" ] || { echo "no replay is running"; exit 0; }; kill_found parts; echo "stopped the parts of a killed replay"; exit 0; }
