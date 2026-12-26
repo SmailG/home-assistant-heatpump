@@ -46,7 +46,7 @@ In order. Items 1 to 3 are tool work on data already on disk; nothing here is a 
 ## Owner actions
 
 - **Change the Odroid SSH password** (`ssh -t odroid passwd`; asked 12-26).
-- **Gree indoor adapter drops off the home network:** offline on 12-25 from 12:22 (still so at 13:00) and again in the night after (read again since 12-26 03:55); cause unchecked (power or Wi-Fi at the unit).
+- **Gree indoor adapter drops off the home network:** offline on 12-25 from 12:22 (still so at 13:00) and again in the night after (read again since 12-26 03:55); cause unchecked (power or Wi-Fi at the unit). Times as read in the sessions of 12-25 and 12-26.
 
 ## Judgements waiting for data
 

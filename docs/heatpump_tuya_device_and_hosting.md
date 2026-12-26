@@ -80,8 +80,9 @@ I=$(docker inspect -f '{{.Config.Image}}' homeassistant)
 docker run -d --pull never --network none --name ha_scratch -v /tmp/ha_scratch/configuration.yaml:/config/configuration.yaml:ro "$I"
 ```
 
-`--network none` is what keeps it away from the pump and Tuya. Used for the double start count after a restart (findings 12-25 08:38), a queued
-run's stale variables (12-25 13:00) and how removed and broken automations differ in the recorder (12-26 16:06).
+`--network none` is what keeps it away from the pump and Tuya. Used for a queued run's stale variables (findings 12-25 13:00) and how removed and
+broken automations differ in the recorder (12-26 16:06). The double start count after a restart (12-25 08:38) was reproduced with `hass` from a
+throwaway venv on the Mac instead.
 
 ## The Mac copy
 
