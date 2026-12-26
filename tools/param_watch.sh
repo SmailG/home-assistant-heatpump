@@ -24,7 +24,7 @@
 # There is no other way to start one. watch.state holds the watch (group, index, revert value, value when armed, end time, whether a revert is under
 # way, DMO_REVERT, label); it is removed when the watch ends or has reverted. One watcher at a time: a lock on watch.lock, which the kernel drops when
 # the watcher dies. Sent to Home Assistant (webhook heat_pump_watcher -> script.heat_pump_notify): armed, a revert, a revert that does not land, a watch
-# that cannot resume or has been blind for 30 min, the parameter changed by someone else.
+# that cannot resume or has been blind for 30 min, the parameter changed by someone else, the watch over after a blind end.
 # Proofs on fixed values and recorded data, also from the Mac:
 #        param_watch.sh GROUP INDEX REVERT_STORED selftest       predicates on fixed values
 #        AT="2026-12-08 03:30" DRY=1 param_watch.sh GROUP INDEX REVERT_STORED replay   one decision at a recorded instant, no write

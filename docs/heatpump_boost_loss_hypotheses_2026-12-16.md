@@ -58,5 +58,5 @@ do not carry it.
 1. Instrument: split `ramp` into `ramp-up` / `step-down` / `rise`, add `duty`; `gap` with tables A and B; `heatcheck`. Selftest, mutants.
 2. Run on the record: K and C (table A, the 12-08 split), F (duty), J and C' (table B, ramp-up against step-down), G (heatcheck).
 3. The bus (owner connecting it 12-16 10:0x): `pairs` first and the bus share, then A's residual, C's bSH against bTe, the ramp-up's Te.
-4. D and E on 12-17 morning after 10 runs at 44 Hz.
+4. D and E: done 12-17 00:0x (18 runs, table above).
 5. Whatever survives becomes a proposal to the owner with its judge, in the tracker.

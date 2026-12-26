@@ -4822,3 +4822,22 @@ and the `alerts` variants use the same run-age gate as the rule (below 5 K: 20 f
 reading; those are the same 6 (the frequency sensor had no value in each), and both versions decide "none" there. Installed on the Odroid 16:40.
 
 **Left as they are:** one notification for all watcher messages (only a later `arm` replaces a revert notice); no lock against two deploys at the same time (suspected only, one operator).
+
+### 2026-12-26 17:06: every document checked against the code, the newest snapshot and the timeline (owner 16:45 "go over the docs and verify that there are no stale parts we missed")
+
+One read-only reviewer, 75 findings (6 that could lead to a wrong write, 35 wrong facts, 34 wording or links); each quoted line read before it was changed.
+
+- **Could have led to a wrong write:** the plan of 12-04 and the tracker still offered old values and by-hand steps for the ambient point (P23), the slope (P24), the restart differential (P01) and the backup-heater limit (P26);
+  the cycling plan still offered the floor frequency (R12) at 30 Hz; the band design would have stopped a correct first start at 160 steps; `param_write.py` named DP 124 as writable.
+- **`tools/param_write.py` now refuses DP 124** (parameter_group_7) before anything is sent: every cloud write there sets B63 from 5 to 16 (12-04 11:45 and 12:50), and nothing in the tool stopped it. The other groups pass as before.
+- **`tools/sniffer_blocks.py`** printed water tank, water outlet and low pressure with the scales from before 12-10 (0.5, 0.5, 0.1); now 0.1, 0.1, 0.01 as in the sniffer's configuration.
+- **Read live:** P05 44, P23 38 and the heating rule's helpers (base 38, raise 2, room 23.8 / 24.3, Away 25) match the documents. The address 192.168.68.51, listed as the pump's, belongs to the sniffer
+  (hardware address a0:dd:6c:67:ea:04); the pump's present address is not known.
+- Comment fixes in `config/` sit on branch `weather-curve` and go live with the switch-over, so that they cost no restart of their own.
+- **Not changed:** the revert log line that mentions the standby position for every parameter (log text only).
+
+### 2026-12-26 17:06: session harvest: two tools for jobs done by hand on 12-25 and 12-26 (owner: "harvest this session"); no pump write, no Odroid contact
+
+- `tools/hp_replay.sh`: the watcher's history replay from a copy of the recorder, 2 parts at background priority, one run at a time, `stop` ends the whole tree, finished parts reused. Replaces the hand-started parts of 12-26 16:29 (high load on the Mac). The stop that failed then: the pattern matched the workers by their full path, the driver had been started by a relative one and went on starting parts. A history run does end on TERM (rc 143, stub database), so "TERM is trapped" was not the cause.
+- `tools/mutate.py`: planted faults on a copy of the repo, replacing the one-off mutant scripts written that day. It refuses a red baseline, reports a fault that was not applied or does not parse, and puts failing `ssh` / `scp` stubs first on PATH.
+- Proof, on the final files: `tools/test_hp_replay.sh` 16 cases and `tools/test_mutate.sh` 15 cases pass under `/bin/bash` 3.2 and under 5.3; 21 of 21 and 18 of 18 planted faults caught (first runs had survivors: the copy's two guards and the host stubs, their cases were made stronger). Both suites were run alone or as a pair, not inside the full `test_all.sh`. `hp_replay.sh run` on a short span of a real recorder copy: 20 of 20 minutes with no revert, and the forced instant 12-05 00:05 fires. `hp_replay.sh copy` from the live recorder: 1,539,405 rows in 97 s, nothing left on the Odroid, and `run` on it read 40 of 40 minutes of 12-18 03:00 to 03:40 with no revert (17:22). No long-span replay was run with the new tool.

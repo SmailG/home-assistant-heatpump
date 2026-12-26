@@ -65,12 +65,12 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
   tools/hp_analyse.py room     FROM TO        hourly means (recorder statistics table) of the room, the ambient probe, the curve target and the water inlet
   tools/hp_analyse.py weather  FROM TO        hourly means of weather.home's recorded conditions (temperature, humidity, dew point, wind; modal condition)
   tools/hp_analyse.py aux      FROM TO        non-zero aux_eev recorder rows split by compressor on / off: first and last time, range, discharge at the rows
-  tools/hp_analyse.py alerts   FROM TO        replay of the proposed HA notification rules (wet suction: superheat below 1 K; discharge collapse: discharge
+  tools/hp_analyse.py alerts   FROM TO        replay of the deployed HA notification rules (wet suction: superheat below 1 K; open valve; discharge collapse: discharge
                                              - outlet below 3 K and variants) on the raw recorder rows with HA's `for:` semantics (continuous truth,
                                              evaluated at every state change); fires per rule and per day, the near misses, no 30 s grid
   tools/hp_analyse.py selftest                predicate controls on synthetic data (must print "selftest: all passed")
   tools/hp_analyse.py live-controls           known real cases (12-07 15:33 counts as a defrost, 17:35 does not)
-FROM/TO are CET, "YYYY-MM-DD HH:MM" (or HH:MM:SS). The grid ends at the last recorder row (`last data`), never forward-filled past it. Add --cache to reuse a pull made in this session.
+FROM/TO are CET, "YYYY-MM-DD HH:MM" (or HH:MM:SS). The grid ends at the last recorder row (`last data`), never forward-filled past it. Add --cache to reuse a finished pull (~/.cache/hp_analyse, kept across sessions).
 
 Definitions (all figures in the findings log cite this tool and these):
   grid           30 s, last value carried forward, built from recorder state changes

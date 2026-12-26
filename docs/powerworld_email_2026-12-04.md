@@ -55,7 +55,7 @@ Kind regards,
 
 ---
 
-## Follow-up (one message, drafted 2026-12-04 19:30, revised 2026-12-05 with the 35 Hz running state, the approach figures and the 0x0061 finding, and 2026-12-08 with the open-valve starvation, not yet sent)
+## Follow-up (one message, drafted 2026-12-04 19:30, revised 2026-12-05 with the 35 Hz running state, the approach figures and the 0x0061 finding, and 2026-12-08 with the open-valve starvation; dropped 12-08, never sent)
 
 Subject: Re: PW060-DKZLRS-E (R290, 3-phase, board CC1010B): capacity against the PD60-CRL-DC-E table, and the heating minimum frequency
 

@@ -1,4 +1,4 @@
-"""Write ONE value of a Tuya parameter group (DP 118-124), then read it back and diff EVERY group.
+"""Write ONE value of a Tuya parameter group (DP 118; DP 119-123 only as a test the owner asked for), then read it back and diff EVERY group.
 
 Before the write it snapshots all parameter groups (DP 118-124, 126); after it, it snapshots again and prints any index
 that moved outside the target (the 2026-12-04 lesson: a write to DP 124[17] silently set DP 124[1] from 5 to 16).
@@ -6,7 +6,8 @@ that moved outside the target (the 2026-12-04 lesson: a write to DP 124[17] sile
 Runs inside the HA container, which holds the credentials; prints only the arrays, never a secret.
     ssh odroid 'docker exec -i homeassistant python3 - <group_code> <index> <value>' < tools/param_write.py
 Example: parameter_group_1 11 1   (P22, heating curve on). Positions: docs/heatpump_manuals_and_parameters.md
-§ Where settings sit in Tuya. Never use this on DP 125 (reset) and never on an index whose meaning is a guess.
+§ Where settings sit in Tuya. It refuses DP 124: any cloud write there sets B63 from 5 to 16, and
+only the display can set it back. DP 125 (reset) is not reachable. Never write an index whose meaning is a guess.
 """
 import asyncio
 import sys
@@ -17,8 +18,8 @@ import yaml
 sys.path.insert(0, "/config/custom_components/pw_heatpump")
 from api import TuyaError, TuyaOpenAPI, decode_ints  # noqa: E402
 
-GROUPS = {"parameter_group_%d" % i: dp for i, dp in zip(range(1, 8), (118, 119, 120, 121, 122, 123, 124))}
-ALL_GROUPS = dict(GROUPS, parameter_group_8=126)
+GROUPS = {"parameter_group_%d" % i: dp for i, dp in zip(range(1, 7), (118, 119, 120, 121, 122, 123))}
+ALL_GROUPS = dict(GROUPS, parameter_group_7=124, parameter_group_8=126)  # read and diffed, never written
 READBACK_DELAY_S = 6
 
 
@@ -75,6 +76,8 @@ async def main(code, index, value):
 
 
 code, index, value = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+if code == "parameter_group_7":
+    sys.exit("refused: a cloud write to DP 124 sets B63 to 16; change DP 124 at the display")
 if code not in GROUPS:
     sys.exit(f"unknown group {code}")
 asyncio.run(main(code, index, value))
