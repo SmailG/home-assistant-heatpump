@@ -11,7 +11,8 @@ give an absolute interpreter path). Every name may carry "env" to run fewer case
 Each result: caught | SURVIVED | NOT APPLIED (the text is not there exactly once) | BROKEN (bash -n or compile fails: nothing was tested)
 | TIMEOUT. The unmutated copy must pass first, with each env used. Every run gets its own TMPDIR, removed with the work directory, and
 ssh, scp and rsync stubs that fail: no mutant reaches the Odroid. Whatever a run leaves behind is killed and counted.
--j 2 by default (at most 4), background priority. Exit 0 = every mutant caught, 1 = not, 2 = usage or a red baseline.
+-j 2 by default (at most 4), background priority. COMMAND gets JOBS=4 (the cases a suite runs side by side) unless JOBS is set.
+Exit 0 = every mutant caught, 1 = not, 2 = usage or a red baseline.
 """
 import concurrent.futures as cf
 import json

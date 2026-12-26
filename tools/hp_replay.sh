@@ -10,7 +10,7 @@
 # are passed to the watcher. WATCHER=path replays another version of the script: run both and compare the slice logs of the two directories.
 # Exit: 0 no revert episode and the whole span was read; 1 it would have reverted; 3 not a proof (a slice without its count line, minutes that do
 # not add up, or a tenth or more not judged); 2 usage or setup; 4 another replay runs. An episode across a slice boundary counts twice.
-# Measured 12-25/26: 24 days take about 20 min with 8 parts and over an hour with 2. Tests: bash tools/test_hp_replay.sh
+# 24 days: about 20 min with 8 parts (measured 12-25); with 2, an hour or more (estimate, no 2-part run was finished). Tests: bash tools/test_hp_replay.sh
 HERE=$(cd "$(dirname "$0")" && pwd); SELF=$HERE/$(basename "$0")
 ROOT=${HP_REPLAY_DIR:-$HOME/.cache/hp_replay}; LOCK=$ROOT/lock
 JOBS=${JOBS:-2}; SLICE_MIN=${SLICE_MIN:-720}; WATCHER=${WATCHER:-$HERE/param_watch.sh}

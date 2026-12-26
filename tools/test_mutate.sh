@@ -46,7 +46,7 @@ c_red_baseline_of_one_env() { list wrong tools/calc.sh '* 2' '* 3' '{"RED": "1"}
 c_env_reaches_the_run() { list env tools/calc.sh 'unused=yes' 'unused=no' '{"CASE": "x"}'; mu -- bash -c '. tools/calc.sh; [ "$CASE" = x ] || exit 3; [ "$unused" = yes ]'; rc 0; }
 c_only() { list alpha tools/calc.sh '* 2' '* 3' '' beta tools/calc.sh 'unused=yes' 'unused=no' ''; mu --only alp -- bash tools/test.sh; rc 0; has "1 of 1 caught"; }
 c_ignored_files_stay_behind() { list wrong tools/calc.sh '* 2' '* 3' ''; mu -- bash -c '[ ! -e ignored/s ] && . tools/calc.sh && [ "$(double 2)" = 4 ]'; rc 0; }
-c_timeout() { list slow tools/calc.sh 'unused=yes' 'unused=slow' ''; mu --timeout 3 -- bash -c '. tools/calc.sh; [ "$unused" = slow ] && sleep 30; true'; rc 1; has "TIMEOUT     slow"; }
+c_timeout() { list slow tools/calc.sh 'unused=yes' 'unused=slow' ''; mu --timeout 15 -- bash -c '. tools/calc.sh; [ "$unused" = slow ] && sleep 45; true'; rc 1; has "TIMEOUT     slow"; }
 c_leftovers_are_killed() { list leak tools/calc.sh 'unused=yes' 'unused=leak' ''
   mu -- bash -c '. tools/calc.sh; if [ "$unused" = leak ]; then sleep 41 >/dev/null 2>&1 & echo $! >'"$D"'/pid; sleep 1; exit 1; fi'; rc 0; has "left behind, killed"
   kill -0 "$(cat "$D/pid")" 2>/dev/null && { fail "the leftover still runs"; kill -KILL "$(cat "$D/pid")"; }; }

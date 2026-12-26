@@ -38,7 +38,7 @@ fail() { echo "$1" >>"$D/failed"; }
 rc() { [ "$(cat "$D/rc")" = "$1" ] || fail "exit $(cat "$D/rc"), expected $1: $(tail -n 3 "$D/out" | tr '\n' ' ')"; }
 has() { grep -qF -- "$1" "$D/out" || fail "missing: $1"; }
 nossh() { [ ! -e "$D/ssh_called" ] || fail "tried to reach the Odroid"; }
-until_file() { local k; for k in $(seq 1 100); do [ -e "$1" ] && return 0; sleep 0.1; done; fail "never appeared: $1"; }
+until_file() { local k; for k in $(seq 1 300); do [ -e "$1" ] && return 0; sleep 0.1; done; fail "never appeared: $1"; }
 # a watcher that records its own pid and a child's, then hangs
 hanging() { cat >"$D/hang.sh" <<EOF
 #!/bin/bash
@@ -63,7 +63,8 @@ c_nothing_recorded() { row other 1 $((AT_S - 90000)); full; rc 3; has "NOT A PRO
 c_a_tenth_not_judged() { calm; row compressor_frequency_best unavailable $((AT_S - 100)); full; rc 3; has "NOT A PROOF"; }
 c_no_db_line() { calm; echo 'echo hello' >"$D/nodb.sh"; WATCHER="$D/nodb.sh" full; rc 2; has "no single DB= line"; nossh; }
 c_bad_arguments() { calm; JOBS=5 full; rc 2; has "JOBS must be 1 to 4"; rp run "$D/ha.db" "$TO" "$FROM" $G; rc 2; rp run "$D/ha.db" "$FROM" "" $G; rc 2; rp run "$D/none.db" "$FROM" "$TO" $G; rc 2; rp run; rc 2; }
-c_stop_ends_everything() { calm; hanging; WATCHER="$D/hang.sh" rp run "$D/ha.db" "$FROM" "$TO" $G & local bg=$!; until_file "$D/hung"; sleep 1
+c_stop_ends_everything() { calm; hanging; WATCHER="$D/hang.sh" rp run "$D/ha.db" "$FROM" "$TO" $G & local bg=$! k; until_file "$D/hung"
+  for k in $(seq 1 300); do [ "$(wc -l <"$D/pids" | tr -d ' ')" -ge 4 ] && break; sleep 0.1; done; sleep 1
   [ "$(wc -l <"$D/pids" | tr -d ' ')" = 4 ] || fail "expected 2 parts at a time, pids: $(tr '\n' ' ' <"$D/pids")"
   rp stop; rc 0; has "stopped replay"; wait $bg; sleep 0.3; left; [ ! -d "$D/cache/lock" ] || fail "lock left"; }
 c_one_at_a_time() { calm; hanging; WATCHER="$D/hang.sh" rp run "$D/ha.db" "$FROM" "$TO" $G & local bg=$!; until_file "$D/hung"
