@@ -83,8 +83,8 @@ stale() { local v
   num "$v" && [ $(( $1 - v )) -le 600 ] || { echo "recorder silent since ${v:-ever}"; return; }
   v=$(Q "select s.state from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='$(eid compressor_frequency)' and s.last_updated_ts <= $1 order by s.last_updated_ts desc limit 1") || { echo "query failed"; return; }
   num "$v" || echo "compressor frequency is '${v}'"; }
-# last value of sensor $1 at or before epoch $2
-last() { Q "select cast(s.state as real) from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='$(eid $1)' and s.state not in ('unknown','unavailable') and s.last_updated_ts <= $2 order by s.last_updated_ts desc limit 1;"; }
+# newest value of sensor $1 at or before epoch $2; nothing when that row is unknown or unavailable: an older value would look like a steady reading
+last() { Q "select case when s.state in ('unknown','unavailable') then null else cast(s.state as real) end from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='$(eid $1)' and s.last_updated_ts <= $2 order by s.last_updated_ts desc limit 1;"; }
 # epoch of the last defrost onset (valve >= 440 while compressor runs) at or before $1, 0 if none in 6 h
 last_defrost() { local v; v=$(Q "select max(s.last_updated_ts) from states s join states_meta m on m.metadata_id=s.metadata_id where m.entity_id='sensor.heat_pump_main_eev_best' and s.state not in ('unknown','unavailable') and cast(s.state as int) >= 440 and s.last_updated_ts > $1 - 21600 and s.last_updated_ts <= $1 and (select cast(s2.state as real) from states s2 join states_meta m2 on m2.metadata_id=s2.metadata_id where m2.entity_id='sensor.heat_pump_compressor_frequency_best' and s2.state not in ('unknown','unavailable') and s2.last_updated_ts <= s.last_updated_ts order by s2.last_updated_ts desc limit 1) > 0;") || return 1; v=${v:-0}; echo "${v%.*}"; }
 # epoch of the last compressor start (0 -> >0) at or before $1, 0 if none in 6 h
@@ -157,19 +157,21 @@ revert() { echo "$(stamp) == REVERT $LABEL ($GROUP[$INDEX]) -> stored $REVERT_ST
   num "$v" && [ "$v" != "$ARMED" ] && [ "$v" != "$REVERT_STORED" ] && changed "$v"
   PENDING=1; save_state  # a reboot in the middle finishes the revert instead of forgetting it
   while :; do a=$((a+1)); ( exec 9>&-; W $GROUP $INDEX $REVERT_STORED ) 2>&1 | grep -vE '^(before|landed|after) ' 9>&-; v=$(exec 9>&-; READ_IDX $GROUP $INDEX 2>/dev/null); echo "$(stamp) read-back $GROUP[$INDEX]=$v (attempt $a)"; [ "$v" = "$REVERT_STORED" ] && return 0
+    num "$v" && [ "$v" != "$ARMED" ] && changed "$v" "It had tried $a times to put it back to $REVERT_STORED."  # set at the display while the writes did not land
     [ $a -ge 5 ] && { echo "$(stamp) REVERT $LABEL NOT VERIFIED after $a attempts: OWNER MUST SET $LABEL BACK TO ITS PREVIOUS VALUE ON THE DISPLAY; still retrying"
       [ $told = 0 ] && tell "Heat pump watcher: $LABEL could NOT be put back" "Reason: $1. $a writes did not land. Set $LABEL back to its previous value on the display (stored $REVERT_STORED). The watcher keeps trying." && told=1; nap $((POLL_S*4)); }; nap "$POLL_S"; done; }
 save_state() { echo "$GROUP $INDEX $REVERT_STORED $ARMED $UNTIL $PENDING ${DMO_REVERT:-0} $LABEL" >"$STATE.new" && mv "$STATE.new" "$STATE"; }
 finish() { rm -f "$STATE"; echo "$(stamp) $1"; exit 0; }
-changed() { tell_last "Heat pump watcher: $LABEL was changed, the watch is over" "$GROUP[$INDEX] reads $1; it read $ARMED when the watch was armed. The watcher wrote nothing."; finish "$GROUP[$INDEX] reads $1, not $ARMED: changed by someone else, the watch is over"; }
+changed() { tell_last "Heat pump watcher: $LABEL was changed, the watch is over" "$GROUP[$INDEX] reads $1; it read $ARMED when the watch was armed. ${2:-The watcher wrote nothing.}"; finish "$GROUP[$INDEX] reads $1, not $ARMED: changed by someone else, the watch is over"; }
 # log line (no action) when discharge - outlet has been < 5 K for 5 reads with the compressor on, outside the defrost and start windows
 dmo_warn() { [ "$rec" = 0 ] && [ "$sw" = 0 ] && num "$hz" && awk -v h="$hz" 'BEGIN{exit !(h>0)}' && [ "${ds:-0}" -ge 5 ] && echo "$(stamp) WARN discharge - outlet < 5 K for $ds reads (hz=$hz eev=$eev sh=$sh), no action"; return 0; }
-read_at() { # epoch -> fills globals; bad = why this minute cannot be judged, or empty
-  bad=$(stale $1); local f=0
+read_at() { # epoch -> fills globals; bad = why this minute cannot be judged, miss = a reading is not there (the bounds that need it are off, the others act), or empty
+  bad=$(stale $1); miss=""; local f=0
   fc=$(fault $1) || f=1; dis=$(last discharge_gas $1) || f=1; sh=$(last suction_superheat $1) || f=1; dmo=$(last discharge_minus_outlet $1) || f=1
   hz=$(last compressor_frequency $1) || f=1; eev=$(last main_eev $1) || f=1; ld=$(last_defrost $1) || f=1; ons=$(onsets_4h $1) || f=1; ls=$(last_start $1) || f=1
   shp=$(last suction_superheat $(( $1 - 60 ))) || f=1; disp=$(last discharge_gas $(( $1 - 60 ))) || f=1; hzp=$(last compressor_frequency $(( $1 - 60 ))) || f=1; eevp=$(last main_eev $(( $1 - 60 ))) || f=1
   [ -z "$bad" ] && [ $f = 1 ] && bad="query failed"; [ -z "$bad" ] && ! num "$fc" && bad="no fault reading"; [ -z "$bad" ] && ! num "$hz" && bad="no frequency value"
+  [ -z "$bad" ] && ! { num "$sh" && num "$dis" && num "$eev"; } && miss="a reading is missing (superheat ${sh:-none}, discharge ${dis:-none}, valve ${eev:-none})"
   rec=0; [ "${ld:-0}" != 0 ] && [ $(( $1 - ld )) -lt 1200 ] && rec=1
   age=nan; sw=0; [ "${ls:-0}" != 0 ] && { age=$(( $1 - ls )); [ $age -lt 1200 ] && sw=1; }
   ds=0; [ -z "$bad" ] && ds=$(dmo_streak $1)
@@ -186,19 +188,21 @@ case "$MODE" in
   selftest) selftest; exit;;
   history) # FROM="YYYY-MM-DD HH:MM" TO="..." param_watch.sh ... history : every minute's decision over a recorded span, no write; ends with the counts
     a=$(epoch "$FROM") || exit 2; b=$(epoch "$TO") || exit 2; DRY=1; nrev=0; nwarn=0; nmin=0; nbad=0; lastrev=0; t=$a
-    while [ $t -lt $b ]; do read_at $t; judge; nmin=$((nmin+1)); [ -n "$bad" ] && nbad=$((nbad+1)); [ -n "$w" ] && { nwarn=$((nwarn+1)); echo "$(mdhm $t) $w"; }
+    while [ $t -lt $b ]; do read_at $t; judge; nmin=$((nmin+1)); [ -n "$bad$miss" ] && nbad=$((nbad+1)); [ -n "$w" ] && { nwarn=$((nwarn+1)); echo "$(mdhm $t) $w"; }
       if [ -n "$r" ]; then [ $(( t - lastrev )) -gt 120 ] && nrev=$((nrev+1)); lastrev=$t; echo "$(mdhm $t) WOULD REVERT: $r"; fi
       t=$((t+60)); done
     echo "history $FROM .. $TO: $nrev revert episodes, $nwarn warn minutes, $nmin minutes read, $nbad of them could not be judged"
     [ $((nbad*10)) -lt $nmin ] || { echo "history: NOT A PROOF, a tenth or more of the span has no usable data"; exit 1; }; exit;;
   replay) at=$(epoch "$AT") || exit 2; DRY=1; read_at $at; judge  # never writes
-    echo "at $AT: hz=$hzp/$hz eev=$eevp/$eev sh=$shp/$sh dmo=$dmo dmo_streak=$ds dis=$disp/$dis fault=$fc recovery=$rec start_window=$sw run_age=$age onsets4h=$ons bad=${bad:-no}"
+    echo "at $AT: hz=$hzp/$hz eev=$eevp/$eev sh=$shp/$sh dmo=$dmo dmo_streak=$ds dis=$disp/$dis fault=$fc recovery=$rec start_window=$sw run_age=$age onsets4h=$ons bad=${bad:-${miss:-no}}"
     [ -n "$w" ] && echo "$w"; [ -n "$r" ] && revert "$r" || echo "decision: none"; exit;;
 esac
 [ "$LOCAL" = 1 ] || { echo "a watcher runs on the Odroid (LOCAL=1), never on the Mac" >&2; exit 2; }
 command -v flock >/dev/null || { echo "NOT ARMED: no flock" >&2; exit 2; }
 if [ "$MODE" = arm ]; then
   no() { echo "NOT ARMED: $1"; exit "${2:-1}"; }
+  exec 8>>"$HERE/arm.lock"; flock -n 8 || no "another arm is running" 4
+  [[ ${DMO_REVERT:-0} =~ ^[01]$ ]] || no "DMO_REVERT must be 0 or 1" 2
   [ -e "$STATE" ] && no "a watch is already recorded: $(cat "$STATE") (param_watch.sh status | stop)" 4
   [ -z "${ONSET_WINDOW:-}${ONSET_PROBE_MAX:-}" ] || no "ONSET_WINDOW and ONSET_PROBE_MAX do not reach the unit; change the default in the script" 2
   systemctl --user is-enabled $UNIT >/dev/null 2>&1 && [ "$(loginctl show-user "$(id -un)" -p Linger 2>/dev/null)" = Linger=yes ] || no "$UNIT is not enabled or linger is off, the watch would not come back after a reboot" 2
@@ -209,7 +213,8 @@ if [ "$MODE" = arm ]; then
   o=$(ONSET_WINDOW=18000 AT=$F_AT me replay); [[ $o == *"bad=no"*"REVERT"*"dry run"* ]] || no "the replay of $F_AT must fire: $o"; echo "replay $F_AT: fires"
   ARMED=$(exec 9>&-; READ_IDX $GROUP $INDEX 2>/dev/null); [[ $ARMED =~ ^[0-9]+$ ]] || no "$GROUP[$INDEX] cannot be read from the pump" 2
   [ "$ARMED" = "$REVERT_STORED" ] && no "$GROUP[$INDEX] already reads $ARMED, nothing to revert" 2
-  UNTIL=$(( $(date +%s) + SPAN*3600 )); save_state; systemctl --user restart $UNIT || { rm -f "$STATE"; no "$UNIT did not start"; }
+  read_at $(date +%s); [ -z "$bad$miss" ] && num "$(last ambient $(date +%s))" || no "not every reading is there now: ${bad:-${miss:-no ambient}}" 2
+  UNTIL=$(( $(date +%s) + SPAN*3600 )); save_state; systemctl --user restart $UNIT 8>&- || { rm -f "$STATE"; no "$UNIT did not start"; }
   L=""; for k in $(seq 1 "${ARM_WAIT:-90}"); do L=$(grep -lF "until=$UNTIL reads" "$LOGDIR"/param_watch_*.log 2>/dev/null | head -n 1); [ -n "$L" ] && break; sleep 2; done
   [ -n "$L" ] || { systemctl --user stop $UNIT; rm -f "$STATE"; ls -t "$LOGDIR"/param_watch_*.log 2>/dev/null | head -n 1 | xargs tail -n 3; no "no \"armed\" line in $(( ${ARM_WAIT:-90} * 2 )) s"; }
   grep -F "until=$UNTIL reads" "$L"; echo "until $(mdhm $UNTIL), log $L"
@@ -229,7 +234,7 @@ preflight() { local f k; why=""; v=""
   for k in 1 2 3; do v=$(exec 9>&-; READ_IDX $GROUP $INDEX 2>/dev/null); num "$v" && break; v=""; [ $k -lt 3 ] && nap "$POLL_S"; done
   [ -n "$v" ] || { why="$GROUP[$INDEX] cannot be read from the pump"; return; }
   if [ "$PENDING" = 1 ] || [ "$v" != "$ARMED" ]; then return; fi  # no readings needed to finish a revert or to end the watch
-  read_at $(date +%s); for k in "$fc" "$dis" "$sh" "$hz" "$eev" "$(last ambient $(date +%s))"; do num "$k" || { why="a reading is missing (fault=$fc dis=$dis sh=$sh hz=$hz eev=$eev; ${bad:-ambient})"; return; }; done; }
+  num "$(fault $(date +%s))" || why="no fault reading"; }  # the rest may still be starting up: the loop says so when it stays away
 reverted() { finish "watcher done after revert: $LABEL is no longer guarded; a standby park (A42) applies from the next stop"; }
 tries=0; told=0
 while :; do
@@ -244,14 +249,17 @@ done
 [ "$PENDING" = 1 ] && { revert "unfinished before the restart"; tell_last "Heat pump watcher: $LABEL was put back" "The revert begun before the restart is done: $GROUP[$INDEX] reads $REVERT_STORED (stored)."; reverted; }
 echo "$(stamp) armed: $GROUP[$INDEX] until=$UNTIL reads $v now"
 [ $told = 1 ] && tell "Heat pump watcher: $LABEL is guarded again" "The watch goes on until $(mdhm $UNTIL)."
-blind=0; nblind=0; told=0; prev_hz=""; nextalive=0
+blind=0; nblind=0; told=0; owed=""; prev_hz=""; nextalive=0
 while [ $(date +%s) -lt $UNTIL ]; do
   now=$(date +%s); read_at $now; judge
   if [ -n "$r" ]; then revert "$r"; tell_last "Heat pump watcher: $LABEL was put back" "Reason: $r. $GROUP[$INDEX] reads $REVERT_STORED (stored) and is no longer watched. Log: $LOG"; reverted; fi
-  if [ -n "$bad" ]; then echo "$(stamp) FAILED POLL: $bad"; blind=$((blind+1)); nblind=$((nblind+1))
-    [ $blind -ge $BLIND_N ] && [ $told = 0 ] && tell "Heat pump watcher: $LABEL is not guarded" "$blind polls in a row could not be judged: $bad. Only a fault code would still act. Log: $LOG" && told=1
+  if [ -n "$bad$miss" ]; then echo "$(stamp) FAILED POLL: $bad$miss"; [ $blind = 0 ] && t_blind=$(stamp); blind=$((blind+1)); nblind=$((nblind+1))
+    [ $blind -ge $BLIND_N ] && [ $told = 0 ] && tell "Heat pump watcher: $LABEL is not guarded" "$blind polls in a row could not be judged in full: $bad$miss. A fault code would still act. Log: $LOG" && told=1
     nap "$POLL_S"; continue; fi
-  [ $told = 1 ] && tell "Heat pump watcher: $LABEL is guarded again" "The readings are back." ; blind=0; told=0
+  [ $told = 1 ] && tell "Heat pump watcher: $LABEL is guarded again" "The readings are back."
+  # Home Assistant was down as well, so nobody was told: say it once it listens again
+  [ $blind -ge $BLIND_N ] && [ $told = 0 ] && owed="From $t_blind to $(stamp) the readings could not be judged. It is guarded again."; blind=0; told=0
+  [ -n "$owed" ] && tell "Heat pump watcher: $LABEL was not guarded for a while" "$owed" && owed=""
   if num "$prev_hz"; then
     ! on "$prev_hz" && on "$hz" && echo "$(stamp) start (valve $eev, probe $(last ambient $now))"
     on "$prev_hz" && ! on "$hz" && echo "$(stamp) stop (valve $eev)"
