@@ -16,6 +16,8 @@ shadow snapshot|selftest: all passed|T bash tools/shadow_snapshot.sh selftest
 watcher bounds|selftest: all passed|T bash tools/param_watch.sh parameter_group_6 5 175 selftest
 watcher end to end|end to end: all|T bash tools/test_param_watch.sh
 deploy|hp_deploy: all|T bash tools/test_hp_deploy.sh
+history replay|hp_replay: all|T bash tools/test_hp_replay.sh
+mutant runner|mutate: all|T bash tools/test_mutate.sh
 waiter (Odroid)|hp_wait test: all passed|T bash tools/hp_wait.sh test
 analysis on known cases (Odroid)|live-controls: all passed|T $PY -I tools/hp_analyse.py live-controls
 LIST
