@@ -7,21 +7,23 @@ checklist is `.claude/skills/hp-watch/SKILL.md`; use `/hp-watch` before arming a
 
 - **A staged watcher runs ON THE ODROID with `LOCAL=1`, never on the Mac:** the ZeroTier link dropped three times on 12-07 and twice on the
   morning of 12-08 while the Odroid ran on, and the Mac sleeps.
-- **The Odroid reboots at 05:00 on odd days (root cron) and a watcher does not survive it:** arm it right after an odd-day reboot, or arm it again
-  after the reboot and read the log's last line before saying it ran its span (A16 ended 12-17 04:38, A42 12-19 04:34; neither ran its 24 h).
-- **`tools/` is not synced.** Copy `param_watch.sh` (and its wrapper `a18_watch.sh`), `param_write.py` and `shadow_read.py` to
-  `/srv/nvme/docker-apps/homeassistant/tools/`; logs land in `tools/logs/` there.
-- **One watcher at a time on the device:** two watchers each read the other's revert as a side effect (findings 12-05 18:23). Never overwrite a running watcher's file (bash reads a script as it executes): deploy under a new
-  name or after the run ends.
-- **Detach on macOS with `( nohup cmd >/dev/null 2>&1 & )`** (no `setsid`).
+- **Arm with `param_watch.sh GROUP INDEX REVERT_STORED arm HOURS`, never with a bare `nohup`** (12-26): it runs the selftest and the three replays, starts the
+  one systemd user unit (`hp-watch.service`) and reads back "armed". The unit goes on with the watch after the 05:00 reboot (odd days, root cron) until its
+  end time and finishes a revert the reboot interrupted. Before 12-26 a reboot ended every watcher (A16 12-17 04:38, A42 12-19 04:34).
+- **`tools/` is not synced: `bash tools/hp_deploy.sh tools` installs it** (watcher, helpers, unit) in `/srv/nvme/docker-apps/homeassistant/tools/`, always
+  under the same names; logs land in `tools/logs/` there. A copy under another name (`_v5`, `_v6`) left the old, faulty script under the name the docs use.
+- **One watcher at a time on the device:** two watchers each read the other's revert as a side effect (findings 12-05 18:23); the lock refuses a second one.
+  Never write into a running watcher's file (bash reads a script as it executes): `hp_deploy.sh` replaces it by rename.
+- **What is running: `param_watch.sh status`.** A `pgrep -f` over ssh matches its own command line (12-26: it stopped an arming that way).
+- **Detach a long `history` run on macOS with `( nohup cmd >/dev/null 2>&1 & )`** (no `setsid`).
 - **Never `pkill -f` with a pattern that matches your own ssh command.**
 - **Watcher and test logs kept in the repo live in `logs/`:** `config/*.log` is gitignored (findings 12-07 10:20).
 - **A Monitor expires after 30 min and cannot write, so it never guards a write.**
 
 ## Before arming
 
-- Run `selftest`, then the dry `replay` at a recorded defrost, a recorded start and the forced must-fire instant, then `history` over the
-  whole recorded span on the Odroid with 0 revert episodes (commands: the skill).
+- `arm` runs `selftest`, the dry `replay` at a recorded defrost, a recorded start and the forced must-fire instant. After any change to the script, `history`
+  over the whole recorded span with 0 revert episodes comes first (commands: the skill); `arm` does not run it.
 - **A bound that fires on normal operation in that replay is demoted or dropped, never kept with a wider window.**
 - Before a waiter: `bash tools/hp_wait.sh test`, which proves it on recorded instants.
 

@@ -212,7 +212,7 @@ metric is unaffected.
    (step table and queue: tracker § The plan, rethought). **Live:** R12 35 (since 12-05 08:41), A33 80, bands 02/04 limits 80, 0x0061 70
    (binding valve floor 80), A01 25 s, A17 200 (12-07 12:00), band 02 opening 200 (A16, 12-16 08:40; 260 from 12-07 12:18), frequency points 9 / 10 45 / 65 (12-16 08:45), D06 70, in/out compensation −0.6, P24 6, P23 by the HA rule since 12-16 07:56 (tracker item 26), P01 5 (12-09 08:55).
    A33 stands at 80 because 70 gave the hottest defrost recovery (margin 24 K, 12-05 18:14) and 76 gave no measurable gain (findings 12-06 23:12).
-   One staged watcher (`tools/f2_trial.sh`: last change reverted first, 20-min defrost exclusion) replaced the two parallel watchers that
+   One staged watcher (`archive/f2_trial.sh`: last change reverted first, 20-min defrost exclusion) replaced the two parallel watchers that
    aborted everything at 12-05 18:23 (findings 18:23, 18:55); the A16 watcher (`param_watch.sh parameter_group_4 19 130`) runs on the Odroid until 12-17 09:27, and the next write gets its own.
    **Judged 12-07 18:55 (findings entry):** safe (superheat ≤ 0 K never, discharge − outlet 10–11 K, no fault); floor power −15…−17 % at
    −7…−13 % heat with no demonstrated COP gain against 40 Hz (2.06–2.35 by day); kWh per degree-day not judgeable yet (one whole day,

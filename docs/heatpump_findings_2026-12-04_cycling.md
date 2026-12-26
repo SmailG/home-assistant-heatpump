@@ -4701,3 +4701,80 @@ Corrects the 05:43 entry. Template entities restore their own last saved state a
 - **Unavailable gap:** `binary_sensor.heat_pump_compressor_running` now holds its last value while the frequency has none. In a long outage of both the bus and Tuya it therefore shows the last known state; the no-reading alert covers that.
 - Proof on a throwaway HA 2026.11.3 with no pump connection, old and new sensor side by side (real starts / old count / new count): readings lost in a run 1 / 2 / 1; clean restart in a run with late readings 1 / 2 / 1; second real start still counted 2 / 3 / 2. Killed with an old save: the false off appears with both sensors, so only the longer stop time covers it; a power cut or crash still can produce one.
 - Not yet seen on the live system: a 05:00 reboot in the middle of a run with the new setting (next reboot 12-27).
+
+### 2026-12-25 09:31: one heating curve run from Home Assistant: design, replay, predictions (owner 08:39, 09:06, 09:20); built on branch `weather-curve`, not live
+
+Owner: "a throttle feature on the HA side which would work with the p23 parameter", "incorporate the tariffis saving into this so its a single feature. Then git rid of mild weather toggle and related controls and logic", "4 updates was only due to tariff block switches".
+
+- **Why.** Holding the room needs about 38 C of water from about +8 C up and a rising line below. One straight curve cannot do both, and at slope (P24) 6 the reference point (P23) needed in mild weather is at or over its limit of 40.
+- **Rule.** water = line through the water at +5 C and at -5 C, never under the mild water, plus tariff shift, plus 1.5 K per K of room error (at most 2 K). P23 = outdoor + (water - 20) / slope. Runs at half past every hour, at the tariff boundaries, on an edit, a slope change and Away. No forecast, nothing saved. It switches the curve (P22) on when it is off.
+- **Start values (setpoint estimates, unchecked):** 46.5 C at -5, 40.5 at +5, mild 38, tariff shift 0.6 K, room target 24.0, Away cut 8.5 K. `roomhold` cells above 9 C hold 1 to 10 hours, and there is one hour under -6 C.
+- **Replay** (`tools/test_heating_rule.py replay`, 12-09 to 12-25, start values; the recorded room did not see the new water, so the room term is not judged):
+
+| Slope (P24) | Writes a day | Over 1 K off, under 8 C | Over 1 K off, 8 C and over |
+|---|---|---|---|
+| 6 | 3.0 | 8 % | 60 % |
+| 7 | 7.5 | 0 % | 21 % |
+| 8 | 8.6 | 2 % | 13 % |
+
+- **Found on the way:** the live rule does not see Friday night after midnight as preload for Saturday (`h < 7 and wd <= 4`). Harmless with its four runs, fixed in the new rule.
+- **Proof:** 15 tests, 47 of 47 mutants caught, Home Assistant's config check on the live version from a separate folder (first commit; repeat before the deploy).
+- **Predictions:** room 23.8 to 24.2 in every outdoor band (`room`, `roomhold` label "HA curve"); no fall over 0.03 K/h at 9 to 15 C; no clear change in consumption; 6 to 11 P23 writes a day.
+- **Changes for the owner to know:** the room is read every hour and not only at the boundaries; Sundays and Saturday night run on the plain curve, about 0.7 K more water than now; the heating curve switch no longer stays off.
+- **Switch-over, after the cold night and on the owner's go, compressor off:** shadow snapshot; merge, deploy, config check, restart; with the rule idle (new helpers at their minimum) write P23 to the computed value, then slope 8, never the other order (8 with P23 40 is 48 C at +5); fill in the helpers, the -5 C water last; read back the first write, the shadow diff and the next half-hour run; timeline rows for P24 and `ha_curve,1`; repeat the Away test. Back: `ha_curve,0`, revert the merge, P24 6 first and then P23 38.
+
+### 2026-12-25 09:46: heating curve, tariff part made stronger (owner 09:44: hourly room correction kept, "more energy is pushed is the low tariff block and less in the high tariff blocks with the indoor temperature varying a bit"); branch, not live
+
+- **Change.** The room target moves with the tariff: +swing in a lower block that a higher one follows, -swing in a higher block, 0 on Saturday night and Sunday. With one fixed target the hourly room term would undo part of the tariff shift. New helper `heat_pump_room_swing`.
+- **Start values now: shift 2.0 K, swing 0.4 K** (were 0.6 and none). The other start values stand.
+- **Estimate** (`replay` at slope 8, radiator constant, recorded room, weekdays; compare rows, not the level):
+
+| Shift K | Swing K | Heat in the lower tariff | Writes a day |
+|---|---|---|---|
+| 0 | 0 | 51.5 % | 6.7 |
+| 0.6 | 0 | 53.7 % | 8.6 |
+| 1.5 | 0.3 | 58.7 % | 8.5 |
+| **2.0** | **0.4** | **61.2 %** | **8.2** |
+| 2.5 | 0.5 | 63.6 % | 8.5 |
+| 3.0 | 0.5 | 65.3 % | 8.8 |
+
+- **Measured now** (`tariff`, weekdays 12-10 to 12-18): 49 to 62 % of the electricity in the lower tariff, about 30 kWh a day. About 7 points more is about 2 kWh a day moved, about 0.2 KM a weekday at the rate gap in the `tariff` costs (about 0.10 KM/kWh), before the small loss from warmer water at night.
+- **Prediction:** room 0.2 to 0.4 K lower at 22:00 than at 07:00 on weekdays. Basis: at 9 to 12 C the room fell about 0.05 K/h with the water mean about 2 K short (`roomhold`, 14 hours in 5 spans). Judge: `tariff` low share and `room` at 07:00, 13:00, 16:00 and 22:00 over at least five weekdays. If the room goes under 23.5 in a higher block, lower the shift first.
+- 16 tests, 50 of 50 mutants caught.
+
+### 2026-12-25 13:00: heating curve, independent review and the fixes (branch `weather-curve`, not live)
+
+- **Bug, fixed:** Home Assistant (2026.11.3, `automation/entity.py` line 503) renders an automation's top-level `variables` when the trigger fires, before a queued run waits its turn. Away switched on and off within one write left P23 at 0 until the next run (up to 60 min). The guard and the variables are action steps now.
+- **Proof in a disposable Home Assistant 2026.11.3** with a simulated pump (5 s a write), P23 starting at the wanted 27: Away on, off 1 s later: old version ends at 0, new at 27. Run by hand with the curve not filled in: old writes 27, new leaves the value.
+- **The rule live now has the same shape** (`mode: queued`, top-level `variables`): leave Away on for at least 30 s before switching it back.
+- **Alert:** the "changed outside Home Assistant" alert excuses only P23 and P22 after a rule write; a stamp that covered every parameter would hide a change at the app several times a day.
+- **Room reading:** no age limit. The sensor reports on change only; gaps between changes reach 361 min in the record (105 of 506 over 2 h), so a limit would drop good readings. The logbook line gives the age.
+- **Limit of the mild water:** P23 ends at 40, so 38 C is reached up to 17.5 C outside at slope 8, 10 C at slope 6.
+- **`roomhold`** labels "HA curve N": the timeline row `ha_curve` takes a new number at every helper edit, 0 = off.
+- 21 tests, 53 of 53 mutants caught; config check of the final config files passed before these fixes, repeat at the deploy.
+- **Switch-over, replaces the order in the 09:31 entry:** (1) the rule's automation OFF, compressor off, shadow snapshot; (2) deploy, config check, restart, and switch the automation off again (`initial_state: true` turns it on at every start); (3) P23 to the computed value, then slope 8; (4) fill in all seven helpers; (5) automation on, read back the first run, shadow diff, timeline rows. Filling the helpers with the rule on would write from half-filled values.
+- **Back:** automation off, revert the merge, restart, automation off, set the old helpers by hand (base 38, raise 2, room high 24.3, low 23.8, trim 3, Away 25, mild floor target 38 and on), P24 6 first and then P23 38, `ha_curve,0` and a P23 row, automation on. Helpers restored after more than 7 days may start at their minimum (unchecked for YAML helpers).
+
+### 2026-12-26 12:34: A42 watcher armed early; no cold stop yet
+
+- Watcher for the standby valve position (A42) armed 12:32:43 on the Odroid, 24 h, revert to 175 stored (350 P); it read 40 (80 P) at 12:32:47. Armed at midday instead of 20:12 so that it does not depend on the Mac session. Before arming: selftest passed, replays of 12-18 03:20 and 06:28 gave no decision, the forced instant 12-05 00:05 gave a revert (dry).
+- `offdecay` 12-25 12:00 to 12-26 12:30: 34 stops, all at probe 6.0 to 8.0 C, thaw 0 min in each. None is in the 0.5 to 2 C window that judges A42.
+- Shadow 12:31 against 12-25 08:39: one index moved, 118[12] 40 -> 38, the ambient reference point of the heating curve (P23), written by the rule at 07:00:10.
+
+### 2026-12-26 13:59: tooling rebuilt around the watcher and the deploy (owner 13:00 "Do all of it"); no pump write
+
+| Item | Now | Proof |
+|---|---|---|
+| Starting a watch | `param_watch.sh GROUP INDEX REVERT_STORED arm HOURS`, the only way; proofs first, one watcher by lock | 62 end-to-end cases on the Mac and on the Odroid; 59 mutants caught |
+| The 05:00 reboot | user unit `hp-watch.service` goes on with `tools/watch.state`, finishes an interrupted revert | unit started by hand 13:56 ("nothing to resume"), reads the pump from the unit's environment; the real reboot is 12-27 05:00 |
+| A revert or a blind watch | sent to Home Assistant, webhook `heat_pump_watcher` to `script.heat_pump_notify` | test message 13:54:53, automation and script run in the recorder |
+| Decisions | unchanged against the running v6 copy | replay 12-02 12:00 to 12-25 05:30: 32,730 min, 0 reverts, every line equal apart from the wall clock |
+| Deploy | `hp_deploy.sh config / tools / status / rollback` | 30 cases, 45 of 46 mutants caught (the last was a dead line, removed); on the Odroid a broken YAML and an invalid trigger were refused, live file unchanged; one real deploy with restart 13:52 |
+| All checks | `test_all.sh` | 11 of 11 |
+| `CLAUDE.md` | 42 kB to 20 kB; the old text whole in `archive/`, the tool reference in `docs/hp_analyse_reference.md` | live settings table compared with shadow 13:19 |
+
+An independent review found 4 serious faults in the first version (a stop that left a hand-started watcher running, an option that did not reach the unit, "armed"
+read from an old log line, a rollback that reported success after a failed restore); all fixed before anything was installed.
+Instrument lesson: a mutant that removed the "never on the Mac" check let a test watcher read the live Odroid for about 20 s, three times (13:15 to 13:20). It
+was never armed and wrote nothing (shadow 13:19 against 12:31: only P23 38 to 40, the 13:00 rule run). The tests now stub `ssh` and fail the case that calls it.
+Tonight the old v6 copy still guards A42; the unit takes over at the reboot, until 12-28 05:00.

@@ -484,3 +484,25 @@
         name: "Heat pump tariff meters"
         entity_id: sensor.heat_pump_electricity_by_tariff_month_lower
         message: "monthly meters loaded with December's record 2026-12-02 00:00 to 12-17 00:34 (higher 278.42 kWh, lower 391.93 kWh) on top of the count since"
+
+- id: heat_pump_watcher_message
+  alias: "Heat pump: message from the parameter watcher"
+  description: >
+    tools/param_watch.sh on the Odroid posts here (localhost, no token) when it has put a parameter back, when a revert does not land and when
+    a watch cannot go on after a reboot. Nothing in Home Assistant sees those: the factory groups have no entity.
+  initial_state: true
+  mode: queued
+  triggers:
+    - trigger: webhook
+      webhook_id: heat_pump_watcher
+      allowed_methods: [POST]
+      local_only: true
+  conditions:
+    - condition: template
+      value_template: "{{ trigger.data.title is defined and trigger.data.message is defined }}"
+  actions:
+    - action: script.heat_pump_notify
+      data:
+        notification_id: heat_pump_watcher
+        title: "{{ trigger.data.title }}"
+        message: "{{ trigger.data.message }}"

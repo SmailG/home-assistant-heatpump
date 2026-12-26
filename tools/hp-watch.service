@@ -1,0 +1,14 @@
+# User unit of the parameter watcher (user odroid's own systemd, linger on, no root). Installed by tools/hp_deploy.sh tools.
+# It runs `param_watch.sh resume`: at `arm`, and at every boot (the Odroid reboots at 05:00 on odd days). Nothing recorded = it exits at once.
+[Unit]
+Description=Heat pump parameter watcher (tools/param_watch.sh)
+
+[Service]
+Environment=LOCAL=1
+ExecStart=/bin/bash /srv/nvme/docker-apps/homeassistant/tools/param_watch.sh resume
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=60
+
+[Install]
+WantedBy=default.target

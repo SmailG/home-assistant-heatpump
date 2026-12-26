@@ -17,7 +17,7 @@ API = pathlib.Path(sys.argv.pop(1)) if len(sys.argv) > 1 else (
 spec = importlib.util.spec_from_file_location("hp_api", API)
 api = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(api)
-api.CONFIRM_POLL_S, api.CONFIRM_TIMEOUT_S = 0.005, 0.06
+api.CONFIRM_POLL_S, api.CONFIRM_TIMEOUT_S = 0.005, 0.8  # far above LAG_S: at 0.06 a busy machine failed it (12-26)
 
 CODE, DP, P22, P23 = "parameter_group_1", 118, 11, 12
 LAG_S = 0.02
