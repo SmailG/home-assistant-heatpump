@@ -5156,3 +5156,7 @@ A fresh reviewer read commit 2df1bc9 (nothing in the code held a push). Checked 
 ### 2026-12-27 16:14: second review of the after-stop line in `heatcheck`: nothing medium or worse, no figure changes
 
 A fresh reviewer read the fixes of 14:50 (2cc3ad7): the arithmetic is right; 8 of its 37 planted faults had survived the selftest, so "28 of 28" of 14:50 held for that list only. Four selftest cases and a full-line check were added, and the line now prints how many stops the board's mean covers (12-26 20:00 to 12-27 11:25: 20 of 22 stops, mean 0.055 kWh, board 0.003, as before). The 8 survivors and 3 faults in the new text are caught. A missing heat reading is only possible before the sensor's first row: the recorder pull carries the last value forward.
+
+### 2026-12-27 16:45: the standby valve position (A42) at 350 acts: first stop after the write
+
+Compressor stopped 16:40:12; the valve read 136 at 16:42:00 and 350 at 16:42:12 on the merged reading and stayed there to 16:45 (the stop before the write, 16:01, parked at 80). First line of the 16:09 prediction table met. The thaw and Te lines wait for stops at probe 2 C and below.
