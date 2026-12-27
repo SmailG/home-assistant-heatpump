@@ -179,3 +179,6 @@ cet,param,value,source
 2026-12-26 07:00,P23,38,rule heat_pump_tariff_p23_schedule (07:00 run; read back in the shadow 12:31)
 2026-12-26 13:00,P23,40,rule heat_pump_tariff_p23_schedule (13:00 run; shadow 13:20)
 2026-12-26 16:00,P23,38,rule heat_pump_tariff_p23_schedule (16:00 run; recorder 16:00:04)
+2026-12-27 08:07,P23,30,heating curve switch-over; written before the slope; owner go 07:41
+2026-12-27 08:07,P24,8,heating curve switch-over: slope 6 to 8; owner go 07:41
+2026-12-27 08:08,ha_curve,1,heating curve in Home Assistant live: -5 C 46.5; +5 C 40.5; mild 38; tariff shift 2.0; room 24.0; swing 0.4; Away cut 8.5; owner go 07:41

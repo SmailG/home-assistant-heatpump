@@ -4875,3 +4875,20 @@ One fresh reviewer: nothing critical or high, 7 medium, 8 low. Fixed:
 - Frost side: thaw 4.5, 6.0, 8.5, 8.0 min over the four cold stops (04:23 to 06:20), none "never". The 350 chains reached 6.0 to 8.0 at their ends; the position after a defrost is not known for this chain (no defrost in the window before it), so it is not a like-for-like comparison.
 - One defrost (06:54), cost 0.34 kWh el; the interval criterion has no second onset.
 - Whole window: 17 starts in 11.59 h, el/heat 0.411, of ideal 0.463.
+
+### 2026-12-27 08:09: the heating curve is live (owner 07:41 "Yes to both"), and the A42 watch runs until 01-03 07:43
+
+Order of the 12-25 13:00 entry, compressor off (run ended 08:01:48), outdoor 1.0 C, room 24.0 C:
+
+| Time | Step | Read back |
+|---|---|---|
+| 07:43 | old rule off; shadow snapshot; A42 watch stopped and armed again for 168 h | 123[5] 40; "armed" |
+| 08:03 to 08:06 | merge of `weather-curve` deployed (backup 20261227_080308), Home Assistant restarted, rule off again | no new errors in the log |
+| 08:07 | ambient reference point (P23) 38 to 30, then slope (P24) 6 to 8 | DP 118[12], [13]; no side effects |
+| 08:08 | seven helpers filled in, -5 C water last; rule on, run by hand | P23 stays 30 (30 wanted) |
+| 08:08:31 / 08:08:52 | Away on / off | P23 19 / 30 (Sunday, lower tariff) |
+
+- Shadow before against after: DP 118[12] and [13] only.
+- Water target at 1.0 C: 42.2 before (6/38), 43.2 now (8/30).
+- Unproven on the pump: a higher-tariff block (first 12-28 07:00), Away in one, the 07:00 / 13:00 / 16:00 / 22:00 runs.
+- Predictions stand as written in the 12-25 09:31 and 09:46 entries. Way back: the 12-25 13:00 entry.

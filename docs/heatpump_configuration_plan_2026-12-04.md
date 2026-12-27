@@ -212,7 +212,7 @@ metric is unaffected.
    days. Measure it; do not quote it.
 7. **Factory steps (one change at a time, log judged between; state 2026-12-07 18:55):** F1, F3, F3b, F4 and F6 are done and F2 is judged (findings 12-07 18:55)
    (step table and queue: tracker § The plan, rethought). **Live:** R12 35 (since 12-05 08:41), A33 80, bands 02/04 limits 80, 0x0061 70
-   (binding valve floor 80), A01 25 s, A17 200 (12-07 12:00), band 02 opening 200 (A16, 12-16 08:40; 260 from 12-07 12:18), frequency points 9 / 10 45 / 65 (12-16 08:45), D06 70, in/out compensation −0.6, P24 6, P23 by the HA rule since 12-16 07:56 (tracker item 26), P01 5 (12-09 08:55).
+   (binding valve floor 80), A01 25 s, A17 200 (12-07 12:00), band 02 opening 200 (A16, 12-16 08:40; 260 from 12-07 12:18), frequency points 9 / 10 45 / 65 (12-16 08:45), D06 70, in/out compensation −0.6, P24 8 with P23 by the hourly heating curve since 12-27 08:08, P01 5 (12-09 08:55).
    A33 stands at 80 because 70 gave the hottest defrost recovery (margin 24 K, 12-05 18:14) and 76 gave no measurable gain (findings 12-06 23:12).
    One staged watcher (`archive/f2_trial.sh`: last change reverted first, 20-min defrost exclusion) replaced the two parallel watchers that
    aborted everything at 12-05 18:23 (findings 18:23, 18:55); the A16 watcher (`param_watch.sh parameter_group_4 19 130`) ran on the Odroid until 12-17 04:38 (reboot, no revert), and the next write gets its own.
@@ -240,6 +240,6 @@ metric is unaffected.
 - P08 = 1: which sensors it offsets (reference doc, § Settings).
 - The restart rule (target − P01 − 1) is measured at P01 = 2, 3 and 5; what P01 = 8 would give is not.
 - Capacity 25–30 % below the datasheet table at 40 and 70 Hz: cause unknown, gauge check pending (tracker item 15).
-- Comfort: the curve is P24 6 with P23 written by the HA rule since 12-16 07:56; the room by probe band over three nights, OFF hours left out, decides the next step (tracker items 3, 4, 26).
+- Comfort: the curve is P24 8 with P23 written by the hourly heating curve since 12-27 08:08; the room by probe band over three nights, OFF hours left out, decides the next step (tracker items 3, 4, 26).
 - At its old position the ambient probe read 8–13 K high after a sunny off period and drove band choice, curve target and the P14 defrost rule; the owner moved it to the shaded intake side at 12-08 12:54 and reseated it about 18:25 (tracker item 17, findings 12-07 12:20, 17:00, 12-08 13:00, 18:30).
 - The meaning of the factory entries named in § C.
