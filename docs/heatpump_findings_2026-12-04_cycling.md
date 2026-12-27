@@ -5160,3 +5160,7 @@ A fresh reviewer read the fixes of 14:50 (2cc3ad7): the arithmetic is right; 8 o
 ### 2026-12-27 16:45: the standby valve position (A42) at 350 acts: first stop after the write
 
 Compressor stopped 16:40:12; the valve read 136 at 16:42:00 and 350 at 16:42:12 on the merged reading and stayed there to 16:45 (the stop before the write, 16:01, parked at 80). First line of the 16:09 prediction table met. The thaw and Te lines wait for stops at probe 2 C and below.
+
+### 2026-12-27 22:17: owner on the base-plate cable: no ice, and it runs into the drain pipe
+
+**Owner 22:17:** "No ice, that what the heater is for, i is a selfregulating cable heater and it goes 10-20cm into the drain pipe". So the cable protects the pan and the start of the drain, and it has worked with the board switching it. This supports the decision of 16:11: no relay, the cable stays as it is. A relay that cut it in the cold would risk the drain outlet too (inference, not tested). Tracker item 27 is closed.
