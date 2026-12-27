@@ -1,4 +1,7 @@
 title: Heat pump
+# Three views (owner 2026-12-27: "The UI is getting quite complex"): Overview = what is looked at and changed day to day, Charts = history,
+# Settings = the heating curve's values, pump settings and technical status. Left out on purpose: the heating target (P05) does nothing while the
+# curve (P22) is on, and the heating curve rule switches P22 back on; P23 is shown without buttons because the rule overwrites it every hour.
 views:
   - title: Overview
     path: overview
@@ -6,158 +9,56 @@ views:
     max_columns: 4
     dense_section_placement: true
     sections:
-      # One full-width section: tiles flow 8/6/4/2 per row as the screen narrows,
-      # and every card in a row has the same height, so no gaps open up.
+      # One full-width section: tiles flow 8/6/4/2 per row as the screen narrows, so no gaps open up.
       - type: grid
         column_span: 4
         cards:
           - type: heading
-            heading: Now
+            heading: "Now"
             icon: mdi:heat-pump-outline
-          - {type: tile, entity: sensor.heat_pump_cop, name: COP, icon: mdi:gauge}
-          - {type: tile, entity: sensor.heat_pump_compressor_frequency_best, name: Compressor, icon: mdi:sine-wave}
-          - {type: tile, entity: sensor.heat_pump_heat_output, name: Heat output, icon: mdi:fire}
-          - {type: tile, entity: sensor.heat_pump_electrical_power_best, name: Power in, icon: mdi:flash}
+          - {type: tile, entity: sensor.wifi_t_h_temperature, name: Indoor, icon: mdi:home-thermometer-outline}
+          - {type: tile, entity: sensor.heat_pump_ambient_best, name: Outdoor, icon: mdi:sun-thermometer-outline}
+          - {type: tile, entity: sensor.heat_pump_curve_target, name: Water target, icon: mdi:thermometer-auto}
           - {type: tile, entity: sensor.heat_pump_water_outlet_best, name: Flow temp, icon: mdi:thermometer-chevron-up}
           - {type: tile, entity: sensor.heat_pump_water_inlet_best, name: Return temp, icon: mdi:thermometer-chevron-down}
-          - {type: tile, entity: sensor.heat_pump_ambient_best, name: Outdoor, icon: mdi:sun-thermometer-outline}
-          - {type: tile, entity: sensor.wifi_t_h_temperature, name: Indoor, icon: mdi:home-thermometer-outline}
-
-          - type: heading
-            heading: Today
-            icon: mdi:calendar-today
-          - {type: tile, entity: sensor.heat_pump_cop_today, name: COP today, icon: mdi:gauge}
-          - {type: tile, entity: sensor.heat_pump_electricity_today, name: Electricity, icon: mdi:flash}
-          - {type: tile, entity: sensor.heat_pump_heat_today, name: Heat delivered, icon: mdi:fire}
+          - {type: tile, entity: sensor.heat_pump_heat_output, name: Heat output, icon: mdi:fire}
+          - {type: tile, entity: sensor.heat_pump_electrical_power_best, name: Power in, icon: mdi:flash}
+          - {type: tile, entity: sensor.heat_pump_cop, name: COP, icon: mdi:gauge}
+          - {type: tile, entity: sensor.heat_pump_cycle_status, name: Cycle, icon: mdi:sync, grid_options: {columns: 12}}
+          - {type: tile, entity: sensor.heat_pump_defrost_status, name: Defrost, icon: mdi:snowflake-melt, grid_options: {columns: 12}}
           - {type: tile, entity: sensor.heat_pump_faults, name: Faults, icon: mdi:alert-octagon-outline}
-          - {type: tile, entity: sensor.heat_pump_fault_code, name: Fault detail code, icon: mdi:alert-circle-outline}
+          - {type: tile, entity: select.heat_pump_electricity_by_tariff, name: Tariff now, icon: mdi:clock-outline, tap_action: {action: more-info}}
 
           - type: heading
-            heading: "Tariff (EPBiH two-rate; lower 13-16 and 22-07 Mon-Sat, all Sunday)"
-            icon: mdi:cash-clock
-          - {type: tile, entity: select.heat_pump_electricity_by_tariff, name: Block now, icon: mdi:clock-outline, tap_action: {action: more-info}}
-          - {type: tile, entity: sensor.heat_pump_electricity_by_tariff_higher, name: Higher tariff since 12-02, icon: mdi:flash-triangle-outline}
-          - {type: tile, entity: sensor.heat_pump_electricity_by_tariff_lower, name: Lower tariff since 12-02, icon: mdi:flash-outline}
-          - {type: tile, entity: sensor.heat_pump_lower_tariff_share_since_12_02, name: Lower-tariff share, icon: mdi:percent-outline}
-          - {type: tile, entity: sensor.heat_pump_electricity_cost_since_12_02, name: Cost since 12-02 (energy only), icon: mdi:cash}
-          - {type: tile, entity: sensor.heat_pump_electricity_by_tariff_month_higher, name: Higher tariff this month, icon: mdi:flash-triangle-outline}
-          - {type: tile, entity: sensor.heat_pump_electricity_by_tariff_month_lower, name: Lower tariff this month, icon: mdi:flash-outline}
-
-          - type: heading
-            heading: Cycle
-            icon: mdi:sync
-          - {type: tile, entity: binary_sensor.heat_pump_compressor_running, name: Compressor, icon: mdi:engine-outline}
-          - {type: tile, entity: sensor.heat_pump_cycle_status, name: Cycle, grid_options: {columns: 12}}
-          - {type: tile, entity: sensor.heat_pump_starts_last_hour, name: Starts last hour, icon: mdi:restart}
-          - {type: tile, entity: sensor.heat_pump_defrost_status, name: Defrost, grid_options: {columns: 12}}
-          - {type: tile, entity: binary_sensor.hp_rs485_sniffer_bus_heating_electric_heater, name: Backup heater, icon: mdi:radiator}
-          - {type: tile, entity: binary_sensor.hp_rs485_sniffer_bus_chassis_base_plate_heater, name: Base-plate heater, icon: mdi:heating-coil}
-          - {type: tile, entity: binary_sensor.hp_rs485_sniffer_bus_crankcase_heater, name: Crankcase heater, icon: mdi:heating-coil}
-          - {type: tile, entity: sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute, name: Bus link (replies/min), icon: mdi:lan-connect}
-
-          - type: heading
-            heading: Controls
+            heading: "Controls"
             icon: mdi:tune-variant
           - type: tile
-            entity: select.heat_pump_frequency_mode
-            name: Frequency mode
-            features: [{type: select-options}]
-          - type: tile
-            entity: select.heat_pump_operating_mode
-            name: Operating mode
-            features: [{type: select-options}]
-          - type: tile
-            entity: switch.stan_katanga_hvac_switch
-            name: Heat pump
-            icon: mdi:power
-            tap_action: {action: toggle}
-            features: [{type: toggle}]
-          - type: tile
-            entity: number.heat_pump_curve_ambient_point_p23
-            name: P23 now (set by the heating curve)
-            icon: mdi:home-thermometer
-            features: [{type: numeric-input, style: buttons}]
-          - type: heading
-            heading: "Heating curve: water by outdoor temperature (hourly; change these, not P23)"
-            icon: mdi:chart-bell-curve-cumulative
-          - type: tile
-            entity: input_number.heat_pump_water_at_minus_5
-            name: "Water at -5 °C outside"
-            icon: mdi:snowflake-thermometer
-            features: [{type: numeric-input, style: slider}]
-            grid_options: {columns: 12}
-          - type: tile
-            entity: input_number.heat_pump_water_at_plus_5
-            name: "Water at +5 °C outside"
-            icon: mdi:thermometer
-            features: [{type: numeric-input, style: slider}]
-            grid_options: {columns: 12}
-          - type: tile
-            entity: input_number.heat_pump_water_mild
-            name: "Mild weather: water never under"
-            icon: mdi:thermometer-chevron-up
-            features: [{type: numeric-input, style: slider}]
-            grid_options: {columns: 12}
-          - type: tile
             entity: input_number.heat_pump_room_target
-            name: "Room target (corrects the water by up to 2 °C)"
+            name: "Room target"
             icon: mdi:home-thermometer
-            features: [{type: numeric-input, style: slider}]
-            grid_options: {columns: 12}
-          - type: tile
-            entity: input_number.heat_pump_tariff_shift
-            name: "Tariff: water this much warmer before, cooler during"
-            icon: mdi:swap-vertical
-            features: [{type: numeric-input, style: slider}]
-            grid_options: {columns: 12}
-          - type: tile
-            entity: input_number.heat_pump_room_swing
-            name: "Tariff: room may be this much warmer before, cooler during"
-            icon: mdi:home-thermometer-outline
             features: [{type: numeric-input, style: slider}]
             grid_options: {columns: 12}
           - type: tile
             entity: input_boolean.heat_pump_away
             name: "Away: heats only in the lower tariff"
             icon: mdi:bag-suitcase
-            tap_action: {action: toggle}
             features: [{type: toggle}]
             grid_options: {columns: 12}
           - type: tile
-            entity: input_number.heat_pump_away_cut
-            name: "Away: water this much lower"
-            icon: mdi:thermometer-low
-            features: [{type: numeric-input, style: slider}]
-            grid_options: {columns: 12}
-          - type: tile
-            entity: input_datetime.heat_pump_last_ha_write
-            name: Last write from Home Assistant
-            icon: mdi:calendar-check
-            tap_action: {action: more-info}
+            entity: switch.stan_katanga_hvac_switch
+            name: "Heat pump on / off"
+            icon: mdi:power
+            features: [{type: toggle}]
             grid_options: {columns: 12}
 
           - type: heading
-            heading: Heating curve and cycling
-            icon: mdi:chart-bell-curve-cumulative
-          - type: tile
-            entity: switch.heat_pump_heating_curve_p22
-            name: Heating curve (P22)
-            tap_action: {action: toggle}
-            features: [{type: toggle}]
-          - {type: tile, entity: sensor.heat_pump_curve_target, name: Curve target now, icon: mdi:thermometer-auto}
-          - type: tile
-            entity: number.heat_pump_heating_target
-            name: Heating target (P05)
-            features: [{type: numeric-input, style: buttons}]
-          - type: tile
-            entity: number.heat_pump_curve_slope_p24
-            name: Curve slope ×0.1 (P24)
-            features: [{type: numeric-input, style: buttons}]
-          - type: tile
-            entity: number.heat_pump_restart_differential_p01
-            name: Restart differential (P01)
-            features: [{type: numeric-input, style: buttons}]
-          - {type: tile, entity: sensor.heat_pump_electricity_per_degree_day, name: kWh per degree-day, icon: mdi:scale-balance}
+            heading: "Today"
+            icon: mdi:calendar-today
+          - {type: tile, entity: sensor.heat_pump_cop_today, name: COP today, icon: mdi:gauge}
+          - {type: tile, entity: sensor.heat_pump_electricity_today, name: Electricity, icon: mdi:flash}
+          - {type: tile, entity: sensor.heat_pump_heat_today, name: Heat delivered, icon: mdi:fire}
+          - {type: tile, entity: sensor.heat_pump_electricity_cost_since_12_02, name: Cost since 12-02 (energy only), icon: mdi:cash}
+          - {type: tile, entity: sensor.heat_pump_lower_tariff_share_since_12_02, name: Lower-tariff share, icon: mdi:percent-outline}
 
       - type: grid
         column_span: 4
@@ -166,6 +67,12 @@ views:
             title: Compare parameters
             grid_options: {columns: full}
 
+  - title: Charts
+    path: charts
+    type: sections
+    max_columns: 4
+    dense_section_placement: true
+    sections:
       # History sections are one column each, so they tile at any width.
       - type: grid
         cards:
@@ -286,3 +193,104 @@ views:
             hours_to_show: 24
             entities: [{entity: sensor.heat_pump_pump_actual_best, name: Pump speed}]
             grid_options: {columns: full}
+
+  - title: Settings
+    path: settings
+    type: sections
+    max_columns: 4
+    dense_section_placement: true
+    sections:
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: "Heating curve: water by outdoor temperature (used every hour)"
+            icon: mdi:chart-bell-curve-cumulative
+          - type: tile
+            entity: input_number.heat_pump_water_at_minus_5
+            name: "Water at -5 °C outside"
+            icon: mdi:snowflake-thermometer
+            features: [{type: numeric-input, style: slider}]
+            grid_options: {columns: 12}
+          - type: tile
+            entity: input_number.heat_pump_water_at_plus_5
+            name: "Water at +5 °C outside"
+            icon: mdi:thermometer
+            features: [{type: numeric-input, style: slider}]
+            grid_options: {columns: 12}
+          - type: tile
+            entity: input_number.heat_pump_water_mild
+            name: "Lowest water in mild weather"
+            icon: mdi:thermometer-chevron-up
+            features: [{type: numeric-input, style: slider}]
+            grid_options: {columns: 12}
+          - type: tile
+            entity: input_number.heat_pump_tariff_shift
+            name: "Tariff: water warmer before, cooler during"
+            icon: mdi:swap-vertical
+            features: [{type: numeric-input, style: slider}]
+            grid_options: {columns: 12}
+          - type: tile
+            entity: input_number.heat_pump_room_swing
+            name: "Tariff: room warmer before, cooler during"
+            icon: mdi:home-thermometer-outline
+            features: [{type: numeric-input, style: slider}]
+            grid_options: {columns: 12}
+          - type: tile
+            entity: input_number.heat_pump_away_cut
+            name: "Away: water this much lower"
+            icon: mdi:thermometer-low
+            features: [{type: numeric-input, style: slider}]
+            grid_options: {columns: 12}
+
+          - type: heading
+            heading: "Pump settings"
+            icon: mdi:tune-variant
+          - type: tile
+            entity: select.heat_pump_frequency_mode
+            name: "Frequency mode"
+            icon: mdi:sine-wave
+            features: [{type: select-options}]
+            grid_options: {columns: 12}
+          - type: tile
+            entity: select.heat_pump_operating_mode
+            name: "Operating mode"
+            icon: mdi:heat-pump-outline
+            features: [{type: select-options}]
+            grid_options: {columns: 12}
+          - type: tile
+            entity: number.heat_pump_restart_differential_p01
+            name: "Restart differential (P01)"
+            icon: mdi:thermometer-lines
+            features: [{type: numeric-input, style: buttons}]
+            grid_options: {columns: 12}
+          - type: tile
+            entity: number.heat_pump_curve_slope_p24
+            name: "Curve slope ×0.1 (P24)"
+            icon: mdi:slope-uphill
+            features: [{type: numeric-input, style: buttons}]
+            grid_options: {columns: 12}
+
+          - type: heading
+            heading: "Status"
+            icon: mdi:information-outline
+          - {type: tile, entity: number.heat_pump_curve_ambient_point_p23, name: P23 (set by the curve), icon: mdi:chart-bell-curve, tap_action: {action: more-info}}
+          - {type: tile, entity: switch.heat_pump_heating_curve_p22, name: Pump curve (P22), icon: mdi:chart-bell-curve-cumulative, tap_action: {action: more-info}, icon_tap_action: {action: more-info}}
+          - {type: tile, entity: input_datetime.heat_pump_last_ha_write, name: Last write from Home Assistant, icon: mdi:calendar-check, tap_action: {action: more-info}, grid_options: {columns: 12}}
+          - {type: tile, entity: binary_sensor.heat_pump_compressor_running, name: Compressor, icon: mdi:engine-outline}
+          - {type: tile, entity: sensor.heat_pump_compressor_frequency_best, name: Compressor speed, icon: mdi:sine-wave}
+          - {type: tile, entity: sensor.heat_pump_starts_last_hour, name: Starts last hour, icon: mdi:restart}
+          - {type: tile, entity: sensor.heat_pump_fault_code, name: Fault detail code, icon: mdi:alert-circle-outline}
+          - {type: tile, entity: binary_sensor.hp_rs485_sniffer_bus_heating_electric_heater, name: Backup heater, icon: mdi:radiator}
+          - {type: tile, entity: binary_sensor.hp_rs485_sniffer_bus_chassis_base_plate_heater, name: Base-plate heater, icon: mdi:heating-coil}
+          - {type: tile, entity: binary_sensor.hp_rs485_sniffer_bus_crankcase_heater, name: Crankcase heater, icon: mdi:heating-coil}
+          - {type: tile, entity: sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute, name: Bus link (replies/min), icon: mdi:lan-connect}
+          - {type: tile, entity: sensor.heat_pump_electricity_per_degree_day, name: kWh per degree-day, icon: mdi:scale-balance}
+
+          - type: heading
+            heading: "Tariff (lower 13-16 and 22-07 Mon-Sat, all Sunday)"
+            icon: mdi:cash-clock
+          - {type: tile, entity: sensor.heat_pump_electricity_by_tariff_month_higher, name: Higher tariff this month, icon: mdi:flash-triangle-outline}
+          - {type: tile, entity: sensor.heat_pump_electricity_by_tariff_month_lower, name: Lower tariff this month, icon: mdi:flash-outline}
+          - {type: tile, entity: sensor.heat_pump_electricity_by_tariff_higher, name: Higher tariff since 12-02, icon: mdi:flash-triangle-outline}
+          - {type: tile, entity: sensor.heat_pump_electricity_by_tariff_lower, name: Lower tariff since 12-02, icon: mdi:flash-outline}
