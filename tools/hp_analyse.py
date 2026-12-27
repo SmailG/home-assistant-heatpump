@@ -32,7 +32,7 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              and Tuya rows apart: n, median difference kW, share of rows reading under / over the computed value. A
                                              one-sided share on the bus rows is a bias of the board's heat reading (candidate G); Tuya rows are the control.
                                              Then the off periods by minutes since the stop: raw split (the sensors' offset, what C10 cancels) and heat_output
-                                             Last line: heat still passed to the water in the first 5 min after a stop, kWh per stop, with and without its first grid row
+                                             Then one line: heat still passed to the water in the first 5 min after a stop, kWh per stop, with and without its first grid row
   tools/hp_analyse.py boost    FROM TO        boost samples (>= 64 Hz, valve < 440) by valve bucket x minutes since the last defrost onset: n, COP, SH, discharge
   tools/hp_analyse.py rises    FROM TO        mid-run rises (>= 55 Hz after the run first reached the floor) and what followed within 15 min
                                              (defrost onset / stop / continues), then every defrost onset classed by what preceded it
@@ -1335,14 +1335,14 @@ def poststop_heat(rows):
 def cmd_poststop(rows):
     d = poststop_heat(rows)
     if not d:
-        print("# heat after a stop: no bus-live stop long enough")
+        print(f"# heat after a stop: 0 of {len(off_periods(rows))} stops usable (off the bus, without flow, a missing temperature, or too short to read the offset)")
         return
     k, board = [x["kwh"] for x in d], [x["board"] for x in d if x["board"] is not None]
     print(f"heat still passed to the water in the first {POSTSTOP_MIN} min after a stop, kWh per stop: n {len(k)} of {len(off_periods(rows))} stops, mean {st.mean(k):.3f}, median {st.median(k):.3f}, "
           f"min {min(k):.3f}, max {max(k):.3f}; without its first {GRID} s row: mean {st.mean([x['kwh'] - x['first'] for x in d]):.3f}; "
-          f"counted by the board: mean {f'{st.mean(board):.3f}' if board else '-'}")
-    print(f"# flow x (outlet - inlet - the stop's own median split from minute {POSTSTOP_OFFSET_MIN} on) x 1.163. Left out: a stop off the bus, without flow or with a missing "
-          f"temperature in its first {POSTSTOP_MIN} min, or with fewer than 3 good rows from minute {POSTSTOP_OFFSET_MIN} on")
+          f"counted by the board: mean {f'{st.mean(board):.3f}' if board else '-'} (n {len(board)})")
+    print(f"# flow x (outlet - inlet - the stop's own median split from minute {POSTSTOP_OFFSET_MIN} on) x 1.163. Left out: a stop off the bus, with a flow under 1 m3/h or a missing "
+          f"temperature in its first {POSTSTOP_MIN} min, or with fewer than 3 good rows from minute {POSTSTOP_OFFSET_MIN} on; a stop with no later start in the window is not counted at all")
 
 
 def cmd_heatcheck(rows, T, onsets):
@@ -2527,10 +2527,16 @@ def selftest():
         and poststop_heat([(t, dict(r, heat_output=None) if k == 12 else r) for k, (t, r) in enumerate(Hp)])[0]["board"] is None)
     H5 = H3[:100] + [(t + 3000, dict(r, water_outlet=40.5)) if r["compressor_frequency"] == 0 else (t + 3000, r) for t, r in H3[:50]] + [hprow(k, 40, 3.0) for k in range(150, 160)]
     chk("poststop prints n of all stops, then mean, median, min, max, the mean without the first row and the board's mean",
-        "n 2 of 3 stops, mean 0.141, median 0.141, min 0.039, max 0.242; without its first 30 s row: mean 0.107; counted by the board: mean 0.033" in captured(cmd_poststop, H3)
-        and "n 3 of 3 stops, mean 0.094, median 0.039, min 0.000, max 0.242;" in captured(cmd_poststop, H5))
+        "n 2 of 3 stops, mean 0.141, median 0.141, min 0.039, max 0.242; without its first 30 s row: mean 0.107; counted by the board: mean 0.033 (n 2)" in captured(cmd_poststop, H3) and "no later start in the window" in captured(cmd_poststop, H3)
+        and "n 3 of 3 stops, mean 0.094, median 0.039, min 0.000, max 0.242; without its first 30 s row: mean 0.071; counted by the board: mean 0.044 (n 3)" in captured(cmd_poststop, H5))
+    H6 = [(t, dict(r, heat_output=None)) if t == 60 * 30 else (t, r) for t, r in H5]
+    chk("poststop: a stop without a board figure stays in n and leaves the board's mean", all(x in captured(cmd_poststop, H6) for x in ("n 3 of 3 stops", "counted by the board: mean 0.067 (n 2)")))
+    chk("poststop: a heat reading missing on the first row takes the board figure away", poststop_heat([(t, dict(r, heat_output=None) if k == 10 else r) for k, (t, r) in enumerate(Hp)])[0]["board"] is None)
+    H7 = [(t, dict(r, water_outlet=42.5)) if t == 10 * 30 else (t, r) for t, r in H3]
+    chk("poststop: first is the row at minute 0, not the second or the largest", abs(poststop_heat(H7)[0]["first"] - 2 * 2.0 * u) < 1e-9)
+    chk("poststop: rows before the first bus reading leave the stop out", poststop_heat([(t, {a: b for a, b in r.items() if a != BUS_LIVE}) for t, r in Hp]) == [])
     chk("poststop: no board figure prints -, no stop says so", "counted by the board: mean -" in captured(cmd_poststop, [(t, dict(r, heat_output=None)) for t, r in Hp])
-        and "no bus-live stop" in captured(cmd_poststop, []))
+        and "0 of 0 stops usable" in captured(cmd_poststop, []) and "0 of 1 stops usable" in captured(cmd_poststop, [(t, dict(r, **{BUS_LIVE: 0})) for t, r in Hp]))
     chk("heatcheck off: mean and median each stand in their own column",
         any(l.split() == ["0-3", "min", "bus", "4", "0.50", "0.40", "0.75", "0.00", "75"] for l in captured(cmd_heatcheck_off, He).splitlines()))
     chk("hydro_ideal: electricity-weighted ideal and heat / ideal heat; '-' on no samples",
