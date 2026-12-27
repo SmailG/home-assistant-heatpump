@@ -4924,3 +4924,40 @@ Independent review of 22 commits: nothing critical or high, 3 medium, 10 low.
 
 - Up to 04:00 only the lift changed. After it the lift again, and one defrost (06:54, 0.34 kWh el; its run read COP 1.30); the other runs of that window read of ideal 0.44 to 0.48.
 - **Not the new heating curve:** it is live since 08:08; the fall was complete by then. Its water target is 1.0 K above the old one at 1 C outside; one run so far (08:17, of ideal 0.451), no verdict.
+
+### 2026-12-27 09:44: is COP 2.19 at 0 to 1 C low against the record? (owner 09:41: "I think historically we had better values, please check")
+
+`room` for the hours with the probe at 0 to 1.5, `window` over each such stretch (whole runs, COP = 1 / el/heat over all hours), `defrosts` for the onsets.
+
+| Stretch | Starts | Defrosts | COP | Outlet C | Of ideal |
+|---|---|---|---|---|---|
+| 12-05 12:00 to 18:00 | 8 | 0 | 1.94 | 46.7 | 0.413 |
+| 12-06 09:00 to 12-07 03:00 | 26 | 2 | 1.98 | 46.2 | 0.416 |
+| 12-08 19:00 to 12-09 02:00 | 15 | 0 | 2.20 | 45.3 | 0.463 |
+| 12-09 02:00 to 09:00 | 12 | 1 | 2.08 | 46.2 | 0.435 |
+| 12-10 01:00 to 09:00 | 14 | 0 | 2.36 | 45.1 | 0.469 |
+| 12-12 04:00 to 10:00 | 9 | 1 | 2.22 | 44.9 | 0.446 |
+| 12-12 19:00 to 23:00 | 7 | 0 | 2.29 | 45.2 | 0.477 |
+| 12-16 01:00 to 08:00 | 11 | 1 | 2.12 | 44.6 | 0.430 |
+| 12-17 02:00 to 09:00 | 10 | 1 | 2.23 | 45.2 | 0.457 |
+| 12-17 22:00 to 12-18 08:00 | 15 | 1 | 2.23 | 45.5 | 0.460 |
+| **12-27 04:00 to 09:40** | 9 | 1 | **2.20** | 44.4 | 0.443 |
+
+The same without the hour of the defrost:
+
+| Stretch | Starts | COP | Outlet C | Of ideal |
+|---|---|---|---|---|
+| 12-09 02:00 to 06:10 | 7 | 2.21 | 46.5 | 0.471 |
+| 12-12 04:00 to 07:50 | 6 | 2.33 | 45.1 | 0.475 |
+| 12-16 01:00 to 04:35 | 6 | 2.20 | 44.9 | 0.457 |
+| 12-16 05:30 to 08:00 | 4 | 2.17 | 44.9 | 0.446 |
+| 12-17 05:15 to 09:00 | 5 | 2.25 | 44.8 | 0.464 |
+| 12-17 22:00 to 12-18 02:50 | 7 | 2.32 | 45.8 | 0.483 |
+| 12-18 04:00 to 07:55 | 5 | 2.25 | 45.6 | 0.473 |
+| **12-27 04:00 to 06:30** (old curve) | 4 | **2.29** | 44.4 | 0.471 |
+| **12-27 07:38 to 09:50** (new curve from 08:08) | 4 | **2.25** | 45.2 | 0.467 |
+
+- Better stretches exist: 2.36 on 12-10 (no defrost, probe mostly 1.0 to 1.5), 2.29 on 12-12 evening (no defrost). Since 12-10 the range is 2.12 to 2.36 with defrosts as they fell, 2.17 to 2.36 without them. Today is inside both.
+- The 2.19 of the entry before covers 4 h with one defrost in it; the same morning without that hour reads 2.25 to 2.29.
+- 12-27 is the first stretch at 0 to 1 C with the standby valve position (A42) at 80: no loss and no gain visible against 12-16 to 12-18 (four runs a part: a check, not a verdict).
+- The live COP reading is higher than these: `frost` reads 2.4 to 2.8 at 15 to 30 min into a run at this probe since 12-09, against 2.2 to 2.5 at 8 to 15 min.
