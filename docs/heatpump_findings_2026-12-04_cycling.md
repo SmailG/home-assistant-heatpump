@@ -5119,3 +5119,36 @@ A fresh reviewer read commit 2df1bc9 (nothing in the code held a push). Checked 
 - More than half sits in the first row. `trace` 12-27 10:52: the raw split falls 3.5, 2.1, 1.0 K at 0, 12 and 24 s after the stop. The grid meets that fall at a random point, so the mean over many stops is about right and one stop is not. The bus publishes every 12 s, which can overstate it by up to about 0.01 kWh.
 - "A floor" is withdrawn. Uncounted by the board: 0.046 to 0.052 kWh a stop. The reading of 11:28 (most of the apparent loss at a start may come back) stays a reading.
 - Tool: 28 of 28 planted faults caught (the first five cases had let about a dozen through); a missing heat reading no longer counts as 0. Not adopted: a guard for a recorder stall at a stop, which has not occurred (the largest stop reads 0.101, a stall would read about 0.5).
+
+### 2026-12-27 16:09: decision to put the standby valve position (A42) back to 350 (factory), predictions before the write
+
+**Go:** owner 14:35 "yes, you can move it back to factory 350" (with the question whether to wait for a colder night), owner 16:07 "Consult with advisor and make decisions yourself". The advisor read the whole record and says today: a later write would fall inside the five weekdays on which the heating curve is judged (they start 12-28 07:00), and the next night below zero gives the missing baseline at 350.
+
+**Why:** at 80 no benefit on 9 stops at probe 0.5 to 2 C (11:28) and a hint of harm (14:50). 350 is the factory value, so no watcher follows; the one that guards 80 is stopped first.
+
+**Second change in 24 h** (the curve switch-over was 08:07). What each is judged on: the curve on the water mean and the room by probe band (`room`, `window`); A42 only on the off periods (`offdecay` at probe 2 C and below). Limit: the stops at 80 ran almost all under the old curve (slope 6), the new baseline at 350 runs under slope 8 with water about 1 K warmer at 1 C, so compare thaw at the same probe and position and name the curve.
+
+| read at | if 80 was the cause | if it was that night |
+|---|---|---|
+| the first stop after the write: valve on the bus | parks near 350 (else the write did not act) | same |
+| thaw, stops 1 to 4 after a defrost, probe 0.5 to 2 C | back to 4.0 to 6.0 min | stays at 5.0 to 7.0 min |
+| Te - ambient, minutes 3 to 15 after a stop | no fall | a fall of about 0.3 K |
+
+**After it:** the next night below zero is the baseline at 350; one watched night at 80 follows only if that baseline leaves a question worth it. That second test is the owner's decision.
+
+### 2026-12-27 16:11: standby valve position (A42) written back to 350; the frost also thaws in stops at 0 C air, so no cable relay
+
+**Write 16:09:** DP 123[5] 40 -> 175 by `param_write.py`, compressor off since 16:01, valve parked at 80, probe 3.5 to 4.0 C. Landed and read back; no other index of DP 118-124, 126 moved. The watcher was stopped first (nothing recorded, so a reboot resumes nothing); none is armed, 350 is the factory value. After a `stop` systemd shows the unit as `failed`: the script ends with 143 on the stop signal; the unit stays enabled.
+
+**Does the coil thaw in a stop when the air is at or below zero?** (`offdecay --probe -8 0`, every recorded stop; "left 0 C" = the coil read above 0.25 C before the next start)
+
+| probe C | new probe place, 12-08 13:00 to 12-27 16:00 | old place, 12-04 to 12-08 12:00 |
+|---|---|---|
+| about 0 | 29 of 29, median 7.0 min (stops 17 min) | 37 of 63, 8.5 min (stops 10.5 min) |
+| about -1 | 2 of 3 | 9 of 28 |
+| about -2 | 0 of 1 | 5 of 9 |
+| -3 and below | none | 2 of 6 |
+
+- At air of about 0 C the frost on the coil melts in every long enough stop, so meltwater can reach the pan outside a defrost. How much of it, and whether it would freeze there without the cable, is unchecked. A stop that did not leave 0 C may still have melted some: the reading stands at 0 while ice melts.
+- **So a timer relay started by the defrost output (option A of 14:43) is out:** it would leave the cable cold in those stops. What remains is heating in stops and after defrosts, about 1.2 kWh a cold day (14:43), at the price used there about 0.16 KM, so roughly 10 KM over 60 cold days (own arithmetic). That does not pay for a relay fitted by an electrician outdoors (their price unchecked), and adds a part whose failure lets the pan freeze.
+- **Decision:** no relay; the cable stays on the board's chassis output, which switches it on by itself at about 2 C and below. Owner 14:35 had wanted a relay before this reading; the question is put back to the owner with the figures.

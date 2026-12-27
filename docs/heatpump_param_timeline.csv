@@ -182,3 +182,4 @@ cet,param,value,source
 2026-12-27 08:07,P23,30,heating curve switch-over; written before the slope; owner go 07:41
 2026-12-27 08:07,P24,8,heating curve switch-over: slope 6 to 8; owner go 07:41
 2026-12-27 08:08,ha_curve,1,heating curve in Home Assistant live: -5 C 46.5; +5 C 40.5; mild 38; tariff shift 2.0; room 24.0; swing 0.4; Away cut 8.5; owner go 07:41
+2026-12-27 16:09,A42,350,standby park (0x0062; DP 123[5]) 80 -> 350 factory (40 -> 175 stored) by param_write.py; no benefit and a hint of slower thaw at 80 (findings 12-27 11:28; 14:50); watcher stopped first; owner 14:35 'yes; you can move it back to factory 350' and 16:07 'make decisions yourself'
