@@ -151,7 +151,7 @@ cd docs && esphome upload heatpump_rs485_sniffer.yaml --device hp-rs485-sniffer.
 - `weather.home` in the recorder holds current conditions only (no forecast attributes): "will tonight reach −5" is judged from the probe trend and the owner.
 - A Home Assistant change is verified on the live system: `hp_deploy.sh`, then the entity state or a shadow read.
 
-## Current state, 2026-12-26 13:59
+## Current state, 2026-12-27 07:37
 
 One line per topic, replaced as it changes. Dates, owner quotes and how each value came about: the findings log by timestamp, `docs/heatpump_param_timeline.csv`
 and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
@@ -166,7 +166,7 @@ and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
 | Minimum speed (R12) | 35 Hz (factory 40), holds at 34 | DP 120[2] |
 | Boost speeds, frequency points 9 / 10 (R08 / R09) | 45 / 65 Hz since 12-16 08:45; point 10 serves starts at about −3 °C and below and relies on the 7 K band targets to close the valve (12-08) | DP 119[18], [19] |
 | Valve lower limits, bands 02 / 03 (A33) / 04; overall minimum (0x0061) | 80 / 80 / 80; 70 steps | 122[15–17]; 123[3] |
-| Standby valve position (A42) | **80 steps since 12-18 21:36** (stored 40; factory 350 = 175), made for stops at ≤ +2 °C, none seen yet; judge: findings 12-25 05:29 | 123[5] |
+| Standby valve position (A42) | **80 steps since 12-18 21:36** (stored 40; factory 350 = 175), made for stops at ≤ +2 °C; 3 of the 5 stops needed so far, no gain visible, not judged (findings 12-27) | 123[5] |
 | Valve period (A01) | 25 s (factory 30), effect not shown | 121[4] |
 | Initial openings, heating ladder (A14–A21) | 350, 300, **200**, 200, 160, 190, 120, 100 (A16 260 → 200 on 12-16; A18 160 never started at) | 121[17]–122[4] |
 | Band target superheats (A02–A09) | 7, 6, 6, 7, 7, 4, 4, 4 K | 121[5–12] |
@@ -182,13 +182,11 @@ and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
   helper edit, and when Away or the mild floor is switched. Room ≥ 24.3 and block forecast ≤ 3 °C → base − 1; room < 23.8, or a lower-tariff block before a
   higher one → base + 2; otherwise base 38; clamped 0–40. Mild floor on, target 38. **It renders its variables at the trigger, so Away stays on at least 30 s
   before it is switched off.** Replaced at the switch-over by one hourly heating curve, built on branch `weather-curve` (findings 12-25 09:31, 09:46, 13:00;
-  owner's go pending, after the cold night 12-26/27).
+  owner's go pending).
 - **Away** (`input_boolean.heat_pump_away`): P23 0 in the higher tariff, `heat_pump_away_p23` (25) in the lower one; off = the rule's value at once. Not yet
   run for real.
-- **Watcher:** A42 (reverts to 175 stored = 350 steps). Until the 12-27 05:00 reboot the older copy `param_watch_v6.sh` runs, started by hand 12-26 12:32 (its reverts
-  go only to its log `param_watch_A42_20261226_1232.log`); from that reboot the unit `hp-watch.service` goes on with the watch recorded in `tools/watch.state`,
-  until 12-28 05:00. **The v6 copy takes no lock: until that reboot `stop` does not end it and `status` does not show its process; arm nothing.** Its process:
-  `ssh odroid 'ps -eo pid,etime,args | grep "[b]ash param_watch"'`. From then on: `param_watch.sh status`. Before 12-26 a reboot ended every watcher (A16 12-17, A42 12-19; no reverts up to there).
+- **Watcher:** A42 (reverts to 175 stored = 350 steps), the unit `hp-watch.service`, until 12-28 05:00; it resumed by itself after the 12-27 05:00 reboot (armed
+  05:01:47). `param_watch.sh status` shows it. After its end time A42 is unguarded: a longer guard needs a new `arm`. Before 12-26 a reboot ended every watcher (A16 12-17, A42 12-19).
 - **Alerts:** wet suction (superheat < 1 K for 2 min), discharge collapse (discharge − outlet < 3 K for 3 min, run ≥ 15 min), open valve (38–68 Hz, valve > 120,
   superheat ≥ 4 K, run ≥ 15 min, for 15 min).
 - **Bus:** the RS485 sniffer is powered from the display's 12 V since 12-16 23:31, about 25 replies a minute; bus-live figures 12-10 13:16 to 12-11 13:06 and from

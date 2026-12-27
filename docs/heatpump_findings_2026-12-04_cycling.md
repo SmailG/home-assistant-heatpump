@@ -4857,3 +4857,21 @@ One fresh reviewer: nothing critical or high, 7 medium, 8 low. Fixed:
 - The 16:00 run of the heating rule (P23 40 to 38) had no timeline row; added.
 
 **Left as they are:** the lock race of two replays started in the same instant (not reproduced in 12 tries, one operator); a check command for files that are neither shell nor Python (each caught line shows the first failure and the last error, to be read); a wrong group name in a replay ends as NOT A PROOF, not as a usage error.
+
+### 2026-12-27 07:37: the watcher resumed after its first real reboot; A42 at 80: 3 of 5 stops, not judged
+
+**Reboot 05:00:** the hand-started v6 copy ended at 05:00:06 with no revert in its log. `hp-watch.service` started 05:01:22, armed 05:01:47 (123[5] reads 40 stored, until 12-28 05:00). `recorder_runs` 74 closed 05:00:07, closed_incorrect 0; the start count read 2 before and after. The compressor stopped at about 05:00 too, so a reboot inside a run remains unseen. `param_watch_v6.sh` (blob ae9e60d, commit e65efac) removed from the Odroid.
+
+**A42 at 80, `offdecay "2026-12-26 20:00" "2026-12-27 07:36"`, probe filter 0.5 to 2 C: 3 stops, the judge of 12-25 05:29 asks for 5. No verdict.**
+
+| Minute after the stop | Te - ambient, 80 (n 3) | Te - ambient, 350 | Liquid line, 80 | Liquid line, 350 |
+|---|---|---|---|---|
+| 3 | 3.1 | 2.6 | 27.5 | 28.5 |
+| 5 | 3.1 | 2.6 | 24.5 | 25.5 |
+| 10 | 2.6 | 2.6 | 18.5 | 20.0 |
+| 15 | 2.8 | 2.6 | 15.0 | 16.0 |
+
+- So far against "works": Te - ambient fell 0.3 K between minutes 3 and 15 (0.5 needed), and the liquid line is 1.0 to 1.5 K colder than at 350, not warmer. The water outlet of the 350 stops was not matched here.
+- Frost side: thaw 4.5, 6.0, 8.5, 8.0 min over the four cold stops (04:23 to 06:20), none "never". The 350 chains reached 6.0 to 8.0 at their ends; the position after a defrost is not known for this chain (no defrost in the window before it), so it is not a like-for-like comparison.
+- One defrost (06:54), cost 0.34 kWh el; the interval criterion has no second onset.
+- Whole window: 17 starts in 11.59 h, el/heat 0.411, of ideal 0.463.
