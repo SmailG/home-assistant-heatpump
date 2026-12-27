@@ -28,10 +28,11 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              superheat (n, coil - Te, probe - Te, duty medians): a gap that organises by SH at fixed Hz is the feed state, one that
                                              grows with Hz at fixed SH is the mass flow; table B by Hz bin x run age (n, ofid, coil - Te, probe - Te, SH):
                                              the warm-up (ofid rising with age at fixed Hz). Spec: docs/heatpump_boost_loss_hypotheses_2026-12-16.md
-  tools/hp_analyse.py heatcheck FROM TO       heat_output against flow x (outlet - inlet) x 1.163 kW per phase, bus-live rows (0.5 K water temperatures); the off periods' split; heat left after a stop, kWh
+  tools/hp_analyse.py heatcheck FROM TO       heat_output against flow x (outlet - inlet) x 1.163 kW per phase, bus-live rows (0.5 K water temperatures)
                                              and Tuya rows apart: n, median difference kW, share of rows reading under / over the computed value. A
                                              one-sided share on the bus rows is a bias of the board's heat reading (candidate G); Tuya rows are the control.
                                              Then the off periods by minutes since the stop: raw split (the sensors' offset, what C10 cancels) and heat_output
+                                             Last line: heat still passed to the water in the first 5 min after a stop, kWh per stop, with and without its first grid row
   tools/hp_analyse.py boost    FROM TO        boost samples (>= 64 Hz, valve < 440) by valve bucket x minutes since the last defrost onset: n, COP, SH, discharge
   tools/hp_analyse.py rises    FROM TO        mid-run rises (>= 55 Hz after the run first reached the floor) and what followed within 15 min
                                              (defrost onset / stop / continues), then every defrost onset classed by what preceded it
@@ -1314,19 +1315,20 @@ POSTSTOP_OFFSET_MIN = 10  # the stop's own sensor offset is its median raw split
 
 
 def poststop_heat(rows):
-    """Per stop with the bus live and the circulation running throughout: the heat still passed to the water in the first POSTSTOP_MIN minutes,
-    flow x (raw split - the stop's own offset) x 1.163. A stop without 3 rows from minute POSTSTOP_OFFSET_MIN on, or with a gap in its first minutes, is left out."""
+    """Per stop: the heat still passed to the water in the first POSTSTOP_MIN minutes, flow x (raw split - the stop's own offset) x 1.163. Every row of those minutes
+    must be bus-live with the circulation running, and 3 such rows must exist from minute POSTSTOP_OFFSET_MIN on; any other stop is left out (cmd_poststop prints how many).
+    `first` is the first grid row's part: the split of the running pump may still stand in it. `board` is None when a heat reading is missing."""
     out = []
     for p in off_periods(rows):
         seg = [((t - p["start"]) / 60, r) for t, r in rows if p["start"] <= t < p["start"] + 60 * p["minutes"]]
-        ok = [(m, r["water_flow"], r["water_outlet"] - r["water_inlet"], r.get("heat_output") or 0) for m, r in seg
+        ok = [(m, r["water_flow"], r["water_outlet"] - r["water_inlet"], r.get("heat_output")) for m, r in seg
               if None not in (r.get("water_flow"), r.get("water_outlet"), r.get("water_inlet")) and r["water_flow"] >= 1 and (r.get(BUS_LIVE) or 0) >= 10]
         late, early = [x[2] for x in ok if x[0] >= POSTSTOP_OFFSET_MIN], [x for x in ok if x[0] < POSTSTOP_MIN]
         if len(late) < 3 or len(early) < POSTSTOP_MIN * 60 / GRID:
             continue
         off = st.median(late)
-        out.append({"start": p["start"], "offset": off, "kwh": sum(f * (d - off) for _, f, d, _ in early) * HEAT_KW_PER_M3H_K * GRID / 3600,
-                    "board": sum(h for *_, h in early) * GRID / 3600})
+        kwh, heat = [f * (d - off) * HEAT_KW_PER_M3H_K * GRID / 3600 for _, f, d, _ in early], [x[3] for x in early]
+        out.append({"start": p["start"], "offset": off, "kwh": sum(kwh), "first": kwh[0], "board": None if None in heat else sum(heat) * GRID / 3600})
     return out
 
 
@@ -1335,10 +1337,12 @@ def cmd_poststop(rows):
     if not d:
         print("# heat after a stop: no bus-live stop long enough")
         return
-    k = [x["kwh"] for x in d]
-    print(f"heat still passed to the water in the first {POSTSTOP_MIN} min after a stop, kWh per stop: n {len(k)}, mean {st.mean(k):.3f}, median {st.median(k):.3f}, "
-          f"min {min(k):.3f}, max {max(k):.3f}; counted by the board: mean {st.mean([x['board'] for x in d]):.3f}")
-    print(f"# flow x (outlet - inlet - the stop's own median split from minute {POSTSTOP_OFFSET_MIN} on) x 1.163, bus-live stops only")
+    k, board = [x["kwh"] for x in d], [x["board"] for x in d if x["board"] is not None]
+    print(f"heat still passed to the water in the first {POSTSTOP_MIN} min after a stop, kWh per stop: n {len(k)} of {len(off_periods(rows))} stops, mean {st.mean(k):.3f}, median {st.median(k):.3f}, "
+          f"min {min(k):.3f}, max {max(k):.3f}; without its first {GRID} s row: mean {st.mean([x['kwh'] - x['first'] for x in d]):.3f}; "
+          f"counted by the board: mean {f'{st.mean(board):.3f}' if board else '-'}")
+    print(f"# flow x (outlet - inlet - the stop's own median split from minute {POSTSTOP_OFFSET_MIN} on) x 1.163. Left out: a stop off the bus, without flow or with a missing "
+          f"temperature in its first {POSTSTOP_MIN} min, or with fewer than 3 good rows from minute {POSTSTOP_OFFSET_MIN} on")
 
 
 def cmd_heatcheck(rows, T, onsets):
@@ -2502,7 +2506,31 @@ def selftest():
     chk("poststop: a stop with a row off the bus, without flow or without a temperature in its first minutes is left out",
         [len(poststop_heat([(t, dict(r, **x) if k == 12 else r) for k, (t, r) in enumerate(Hp)])) for x in ({BUS_LIVE: 9}, {"water_flow": 0.9}, {"water_inlet": None})] == [0, 0, 0])
     chk("poststop: a stop too short to read its offset is left out", poststop_heat([(t, dict(r, compressor_frequency=40) if k >= 32 else r) for k, (t, r) in enumerate(Hp)]) == [])
-    chk("poststop prints n and the mean", "n 1, mean 0.194" in "\n".join(captured(cmd_poststop, Hp).splitlines()) and "no bus-live stop" in captured(cmd_poststop, []))
+    def hprow(k, hz, split, heat=0, flow=2.0, live=20):
+        return (k * 30, {"compressor_frequency": hz, "water_flow": flow, "water_inlet": 40.0, "water_outlet": 40.0 + split, "heat_output": heat, BUS_LIVE: live})
+    def hp3(k):  # stop A rows 10-49, stop B 60-99 (flow 1.0 and 10 replies: both just in), stop C 110-131 (11 min, no offset); runs between
+        if 10 <= k < 50:
+            split = 3.0 if k < 14 or k == 19 else 1.0 if k == 20 else 0.7 if 30 <= k < 36 else 0.3 if k >= 46 else 0.5
+            return hprow(k, 0, split, {10: 6, 19: 2, 20: 4}.get(k, 0))
+        if 60 <= k < 100:
+            return hprow(k, 0, 1.0, flow=1.0, live=0) if k >= 85 else hprow(k, 0, 2.2 if k < 62 else 0.2, flow=1.0, live=10)
+        return hprow(k, 0, 0.5) if 110 <= k < 132 else hprow(k, 40, 3.0, 6)
+    H3, u = [hp3(k) for k in range(142)], 1.163 * 30 / 3600
+    p3 = poststop_heat(H3)
+    chk("poststop: the median late split per stop, rows to minute 4.5 in and minute 5 out, flow 1.0 and 10 replies in, the 11 min stop out",
+        len(p3) == 2 and all(abs(x[k] - v) < 1e-9 for x, w in zip(p3, ({"offset": 0.5, "kwh": 5 * 2 * 2.5 * u, "first": 2 * 2.5 * u, "board": 8 * 30 / 3600},
+                                                                        {"offset": 0.2, "kwh": 2 * 2.0 * u, "first": 2.0 * u, "board": 0.0})) for k, v in w.items()))
+    chk("poststop: three good rows from minute 10 on are enough (a stop of 11.5 min counts)",
+        len(poststop_heat([(t, dict(r, compressor_frequency=40) if k >= 33 else r) for k, (t, r) in enumerate(Hp)])) == 1)
+    chk("poststop: a missing flow or outlet leaves the stop out; a missing heat reading only its board figure",
+        [len(poststop_heat([(t, dict(r, **x) if k == 12 else r) for k, (t, r) in enumerate(Hp)])) for x in ({"water_flow": None}, {"water_outlet": None})] == [0, 0]
+        and poststop_heat([(t, dict(r, heat_output=None) if k == 12 else r) for k, (t, r) in enumerate(Hp)])[0]["board"] is None)
+    H5 = H3[:100] + [(t + 3000, dict(r, water_outlet=40.5)) if r["compressor_frequency"] == 0 else (t + 3000, r) for t, r in H3[:50]] + [hprow(k, 40, 3.0) for k in range(150, 160)]
+    chk("poststop prints n of all stops, then mean, median, min, max, the mean without the first row and the board's mean",
+        "n 2 of 3 stops, mean 0.141, median 0.141, min 0.039, max 0.242; without its first 30 s row: mean 0.107; counted by the board: mean 0.033" in captured(cmd_poststop, H3)
+        and "n 3 of 3 stops, mean 0.094, median 0.039, min 0.000, max 0.242;" in captured(cmd_poststop, H5))
+    chk("poststop: no board figure prints -, no stop says so", "counted by the board: mean -" in captured(cmd_poststop, [(t, dict(r, heat_output=None)) for t, r in Hp])
+        and "no bus-live stop" in captured(cmd_poststop, []))
     chk("heatcheck off: mean and median each stand in their own column",
         any(l.split() == ["0-3", "min", "bus", "4", "0.50", "0.40", "0.75", "0.00", "75"] for l in captured(cmd_heatcheck_off, He).splitlines()))
     chk("hydro_ideal: electricity-weighted ideal and heat / ideal heat; '-' on no samples",

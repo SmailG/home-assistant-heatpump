@@ -166,7 +166,7 @@ and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
 | Minimum speed (R12) | 35 Hz (factory 40), holds at 34 | DP 120[2] |
 | Boost speeds, frequency points 9 / 10 (R08 / R09) | 45 / 65 Hz since 12-16 08:45; point 10 serves starts at about −3 °C and below and relies on the 7 K band targets to close the valve (12-08) | DP 119[18], [19] |
 | Valve lower limits, bands 02 / 03 (A33) / 04; overall minimum (0x0061) | 80 / 80 / 80; 70 steps | 122[15–17]; 123[3] |
-| Standby valve position (A42) | **80 steps since 12-18 21:36** (stored 40; factory 350 = 175), made for stops at ≤ +2 °C; judged 12-27 on 9 stops at 0.5 to 2 °C: no benefit, back to 350 recommended, owner's go pending (findings 12-27 11:28) | 123[5] |
+| Standby valve position (A42) | **80 steps since 12-18 21:36** (stored 40; factory 350 = 175), made for stops at ≤ +2 °C; judged 12-27 on 9 stops at 0.5 to 2 °C: no benefit, frost cleared slightly later, back to 350 recommended, owner's go pending (findings 12-27 11:28, 14:50) | 123[5] |
 | Valve period (A01) | 25 s (factory 30), effect not shown | 121[4] |
 | Initial openings, heating ladder (A14–A21) | 350, 300, **200**, 200, 160, 190, 120, 100 (A16 260 → 200 on 12-16; A18 160 never started at) | 121[17]–122[4] |
 | Band target superheats (A02–A09) | 7, 6, 6, 7, 7, 4, 4, 4 K | 121[5–12] |
@@ -185,11 +185,11 @@ and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
 - **Alerts:** wet suction (superheat < 1 K for 2 min), discharge collapse (discharge − outlet < 3 K for 3 min, run ≥ 15 min), open valve (38–68 Hz, valve > 120,
   superheat ≥ 4 K, run ≥ 15 min, for 15 min).
 - **Bus:** the RS485 sniffer is powered from the display's 12 V since 12-16 23:31, about 25 replies a minute; bus-live figures 12-10 13:16 to 12-11 13:06 and from
-  12-16 23:31, Tuya between. The same board relays the Gree adapter (UDP 7000) for the Odroid. Open: registers 0x0036 / 0x0037, the heater flags on a
-  cold night (tracker items 22, 23).
+  12-16 23:31, Tuya between. The same board relays the Gree adapter (UDP 7000) for the Odroid. Open: registers 0x0036 / 0x0037 (tracker
+  item 23). The backup-heater output comes on in every defrost and only then; the chassis flag (the owner's base-plate cable) stays on through runs in the cold.
 - **Bands:** first opening 300 = band 01 (probe 8–11), 200 = band 02 (3–7) and band 03 (−4 to +2), 160 = band 04 (≤ −5, never started at). Day one of A16 at 200 met its prediction; the second night is the
   rest of the judge (findings 12-16 08:13, 12-17 00:0x).
-- **Boost-loss spec:** warm-up (J) is the leading candidate; A and F are untested; the 45 Hz step is judged on `window` el/heat and starts/h at matched probe.
+- **Boost-loss spec:** warm-up (J) is weaker since 12-27 (about 0.05 kWh a stop comes back to the water after it, uncounted by the board); A and F are untested; the 45 Hz step is judged on `window` el/heat and starts/h at matched probe.
 - **Frost** carries over from run to run in the cold and resets at a defrost; an earlier defrost would not pay (findings 12-25 05:29, 05:32).
 - **Gree indoors:** `climate.ch_s12ftxq_27a9` through hass-gree 5.0.12 at `10.88.0.10`, local only; the adapter answers no outdoor, humidity, compressor, coil or energy query, so
   those entities do not exist; `502cc69f267d` is not on the LAN yet.

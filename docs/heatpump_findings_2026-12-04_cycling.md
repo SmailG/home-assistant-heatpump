@@ -5089,3 +5089,33 @@ A fresh reviewer read commit 8fa5651 (nothing holding the push). Checked on the 
 - **A Wi-Fi relay as planned had a hole:** off most of the time, it would stay off if the internet, the cloud or Home Assistant dropped in frost; "power-on state ON" helps only after a power cut. It needs a changeover contact with the cable on the normally closed side, and a timer in the device that releases it. Coverage at the outdoor unit is not on record.
 
 **A42 at a colder night:** the change was made for stops at probe 2 C and below and was judged there. At park 350 only 4 stops below 0 C exist with the probe where it is now (three near -1, one near -2; the older ones are whole degrees at the old place), so a night at -2 or -3 at 80 has nothing to be compared with. Order that can answer it: 350 now, the next night below zero gives the baseline, then one watched night at 80. Home Assistant's forecast read about 14:40: lows 1.7, 2.5, 1.8, 0, 7.3, 4.6 C for 12-27 to 01-01 (its -2.6 for last night came in near 0 at the probe).
+
+### 2026-12-27 14:50: review of the 11:28 entry: "no harm seen" at the standby valve position (A42) 80 is withdrawn; the heat after a stop holds as a mean; no pump write
+
+A fresh reviewer read commit 2df1bc9 (nothing in the code held a push). Checked on the recorder:
+
+**Thaw at the same position after a defrost**, the measure fixed on 12-25 05:29 (the 11:28 entry compared with the whole range instead), minutes, probe C in brackets:
+
+| stop after the defrost | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| 350, from 12-17 05:03 | 4.0 (1.0) | 5.0 (0.5) | 5.0 (0.5) | 6.0 (1.0) | 6.5 (1.0) | 6.0 (2.0) |
+| 350, from 12-18 03:47 | 4.5 (1.0) | 4.5 (1.0) | 6.0 (1.0) | 6.0 (0.5) | 8.0 (1.0) | 8.0 (1.0) |
+| 350, from 12-18 08:27 | 4.0 (1.5) | 4.0 (1.0) | | | | |
+| 80, from 12-27 07:23 | 5.0 (1.0) | 5.5 (1.0) | 7.0 (1.0) | 7.0 (1.0) | 7.5 (2.0) | 7.0 (2.0) |
+
+- At the first four stops 80 took 0.5 to 1.0 min longer than the longest chain at 350, at the same or a milder probe; at the fifth and sixth it lies inside. By the written rule ("80 hurts if thaw is longer") that points to harm. It is one chain, so a hint and not proof.
+- The next defrost came 5.3 h after the one before (06:54, 12:10), at the short end of the baseline's 5 to 23 h.
+- The liquid line was not compared at the same outlet temperature (the outlet was 0.5 to 0.8 K lower at 80). The verdict rests on Te - ambient alone and stands. The advice to go back to 350 gets stronger.
+
+**Heat after a stop** (`heatcheck`, now also without the first 30 s row and with n of all stops):
+
+| window | stops | mean | without the first row | counted by the board |
+|---|---|---|---|---|
+| 12-10 13:16 to 12-11 13:06 | 31 of 33 | 0.045 | 0.016 | 0.042 |
+| 12-16 23:35 to 12-18 19:10 | 58 of 60 | 0.050 | 0.023 | 0.004 |
+| 12-23 05:00 to 12-26 20:00 | 114 of 115 | 0.057 | 0.020 | 0.005 |
+| 12-26 20:00 to 12-27 11:25 | 20 of 22 | 0.055 | 0.020 | 0.003 |
+
+- More than half sits in the first row. `trace` 12-27 10:52: the raw split falls 3.5, 2.1, 1.0 K at 0, 12 and 24 s after the stop. The grid meets that fall at a random point, so the mean over many stops is about right and one stop is not. The bus publishes every 12 s, which can overstate it by up to about 0.01 kWh.
+- "A floor" is withdrawn. Uncounted by the board: 0.046 to 0.052 kWh a stop. The reading of 11:28 (most of the apparent loss at a start may come back) stays a reading.
+- Tool: 28 of 28 planted faults caught (the first five cases had let about a dozen through); a missing heat reading no longer counts as 0. Not adopted: a guard for a recorder stall at a stop, which has not occurred (the largest stop reads 0.101, a stall would read about 0.5).
