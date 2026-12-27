@@ -235,7 +235,7 @@ Live-value notes:
   compressor cannot lift it. So it fires in the undersized case (about −13 °C and colder), as intended. ? Whether "target" is
   P05 or the curve target with P22 on is unchecked. ? Whether it ever drew power is unknown: Tuya carries no heater status bit (`heatpump_dp_map.md`), and the pump's meter would not see an
   externally fed heater. The RS485 bus does: register 0x0005 bit 5 ("electric heating of heating/cooling"), in Home Assistant as "Bus heating
-  electric heater" since 2026-12-10 14:31; it read off throughout the first scan (ambient 8.5–13 °C, above P26).
+  electric heater" since 2026-12-10 14:31: since 12-16 it came on only during the five defrosts, about 3 min each (§ Wiring facts), never by the conditions above.
 - Home Assistant's target controls allow P03 and P05 up to 70 °C (technical manual ranges).
 
 ## Where settings sit in Tuya
@@ -580,8 +580,9 @@ Technical manual § 6.2 (p. 44–53).
   EVU must stay unconnected unless a tank electric heater is installed.
 - **Room thermostat**: linkage terminals 5–6 are bridged at the factory (unit always enabled). A thermostat
   contact goes there instead.
-- **The chassis heater cannot be switched from outside the board** (checked 12-16 08:45): the Tuya DP map carries no heater DP (grep of `docs/heatpump_dp_map.md`), the Modbus map's 0x0005 bit 0 "Chassis electric heating" is a read-only output flag and no RW register sets the heater or its threshold (the RW list: mode, valve openings, overheat coefficients, the electric heating delay 0x0158 of the backup heater). The relay on spade ⑳ (tracker item 27) is the only switch.
-- **Chassis (base-plate) heater output**: main-board spade terminal ⑳ (technical manual § 10.3.2, p. 100–101: the relay-output row on the board's right edge, ⑭ circulating pump … ⑲ crankcase heater, ⑳ chassis heater, ㉑–㉖ reserved; N from the common output ㉟ or the user block's 4). It is not on the user terminal block 1–6 (1 = tank heater L, 2 = pipe-line (backup) heater L, 3 = three-way valve L, 4 = N, 5–6 linkage switch). The owner's heating cable (item 27) is fed from it; a relay to switch the cable from Home Assistant goes in series with the live lead between ⑳ and the cable, never on terminal 2, which follows the backup-heater logic (P26 / P27).
+- **The chassis heater cannot be switched from outside the board** (checked 12-16 08:45): the Tuya DP map carries no heater DP (grep of `docs/heatpump_dp_map.md`), the Modbus map's 0x0005 bit 0 "Chassis electric heating" is a read-only output flag and no RW register sets the heater or its threshold (the RW list: mode, valve openings, overheat coefficients, the electric heating delay 0x0158 of the backup heater). A relay or timer in series with the cable (tracker item 27) is the only switch. The other heater outputs are no way round it: all are read-only on the bus, the crankcase output (⑲) belongs to the compressor, and terminal 2 follows its own logic (next line).
+- ✔ **The backup-heater output (terminal 2) switches on in every defrost**, 12 to 26 s after it starts and until it ends, about 3 min: 5 of 5 defrosts 12-17 to 12-27 and at no other time (bus 0x0005 bit 5, findings 2026-12-27 14:43; all at ambient under P26 4 °C; with a lower P26 unchecked). The tank heater and three-way valve flags stayed off in all five, although the manual (§ 6.2.6) has the valve on in a defrost.
+- **Chassis (base-plate) heater output**: main-board spade terminal ⑳ (technical manual § 10.3.2, p. 100–101: the relay-output row on the board's right edge, ⑭ circulating pump … ⑲ crankcase heater, ⑳ chassis heater, ㉑–㉖ reserved; N from the common output ㉟ or the user block's 4). It is not on the user terminal block 1–6 (1 = tank heater L, 2 = pipe-line (backup) heater L, 3 = three-way valve L, 4 = N, 5–6 linkage switch). The owner's heating cable (item 27) is fed from it; a relay to switch the cable from Home Assistant goes in series with the live lead between ⑳ and the cable, never on terminal 2, which follows the backup-heater logic (P26 / P27) and every defrost; terminal 2 can serve as the trigger of a timer relay.
 - **Cascade**: up to 8 units, addressed with main-board DIP switches SW1-2/3/4.
 - **Supply**: ±10 % of rated voltage. For three-phase, each phase to neutral should be within ±7 %
   (troubleshooting p. 104). Wrong phase order gives **Er 01**: swap any two phases with the power off.
@@ -809,8 +810,7 @@ Not settled yet (most need someone at the pump):
   they do not answer). Each is settled from the recorder, a controlled test or the unit instead (tracker items 1, 2, 15).
 - **Link drops to the Odroid** (findings 12-07 15:40, 16:35): the ZeroTier path dropped three times on 12-07 (13:45–14:40, 15:20–15:27, about 16:02–16:30); Home Assistant and the recorder ran throughout (no gap), the Odroid had been up since its 05:00 scheduled reboot. Cause unknown (owner checking the home network). The watcher is blind and cannot revert during a drop; its ssh read has no connect timeout, so a blind cycle can take minutes (noted as harmless).
 - **Backup heater** (§ Settings, Live-value notes): whether its "target" is P05 or the curve target with P22
-  on is unchecked, and whether it ever draws power: the bus flag (0x0005 bit 5, § Modbus protocol, output flags) read off throughout the first scan (ambient 8.5–13 °C, above P26 = 4 °C);
-  read it on the first night with ambient under P26.
+  on is unchecked. Its output comes on in every defrost (bus, 12-17 to 12-27); whether the heater then draws power is unchecked (the pump's meter would not see it).
 - **P08 = 1**: which sensors it offsets (inlet, outlet, tank).
 - The unidentified Tuya positions (§ Where settings sit in Tuya).
 - **Capacity 25–30 % below the table at 40 and 70 Hz** (§ Rated performance (PW060)): the radiator and utility cross-checks are

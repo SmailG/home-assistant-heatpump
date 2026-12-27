@@ -5060,3 +5060,32 @@ A fresh reviewer read commit 8fa5651 (nothing holding the push). Checked on the 
 **Frost last night** (`frost`): the chain into the 06:54 defrost lost 8 % at run age 8-15 min and +0.08 kWh; it started at thaw 4.5 min, so not clean, and the figure is a floor. Nothing changes in the 12-25 05:32 reading.
 
 **The losing side** (`hydro` 12-27 03:55 to 11:26, probe about 0): boost 44 Hz COP 2.30, ofid 0.455, 51 % of the running time; pinned 35 Hz COP 2.65, ofid 0.543. At matched age the two read close (12-17), and no lever for the rest is known.
+
+### 2026-12-27 14:43: the backup-heater output follows every defrost; the cable's duty is open again; A42 at a colder night; the upper floor is throttled on purpose (owner 14:35, 14:41); no pump write
+
+**Owner 14:35:** "you can move it back to factory 350, but ... wondering whether we should wait for a colder night with maybe temperatures going to -2 or 3 and judge that as well. Or what do you think?" (a question, not yet a go); on the cable relay "definitely I think we should do that if it cannot be controlled from the pump itself"; the flat has two floors, the upper one is hotter, and the thermostatic valves in the bedroom and the other upper rooms are there for that, so opening the radiator valves is off the list. **14:41:** is there another output, a crankcase or other heater slot, that Modbus can control?
+
+**Heater outputs of the board** (Modbus map: 0x0005 and 0x0006 are read-only status; no writable register switches an output; the bus tap is receive-only besides):
+
+| output | what switches it | seen on the bus 12-16 23:31 to 12-27 14:42 |
+|---|---|---|
+| chassis heater, spade 20 (the cable now) | the board, by the ambient reading; no setting known | on at probe about 2 C and below |
+| crankcase heater, spade 19 | the board; it protects the compressor | on now and then |
+| tank heater, terminal 1 | hot-water modes (technical manual 9.8) | never on, 5 defrosts included |
+| backup heater, terminal 2 | ambient under P26, return at or under target - P01 and 30 min of running (9.9); P26 is writable, but the other conditions make it no switch | **on in 5 of 5 defrosts and at no other time** |
+| three-way valve, terminal 3 | the manual (6.2.6) says on in a defrost | never on, 5 defrosts included |
+
+| bus: defrost on | terminal 2 on | terminal 2 off | min |
+|---|---|---|---|
+| 12-17 04:30:49 | 04:31:01 | 04:34:22 | 3.4 |
+| 12-18 03:17:25 | 03:17:40 | 03:20:52 | 3.2 |
+| 12-18 08:10:53 | 08:11:19 | 08:14:31 | 3.2 |
+| 12-27 06:53:28 | 06:53:52 | 06:56:47 | 2.9 |
+| 12-27 12:09:35 | 12:09:54 | 12:13:16 | 3.4 |
+
+- The manual gives this rule for the tank heater only (9.8, "in the defrosting state, forced on"); for terminal 2 it is measured. All five were at probe 0 to 2.5 C, under P26 (4 C): whether it still happens with P26 lower is unchecked, so P26 stays.
+- **A local way to run the cable:** a timer relay (off-delay with a control input) triggered by terminal 2, its contact in series with the cable. No Wi-Fi, cloud or Home Assistant in the chain. The backup heater the owner has wired (12-04) uses the same terminal: the trigger goes in parallel with its contactor coil; phase and neutral at the terminal are the electrician's check.
+- **Withdrawn: "on during a defrost and 40 min after would do".** Never checked against our own frost reading (12-25 05:29): the coil also thaws after every cold stop, so some meltwater reaches the pan then. Stops were 41 % of 12-27 03:55 to 11:26 (185 of 451 min). Heating in the stops too would save about 1.2 kWh a cold day; after defrosts only, close to the 2.1 kWh, which is the upper bound. The pan after a cold spell decides.
+- **A Wi-Fi relay as planned had a hole:** off most of the time, it would stay off if the internet, the cloud or Home Assistant dropped in frost; "power-on state ON" helps only after a power cut. It needs a changeover contact with the cable on the normally closed side, and a timer in the device that releases it. Coverage at the outdoor unit is not on record.
+
+**A42 at a colder night:** the change was made for stops at probe 2 C and below and was judged there. At park 350 only 4 stops below 0 C exist with the probe where it is now (three near -1, one near -2; the older ones are whole degrees at the old place), so a night at -2 or -3 at 80 has nothing to be compared with. Order that can answer it: 350 now, the next night below zero gives the baseline, then one watched night at 80. Home Assistant's forecast read about 14:40: lows 1.7, 2.5, 1.8, 0, 7.3, 4.6 C for 12-27 to 01-01 (its -2.6 for last night came in near 0 at the probe).
