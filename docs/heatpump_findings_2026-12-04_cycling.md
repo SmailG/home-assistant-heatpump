@@ -4909,3 +4909,18 @@ Independent review of 22 commits: nothing critical or high, 3 medium, 10 low.
 - The log's room age reads `last_reported` again. The power tile asks before it switches. The hp-write checklist keeps DP 118 writes 2 min away from the full and half hour.
 - Tests 22, planted faults 17 of 17 caught (the reviewer's survivors and the new alert).
 - **Not done:** a selftest of the "HA" label in `daily`'s P23 column (a label, no figure depends on it). **Open:** the meter's hours in summer time (`TODO.md`).
+
+### 2026-12-27 08:39: lower COP since midnight (owner 08:36: "A lot lower cop today, especially since the drop just before midnight")
+
+- **The step at midnight is the daily counter.** `COP today` read 2.67 until 23:59, is divided from zero at 00:00:00 (electricity and heat today both 0), and came back at 00:03:46 as 2.07, the start-up of the 23:57 run alone; 2.59 by 00:12:57. The runs around it are alike: `cycle` COP 2.58 (23:17), 2.60 (23:57), 2.64 (00:40).
+- **The fall from about 03:00 is real.** `window`, el/heat over whole runs:
+
+| Window | Probe, hourly mean | COP (1 / el/heat) | Outlet C | Ideal | Of ideal |
+|---|---|---|---|---|---|
+| 12-26 08:00 to 20:00 | 5.3 to 7.2 | 2.70 | 41.8 | 5.87 | 0.475 |
+| 12-26 20:00 to 23:55 | 4.6 to 5.1 | 2.71 | 42.5 | 5.70 | 0.485 |
+| 12-26 23:56 to 03:59 | 2.6 to 4.0 | 2.53 | 43.2 | 5.46 | 0.484 |
+| 12-27 04:00 to 08:02 | 0.1 to 0.7 | 2.19 | 44.0 | 5.21 | 0.435 |
+
+- Up to 04:00 only the lift changed. After it the lift again, and one defrost (06:54, 0.34 kWh el; its run read COP 1.30); the other runs of that window read of ideal 0.44 to 0.48.
+- **Not the new heating curve:** it is live since 08:08; the fall was complete by then. Its water target is 1.0 K above the old one at 1 C outside; one run so far (08:17, of ideal 0.451), no verdict.
