@@ -4961,3 +4961,17 @@ The same without the hour of the defrost:
 - The 2.19 of the entry before covers 4 h with one defrost in it; the same morning without that hour reads 2.25 to 2.29.
 - 12-27 is the first stretch at 0 to 1 C with the standby valve position (A42) at 80: no loss and no gain visible against 12-16 to 12-18 (four runs a part: a check, not a verdict).
 - The live COP reading is higher than these: `frost` reads 2.4 to 2.8 at 15 to 30 min into a run at this probe since 12-09, against 2.2 to 2.5 at 8 to 15 min.
+
+### 2026-12-27 09:47: correction to the entry above (COP at 0 to 1 C against the record)
+
+- **Its last bullet is withdrawn** (read from a third of the rows). From every `frost` row at probe 0 to 1.5 with 10 samples or more:
+
+| Runs | COP 8 to 15 min in: median (min to max) | COP 15 to 30 min in: median (min to max) |
+|---|---|---|
+| 12-08 19:00 to 12-14 15:06 | 2.40 (2.04 to 2.89), n 64 | 2.55 (2.26 to 2.93), n 29 |
+| 12-14 15:06 to 12-18 | 2.31 (2.17 to 2.45), n 32 | 2.53 (2.38 to 3.04), n 29 |
+| 12-27 | 2.38 (2.26 to 2.39), n 7 | 2.56 (2.49 to 2.63), n 4 |
+
+- **Stretches before and after the 12-14 firmware update do not compare cleanly on the "all hours" column:** the heat booked with the compressor off is 0.8 to 3.4 kWh a stretch before it and 0.3 to 0.7 after (cause unchecked). On the compressor-on column 12-10 reads 2.33 and 12-12 evening 2.26; today without the defrost hour 2.38 and 2.30.
+- Same firmware only (12-16 to 12-18 against today): all hours with a defrost 2.12 to 2.23 against 2.20, without 2.17 to 2.32 against 2.29 and 2.25; compressor on with a defrost 2.18 to 2.27 against 2.24, without 2.22 to 2.38 against 2.38 and 2.30. Not worse on either column.
+- 12-05 to 12-07 lie before the probe move (12-08 12:54); the 12-09 02:00 stretch includes hours below 0 C.
