@@ -5164,3 +5164,26 @@ Compressor stopped 16:40:12; the valve read 136 at 16:42:00 and 350 at 16:42:12 
 ### 2026-12-27 22:17: owner on the base-plate cable: no ice, and it runs into the drain pipe
 
 **Owner 22:17:** "No ice, that what the heater is for, i is a selfregulating cable heater and it goes 10-20cm into the drain pipe". So the cable protects the pan and the start of the drain, and it has worked with the board switching it. This supports the decision of 16:11: no relay, the cable stays as it is. A relay that cut it in the cold would risk the drain outlet too (inference, not tested). Tracker item 27 is closed.
+
+### 2026-12-27 22:33: owner 22:29: cycle the base-plate cable by a timer; what is left to raise the COP near 0 C; no pump write
+
+**Cyclic timer for the cable (owner: "turning it on and off every 5 minutes or so with a timed relay when the temperature is under 2 degrees").** Not the design ruled out at 16:11: it sits under the board's output and heats in runs and stops alike.
+
+| | |
+|---|---|
+| chassis flag on, 12-17 01:26 to 12-27 22:32 (10.9 days) | 32.2 h |
+| at 86 W | about 2.8 kWh, about 0.4 KM at the price of 14:43 |
+| a day at or under 2 C throughout | at most 2.1 kWh, about 5 % of that day's electricity |
+| half the on-time | at best half of either: about 1 kWh on such a day, worth about 2 % on that day's COP, because the cable is inside the pump's power reading |
+
+- Half the time may save less than half: a self-regulating cable draws more when cold. Not readable here: each switch-on read (12-17 21:30, 12-27 02:50, 03:25) falls in a run, and the power reads the same 109 W in every stop after it, so 86 W is itself a coarse figure.
+- Whether half the heat keeps the pan and the drain pipe open in hard frost is unknown. Owner's call.
+
+**COP near 0 C, by size.** Baseline 12-27 00:00 to 11:24: el/heat 0.434 (COP 2.30, one defrost); 2.19 was the four hours with the defrost in it.
+
+| lever | size | state |
+|---|---|---|
+| water temperature | about 2 % per K (`cycle`: ideal at Tc 46.9, Te -5.6; estimate) | the curve in place since 08:08 is judged after five weekdays; it asks for about 1 K more at 1 C and 2 K more in cheap hours, so COP may fall while the bill falls |
+| the unit itself against its table | pinned at 35 Hz, probe 0, outlet 48: COP 2.65; table at 0 C read between 45 and 55: 3.7 at MIN speed, 2.9 at MAX (which Hz these are is not stated) | gauges at the unit (tracker item 15); the pump's heat reading may be up to 10 % low (item 5) |
+| cable | about 2 % at best on a cold day | above |
+| the rest of the settings | 1 to 2 % or less each, no case strong enough now | none before the curve is judged |
