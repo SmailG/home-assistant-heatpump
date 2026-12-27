@@ -80,7 +80,7 @@ Data path, `config/custom_components/pw_heatpump/`:
    (Power below −9 °C), the heating curve (P23 from weather, tariff, room and Away) and the EPBiH tariff meters. Every alert goes through `script.heat_pump_notify` (persistent + `notify.notify`; no
    companion app is registered, so only the persistent half reaches anyone). The startup warning "Source sensor sensor.heat_pump_electricity_total has
    no unit of measurement" is cosmetic. A change is judged on `sensor.heat_pump_electricity_per_degree_day_weather`.
-5. **Dashboard.** `heatpump_dashboard.yaml` (YAML-mode Lovelace) plus the custom card `www/hp-compare/` (uPlot, per-user state via
+5. **Dashboard.** `heatpump_dashboard.yaml` (YAML-mode Lovelace; views Overview, Charts, Settings: a new control goes to Settings unless it is changed day to day) plus the custom card `www/hp-compare/` (uPlot, per-user state via
    `frontend/set_user_data`), loaded as a resource in `configuration.yaml`.
 
 `custom_components/xtend_tuya` is installed with a config entry, but its OpenAPI login fails (code 1106) and

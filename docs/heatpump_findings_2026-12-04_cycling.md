@@ -4892,3 +4892,10 @@ Order of the 12-25 13:00 entry, compressor off (run ended 08:01:48), outdoor 1.0
 - Water target at 1.0 C: 42.2 before (6/38), 43.2 now (8/30).
 - Unproven on the pump: a higher-tariff block (first 12-28 07:00), Away in one, the 07:00 / 13:00 / 16:00 / 22:00 runs.
 - Predictions stand as written in the 12-25 09:31 and 09:46 entries. Way back: the 12-25 13:00 entry.
+
+### 2026-12-27 08:14: dashboard split into three views; the old rule's entities removed (owner about 08:12: "Yes do that first", "The UI is getting quite complex")
+
+- Removed from the entity registry: the 11 unavailable helpers of the old rule (tariff base and raise, room max / high / low, trim limit, Away P23 and its saved value, mild floor and its two switches). No file under `config/` names them.
+- **Overview** keeps three controls: room target, Away, power. **Charts** holds the history graphs unchanged. **Settings** holds the other six curve values, the pump settings and the technical status.
+- Off the dashboard: the heating target (P05), which does nothing while the curve (P22) is on. Shown without a control: P23 (the rule overwrites it) and P22 (the rule switches it back on).
+- The mild-weather value stays as "Lowest water in mild weather" on Settings: without it the line through 46.5 and 40.5 C falls under 38 C above about 9 C outside.

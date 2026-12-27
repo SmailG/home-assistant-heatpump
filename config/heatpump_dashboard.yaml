@@ -52,12 +52,12 @@ views:
             grid_options: {columns: 12}
 
           - type: heading
-            heading: "Today"
+            heading: "Today, and cost so far (energy only)"
             icon: mdi:calendar-today
           - {type: tile, entity: sensor.heat_pump_cop_today, name: COP today, icon: mdi:gauge}
           - {type: tile, entity: sensor.heat_pump_electricity_today, name: Electricity, icon: mdi:flash}
           - {type: tile, entity: sensor.heat_pump_heat_today, name: Heat delivered, icon: mdi:fire}
-          - {type: tile, entity: sensor.heat_pump_electricity_cost_since_12_02, name: Cost since 12-02 (energy only), icon: mdi:cash}
+          - {type: tile, entity: sensor.heat_pump_electricity_cost_since_12_02, name: Cost since 12-02, icon: mdi:cash}
           - {type: tile, entity: sensor.heat_pump_lower_tariff_share_since_12_02, name: Lower-tariff share, icon: mdi:percent-outline}
 
       - type: grid
