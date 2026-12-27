@@ -30,7 +30,8 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              the warm-up (ofid rising with age at fixed Hz). Spec: docs/heatpump_boost_loss_hypotheses_2026-12-16.md
   tools/hp_analyse.py heatcheck FROM TO       heat_output against flow x (outlet - inlet) x 1.163 kW per phase, bus-live rows (0.5 K water temperatures)
                                              and Tuya rows apart: n, median difference kW, share of rows reading under / over the computed value. A
-                                             one-sided share on the bus rows is a bias of the board's heat reading (candidate G); Tuya rows are the control
+                                             one-sided share on the bus rows is a bias of the board's heat reading (candidate G); Tuya rows are the control.
+                                             Then the off periods by minutes since the stop: raw split (the sensors' offset, what C10 cancels) and heat_output
   tools/hp_analyse.py boost    FROM TO        boost samples (>= 64 Hz, valve < 440) by valve bucket x minutes since the last defrost onset: n, COP, SH, discharge
   tools/hp_analyse.py rises    FROM TO        mid-run rises (>= 55 Hz after the run first reached the floor) and what followed within 15 min
                                              (defrost onset / stop / continues), then every defrost onset classed by what preceded it
@@ -1274,6 +1275,37 @@ def heatcheck_rows(rows, T, onsets):
     return out
 
 
+OFF_AGE_BINS = ((0, 3, "0-3 min"), (3, 8, "3-8 min"), (8, 15, "8-15 min"), (15, 1e9, "15+ min"))  # minutes since the stop
+
+
+def heatcheck_off(rows):
+    """Off periods with the circulation running: {(age label, source): [(raw outlet - inlet, heat_output), ...]}. No heat is made there, so the raw split late in
+    the stop is the water sensors' own offset, which the in/out compensation (C10) is there to cancel; early minutes still carry the condenser's heat."""
+    out = {}
+    for p in off_periods(rows):
+        for t, r in rows:
+            if not p["start"] <= t < p["start"] + 60 * p["minutes"]:
+                continue
+            if None in (r.get("heat_output"), r.get("water_flow"), r.get("water_outlet"), r.get("water_inlet")) or r["water_flow"] < 1:
+                continue
+            age = (t - p["start"]) / 60
+            lab = next(l for lo, hi, l in OFF_AGE_BINS if lo <= age < hi)
+            src = "bus" if (r.get(BUS_LIVE) or 0) >= 10 else "tuya"
+            out.setdefault((lab, src), []).append((r["water_outlet"] - r["water_inlet"], r["heat_output"]))
+    return out
+
+
+def cmd_heatcheck_off(rows):
+    d = heatcheck_off(rows)
+    print(f"{'off, since stop':15} {'source':6} {'n':>6} {'raw split K: mean':>17} {'median':>6} {'heat kW: mean':>13} {'median':>6} {'zero %':>6}")
+    order = [l for _, _, l in OFF_AGE_BINS]
+    for (lab, src) in sorted(d, key=lambda k: (k[1], order.index(k[0]))):
+        sp, ht = [x[0] for x in d[(lab, src)]], [x[1] for x in d[(lab, src)]]
+        print(f"{lab:15} {src:6} {len(sp):6} {st.mean(sp):17.2f} {st.median(sp):6.2f} {st.mean(ht):13.2f} {st.median(ht):6.2f} {100 * sum(1 for x in ht if x == 0) / len(ht):6.0f}")
+    print("# compressor off, flow >= 1 m3/h: no heat is made, so the raw split late in the stop is the water sensors' offset (what C10 cancels); heat_output there is what is "
+          "left after C10, and the board reports it unsigned")
+
+
 def cmd_heatcheck(rows, T, onsets):
     d = heatcheck_rows(rows, T, onsets)
     print(f"{'phase':9} {'source':6} {'n':>6} {'median kW':>9} {'under %':>7} {'over %':>6}")
@@ -2401,6 +2433,19 @@ def selftest():
         and len(hc[("pinned", "tuya")]) == 1 and ("pinned", "bus") not in hc and not any(k[0] == "off" for k in hc) and sum(len(v) for v in hc.values()) == 6)  # 240 s is the stop transient
     hout = captured(cmd_heatcheck, Hh, Tt, []).splitlines()
     chk("heatcheck prints under / over shares (the boost row reads under: 100 / 0)", any(l.startswith("boost     bus") and l.split()[-2:] == ["100", "0"] for l in hout))
+    def offrow(t):  # runs 0-600 s and 2400-3000 s around a 30 min stop; the split falls from 2 K to 0.5 K after 3 min; the bus is live from minute 8 on
+        on, age = t < 600 or t >= 2400, (t - 600) / 60
+        return {"compressor_frequency": 45 if on else 0, "main_eev": 100, "water_flow": 0.0 if age == 20 else 1.8, "water_inlet": 40.0,
+                "water_outlet": 45.0 if on else 42.0 if age < 3 else 40.5, "heat_output": 8.0 if on else 3.0 if age < 3 else 0.0 if age < 15 else 0.2,
+                BUS_LIVE: 25 if age >= 8 else 0}
+    Ho = [(t, offrow(t)) for t in range(0, 3001, 30)]
+    ho = heatcheck_off(Ho)
+    chk("heatcheck off: only stop rows with the circulation running, by minutes since the stop and by source (the row with flow 0 is out, no running row is in)",
+        {k: len(v) for k, v in ho.items()} == {("0-3 min", "tuya"): 6, ("3-8 min", "tuya"): 10, ("8-15 min", "bus"): 14, ("15+ min", "bus"): 29}
+        and set(ho[("0-3 min", "tuya")]) == {(2.0, 3.0)} and set(ho[("8-15 min", "bus")]) == {(0.5, 0.0)} and set(ho[("15+ min", "bus")]) == {(0.5, 0.2)})
+    hoo = captured(cmd_heatcheck_off, Ho).splitlines()
+    chk("heatcheck off prints the split, the heat and the share of zero rows", any(l.split() == ["8-15", "min", "bus", "14", "0.50", "0.50", "0.00", "0.00", "100"] for l in hoo)
+        and any(l.split() == ["15+", "min", "bus", "29", "0.50", "0.50", "0.20", "0.20", "0"] for l in hoo))
     chk("hydro_ideal: electricity-weighted ideal and heat / ideal heat; '-' on no samples",
         (hydro_ideal([(1000, 3.0, 6.0), (1000, 2.0, 4.0)]) == ("5.00", "0.500") if hp_cycle.available() else
          hydro_ideal([(1000, 3.0, 6.0)]) == (hp_cycle.NEEDS_VENV, hp_cycle.NEEDS_VENV)) and (hydro_ideal([]) in (("-", "-"), (hp_cycle.NEEDS_VENV,) * 2)))
@@ -3224,6 +3269,7 @@ def main():
                 (float(args[pg + 1]), float(args[pg + 2])) if pg is not None else None)
     elif cmd == "heatcheck":
         cmd_heatcheck(rows, T, onsets)
+        cmd_heatcheck_off(rows)
     elif cmd == "aux":
         cmd_aux(S, a, b)
     elif cmd == "alerts":

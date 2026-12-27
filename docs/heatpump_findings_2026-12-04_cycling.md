@@ -4975,3 +4975,22 @@ The same without the hour of the defrost:
 - **Stretches before and after the 12-14 firmware update do not compare cleanly on the "all hours" column:** the heat booked with the compressor off is 0.8 to 3.4 kWh a stretch before it and 0.3 to 0.7 after (cause unchecked). On the compressor-on column 12-10 reads 2.33 and 12-12 evening 2.26; today without the defrost hour 2.38 and 2.30.
 - Same firmware only (12-16 to 12-18 against today): all hours with a defrost 2.12 to 2.23 against 2.20, without 2.17 to 2.32 against 2.29 and 2.25; compressor on with a defrost 2.18 to 2.27 against 2.24, without 2.22 to 2.38 against 2.38 and 2.30. Not worse on either column.
 - 12-05 to 12-07 lie before the probe move (12-08 12:54); the 12-09 02:00 stretch includes hours below 0 C.
+
+### 2026-12-27 10:02: is the in/out compensation (C10, -0.6 K) still needed after firmware 2.2.0? Yes; what changed is the heat after a stop (owner 09:58)
+
+New part of `heatcheck`: the off periods with the circulation running, by minutes since the stop. No heat is made there, so the raw outlet - inlet late in the stop is the water sensors' own offset.
+
+| Period | Firmware | Source | Raw split 8-15 min, mean K | Raw split 15+ min, mean K | Heat reading 0-3 min, mean kW | Rows reading 0 kW, 0-3 min |
+|---|---|---|---|---|---|---|
+| 12-02 12:00 to 12-04 11:30 (C10 0) | 2.1.8 | Tuya | 0.68 | 0.45 | 2.59 | 0 % |
+| 12-08 19:00 to 12-10 13:00 | 2.1.8 | Tuya | 0.59 | 0.49 | 0.88 | 7 % |
+| 12-10 13:20 to 12-11 13:00 | 2.1.8 | bus | 0.53 | 0.51 | 0.82 | 42 % |
+| 12-14 17:00 to 12-16 23:20 | 2.2.0 | Tuya | 0.57 | 0.46 | 0.01 | 100 % |
+| 12-16 23:40 to 12-19 00:00 | 2.2.0 | bus | 0.57 | 0.49 | 0.08 | 99 % |
+| 12-24 12:00 to 12-27 10:10 | 2.2.0 | bus | 0.57 | 0.54 | 0.14 | 98 % |
+
+- **The offset is still there:** 0.51 K before the update and 0.49 to 0.54 K after it on the same instrument.
+- **The new firmware corrects nothing by itself, and C10 is applied once.** Board heat minus flow x raw split x 1.163, boost rows: -1.36 kW (bus, before), -1.35 kW (bus, 12-26/27); on 12-14 with C10 at 0 under 2.2.0 (16:05 to 16:21, 13 rows) **-0.03 kW**. C10 at 0 today would add 1.3 kW to a true 6 to 7.
+- **What 2.2.0 changed: the board reports 0 kW as soon as the compressor stops.** Before, it went on reporting the heat the condenser still gave off. This names the difference in the entry of 09:5x (heat booked with the compressor off). On the bus day 0.82 kW over 3 min is 0.04 kWh a stop, about 2 % of a run's 2.2 kWh; the window columns differ by about 4 points (5 to 6 % of the heat was booked off before, 1 to 2 % since). So `COP today` and the "all hours" column read about 2 to 4 % lower since 12-14 15:06 for the same machine. Compare across the update on the compressor-on column.
+- **The old check of C10 no longer works:** "the heat figure reads 0 in an off period" is now true at any C10. Use the raw split in `heatcheck`.
+- Open: the offset late in a stop reads 0.46 to 0.54 K, C10 takes off 0.6. One step (0.1 K) is 0.2 kW, about 3 % of the heat; the offset under load is not measured, so this is no ground for a change.

@@ -157,7 +157,7 @@ One line per topic, replaced as it changes. Dates, owner quotes and how each val
 and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
 
 - **Firmware:** MCU 2.2.0 since 12-14 15:06. The update reset every parameter to the manual's defaults; all were restored the same day (heat and COP of 12-14 15:06 to 16:22 are
-  not comparable: C10 read 0). DP 126 [0], [1]
+  not comparable: C10 read 0). Since it the board reports 0 kW as soon as the compressor stops, so `COP today` and `window`'s all-hours column read about 2 to 4 % lower: compare across 12-14 on the compressor-on column. DP 126 [0], [1]
   (C13 / C14 current compensation 0.3 / 8.2 A) are the update's own, effect unknown.
 - **Live settings:**
 
