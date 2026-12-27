@@ -4994,3 +4994,35 @@ New part of `heatcheck`: the off periods with the circulation running, by minute
 - **What 2.2.0 changed: the board reports 0 kW as soon as the compressor stops.** Before, it went on reporting the heat the condenser still gave off. This names the difference in the entry of 09:5x (heat booked with the compressor off). On the bus day 0.82 kW over 3 min is 0.04 kWh a stop, about 2 % of a run's 2.2 kWh; the window columns differ by about 4 points (5 to 6 % of the heat was booked off before, 1 to 2 % since). So `COP today` and the "all hours" column read about 2 to 4 % lower since 12-14 15:06 for the same machine. Compare across the update on the compressor-on column.
 - **The old check of C10 no longer works:** "the heat figure reads 0 in an off period" is now true at any C10. Use the raw split in `heatcheck`.
 - Open: the offset late in a stop reads 0.46 to 0.54 K, C10 takes off 0.6. One step (0.1 K) is 0.2 kW, about 3 % of the heat; the offset under load is not measured, so this is no ground for a change.
+
+### 2026-12-27 11:03: documents brought up to the heating curve and the COP reviews (owner 10:56); documents only, no pump write
+
+- **Reference doc:** the state line of "What is normal now" (still 12-26, P24 6, the older tariff rule); the two COP spike notes now say they date from before firmware 2.2.0; new "looks broken, isn't" rows for heat 0 right after a stop, `COP today` at midnight and the COP of a whole night at 0 to 1 C.
+- **Curve control:** the tracker (item 4 row, "The plan, rethought"), the configuration plan (P23 as comfort knob, the pivot rule, the dashboard controls, the P22 alternation test), the band design (the queued P23 row) and the cycling plan (a "now" that meant 12-09) no longer offer by-hand turns of the ambient reference point of the heating curve (P23) or of the curve slope (P24).
+- **Also:** `TODO.md` item 1 carries what the 10:02 entry already answers; one line in the figures rule on comparing days; project learnings.
+- **Replaced wording, kept here:**
+  - plan, Rollout step 3: "Then the pivot rule: room steadily low or high → P23 ± 2 per K of room; right at −2 °C but low on colder days → P24 + 1 and P23 − 3 (keeps the anchor). Mild days need the opposite sign."
+  - plan, user parameters: "(display or Smart Life app; P01, P22–P24 also from the HA dashboard now)" and, on P23, "**This is the comfort knob**" and "For a 22 °C house start at **P23 = 27**."
+  - plan, HA additions: "dashboard section "Heating curve and cycling"." and "Dashboard, Controls: the P23 tile (since 12-25 "P23 now (set by the rule)") replaced the heating-target tile (P05 is inert while P22 = 1)."
+  - band design § 7 row 4, when: "owner, any night; not inside a judged window".
+  - tracker: "a one-sided miss is corrected by rotating the slope about +1 °C, not by moving P23 up and down" and "item 3 (P24) still waits for a settled room at two ambients; item 4 (P23) is written by the heating rule".
+
+### 2026-12-27 11:09: review of the C10 entry (10:02) and its table: the figures that change; no pump write
+
+A fresh reviewer read commit 8fa5651 (nothing holding the push). Checked on the recorder:
+
+| Stops, firmware 2.2.0, bus | Raw split 8-15 min, mean K | Raw split 15+ min, mean K | Rows 15+ min |
+|---|---|---|---|
+| 12-16 23:40 to 12-19 00:00 | 0.57 | 0.49 | 1135 |
+| 12-19 00:00 to 12-20 12:00 | 0.46 | 0.44 | 1525 |
+| 12-20 12:00 to 12-24 12:00 (stops from 12-22 18:36) | 0.54 | 0.46 | 1887 |
+| 12-20 00:00 to 12-22 20:00, with the 55 h Away stop from 12-20 10:53 | 0.45 | 0.32 | 7225 |
+| all, 12-16 23:31 to 12-27 10:50 | 0.54 | 0.40 | 13169 |
+
+- **The offset after the update is 0.44 to 0.54 K in ordinary stops, not 0.49 to 0.54.** The means are per row, so the one 55 h stop pulls the whole period to 0.40. Why it reads less there is unchecked. C10 is still needed: every window reads the outlet high.
+- **"0 kW at any C10" is now seen, not inferred:** 12-14 16:17:38, C10 still 0 (set back 16:22), the heat went from 10.9 to 0.0 kW at the stop with the water flowing at 1.8 m3/h.
+- **The -0.03 kW with C10 at 0 comes from 13 whole-degree rows:** it shows that no 1.3 kW was taken off, not an exact match.
+- **The heat column is Tuya's in the bus rows too** (no bus register for it is merged), so the 1 to 2 % of non-zero rows in the first 3 min since the update can be the last running value published late (inferred).
+- **The 2 to 4 % is measured on the window columns; the 0.82 kW over 3 min names about half of it.** On the bus day the heat from minute 3 on was 0.01 kW, so it is not the rest; the rest is open.
+- **The board's own COP no longer spikes with the compressor stopped:** 70 to 456 readings a day above 6 (up to 486) from 12-02 to 12-14, 0 to 5 a day (at most 8.0) from 12-15 to 12-27.
+- **Tool:** the `heatcheck` footnote said the off-period heat is what C10 leaves; corrected. Four selftest cases more; 15 of 15 planted faults caught that the first two cases had let through. The ssh pull no longer reads the caller's stdin, which had eaten rows of a `while read` loop this morning.

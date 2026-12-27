@@ -99,7 +99,7 @@ What a demand signal can and cannot do:
 
 **Replayed on the room table (12-09 00:50):** of 143 recorded hours since 12-03, 12 had room ≥ 24.0 at probe ≥ −2 (12-05 00–02 h at −1.7,
 12-06 21–23 h at 0, 12-07 09–10 h and 17–20 h at +4 to −2), about 2 h a day, most of them at 78 % duty or more where a pause saves little. On the
-mild hours of 12-08 the room read 23.3–23.8 and the gate is shut. With the curve now a step higher on the mild side (P24 7 / P23 33) the count
+mild hours of 12-08 the room read 23.3–23.8 and the gate is shut. With the curve of 12-09 a step higher on the mild side (P24 7 / P23 33) the count
 should grow; re-run the count after two mild days before building. Saving where it fires: the 109 W off-period draw per paused hour, the boost
 penalty on the cycles replaced (the 4 % estimate), starts.
 

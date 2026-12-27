@@ -197,8 +197,8 @@ Live-value notes:
   went on; the target the pump now follows is `sensor.heat_pump_curve_target`. P01 = 5 since 12-09 08:55 (4 from 12-09 00:56, 3 from 2026-12-04
   13:10; the first read was 5).
 - **Disinfection is off** (P17 = 0) and **the heating curve is on** (P22 = 1): the pump heats to the curve's
-  target (`sensor.heat_pump_curve_target`), clamped 20–70 °C. Comfort knobs: the heating rule's helpers on the
-  dashboard, never P23 itself (the rule overwrites it). One P23 step is 0.8 K of water at P24 8. The curve's saving is measured by
+  target (`sensor.heat_pump_curve_target`), clamped 20–70 °C. Comfort knobs: the heating curve's values on the
+  dashboard (room target on Overview, the rest on Settings), never P23 itself (the curve overwrites it). One P23 step is 0.8 K of water at P24 8. The curve's saving is measured by
   alternating P22 on and off on mild days (plan § Rollout 6), with the heating curve automation switched off for that time: it turns P22 back on within the hour, and a restart (05:00 on odd days) turns the automation back on.
 - **At its old position the ambient probe was sun-heated when the fan was off** (findings 12-07 12:20; moved to the shaded intake side 12-08 12:54, owner; the new position is not yet characterised, findings 12-08 13:00): after a sunny off period it reads 8–13 K high
   (11–16 C at 11:40–11:58 against 3 C; with the fan on from 11:59 it fell 8, 7, 6, 5, 4, 3 C by 12:05, the real air temperature). The controller
@@ -307,7 +307,7 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 124[3], [4] | Max fan speed under silent mode, heating/DHW; cooling | 60, 60 | |
 | 124[5–11] | Target overheat correction value 1–7 (display B77–B83; "overheat" = superheat) | −5, 5, 10, 15, 20, 30, 30 °C | ≈ assistant valve's (group B, after its control mode B76); the register map gives the name and range (−30 … 30) only, not what selects 1–7. Inert while the assistant valve stays shut (never open with the compressor on, findings 12-08 14:20); not the main valve's, which holds its band target 4–5 K |
 | 124[12], [13] | not in the app list | 0, 180 | unidentified |
-| 124[14–17] | A-phase current, voltage, **water flow**, in/out temp difference compensation | 0 mA, 0 V, 0.0 m³/h, **−0.6 °C** (stored −6, tenths) | ✔ [17] set 2026-12-04 11:45 (owner's decision) to cancel a 0.6 K outlet-high sensor offset measured from the pump's own off-period heat figure (1.2–1.7 kW at 1.83 m³/h = 0.56–0.80 K). Took effect at once: the implied ΔT behind the heat figure fell from 5.1 to 4.7 K within 30 s of the write while running; the display shows C10 = −0.6; and in the 13:56–14:07 off period with the pump circulating (1.83 m³/h) the heat figure read 0.6 → 0.4 → 0.0 kW against 1.2–1.7 kW in every off period before the change. **Still needed under firmware 2.2.0** (`heatcheck` 12-27: raw split late in a stop 0.51 K before the update, 0.49 to 0.54 after; with C10 at 0 on 12-14 the board read flow x raw split exactly). Since 2.2.0 the heat figure is 0 as soon as the compressor stops, whatever C10 is, so check C10 by the raw split in `heatcheck`, not by a zero heat figure; `COP today` reads about 2 to 4 % lower since 12-14 15:06 for that reason. It feeds the heat/COP figure only; the displayed integer temperatures still differ by 1 at times, and the control uses the inlet alone. **Heat and COP figures before and after 11:45 are not comparable** (about 1.3 kW lower at the same flow) |
+| 124[14–17] | A-phase current, voltage, **water flow**, in/out temp difference compensation | 0 mA, 0 V, 0.0 m³/h, **−0.6 °C** (stored −6, tenths) | ✔ [17] set 2026-12-04 11:45 (owner's decision) to cancel a 0.6 K outlet-high sensor offset measured from the pump's own off-period heat figure (1.2–1.7 kW at 1.83 m³/h = 0.56–0.80 K). Took effect at once: the implied ΔT behind the heat figure fell from 5.1 to 4.7 K within 30 s of the write while running; the display shows C10 = −0.6; and in the 13:56–14:07 off period with the pump circulating (1.83 m³/h) the heat figure read 0.6 → 0.4 → 0.0 kW against 1.2–1.7 kW in every off period before the change. **Still needed under firmware 2.2.0** (`heatcheck` 12-27: raw split late in a stop 0.51 K before the update, 0.44 to 0.54 after, 0.32 in the 55 h Away stop of 12-20 to 12-22; with C10 at 0 on 12-14 the board read flow x raw split within the resolution of 13 whole-degree rows). Since 2.2.0 the heat figure is 0 as soon as the compressor stops, whatever C10 is (12-14 16:17: 10.9 to 0.0 kW at the stop with C10 at 0), so check C10 by the raw split in `heatcheck`, not by a zero heat figure; `COP today` reads about 2 to 4 % lower since 12-14 15:06 for that reason. It feeds the heat/COP figure only; the displayed integer temperatures still differ by 1 at times, and the control uses the inlet alone. **Heat and COP figures before and after 11:45 are not comparable** (about 1.3 kW lower at the same flow) |
 | 124[18] | With expansion board or not | 1 | (Er73 = expansion board comms) |
 | 124[19] | **Power linear compensation coefficient** | 75 | feeds the pump's own power figure; meaning of 75 unchecked |
 | 126[0–17] | **[0] = C13 B-phase current compensation, [1] = C14 C-phase current compensation, in mA ✔ (display 0.3 A / 8.2 A = cloud 300 / 8200, 12-14 after the 2.2.0 update; both 0 before)**, power comp., EEV initial opening hold time, max HW tank temp, compressor preheating (Disable), preheating power-down time, preheating times 1–5, low-pressure protection / recover, pressure switch (Invalid), DC fan 1/2 selection, DC pump type | 0 except [0] 300 and [1] 8200 since 12-14 | DP 125 is not a parameter group |
@@ -331,7 +331,7 @@ What this settles:
 
 ## What is normal now
 
-State of this unit as of 2026-12-26 (P22 = 1, P23 written by the HA rule at 07 / 13 / 16 / 22 (base 38), P24 = 6 (since 12-14 16:01), P01 = 5 (owner, 12-09 08:55), P14 = 6, circulation pump Manual 80 %; factory R12 = 35 Hz,
+State of this unit as of 2026-12-27 (P22 = 1, P23 written hourly by the HA heating curve since 12-27 08:08, P24 = 8 (since 12-27 08:07), P01 = 5 (owner, 12-09 08:55), P14 = 6, circulation pump Manual 80 %; factory R12 = 35 Hz,
 frequency points 9 / 10 = 45 / 65 (since 12-16 08:45; 50 / 65 from 12-09 04:4x; 55 / 70 from 03:33; 60 / 65 from 02:22; 70 / 75 before), A33 = 80, bands 02/04 limits 80, 0x0061 = 70 (binding valve floor 80), standby position A42 = 80 (since 12-18 21:36), A01 = 25 s, A17 = 200, A18 = 160 (since 12-08 17:31; 140 was written and never started at; no band 04 start at 160 yet), A05 / A06 = 7 K (since 12-08 16:46), band 02 opening (A16) 200 (since 12-16 08:40; 260 before), D06 = 70, in/out compensation −0.6 K; the fan at the 35 Hz floor reads about 500 rpm, an HA reading of 12-05; run figures below are from 12-07 at
 about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:40, 16:35); model and measurements:
 `heatpump_configuration_plan_2026-12-04.md`, live set and queue: tracker § The plan, rethought).
@@ -424,7 +424,10 @@ the target, the hysteresis and the flow only decide where the return and the out
 
 | Looks broken, isn't | Why |
 |---|---|
-| COP shows 20–67 for minutes | The compressor is stopped: heat from the flow/return difference over standby power. Ignore COP at 0 Hz (the dashboard chart pins its COP axis to 1–4 for this reason). |
+| COP shows 20–67 for minutes (seen before the 2.2.0 update of 12-14) | The compressor is stopped and the board still reported heat from the flow/return difference, over standby power. Since 2.2.0 it reports 0 kW once the compressor stops and the spikes are gone (0 to 5 readings a day above 6, at most 8.0, 12-15 to 12-27). Ignore COP at 0 Hz (the dashboard chart pins its COP axis to 1–4 for this reason). |
+| Heat output reads 0 kW as soon as the compressor stops, although the outlet is still above the inlet | Firmware 2.2.0 (12-14): the board no longer reports the heat the condenser still gives off (before it, about 0.04 kWh a stop on 12-10/11). So `COP today` and `window`'s all-hours column read about 2 to 4 % lower since 12-14 15:06 for the same machine: compare across the update on the compressor-on column. The zero says nothing about the in/out compensation (C10); check that by the raw split in `heatcheck` (findings 12-27 10:02). |
+| `COP today` steps at midnight (12-26/27: 2.67 until 23:59, blank from 00:00, 2.07 at 00:03:46, 2.59 by 00:12:57) | The daily electricity and heat counters restart at 00:00; the sensor is blank up to 0.2 kWh of electricity, and its first value covers only the start-up of one run. Compare days with `window` over the same clock hours at matched probe, never across the reset (findings 12-27 08:39). |
+| A whole night at a probe of 0 to 1 °C reads a COP near 2.2 | Normal on firmware 2.2.0: `window`'s all-hours column over the stretches of 12-16 to 12-18 and 12-27 reads 2.12 to 2.23 with a defrost in them and 2.17 to 2.32 without; inside a run, 15 to 30 min in, the `frost` medians are 2.53 (12-14 15:06 to 12-18) and 2.56 (12-27) (findings 12-27 09:44, 09:47). |
 | Compressor stops while the return is above the target | It stops at target + 2 (the integer sensors read +1 at 12-07 22:19 and 12-08 02:43). |
 | P05 (44) differs from `sensor.heat_pump_curve_target` | P05 is inert while P22 = 1; the curve sensor is the target the pump follows. |
 | Pump "actual" speed (32) is far below the setting (80) | Another scale (§ Where settings sit in Tuya); the setting is applied in 10 % steps. |
@@ -516,9 +519,10 @@ How to read it against the dashboard:
 - These are steady-state ratings with the compressor running, at the rated water flow (3.78 m³/h, § 8).
 - The MIN rows are the 30 Hz point; this pump's floor was 40 Hz (35 Hz since 2026-12-05). At −4 to 0 °C it settled at 40 Hz and delivered
   4.8–6.8 kW (rising as the expansion valve closes), against about 9.5 kW the table implies at 40 Hz (§ below); at 35 Hz it delivers 5.7–6.3 kW for 2.46–2.55 kW.
-- The dashboard's COP spikes (up to ~67) occur with the compressor **stopped**: the pump still reports
-  heat output from the water's flow/return difference, divided by ~117 W standby power. Ignore COP
-  while the compressor frequency is 0.
+- The dashboard's COP spikes (up to ~67) occurred with the compressor **stopped**: before the 2.2.0
+  update (12-14) the pump still reported heat output from the water's flow/return difference, divided by
+  ~117 W standby power; since then it reports 0 kW once the compressor stops. Ignore COP while the
+  compressor frequency is 0.
 
 **Measured against the table** (cross-checked 2026-12-04 without an external meter; the in/out compensation of 11:45 lowers the heat
 figure by about 1.3 kW at the same flow, so figures before and after it are not comparable):

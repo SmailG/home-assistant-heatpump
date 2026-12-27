@@ -86,13 +86,13 @@ A capped mode on a cold day is also when P26 would switch on the electric backup
 
 **Values chosen on 2026-12-04, kept for their reasons. Several have changed since (P23, P24, P01, P26, P14): do not write from these tables. What runs now: `CLAUDE.md` § Current state.**
 
-### A. User parameters (display or Smart Life app; P01, P22–P24 also from the HA dashboard now)
+### A. User parameters (display or Smart Life app; P01 and P24 also from the HA dashboard, which shows P22 and P23 without buttons)
 
 | Setting | Before 2026-12-04 | Set to | Why |
 |---|---|---|---|
 | **P22** heating curve | 0 | **1** (on since 2026-12-04 09:25) | The controller then sets the target from its own outdoor sensor, continuously, offline, instead of a cloud scene that changes the target in the middle of cycles (12-03 22:44: target dropped while running, compressor stopped at once). Lower water in mild weather is the main saving available; how much lower than the scene depends on what the automations set above 0 °C (not observed: outdoor stayed −4 to 0 °C, § B). In the 48 h seen it held 43–47 °C. |
 | **P24** curve slope | 6 | **8** (0.8 K per K), **loaded 2026-12-04 09:10** | With P23 below, computed at the live 29 (0.8 K higher at the loaded 30): 45.0 °C at −2.3 °C (anchor, see P23), 39.2 at +5, 35.2 at +10, 51.2 at −10, 55.2 at −15. The radiator law wants 45 / 38 / 35 / 48.5 / 51.5 for the Auto-mode spread: the line fits the mild side, where the hours are, and runs 2–4 K warm on the few cold days (safe side, and the capacity limit above). |
-| **P23** curve ambient point | 23 | **30**, **loaded 2026-12-04 09:10**; **29 since 2026-12-06** (owner; findings 12-06 23:00) | Anchor at the live 29: 20 + 0.8 × (29 + 2.3) = 45.04, so 45.0 (45.8 at the loaded 30). The measured anchor (return 45 holds 23.5 °C) was taken with the pump in Auto at a 5 K spread; in Manual the spread is 3.5 K, so the same return gives 0.75 K lower mean radiator water, hence one step up. Range 0–40 leaves 10 steps each way. **This is the comfort knob**: one step of P23 is 0.8 K of water and about 0.5 K of room (room sensitivity 0.6 K per K of water, from the loss and radiator constants). For a 22 °C house start at **P23 = 27**. Both are inert until P22 = 1. |
+| **P23** curve ambient point | 23 | **30**, **loaded 2026-12-04 09:10**; **29 since 2026-12-06** (owner; findings 12-06 23:00) | Anchor at the live 29: 20 + 0.8 × (29 + 2.3) = 45.04, so 45.0 (45.8 at the loaded 30). The measured anchor (return 45 holds 23.5 °C) was taken with the pump in Auto at a 5 K spread; in Manual the spread is 3.5 K, so the same return gives 0.75 K lower mean radiator water, hence one step up. Range 0–40 leaves 10 steps each way. Since 12-27 08:08 the hourly heating curve writes P23, so comfort is set by the curve's values, not here; one step of P23 is 0.8 K of water and about 0.5 K of room (room sensitivity 0.6 K per K of water, from the loss and radiator constants). For a 22 °C house the plan's start was P23 = 27. Both are inert until P22 = 1. |
 | **P05** heating target | 45 (scene) | **45** (restored at the display 12-07 17:50; it had drifted 45 → 48 → 51 at 12-04 17:09 and 12-05 07:30, most likely the display's arrow keys, unverified, findings 12-07 17:10) | Ignored while P22 = 1; stays the fallback if the curve is switched off. |
 | **P01** restart differential | 2 | **3** (5 from 09:25, 3 from 13:10) | Measured rule: restart at return = target − P01 − 1, stop at target + 2. The plan was designed for a restart 4 K below target, which the manual's rule (target − P01) gave at P01 = 5; the measured rule gives it at **P01 = 3**, a 6 K band. At 5 the band was 7 K and the cycle-mean return about 1.5 K lower than the anchor assumed, which costs room temperature over a day; at 2 the band is 5 K with starts about every 20 min. Owner chose to set the band before judging comfort (13:06). Judge over 24 h by the indoor sensor, then P23 if needed. |
 | P25 frequency after target | 0 | keep 0 | 1 was tested on 12-03: 70 Hz held, runs halved, more energy at the worst COP. |
@@ -169,7 +169,7 @@ metric is unaffected.
 
 - `number.heat_pump_restart_differential_p01`, `number.heat_pump_curve_ambient_point_p23`,
   `number.heat_pump_curve_slope_p24`, `switch.heat_pump_heating_curve_p22` (DP 118 indexes 0, 12, 13, 11);
-  dashboard section "Heating curve and cycling".
+  on the dashboard's Settings view since 12-27 (P22 and P23 without buttons).
 - `sensor.heat_pump_curve_target`: what the curve computes now, for checking the pump follows it.
 - **Metric**: `sensor.heat_pump_degree_hours_total` (integral of indoor − outdoor), daily meter
   `sensor.heat_pump_degree_hours_today`, `sensor.heat_pump_electricity_per_degree_day`. Baseline from the
@@ -178,8 +178,8 @@ metric is unaffected.
   `initial_state: true` (without the key HA restores the last state, which was "off" from the staged rollout;
   community.home-assistant.io thread 17334). Park it by setting the key to false and restarting. Notification
   on a fault or more than 3 starts in an hour.
-- Dashboard, Controls: the P23 tile (since 12-25 "P23 now (set by the rule)") replaced the heating-target tile (P05
-  is inert while P22 = 1).
+- Dashboard: since 12-27 neither P05 (inert while P22 = 1) nor P23 (the heating curve writes it) has a control; P23
+  shows on the Settings view as "P23 (set by the curve)".
 - `tools/param_write.py`: one-index write with read-back (`parameter_group_N` ↔ DP 118+N−1), for DP 118 settings the
   dashboard does not expose. The script still accepts DP 119–124; use it for a factory index only as an owner-requested test on DP 119–123 (§ C), never for DP 124.
 
@@ -193,9 +193,9 @@ metric is unaffected.
 3. **Done (09:25):** P22 on, written and read back. Live at 09:28: curve target 45.6 at −2 °C, pump settled at
    40 Hz, P05 still 45 (unchanged, now inert). Checks: the pump stops at return = curve target + 2 and restarts
    at target − P01 − 1; over 24 h indoor within 0.5 K of before. At −2 °C the curve and the old target coincide by
-   design, so the behaviour test is the first mild day (+5 °C: target 40). Then the pivot rule: room steadily
-   low or high → P23 ± 2 per K of room; right at −2 °C but low on colder days → P24 + 1 and P23 − 3 (keeps the
-   anchor). Mild days need the opposite sign.
+   design, so the behaviour test is the first mild day (+5 °C: target 40). The by-hand pivot rule (the ambient
+   reference point of the heating curve (P23) ± 2 per K of room; low only on colder days, the curve slope (P24) + 1 and
+   P23 − 3) no longer applies: the heating curve writes P23, and a miss is corrected by its water at -5 °C or at +5 °C (`CLAUDE.md` § Current state).
 4. **Done (09:25, revised 13:10):** P01 = 5 at 09:25; measured 09:52–11:23: restart at return 38 = curve target − 6
    (the rule is target − P01 − 1), off 16–18 min, runs 34–41 min, about 1 start per 55 min. **P01 = 3 since 13:10**
    (read back), to get the 4 K restart the plan was designed for. Confirmed 13:56–14:07: stop at 46 (target 44.8),
@@ -207,7 +207,7 @@ metric is unaffected.
    from 09:06; the first whole day is 2026-12-05, the check in step 2 passed (no cloud mode change at 00:00, findings 12-07 17:10), so the Silent schedule did not shape the night. **The 2.59 baseline cannot show the curve's saving**: it was taken at −4 to
    0 °C, where the curve was fitted to leave the target unchanged. The saving lives on mild days (the curve
    asks 40 °C at +5 °C and 36 at +10, against the 43–47 the scene held), so the test is alternation: on a run
-   of mild days, P22 on and off on alternate days, kWh per degree-day compared. The commonly quoted 2 % less
+   of mild days, P22 on and off on alternate days (with the heating curve automation off, or it turns P22 back on), kWh per degree-day compared. The commonly quoted 2 % less
    electricity per K of flow temperature (Kensa, 2015, one vendor source) would make 4–11 K worth 8–20 % on such
    days. Measure it; do not quote it.
 7. **Factory steps (one change at a time, log judged between; state 2026-12-07 18:55):** F1, F3, F3b, F4 and F6 are done and F2 is judged (findings 12-07 18:55)
