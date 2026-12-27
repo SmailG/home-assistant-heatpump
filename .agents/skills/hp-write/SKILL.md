@@ -28,6 +28,8 @@ ssh odroid 'docker exec -i homeassistant python3 - smart|mute|strong' < tools/mo
 ssh odroid 'docker exec -i homeassistant python3 - on|off' < tools/power_write.py                                        # DP 1 (stops the circulation pump too)
 ```
 
+- **No DP 118 write within 2 min of the full or half hour:** the heating curve writes P23 then, and both send the whole array, so one can undo the other (12-27). A
+  changed P23 in the diff is the curve's.
 - A side effect in the diff is reported before anything else is written.
 - Read the pump's state at the write from `raw` (off period, boost, floor) and record it; a write in an off period acts at the next start,
   and a band's opening acts only at a start in that band (the probe at the start instant decides the band; −5 or colder = 04).

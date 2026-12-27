@@ -4899,3 +4899,13 @@ Order of the 12-25 13:00 entry, compressor off (run ended 08:01:48), outdoor 1.0
 - **Overview** keeps three controls: room target, Away, power. **Charts** holds the history graphs unchanged. **Settings** holds the other six curve values, the pump settings and the technical status.
 - Off the dashboard: the heating target (P05), which does nothing while the curve (P22) is on. Shown without a control: P23 (the rule overwrites it) and P22 (the rule switches it back on).
 - The mild-weather value stays as "Lowest water in mild weather" on Settings: without it the line through 46.5 and 40.5 C falls under 38 C above about 9 C outside.
+
+### 2026-12-27 08:31: review of the switch-over commits (owner: "They first need to be reviewed, then yes"), findings fixed before the push
+
+Independent review of 22 commits: nothing critical or high, 3 medium, 10 low.
+
+- **The slope (P24) no longer turns the curve:** the rule re-derives P23 from it, so the water stays. A one-sided miss is corrected with the water at -5 C or at +5 C. The owner's rule of 12-10 05:47 (turn, do not shift) stands; the control for it changed.
+- **New alert** `heat_pump_alert_curve_idle`, once an hour at :45: the rule cannot run (a reading missing, or the -5 C water not above the +5 C water). Before, it stopped without a word, with P23 at 0 if that was Away's higher block.
+- The log's room age reads `last_reported` again. The power tile asks before it switches. The hp-write checklist keeps DP 118 writes 2 min away from the full and half hour.
+- Tests 22, planted faults 17 of 17 caught (the reviewer's survivors and the new alert).
+- **Not done:** a selftest of the "HA" label in `daily`'s P23 column (a label, no figure depends on it). **Open:** the meter's hours in summer time (`TODO.md`).

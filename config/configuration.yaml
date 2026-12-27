@@ -592,7 +592,7 @@ input_number:
     unit_of_measurement: "°C"
     icon: mdi:thermometer
   heat_pump_water_mild:
-    name: Heat pump water never under
+    name: Heat pump curve lowest water
     min: 30
     max: 45
     step: 0.5

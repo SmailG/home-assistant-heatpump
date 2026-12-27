@@ -48,7 +48,9 @@ views:
             entity: switch.stan_katanga_hvac_switch
             name: "Heat pump on / off"
             icon: mdi:power
-            features: [{type: toggle}]
+            # off also stops the circulation pump: ask first, wherever the tile is tapped
+            tap_action: &power {action: toggle, confirmation: {text: "Switch the heat pump on or off? Off also stops the circulation pump."}}
+            icon_tap_action: *power
             grid_options: {columns: 12}
 
           - type: heading

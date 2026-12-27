@@ -27,6 +27,7 @@ P22 = "switch.heat_pump_heating_curve_p22"
 WRITES = {"script.heat_pump_write_p23": P23, "script.heat_pump_write_p22_on": P22}
 RULES = {a["id"]: a for a in yaml.safe_load(FILE.read_text())}
 RULE, ALERT = RULES["heat_pump_tariff_p23_schedule"], RULES["heat_pump_alert_external_change"]
+IDLE = RULES["heat_pump_alert_curve_idle"]
 STAMP = "input_datetime.heat_pump_last_ha_write"
 
 
@@ -57,7 +58,7 @@ class House:
         env = self.env = jinja2.Environment(undefined=jinja2.StrictUndefined)
         env.filters.update(float=to_float, int=lambda v, d=jinja2.Undefined: d if (f := to_float(v, d)) is d else int(f))
         states_fn = lambda e: self.s.get(e, "unknown")
-        states_fn.sensor = Obj(wifi_t_h_temperature=Obj(last_updated=self.now - dt.timedelta(minutes=50)))
+        states_fn.sensor = Obj(wifi_t_h_temperature=Obj(last_updated=self.now - dt.timedelta(minutes=50), last_reported=self.now - dt.timedelta(minutes=5)))
         states_fn.input_datetime = Obj(heat_pump_last_ha_write=Obj(last_changed=self.now - dt.timedelta(minutes=2)))
         env.globals.update(states=states_fn, now=lambda: self.now, is_state=lambda e, v: states_fn(e) == v,
                            has_value=lambda e: states_fn(e) not in ("unknown", "unavailable"), state_attr=lambda e, a: {"min": 0, "max": 40}[a])
@@ -113,6 +114,14 @@ class HeatingCurve(unittest.TestCase):
         h.run()
         return h.v["water"]
 
+    def idle(self, **kw):
+        return all(House(PLAIN, **kw).render(c["value_template"], {}) for c in IDLE["conditions"])
+
+    def test_the_log_gives_the_age_of_the_last_room_report(self):
+        h = House(PLAIN)
+        h.run()
+        self.assertIn("read 5 min ago", h.v["log"])
+
     def test_water_follows_the_line_and_never_goes_under_the_mild_water(self):
         for out, water in ((-15, 52.5), (-5, 46.5), (0, 43.5), (5, 40.5), (9, 38.1), (10, 38), (16, 38)):
             self.assertAlmostEqual(self.water(out=out), water, msg=out)
@@ -167,11 +176,13 @@ class HeatingCurve(unittest.TestCase):
         self.assertEqual(h.run(), [])
 
     def test_no_write_without_a_change_or_a_reading_or_a_filled_in_curve(self):
-        self.assertEqual(House(PLAIN, p23=31).run(), [])
+        h = House(PLAIN, p23=31)
+        self.assertEqual((h.run(), "log" in h.v), ([], False))
         for kw in ({"p23": "unavailable"}, {"slope": "unknown"}, {"p22": "unavailable"}, {"out": "unavailable"}, {"cold": 35, "cool": 35}, {"cold": 40, "cool": 41},
                    {"cold": "unknown"}, {"cool": "unknown"}):
-            self.assertEqual(House(PLAIN, **kw).run(), [], kw)
-        for old, new in (("unavailable", "46.5"), ("46", "unknown"), ("46.5", "46.5"), (None, "46.5")):
+            self.assertEqual((House(PLAIN, **kw).run(), self.idle(**kw)), ([], True), kw)
+        self.assertFalse(self.idle())
+        for old, new in (("unavailable", "46.5"), ("46", "unknown"), ("46.5", "46.5"), (None, "46.5"), ("46", None)):
             self.assertEqual(House(PLAIN).run("helper", old, new), [])
         self.assertEqual(House(PLAIN).run("helper", "46", "46.5"), [(P23, "31")])
 
@@ -179,6 +190,7 @@ class HeatingCurve(unittest.TestCase):
         self.assertEqual(House(PLAIN, p23=30, out=5.2).run(), [])  # wants 30.68
         self.assertEqual(House(PLAIN, p23=30, out=6).run(), [])  # 30.88
         self.assertEqual(House(PLAIN, p23=30, out=6.5).run(), [(P23, "31")])  # 31.0
+        self.assertEqual(House(PLAIN, p23=33, out=5).run(), [(P23, "31")])  # 30.6: down as well as up
         self.assertEqual(House(HIGHER, p23=16, away="on", out=-10).run(), [(P23, "0")])  # the lower-tariff value would be 16
 
     def test_the_curve_is_switched_on_when_it_is_off(self):
@@ -212,14 +224,16 @@ class HeatingCurve(unittest.TestCase):
         self.assertEqual(House("2026-12-22 03:30", away="on", out=0).run(), [(P23, "19")])
 
     def test_the_change_alert_excuses_only_what_the_rule_writes(self):
-        def fires(entity, **s):
+        def fires(entity, new="7", age=2, **s):
             h = House(PLAIN)
+            h.env.globals["states"].input_datetime.heat_pump_last_ha_write.last_changed = h.now - dt.timedelta(minutes=age)
             h.s[STAMP] = "2026-12-27 10:28:00"
             h.s.update(s)
-            v = {"trigger": Obj(entity_id=entity, from_state=Obj(state="6"), to_state=Obj(state="7"))}
+            v = {"trigger": Obj(entity_id=entity, from_state=Obj(state="6"), to_state=Obj(state=new))}
             return all(h.render(c["value_template"], v) is True for c in ALERT["conditions"])
         self.assertEqual([fires(e) for e in (P23, P22, P24, "number.heat_pump_restart_differential_p01")], [False, False, True, True])
         self.assertTrue(fires(P23, **{STAMP: "unknown"}))
+        self.assertEqual((fires(P23, age=9), fires(P23, age=11), fires(P24, new="6")), (False, True, False))
 
     def test_the_write_scripts_stamp_first_and_write_the_right_entity(self):
         class Loader(yaml.SafeLoader):
@@ -237,6 +251,8 @@ class HeatingCurve(unittest.TestCase):
     def test_triggers(self):
         t = {x["id"]: x for x in RULE["triggers"]}
         self.assertEqual(set(t), {"weather", "boundary", "helper", "away"})
+        self.assertEqual((RULE["initial_state"], RULE["max"], IDLE["initial_state"]), (True, 10, True))
+        self.assertEqual(IDLE["triggers"], [{"trigger": "time_pattern", "minutes": 45}])
         self.assertEqual((t["weather"]["trigger"], t["weather"]["minutes"]), ("time_pattern", 30))
         self.assertEqual(t["helper"]["for"], {"seconds": 5})
         self.assertEqual(t["boundary"]["at"], ["07:00:00", "13:00:00", "16:00:00", "22:00:00"])
@@ -246,6 +262,8 @@ class HeatingCurve(unittest.TestCase):
     def test_every_helper_exists_and_nothing_of_the_old_rule_is_left(self):
         conf = (FILE.parent / "configuration.yaml").read_text()
         dash = (FILE.parent / "heatpump_dashboard.yaml").read_text()
+        low = {n: int(conf.split("\n  " + e.split(".")[1] + ":\n")[1].split("min: ")[1].split()[0]) for n, e in (("cold", COLD), ("cool", COOL))}
+        self.assertLessEqual(low["cold"], low["cool"])  # new helpers start at their minimum: the rule must stay idle
         for e in (COLD, COOL, MILD, SHIFT, TARGET, SWING, CUT, AWAY):
             self.assertIn("\n  " + e.split(".")[1] + ":\n", conf)
             self.assertIn(e, dash)

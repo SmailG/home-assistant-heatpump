@@ -183,7 +183,7 @@
 # The pump's own straight curve (slope P24) carries the target between two runs, on the same probe this rule reads. P24 is read
 # live and never written here. Runs at half past every hour (the Odroid reboots at 05:00), at the tariff boundaries, 5 s after a helper
 # or slope edit and when Away is switched; no Home Assistant start trigger (owner 12-18 05:46). Everything comes from the current state, nothing is
-# saved. If Home Assistant stops, P23 stays: warmer water if it gets colder, cooler if it gets milder.
+# saved. If Home Assistant stops, P23 stays: warmer water if it gets colder, cooler if it gets milder; stopped in Away's higher block it stays at 0.
 # P23 ends at 40: the mild water is reached up to 40 - (mild water - 20) / (P24 / 10) outside, 17.5 C at slope 8 but 10 C at slope 6.
 # The guard and the variables are action steps on purpose: Home Assistant renders top-level variables when the trigger fires, before a queued run
 # waits its turn, so Away switched on and off within one write (8-20 s) would leave P23 at the first run's value (review 12-25 12:54).
@@ -282,8 +282,36 @@
         message: >
           P23 {{ p23_was }} -> {{ desired }}, reads {{ states('number.heat_pump_curve_ambient_point_p23') }}{{ '; curve (P22) was off, reads ' ~ states('switch.heat_pump_heating_curve_p22') if curve_off else '' }}: outdoor {{ amb }} C, water
           {{ 'off until the lower tariff' if away and not low_tariff else water | round(1) }}
-          (curve {{ curve | round(1) }}, {{ 'Away' if away else 'tariff ' ~ tariff_k | round(1) ~ ', room ' ~ room_k | round(1) }}; room {{ room }}{{ ' read ' ~ ((now() - states.sensor.wifi_t_h_temperature.last_updated).total_seconds() / 60) | round(0) | int ~ ' min ago' if room is not none else '' }}, aim {{ room_aim | round(1) }};
+          (curve {{ curve | round(1) }}, {{ 'Away' if away else 'tariff ' ~ tariff_k | round(1) ~ ', room ' ~ room_k | round(1) }}; room {{ room }}{{ ' read ' ~ ((now() - (states.sensor.wifi_t_h_temperature.last_reported | default(states.sensor.wifi_t_h_temperature.last_updated))).total_seconds() / 60) | round(0) | int ~ ' min ago' if room is not none else '' }}, aim {{ room_aim | round(1) }};
           {{ 'lower' if low_tariff else 'higher' }} tariff)
+
+- id: heat_pump_alert_curve_idle
+  alias: "Heat pump: notify when the heating curve cannot run"
+  description: >
+    The rule above does nothing, and says nothing, without a reading of P23, P24, P22 and outdoor, or with the -5 C water not above the +5 C water
+    (a slider, or helpers back at their minimum). P23 then stays at its last value, 0 if that was Away's higher block (review 2026-12-27).
+    Read once an hour, away from the restarts at 05:00 and from the rule's own runs; the notification keeps one id.
+  initial_state: true
+  mode: single
+  triggers:
+    - trigger: time_pattern
+      minutes: 45
+  conditions:
+    - condition: template
+      value_template: >
+        {{ not (has_value('number.heat_pump_curve_ambient_point_p23') and has_value('number.heat_pump_curve_slope_p24')
+           and has_value('sensor.heat_pump_ambient_best') and has_value('switch.heat_pump_heating_curve_p22')
+           and states('input_number.heat_pump_water_at_minus_5') | float(0) > states('input_number.heat_pump_water_at_plus_5') | float(99)) }}
+  actions:
+    - action: script.heat_pump_notify
+      data:
+        notification_id: "heat_pump_curve_idle"
+        title: "Heat pump: the heating curve is not running"
+        message: >
+          P23 stays at its last value. Water at -5 °C outside {{ states('input_number.heat_pump_water_at_minus_5') }} must be above water at +5 °C
+          {{ states('input_number.heat_pump_water_at_plus_5') }}; readings: P23 {{ states('number.heat_pump_curve_ambient_point_p23') }},
+          P24 {{ states('number.heat_pump_curve_slope_p24') }}, P22 {{ states('switch.heat_pump_heating_curve_p22') }},
+          outdoor {{ states('sensor.heat_pump_ambient_best') }}.
 
 - id: heat_pump_alert_power_off
   alias: "Heat pump: notify when the power switch is off for 10 min"

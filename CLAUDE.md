@@ -76,7 +76,7 @@ Data path, `config/custom_components/pw_heatpump/`:
    value while its bus is live (≥ 10 replies a minute) and the Tuya value otherwise; every consumer reads them, and their raw entities are excluded from
    the recorder since 12-11 08:29. Two readings are merged only when `hp_analyse.py pairs` says `same`.
    `heatpump_automations.yaml` (included as `automation heatpump:`) holds the alerts (fault, short cycling, DP 1 off, a parameter changed outside HA, no
-   reading for 45 min, wet suction, discharge collapse, open valve, the parameter watcher's messages by webhook), the outdoor-temperature mode switch
+   reading for 45 min, the heating curve unable to run, wet suction, discharge collapse, open valve, the parameter watcher's messages by webhook), the outdoor-temperature mode switch
    (Power below −9 °C), the heating curve (P23 from weather, tariff, room and Away) and the EPBiH tariff meters. Every alert goes through `script.heat_pump_notify` (persistent + `notify.notify`; no
    companion app is registered, so only the persistent half reaches anyone). The startup warning "Source sensor sensor.heat_pump_electricity_total has
    no unit of measurement" is cosmetic. A change is judged on `sensor.heat_pump_electricity_per_degree_day_weather`.
@@ -92,7 +92,7 @@ nothing here needs it.
 # Bring the repo up to date with the Odroid (always first)
 tools/sync_from_odroid.sh
 # Then the settings: the owner also changes them at the app or the display. Reads every group and diffs it against the last snapshot; a changed index
-# with no timeline row gets one ("owner at the app or display") after asking. Run it at session start, after every owner write and after ANY firmware update.
+# with no timeline row gets one ("owner at the app or display") after asking, except P23 (DP 118[12]), which the heating curve moves. Run it at session start, after every owner write and after ANY firmware update.
 bash tools/shadow_snapshot.sh
 
 # Every check of the tools, side by side (`offline` leaves out the two that need the Odroid). Run it before a deploy and before a commit of tools/.
@@ -193,8 +193,8 @@ and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
 - **Frost** carries over from run to run in the cold and resets at a defrost; an earlier defrost would not pay (findings 12-25 05:29, 05:32).
 - **Gree indoors:** `climate.ch_s12ftxq_27a9` through hass-gree 5.0.12 at `10.88.0.10`, local only; the adapter answers no outdoor, humidity, compressor, coil or energy query, so
   those entities do not exist; `502cc69f267d` is not on the LAN yet.
-- **Pending owner decisions:** `TODO.md` (band 04 forced start, `DMO_REVERT=1`, A06, A17, P14, A01, R12), conditions in `docs/heatpump_band_design_2026-12-08.md` § 7; curve misses on one side only are
-  corrected by the slope, not by moving P23 (owner 12-10 05:47).
+- **Pending owner decisions:** `TODO.md` (band 04 forced start, `DMO_REVERT=1`, A06, A17, P14, A01, R12), conditions in `docs/heatpump_band_design_2026-12-08.md` § 7; a curve miss on one side only is
+  corrected by the water at -5 or +5 °C, not by the whole curve (owner 12-10 05:47); P24 no longer turns the curve, the rule re-derives P23 from it.
 
 How the pump behaves (the two valve states, the poor branch, run logic, the "looks broken, isn't" table):
 `docs/heatpump_manuals_and_parameters.md` § What is normal now. What never to do and the checklists: `.claude/rules/`.

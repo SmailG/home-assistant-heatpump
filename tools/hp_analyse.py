@@ -106,7 +106,7 @@ Ideal cycle (`cycle`, and `ideal` / `of ideal` in `window`; maths and assumption
                  time before the first and after the last run is not a period. Heater sample: >= 60 W (the base-plate heater is about 85 W, standby 20-25 W).
                  A period whose median water flow is below 0.1 m3/h has the circulation pump stopped (DP 1 off): listed, left out of the probe buckets.
   aux row        a non-zero aux_eev (*_best) recorder row, classified by the last compressor_frequency row at or before it (not by the 30 s grid)
-  roomhold       room drift (K/h) by probe band and heating setting (curve P23/P24 or fixed P05, timeline), hours whose setting held; the judge of a mild-weather
+  roomhold       room drift (K/h) by probe band and heating setting (curve P23/P24, fixed P05, or 'HA curve N' from the timeline's hand-written ha_curve rows), hours whose setting held; the judge of a mild-weather
                  or curve change on the room side
   room           hourly mean of the recorder's long-term statistics (statistics joined to statistics_meta on statistic_id), the hour in progress has no row
 """
