@@ -40,7 +40,7 @@ refuse_unsafe() { local p
     git check-ignore -q -- "$p" && die "$p is git-ignored (secret, runtime state or third-party)"
   done; return 0; }
 needs_restart() { local p; for p in "$@"; do case "$p" in config/www/*|config/heatpump_dashboard.yaml) ;; *) return 0;; esac; done; return 1; }
-# The heating rule and the tariff meters fire on the hour and at half past: a restart then would lose that run
+# The heating curve and the tariff meters fire on the hour and at half past: a restart then would lose that run
 quiet_minute() { local m; m=$(R "date +%M") || return 1; m=$((10#$m % 30)); [ $m -ge 2 ] && [ $m -le 26 ]; }
 
 # The new files over a copy of the live config, checked by the same image, with no network and nothing of ours writable. The check prints the section that

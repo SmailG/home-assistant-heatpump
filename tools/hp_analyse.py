@@ -112,6 +112,7 @@ Ideal cycle (`cycle`, and `ideal` / `of ideal` in `window`; maths and assumption
   room           hourly mean of the recorder's long-term statistics (statistics joined to statistics_meta on statistic_id), the hour in progress has no row
 """
 import bisect, contextlib, csv, datetime as dt, io, hashlib, math, os, pathlib, statistics as st, subprocess, sys
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # python3 -I leaves the script's own directory off sys.path
 import hp_cycle
@@ -176,7 +177,7 @@ def cet(t, fmt="%m-%d %H:%M"):
 def recorder(q):
     """Run one read-only sqlite query on the Odroid's recorder over ssh; q uses \\" for string quotes."""
     out = subprocess.run(["ssh", "-o", "ConnectTimeout=15", "odroid", f'sqlite3 -separator "|" "file:{DB}?mode=ro" "{q}"'],
-                         capture_output=True, text=True)
+                         capture_output=True, text=True, stdin=subprocess.DEVNULL)  # ssh would read the rows of a calling `while read` loop
     if out.returncode != 0:
         sys.exit(f"recorder pull failed: {out.stderr.strip()[:200]}")
     return out.stdout
@@ -1302,8 +1303,10 @@ def cmd_heatcheck_off(rows):
     for (lab, src) in sorted(d, key=lambda k: (k[1], order.index(k[0]))):
         sp, ht = [x[0] for x in d[(lab, src)]], [x[1] for x in d[(lab, src)]]
         print(f"{lab:15} {src:6} {len(sp):6} {st.mean(sp):17.2f} {st.median(sp):6.2f} {st.mean(ht):13.2f} {st.median(ht):6.2f} {100 * sum(1 for x in ht if x == 0) / len(ht):6.0f}")
-    print("# compressor off, flow >= 1 m3/h: no heat is made, so the raw split late in the stop is the water sensors' offset (what C10 cancels); heat_output there is what is "
-          "left after C10, and the board reports it unsigned")
+    print("# compressor off, flow >= 1 m3/h: no heat is made, so the raw split late in the stop is the water sensors' offset, which C10 cancels: judge C10 by it. The means are per "
+          "row, so long stops weigh most; a stop with no later start in the window is left out")
+    print("# heat_output is Tuya's in both source rows. Since firmware 2.2.0 it reads 0 once the compressor has stopped, at any C10 (12-14 16:17, C10 0), so that 0 says nothing about C10; "
+          "a value in the first minute can be the last running one, published late")
 
 
 def cmd_heatcheck(rows, T, onsets):
@@ -2446,6 +2449,19 @@ def selftest():
     hoo = captured(cmd_heatcheck_off, Ho).splitlines()
     chk("heatcheck off prints the split, the heat and the share of zero rows", any(l.split() == ["8-15", "min", "bus", "14", "0.50", "0.50", "0.00", "0.00", "100"] for l in hoo)
         and any(l.split() == ["15+", "min", "bus", "29", "0.50", "0.50", "0.20", "0.20", "0"] for l in hoo))
+    with mock.patch("subprocess.run", return_value=mock.Mock(returncode=0, stdout="x")) as pull:
+        recorder("select 1")
+    chk("the recorder pull leaves the caller's stdin alone (a `while read` loop keeps its rows)", pull.call_args.kwargs.get("stdin") == subprocess.DEVNULL)
+    chk("heatcheck off prints the bus rows first, then by minutes since the stop", [(l.split()[0], l.split()[2]) for l in hoo[1:] if not l.startswith("#")]
+        == [("8-15", "bus"), ("15+", "bus"), ("0-3", "tuya"), ("3-8", "tuya")])
+    def offcell(flow=1.8, out=40.5, heat=0.0, live=10, inlet=40.0, hz=0):
+        return {"compressor_frequency": hz, "main_eev": 100, "water_flow": flow, "water_inlet": inlet, "water_outlet": out, "heat_output": heat, BUS_LIVE: live}
+    He = [(30 * i, r) for i, r in enumerate([offcell(hz=45), offcell(flow=1.0, out=40.4), offcell(out=40.4), offcell(out=41.0, heat=3.0), offcell(flow=0.9, out=49.0, heat=9.0),
+                                             offcell(live=9, out=42.0, heat=1.0), offcell(inlet=None), offcell(hz=45), offcell(out=40.2), offcell(hz=45), offcell(hz=45)])]
+    chk("heatcheck off: every stop counts; flow 1.0 is in and 0.9 is out, 10 bus replies are bus and 9 are not, a row without an inlet is left out",
+        {k: len(v) for k, v in heatcheck_off(He).items()} == {("0-3 min", "bus"): 4, ("0-3 min", "tuya"): 1})
+    chk("heatcheck off: mean and median each stand in their own column",
+        any(l.split() == ["0-3", "min", "bus", "4", "0.50", "0.40", "0.75", "0.00", "75"] for l in captured(cmd_heatcheck_off, He).splitlines()))
     chk("hydro_ideal: electricity-weighted ideal and heat / ideal heat; '-' on no samples",
         (hydro_ideal([(1000, 3.0, 6.0), (1000, 2.0, 4.0)]) == ("5.00", "0.500") if hp_cycle.available() else
          hydro_ideal([(1000, 3.0, 6.0)]) == (hp_cycle.NEEDS_VENV, hp_cycle.NEEDS_VENV)) and (hydro_ideal([]) in (("-", "-"), (hp_cycle.NEEDS_VENV,) * 2)))
