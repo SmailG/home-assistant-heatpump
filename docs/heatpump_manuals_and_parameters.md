@@ -814,6 +814,6 @@ Not settled yet (most need someone at the pump):
 - Whether the curve saves electricity: kWh per degree-day with P22 alternating on/off on mild days, the heating curve automation off (plan § Rollout 6). The
   metric's first valid day is 2026-12-05.
 - **Comfort:** the curve is P24 8 with P23 written by the hourly heating curve since 12-27 08:08, room target 24.0 °C, moving ± 0.4 K with the tariff. Hourly `room`
-  binned by probe, OFF hours left out and the P23 in force named per row, decides the next step; a miss on one side only is corrected by turning the curve with its two points, the water at -5 °C and at +5 °C (P24 no longer turns it since 12-27: the rule re-derives P23 from it)
+  binned by probe, OFF hours left out and the P23 in force named per row, decides the next step; a miss on one side only is corrected by turning the curve with its two points, the water at -5 °C and at +5 °C (P24 no longer turns it since 12-27: the rule re-derives P23 from it; above about 9 °C outside the curve's lowest water decides)
   (owner 12-10 05:47, findings 12-10 05:48). The P23 34 effect is a candidate, one morning: `window` at probe about 2, of ideal 0.474 at P23 35 against 0.463 at 34,
   el/heat 0.420 against 0.424 (findings 12-10 16:44; tracker item 4).

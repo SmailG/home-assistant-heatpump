@@ -290,19 +290,23 @@
   description: >
     The rule above does nothing, and says nothing, without a reading of P23, P24, P22 and outdoor, or with the -5 C water not above the +5 C water
     (a slider, or helpers back at their minimum). P23 then stays at its last value, 0 if that was Away's higher block (review 2026-12-27).
-    Read once an hour, away from the restarts at 05:00 and from the rule's own runs; the notification keeps one id.
+    Read once an hour and again 20 min later; the notification keeps one id.
   initial_state: true
   mode: single
   triggers:
     - trigger: time_pattern
       minutes: 45
   conditions:
-    - condition: template
+    - &curve_idle
+      condition: template
       value_template: >
         {{ not (has_value('number.heat_pump_curve_ambient_point_p23') and has_value('number.heat_pump_curve_slope_p24')
            and has_value('sensor.heat_pump_ambient_best') and has_value('switch.heat_pump_heating_curve_p22')
            and states('input_number.heat_pump_water_at_minus_5') | float(0) > states('input_number.heat_pump_water_at_plus_5') | float(99)) }}
   actions:
+    # one failed Tuya poll makes P23, P24 and P22 unavailable until the next one, 15 min later: look again before telling anyone
+    - delay: {minutes: 20}
+    - *curve_idle
     - action: script.heat_pump_notify
       data:
         notification_id: "heat_pump_curve_idle"

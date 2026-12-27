@@ -194,7 +194,7 @@ and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
 - **Gree indoors:** `climate.ch_s12ftxq_27a9` through hass-gree 5.0.12 at `10.88.0.10`, local only; the adapter answers no outdoor, humidity, compressor, coil or energy query, so
   those entities do not exist; `502cc69f267d` is not on the LAN yet.
 - **Pending owner decisions:** `TODO.md` (band 04 forced start, `DMO_REVERT=1`, A06, A17, P14, A01, R12), conditions in `docs/heatpump_band_design_2026-12-08.md` § 7; a curve miss on one side only is
-  corrected by the water at -5 or +5 °C, not by the whole curve (owner 12-10 05:47); P24 no longer turns the curve, the rule re-derives P23 from it.
+  corrected by the water at -5 or +5 °C (above about 9 °C outside by the curve's lowest water), not by the whole curve (owner 12-10 05:47); P24 no longer turns the curve, the rule re-derives P23 from it.
 
 How the pump behaves (the two valve states, the poor branch, run logic, the "looks broken, isn't" table):
 `docs/heatpump_manuals_and_parameters.md` § What is normal now. What never to do and the checklists: `.claude/rules/`.

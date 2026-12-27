@@ -253,6 +253,7 @@ class HeatingCurve(unittest.TestCase):
         self.assertEqual(set(t), {"weather", "boundary", "helper", "away"})
         self.assertEqual((RULE["initial_state"], RULE["max"], IDLE["initial_state"]), (True, 10, True))
         self.assertEqual(IDLE["triggers"], [{"trigger": "time_pattern", "minutes": 45}])
+        self.assertEqual((IDLE["actions"][:2], IDLE["actions"][2]["action"]), ([{"delay": {"minutes": 20}}, IDLE["conditions"][0]], "script.heat_pump_notify"))
         self.assertEqual((t["weather"]["trigger"], t["weather"]["minutes"]), ("time_pattern", 30))
         self.assertEqual(t["helper"]["for"], {"seconds": 5})
         self.assertEqual(t["boundary"]["at"], ["07:00:00", "13:00:00", "16:00:00", "22:00:00"])
