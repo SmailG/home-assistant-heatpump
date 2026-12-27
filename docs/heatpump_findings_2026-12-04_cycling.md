@@ -5026,3 +5026,37 @@ A fresh reviewer read commit 8fa5651 (nothing holding the push). Checked on the 
 - **The 2 to 4 % is measured on the window columns; the 0.82 kW over 3 min names about half of it.** On the bus day the heat from minute 3 on was 0.01 kW, so it is not the rest; the rest is open.
 - **The board's own COP no longer spikes with the compressor stopped:** 70 to 456 readings a day above 6 (up to 486) from 12-02 to 12-14, 0 to 5 a day (at most 8.0) from 12-15 to 12-27.
 - **Tool:** the `heatcheck` footnote said the off-period heat is what C10 leaves; corrected. Four selftest cases more; 15 of 15 planted faults caught that the first two cases had let through. The ssh pull no longer reads the caller's stdin, which had eaten rows of a `while read` loop this morning.
+
+### 2026-12-27 11:28: A42 judged at probe 0.5 to 2 C (no benefit), the heat after a stop measured, the base-plate cable runs through whole runs (owner 11:18: where are we with the frost and start questions, and is there anything left to tune); no pump write
+
+**Standby valve position (A42): the criterion of 12-25 05:29 is met, on its "does not work" branch.** `offdecay --probe 0.5 2`, medians, C; 350 = 12-16 23:35 to 12-18 19:10 (27 stops), 80 = 12-26 20:00 to 12-27 11:18 (9 stops, 5 needed):
+
+| min after the stop | Te - ambient 350 | 80 | liquid 350 | 80 | outlet 350 | 80 |
+|---|---|---|---|---|---|---|
+| 3 | 2.6 | 2.7 | 28.5 | 28.5 | 44.3 | 43.5 |
+| 5 | 2.6 | 2.6 | 25.5 | 25.5 | 43.0 | 42.3 |
+| 10 | 2.6 | 2.6 | 20.0 | 19.5 | 40.8 | 40.2 |
+| 15 | 2.6 | 2.5 | 16.0 | 16.0 | 39.0 | 38.5 |
+
+- Te - ambient falls 0.2 K between minutes 3 and 15 (0.5 K needed); the liquid line is not warmer. This replaces the 07:37 reading on 3 stops.
+- No harm seen: thaw after the 06:54 defrost 5.0, 5.5, 7.0, 7.0, 7.5, 7.0 min, inside the 350 chains (4.0 to 8.0); no stop missed clearing 0 C; one defrost.
+- The start side (`gap --probe -1 2` tables B and C) is within the spread: 44-52 Hz 3-8 min 0.427 against 0.421, 8-15 min 0.480 against 0.476; ramp-up after 20-40 min off 0.364 against 0.309, on 24 and 26 rows, a cell that moved both ways at one park before.
+- Below about 0 C neither park is judged. **Recommendation: back to 350 (factory), owner's go.** It would also free the one watcher slot.
+
+**Heat after a stop** (new last line of `heatcheck`; TODO next item 1): flow x (split - the stop's own split from minute 10 on), first 5 min, kWh per bus-live stop:
+
+| window | stops | mean | median | counted by the board |
+|---|---|---|---|---|
+| 12-10 13:16 to 12-11 13:06 (before firmware 2.2.0) | 31 | 0.045 | 0.039 | 0.042 |
+| 12-16 23:35 to 12-18 19:10 | 58 | 0.050 | 0.044 | 0.004 |
+| 12-23 05:00 to 12-26 20:00 | 114 | 0.057 | 0.052 | 0.005 |
+| 12-26 20:00 to 12-27 about 11:25 | 20 | 0.055 | 0.053 | 0.003 |
+
+- Control: before the update the board counted the same heat itself, 0.042 against 0.045. Most of it falls in the first 30 s, so one stop is coarse (0.012 to 0.101) and only the mean over many is used. The late split is still falling, so the figure is a floor.
+- **Reading:** the apparent loss at a start, 0.06 to 0.08 kWh, came from one `hydro` reference of 12-16. Heat of nearly that size reaches the water after the stop, uncounted since 2.2.0. So most of the apparent loss may be stored heat or sensor lag that comes back; candidate J shrinks. The two figures are not subtracted: the first is too rough. The case for fewer starts (P01 5 to 6) on electricity is weak until a start is measured better.
+
+**Base-plate cable:** the bus flag (0x0005 bit 0) stayed on from 12-27 03:25 to the last row read, about 11:25, with 9 whole runs inside it (04:02 to 10:53); it was off only from 06:57 to 07:00, after the defrost. Control: off from 12-26 16:04 to 02:50 through every run (probe 3.5 and above). The cable's own draw in a stop is 86 W (109 W less the 23 W standby): 2.1 kWh on a day that stays at or under 2 C, if it draws the same during runs (derived, not measured), 5 % of the 12.52 kWh of 03:55 to 11:26. The earlier 2.6 kWh counted the standby in.
+
+**Frost last night** (`frost`): the chain into the 06:54 defrost lost 8 % at run age 8-15 min and +0.08 kWh; it started at thaw 4.5 min, so not clean, and the figure is a floor. Nothing changes in the 12-25 05:32 reading.
+
+**The losing side** (`hydro` 12-27 03:55 to 11:26, probe about 0): boost 44 Hz COP 2.30, ofid 0.455, 51 % of the running time; pinned 35 Hz COP 2.65, ofid 0.543. At matched age the two read close (12-17), and no lever for the rest is known.

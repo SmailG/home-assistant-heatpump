@@ -28,7 +28,7 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              superheat (n, coil - Te, probe - Te, duty medians): a gap that organises by SH at fixed Hz is the feed state, one that
                                              grows with Hz at fixed SH is the mass flow; table B by Hz bin x run age (n, ofid, coil - Te, probe - Te, SH):
                                              the warm-up (ofid rising with age at fixed Hz). Spec: docs/heatpump_boost_loss_hypotheses_2026-12-16.md
-  tools/hp_analyse.py heatcheck FROM TO       heat_output against flow x (outlet - inlet) x 1.163 kW per phase, bus-live rows (0.5 K water temperatures)
+  tools/hp_analyse.py heatcheck FROM TO       heat_output against flow x (outlet - inlet) x 1.163 kW per phase, bus-live rows (0.5 K water temperatures); the off periods' split; heat left after a stop, kWh
                                              and Tuya rows apart: n, median difference kW, share of rows reading under / over the computed value. A
                                              one-sided share on the bus rows is a bias of the board's heat reading (candidate G); Tuya rows are the control.
                                              Then the off periods by minutes since the stop: raw split (the sensors' offset, what C10 cancels) and heat_output
@@ -1309,6 +1309,38 @@ def cmd_heatcheck_off(rows):
           "a value in the first minute can be the last running one, published late")
 
 
+POSTSTOP_MIN = 5       # minutes after a stop over which the leftover heat is summed
+POSTSTOP_OFFSET_MIN = 10  # the stop's own sensor offset is its median raw split from this minute on
+
+
+def poststop_heat(rows):
+    """Per stop with the bus live and the circulation running throughout: the heat still passed to the water in the first POSTSTOP_MIN minutes,
+    flow x (raw split - the stop's own offset) x 1.163. A stop without 3 rows from minute POSTSTOP_OFFSET_MIN on, or with a gap in its first minutes, is left out."""
+    out = []
+    for p in off_periods(rows):
+        seg = [((t - p["start"]) / 60, r) for t, r in rows if p["start"] <= t < p["start"] + 60 * p["minutes"]]
+        ok = [(m, r["water_flow"], r["water_outlet"] - r["water_inlet"], r.get("heat_output") or 0) for m, r in seg
+              if None not in (r.get("water_flow"), r.get("water_outlet"), r.get("water_inlet")) and r["water_flow"] >= 1 and (r.get(BUS_LIVE) or 0) >= 10]
+        late, early = [x[2] for x in ok if x[0] >= POSTSTOP_OFFSET_MIN], [x for x in ok if x[0] < POSTSTOP_MIN]
+        if len(late) < 3 or len(early) < POSTSTOP_MIN * 60 / GRID:
+            continue
+        off = st.median(late)
+        out.append({"start": p["start"], "offset": off, "kwh": sum(f * (d - off) for _, f, d, _ in early) * HEAT_KW_PER_M3H_K * GRID / 3600,
+                    "board": sum(h for *_, h in early) * GRID / 3600})
+    return out
+
+
+def cmd_poststop(rows):
+    d = poststop_heat(rows)
+    if not d:
+        print("# heat after a stop: no bus-live stop long enough")
+        return
+    k = [x["kwh"] for x in d]
+    print(f"heat still passed to the water in the first {POSTSTOP_MIN} min after a stop, kWh per stop: n {len(k)}, mean {st.mean(k):.3f}, median {st.median(k):.3f}, "
+          f"min {min(k):.3f}, max {max(k):.3f}; counted by the board: mean {st.mean([x['board'] for x in d]):.3f}")
+    print(f"# flow x (outlet - inlet - the stop's own median split from minute {POSTSTOP_OFFSET_MIN} on) x 1.163, bus-live stops only")
+
+
 def cmd_heatcheck(rows, T, onsets):
     d = heatcheck_rows(rows, T, onsets)
     print(f"{'phase':9} {'source':6} {'n':>6} {'median kW':>9} {'under %':>7} {'over %':>6}")
@@ -2460,6 +2492,17 @@ def selftest():
                                              offcell(live=9, out=42.0, heat=1.0), offcell(inlet=None), offcell(hz=45), offcell(out=40.2), offcell(hz=45), offcell(hz=45)])]
     chk("heatcheck off: every stop counts; flow 1.0 is in and 0.9 is out, 10 bus replies are bus and 9 are not, a row without an inlet is left out",
         {k: len(v) for k, v in heatcheck_off(He).items()} == {("0-3 min", "bus"): 4, ("0-3 min", "tuya"): 1})
+    # poststop_heat: run, 20 min stop (3 K raw split for 2 min, then 0.5 K), run; expected 4 rows x 2 m3/h x 2.5 K x 1.163 x 30 s
+    Hp = [(k * 30, {"compressor_frequency": 40 if k < 10 or k >= 50 else 0, "water_flow": 2.0, "water_inlet": 40.0, "heat_output": 6 if k < 11 else 0,
+                    "water_outlet": 43.0 if k < 14 else 40.5, BUS_LIVE: 20}) for k in range(60)]
+    ph = poststop_heat(Hp)
+    chk("poststop: the split above the stop's own offset, summed over the first 5 min; the board's own figure beside it",
+        len(ph) == 1 and abs(ph[0]["kwh"] - 4 * 2 * 2.5 * 1.163 * 30 / 3600) < 1e-9 and ph[0]["offset"] == 0.5 and abs(ph[0]["board"] - 6 * 30 / 3600) < 1e-9)
+    chk("poststop: heat after minute 5 is not summed", abs(poststop_heat([(t, dict(r, water_outlet=43.0) if k == 21 else r) for k, (t, r) in enumerate(Hp)])[0]["kwh"] - ph[0]["kwh"]) < 1e-9)
+    chk("poststop: a stop with a row off the bus, without flow or without a temperature in its first minutes is left out",
+        [len(poststop_heat([(t, dict(r, **x) if k == 12 else r) for k, (t, r) in enumerate(Hp)])) for x in ({BUS_LIVE: 9}, {"water_flow": 0.9}, {"water_inlet": None})] == [0, 0, 0])
+    chk("poststop: a stop too short to read its offset is left out", poststop_heat([(t, dict(r, compressor_frequency=40) if k >= 32 else r) for k, (t, r) in enumerate(Hp)]) == [])
+    chk("poststop prints n and the mean", "n 1, mean 0.194" in "\n".join(captured(cmd_poststop, Hp).splitlines()) and "no bus-live stop" in captured(cmd_poststop, []))
     chk("heatcheck off: mean and median each stand in their own column",
         any(l.split() == ["0-3", "min", "bus", "4", "0.50", "0.40", "0.75", "0.00", "75"] for l in captured(cmd_heatcheck_off, He).splitlines()))
     chk("hydro_ideal: electricity-weighted ideal and heat / ideal heat; '-' on no samples",
@@ -3286,6 +3329,7 @@ def main():
     elif cmd == "heatcheck":
         cmd_heatcheck(rows, T, onsets)
         cmd_heatcheck_off(rows)
+        cmd_poststop(rows)
     elif cmd == "aux":
         cmd_aux(S, a, b)
     elif cmd == "alerts":

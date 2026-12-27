@@ -166,7 +166,7 @@ and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
 | Minimum speed (R12) | 35 Hz (factory 40), holds at 34 | DP 120[2] |
 | Boost speeds, frequency points 9 / 10 (R08 / R09) | 45 / 65 Hz since 12-16 08:45; point 10 serves starts at about −3 °C and below and relies on the 7 K band targets to close the valve (12-08) | DP 119[18], [19] |
 | Valve lower limits, bands 02 / 03 (A33) / 04; overall minimum (0x0061) | 80 / 80 / 80; 70 steps | 122[15–17]; 123[3] |
-| Standby valve position (A42) | **80 steps since 12-18 21:36** (stored 40; factory 350 = 175), made for stops at ≤ +2 °C; 3 of the 5 stops needed so far, no gain visible, not judged (findings 12-27) | 123[5] |
+| Standby valve position (A42) | **80 steps since 12-18 21:36** (stored 40; factory 350 = 175), made for stops at ≤ +2 °C; judged 12-27 on 9 stops at 0.5 to 2 °C: no benefit, back to 350 recommended, owner's go pending (findings 12-27 11:28) | 123[5] |
 | Valve period (A01) | 25 s (factory 30), effect not shown | 121[4] |
 | Initial openings, heating ladder (A14–A21) | 350, 300, **200**, 200, 160, 190, 120, 100 (A16 260 → 200 on 12-16; A18 160 never started at) | 121[17]–122[4] |
 | Band target superheats (A02–A09) | 7, 6, 6, 7, 7, 4, 4, 4 K | 121[5–12] |
