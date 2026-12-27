@@ -74,68 +74,59 @@ views:
             features: [{type: toggle}]
           - type: tile
             entity: number.heat_pump_curve_ambient_point_p23
-            name: P23 now (set by the rule)
+            name: P23 now (set by the heating curve)
             icon: mdi:home-thermometer
             features: [{type: numeric-input, style: buttons}]
           - type: heading
-            heading: "Away: heats only in the lower tariff, on the curve below"
-            icon: mdi:bag-suitcase
+            heading: "Heating curve: water by outdoor temperature (hourly; change these, not P23)"
+            icon: mdi:chart-bell-curve-cumulative
+          - type: tile
+            entity: input_number.heat_pump_water_at_minus_5
+            name: "Water at -5 °C outside"
+            icon: mdi:snowflake-thermometer
+            features: [{type: numeric-input, style: slider}]
+            grid_options: {columns: 12}
+          - type: tile
+            entity: input_number.heat_pump_water_at_plus_5
+            name: "Water at +5 °C outside"
+            icon: mdi:thermometer
+            features: [{type: numeric-input, style: slider}]
+            grid_options: {columns: 12}
+          - type: tile
+            entity: input_number.heat_pump_water_mild
+            name: "Mild weather: water never under"
+            icon: mdi:thermometer-chevron-up
+            features: [{type: numeric-input, style: slider}]
+            grid_options: {columns: 12}
+          - type: tile
+            entity: input_number.heat_pump_room_target
+            name: "Room target (corrects the water by up to 2 °C)"
+            icon: mdi:home-thermometer
+            features: [{type: numeric-input, style: slider}]
+            grid_options: {columns: 12}
+          - type: tile
+            entity: input_number.heat_pump_tariff_shift
+            name: "Tariff: water this much warmer before, cooler during"
+            icon: mdi:swap-vertical
+            features: [{type: numeric-input, style: slider}]
+            grid_options: {columns: 12}
+          - type: tile
+            entity: input_number.heat_pump_room_swing
+            name: "Tariff: room may be this much warmer before, cooler during"
+            icon: mdi:home-thermometer-outline
+            features: [{type: numeric-input, style: slider}]
+            grid_options: {columns: 12}
           - type: tile
             entity: input_boolean.heat_pump_away
-            name: Away
+            name: "Away: heats only in the lower tariff"
             icon: mdi:bag-suitcase
             tap_action: {action: toggle}
             features: [{type: toggle}]
             grid_options: {columns: 12}
           - type: tile
-            entity: input_number.heat_pump_away_p23
-            name: Away curve in the lower tariff (P23)
+            entity: input_number.heat_pump_away_cut
+            name: "Away: water this much lower"
             icon: mdi:thermometer-low
-            features: [{type: numeric-input, style: slider}]
-            grid_options: {columns: 12}
-          - type: heading
-            heading: "Heating rule: change these, not P23 (at 07 / 13 / 16 / 22 and 5 s after an edit)"
-            icon: mdi:calendar-clock
-          - type: tile
-            entity: input_number.heat_pump_tariff_p23_base
-            name: Base P23, higher-tariff blocks
-            icon: mdi:chart-bell-curve
-            features: [{type: numeric-input, style: slider}]
-            grid_options: {columns: 12}
-          - type: tile
-            entity: input_number.heat_pump_tariff_p23_raise
-            name: Raise in the lower tariff (P23 steps, 0.6 K each)
-            icon: mdi:arrow-up-bold
-            features: [{type: numeric-input, style: buttons}]
-            grid_options: {columns: 12}
-          - type: tile
-            entity: input_number.heat_pump_room_high
-            name: Room at or above → one step down (cold blocks)
-            icon: mdi:home-thermometer
-            features: [{type: numeric-input, style: slider}]
-            grid_options: {columns: 12}
-          - type: tile
-            entity: input_number.heat_pump_trim_ambient_max
-            name: … only when the block's forecast ambient is at or under
-            icon: mdi:thermometer-chevron-down
-            features: [{type: numeric-input, style: slider}]
-            grid_options: {columns: 12}
-          - type: tile
-            entity: input_number.heat_pump_room_low
-            name: Room below → raise in any block
-            icon: mdi:home-thermometer-outline
-            features: [{type: numeric-input, style: slider}]
-            grid_options: {columns: 12}
-          - type: tile
-            entity: input_boolean.heat_pump_mild_floor_enabled
-            name: "Mild weather: fixed target for blocks where the curve is under it"
-            icon: mdi:thermometer-plus
-            features: [{type: toggle}]
-            grid_options: {columns: 12}
-          - type: tile
-            entity: input_number.heat_pump_mild_target_floor
-            name: Mild-weather fixed target (P05)
-            icon: mdi:thermometer-chevron-up
             features: [{type: numeric-input, style: slider}]
             grid_options: {columns: 12}
           - type: tile

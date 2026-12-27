@@ -292,7 +292,7 @@ template:
       # (macros in custom_templates/hp_best.jinja; attribute `source` = bus | tuya). Only pairs that `tools/hp_analyse.py pairs` shows agree
       # (12-11 01:10: |median Tuya - bus| <= one Tuya step, p90 <= two; fan 1, pump speed and electrical power by hourly means, 12-11 02:20).
       # Not merged: heatsink vs 0x002D (hourly means 1.65 K apart, max 4.5 K): different readings. The Tuya history before each twin existed is merged in
-      # (tools/ha_merge_best_history.sql). The raw Tuya and bus entities stay recorded as the inputs.
+      # (tools/ha_merge_best_history.sql). The raw Tuya and bus entities feed them live and are excluded from the recorder since 12-11.
       - name: "Heat pump suction superheat best"
         unique_id: pw_hp_best_suction_superheat
         unit_of_measurement: "K"
@@ -567,9 +567,6 @@ input_boolean:
   heat_pump_away:
     name: Heat pump away
     icon: mdi:bag-suitcase
-  heat_pump_mild_floor_enabled:
-    name: Heat pump mild-weather target floor
-    icon: mdi:thermometer-plus
   heat_pump_tariff_history_loaded:
     name: Heat pump tariff meters hold the record since 12-02
     icon: mdi:database-check-outline
@@ -577,65 +574,58 @@ input_boolean:
     name: Heat pump monthly tariff meters hold December since 12-02
     icon: mdi:database-check-outline
 
-# P23 rule settings (dashboard "P23 rule: change these, not P23"). No `initial` key: Home Assistant
-# forces `initial` on every start and skips the restored value, so an edit died at the next restart
-# (12-17 03:18 values replaced at the 05:02 start; removed 12-18). The value survives in restore state.
-# Values in force at that fix: base 39, raise 1, room high 24.2, room low 23.9, forecast gate 3.
+# The heating curve in water temperatures (automation heat_pump_tariff_p23_schedule turns them into P23). No `initial`: Home Assistant
+# forces it on every start, so an edit would die at the next restart (12-17); without it an edit survives, and a new helper starts at its minimum (the rule waits until the -5 C water is above the +5 C water).
 input_number:
-  heat_pump_tariff_p23_base:
-    name: Heat pump tariff schedule base P23
-    min: 20
-    max: 40
-    step: 1
-    icon: mdi:chart-bell-curve
-  heat_pump_tariff_p23_raise:
-    name: Heat pump tariff schedule P23 raise
+  heat_pump_water_at_minus_5:
+    name: Heat pump water at -5 °C outside
+    min: 35
+    max: 55
+    step: 0.5
+    unit_of_measurement: "°C"
+    icon: mdi:snowflake-thermometer
+  heat_pump_water_at_plus_5:
+    name: Heat pump water at +5 °C outside
+    min: 35
+    max: 50
+    step: 0.5
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer
+  heat_pump_water_mild:
+    name: Heat pump water never under
+    min: 30
+    max: 45
+    step: 0.5
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer-chevron-up
+  heat_pump_tariff_shift:
+    name: Heat pump tariff shift
     min: 0
-    max: 5
-    step: 1
-    icon: mdi:arrow-up-bold
-  # Room band (owner 12-16 07:10 "Do it", 07:14): the curve cannot be flattened further inside P23's range 0-40, and the room climbs about
-  # 0.3 K from mild to cold on 6/39. At the four block boundaries the room is read: at or above room_high, P23 one step down; under room_low,
-  # the compensation goes into the lower-tariff blocks only.
-  heat_pump_room_high:
-    name: Heat pump room high (P23 one step down)
-    min: 23
+    max: 3
+    step: 0.1
+    unit_of_measurement: "K"
+    icon: mdi:swap-vertical
+  heat_pump_room_target:
+    name: Heat pump room target
+    min: 20
     max: 26
     step: 0.1
     unit_of_measurement: "°C"
     icon: mdi:home-thermometer
-  heat_pump_room_low:
-    name: Heat pump room low (compensate in the lower tariff)
-    min: 23
-    max: 26
+  heat_pump_room_swing:
+    name: Heat pump room swing with the tariff
+    min: 0
+    max: 1
     step: 0.1
-    unit_of_measurement: "°C"
+    unit_of_measurement: "K"
     icon: mdi:home-thermometer-outline
-  # The room-high trim applies only to a block whose forecast mean ambient is at or under this: the curve is long at the cold end (room
-  # 24.2-24.3 at probe 0-3) and in band at the mild end at P23 39 (23.9-24.1 at probe 7-11, findings 12-16 15:5x). Replayed on 12-09..12-16:
-  # with the gate the warm blocks after a cold night (12-10 07:00 and 13:00, 12-13 13:00) keep 39, the cold 22:00 and 07:00 ones still get 38.
-  # Away curve in the lower-tariff blocks while the house is empty (owner 12-18, 12-25); in the higher-tariff blocks the rule writes P23's minimum.
-  # No `initial`: a later edit survives a restart.
-  heat_pump_away_p23:
-    name: Heat pump away curve (P23)
-    min: 20
-    max: 40
-    step: 1
-    icon: mdi:bag-suitcase
-  heat_pump_trim_ambient_max:
-    name: Heat pump room-high trim only when the block's forecast ambient is at or under
-    min: -10
+  heat_pump_away_cut:
+    name: Heat pump away cut
+    min: 0
     max: 15
     step: 0.5
-    unit_of_measurement: "°C"
-    icon: mdi:thermometer-chevron-down
-  heat_pump_mild_target_floor:
-    name: Heat pump mild-weather target floor
-    min: 35
-    max: 45
-    step: 1
-    unit_of_measurement: "°C"
-    icon: mdi:thermometer-plus
+    unit_of_measurement: "K"
+    icon: mdi:bag-suitcase
 input_datetime:
   heat_pump_last_ha_write:
     name: Heat pump last parameter write from Home Assistant
@@ -679,34 +669,16 @@ script:
       - action: number.set_value
         target: {entity_id: number.heat_pump_curve_ambient_point_p23}
         data: {value: "{{ value | int }}"}
-  heat_pump_write_p05:
-    alias: "Heat pump: write the heating target (P05) and stamp the write"
-    mode: queued
-    max: 10
+  heat_pump_write_p22_on:
+    alias: "Heat pump: switch the heating curve (P22) on and stamp the write"
+    mode: single
     description: >
-      Stamps input_datetime.heat_pump_last_ha_write before setting P05 so heat_pump_alert_external_change knows it came from Home Assistant.
-    fields:
-      value: {description: "P05 to write (integer)", example: "39"}
+      Stamps input_datetime.heat_pump_last_ha_write first, so heat_pump_alert_external_change knows it came from Home Assistant.
     sequence:
       - action: input_datetime.set_datetime
         target: {entity_id: input_datetime.heat_pump_last_ha_write}
         data: {datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"}
-      - action: number.set_value
-        target: {entity_id: number.heat_pump_heating_target}
-        data: {value: "{{ value | int }}"}
-  heat_pump_write_p22:
-    alias: "Heat pump: switch the heating curve (P22) and stamp the write"
-    mode: queued
-    max: 10
-    description: >
-      Stamps input_datetime.heat_pump_last_ha_write before switching P22 on or off so heat_pump_alert_external_change knows it came from Home Assistant.
-    fields:
-      state: {description: "on or off", example: "off"}
-    sequence:
-      - action: input_datetime.set_datetime
-        target: {entity_id: input_datetime.heat_pump_last_ha_write}
-        data: {datetime: "{{ now().strftime('%Y-%m-%d %H:%M:%S') }}"}
-      - action: "switch.turn_{{ 'on' if state == 'on' else 'off' }}"
+      - action: switch.turn_on
         target: {entity_id: switch.heat_pump_heating_curve_p22}
 
 automation heatpump: !include heatpump_automations.yaml
@@ -727,7 +699,7 @@ lovelace:
 
 # Cooper & Hunter / Gree indoors, through the sniffer's UDP relay (gree-climate 5.0.12,
 # installed on the Odroid as custom_components/gree_custom, not in this repo).
-# Both adapters answer at 10.88.0.10; the packet MAC selects the unit.
+# The adapters answer at 10.88.0.10 and the packet MAC selects the unit (one of the two is on the LAN so far, 12-26).
 # restore_states is off so a restart reads the unit instead of pushing a stored setpoint.
 gree_custom:
   - devices:

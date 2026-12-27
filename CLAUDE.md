@@ -77,7 +77,7 @@ Data path, `config/custom_components/pw_heatpump/`:
    the recorder since 12-11 08:29. Two readings are merged only when `hp_analyse.py pairs` says `same`.
    `heatpump_automations.yaml` (included as `automation heatpump:`) holds the alerts (fault, short cycling, DP 1 off, a parameter changed outside HA, no
    reading for 45 min, wet suction, discharge collapse, open valve, the parameter watcher's messages by webhook), the outdoor-temperature mode switch
-   (Power below −9 °C), the P23 rule and the EPBiH tariff meters. Every alert goes through `script.heat_pump_notify` (persistent + `notify.notify`; no
+   (Power below −9 °C), the heating curve (P23 from weather, tariff, room and Away) and the EPBiH tariff meters. Every alert goes through `script.heat_pump_notify` (persistent + `notify.notify`; no
    companion app is registered, so only the persistent half reaches anyone). The startup warning "Source sensor sensor.heat_pump_electricity_total has
    no unit of measurement" is cosmetic. A change is judged on `sensor.heat_pump_electricity_per_degree_day_weather`.
 5. **Dashboard.** `heatpump_dashboard.yaml` (YAML-mode Lovelace) plus the custom card `www/hp-compare/` (uPlot, per-user state via
@@ -171,20 +171,15 @@ and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
 | Initial openings, heating ladder (A14–A21) | 350, 300, **200**, 200, 160, 190, 120, 100 (A16 260 → 200 on 12-16; A18 160 never started at) | 121[17]–122[4] |
 | Band target superheats (A02–A09) | 7, 6, 6, 7, 7, 4, 4, 4 K | 121[5–12] |
 | Fan (D06), in/out compensation (C10) | 70, −0.6 K | written at the display only; C10 reads at DP 124[17] |
-| Heating curve | P22 on, slope P24 6, P23 by the rule below; fixed target P05 44, inactive while P22 is on | DP 118 |
+| Heating curve | P22 on, slope P24 8, P23 by the curve below; fixed target P05 44, inactive while P22 is on | DP 118 |
 | Restart differential (P01) | 5 K | DP 118[0] |
 | Ambient − coil difference to defrost (P14) | 6 K | DP 119[7] |
 | Backup heater allowed below (P26) | 4 °C | DP 118[15] |
 | Circulation pump, mode | Manual 80 % (1.82 m³/h), Smart | |
 
 - **Probe:** on the shaded intake side since 12-08 12:54; leave out probe-binned figures 12-08 18:21 to 18:35.
-- **One heating rule in HA** (`heat_pump_tariff_p23_schedule`, the only automation that writes P23, P05 and P22): 07:00 / 13:00 / 16:00 / 22:00, 5 s after a
-  helper edit, and when Away or the mild floor is switched. Room ≥ 24.3 and block forecast ≤ 3 °C → base − 1; room < 23.8, or a lower-tariff block before a
-  higher one → base + 2; otherwise base 38; clamped 0–40. Mild floor on, target 38. **It renders its variables at the trigger, so Away stays on at least 30 s
-  before it is switched off.** Replaced at the switch-over by one hourly heating curve, built on branch `weather-curve` (findings 12-25 09:31, 09:46, 13:00;
-  owner's go pending).
-- **Away** (`input_boolean.heat_pump_away`): P23 0 in the higher tariff, `heat_pump_away_p23` (25) in the lower one; off = the rule's value at once. Not yet
-  run for real.
+- **One heating curve in HA** (`heat_pump_tariff_p23_schedule`, the only automation that writes P23 and P22; live since SWITCH_OVER_STAMP): water target = the line through `input_number.heat_pump_water_at_minus_5` (46.5) and `_at_plus_5` (40.5), never under `heat_pump_water_mild` (38); + / - `heat_pump_tariff_shift` (2.0 K) in a lower block that a higher one follows / in a higher block; + 1.5 K per K the room is under its target, at most 2 K either way, the target `heat_pump_room_target` (24.0) itself moving + / - `heat_pump_room_swing` (0.4 K) with the tariff. P23 = outdoor + (water - 20) / (P24 / 10), P24 8. Runs at half past every hour (leaves a P23 within 0.9 steps), at 07:00 / 13:00 / 16:00 / 22:00, 5 s after a helper or P24 change and on Away; no HA-start trigger; switches the curve (P22) on when it is off. Idle until the water at -5 is above the water at +5. P23 has no timeline rows while `ha_curve` is not 0 (read it from the recorder; every helper edit gets a new `ha_curve` number and a row). Start values, replay and predictions: findings 12-25 09:31 and 09:46. After an edit: `uv run --with jinja2 --with pyyaml python tools/test_heating_rule.py`; `replay OUTDOOR ROOM [SLOPE SHIFT SWING]` runs it over recorder rows.
+- **Away (owner "away mode should only run the heat pump in lower tariff blocks"):** `input_boolean.heat_pump_away`. Higher-tariff block: P23 0 (target 20 °C at 0 °C outside and above; the compressor starts only if the return falls to target − P01 − 1; the circulation pump runs on). Lower-tariff block: the curve lowered by `input_number.heat_pump_away_cut` (8.5 K), no tariff or room term. Off: the normal value at once, nothing saved. The restart differential (P01) is not part of it.
 - **Watcher:** A42 (reverts to 175 stored = 350 steps), the unit `hp-watch.service`, until 12-28 05:00; it resumed by itself after the 12-27 05:00 reboot (armed
   05:01:47). `param_watch.sh status` shows it. After its end time A42 is unguarded: a longer guard needs a new `arm`. Before 12-26 a reboot ended every watcher (A16 12-17, A42 12-19).
 - **Alerts:** wet suction (superheat < 1 K for 2 min), discharge collapse (discharge − outlet < 3 K for 3 min, run ≥ 15 min), open valve (38–68 Hz, valve > 120,
