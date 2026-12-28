@@ -5510,3 +5510,19 @@ I had told the owner "yours is usually 45 to 48 °C" beside the label's 7 °C po
 
 - 12-19 to 12-24 (outage and reheating) is left out: 43.7 at 7 °C, up to 48.
 - At the floor (34 to 36 Hz, probe 6 to 8, outage left out, 323 min): outlet 43.4 °C, 2.29 kW. Table MIN at 7 °C and 43.4 °C: 1.85 kW, at 35 °C 1.66 kW. So the warmer water explains about 0.2 of the 0.6 kW over the label; the rest is speed (35 against an inferred 30 Hz: about 0.3 kW) and about 0.1 kW unexplained.
+
+### 2026-12-28 05:41 — Did heat and power fall in proportion from 40 to 35 Hz? (owner 05:40)
+
+Steady rows only (30 s grid, one-off query; return 45 to 46 °C, valve at or under 100 steps, 12-04 12:00 to 12-07 12:00, after the compensation change of 12-04 11:45):
+
+| Minimum speed (R12) | Probe | Rows | Held Hz | Power kW | Heat kW |
+|---|---|---|---|---|---|
+| 40 | −1 | 60 | 39.5 | 2.87 | 6.82 |
+| 35 | −1 | 428 | 34.4 | 2.48 | 6.04 |
+| 40 | −2 | 138 | 39.5 | 2.91 | 6.86 |
+| 35 | −2 | 34 | 34.3 | 2.55 | 5.82 |
+
+- Steady: speed −13 %, power −12 to −14 %, heat −11 to −15 %. In proportion within the whole-kW heat sensor's resolution.
+- Whole runs (`window`, 12-04 12:00 to 12-05 08:39 against 12-05 08:45 to 12-07): power 3.46 to 3.02 kW (−13 %), heat 6.24 to 5.81 kW (−7 %). Not in proportion, but the two windows differ in weather (ideal COP 4.70 against 4.87), boost share (20 against 15 %) and valve limits.
+- Over the wide range the maker's table is not linear either: at 0 / 48 °C maximum against minimum is 2.5 times the heat for 3.2 times the power.
+- So scaling 35 to 30 Hz in proportion is supported by the step we made; 30 Hz itself was never run.
