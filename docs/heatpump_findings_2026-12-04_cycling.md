@@ -5433,3 +5433,18 @@ outside from `room`; the 12-07 night was before the 45 Hz start point and before
   bought separately, § 6.2.4 the same of the tank heater, and § 9.9 calls it external. The B-series sentence cited above is another model's manual; this one replaces it.
 - "Not without the compressor" holds for the space-heating heater (§ 9.9). The tank heater can run alone: in the disinfection cycle with the tank over 65 °C (§ 9.6) and while a fault locks the compressor out (§ 9.8). It heats a hot-water tank, not the radiators, so it does not
   bring the test back.
+
+### 2026-12-28 04:43 — Start cost and long runs: the conclusion (owner 04:43)
+
+`cycle`, of ideal, runs of 26 min and over against shorter ones on the same day, ideal COP 4.7 to 5.4, defrost runs (under 0.4) left out:
+
+| Day | Shorter runs | Runs of 26 min and over |
+|---|---|---|
+| 12-17 | 0.468 (15) | 0.484 (7) |
+| 12-18 | 0.446 (4) | 0.467 (6) |
+| 12-27 | 0.467 (31) | 0.488 (2) |
+
+- Longer runs read 3 to 5 % better on each day. Part of it is lift: the long runs fall in the colder hours, where of ideal reads higher.
+- The 254 min run of 12-07 22:29 reads 0.465, inside the 0.432 to 0.472 of the four runs before it that evening. Length alone bought nothing there (settings of that night: 70 Hz boost).
+- A start loses about 0.06 to 0.08 kWh of heat (12-16), about 4 % of the heat at 12-25's 37 starts and 69 kWh; about 0.05 kWh a stop reaches the water afterwards, uncounted since 2.2.0. So the real cost lies between about nothing and 4 %.
+- **Conclusion:** starts are not the main cause of the 10 to 17 % gap to like systems. No change of the restart differential (P01) and no added water volume is proposed for the COP.
