@@ -5426,3 +5426,10 @@ outside from `room`; the 12-07 night was before the 45 Hz start point and before
 - **Meter:** an external heater is fed on its own, so the pump's figure does not hold it.
 - **"A backup heater is wired" is not established.** It rests on one owner sentence (12-04 08:25, "Yes but, The backup heater has specific conditions to turn on"), read as yes. The output works (bus flag in each defrost); whether anything hangs on it is not on record.
 - So the test proposed in the entry above is withdrawn. What settles the two open items is one visit: a clamp-on flow meter against the board's 1.83 m³/h, and the high-side pressure while the compressor runs at its lowest speed.
+
+### 2026-12-28 04:38 — Heating + hot water mode exists; the heater sources of the entry above put right (owner 04:38)
+
+- The pump has the heating + hot water mode (technical manual PW030-070-E, P-list "3 Heating+DHW"; DP 5 `wth_heat`); it is set to Heating. What it does not have is an electric heater of its own: the same manual, § 6.2.5, says the e-heater is optional and
+  bought separately, § 6.2.4 the same of the tank heater, and § 9.9 calls it external. The B-series sentence cited above is another model's manual; this one replaces it.
+- "Not without the compressor" holds for the space-heating heater (§ 9.9). The tank heater can run alone: in the disinfection cycle with the tank over 65 °C (§ 9.6) and while a fault locks the compressor out (§ 9.8). It heats a hot-water tank, not the radiators, so it does not
+  bring the test back.
