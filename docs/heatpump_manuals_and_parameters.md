@@ -57,7 +57,7 @@ figure on it matches the manuals' PW060-DKZLRS-E:
 
 **Radiators** (owner, 2026-12-04 18:54 and 2026-12-28 03:42; all panels type 22, 600 mm high; pipes white plastic, through the floor):
 
-| Radiator | Thermostatic valve |
+| Radiator | Thermostatic valve (HERZ heads, scale to 6: 4 is about 20 to 22 °C, 5 about 22 to 25 °C by model; owner 12-28 03:55) |
 |---|---|
 | 0.8 m, 1.8 m, 2 × 1.4 m (5.4 m) | none |
 | 0.6 m, upper floor | set to 5 |
@@ -537,8 +537,8 @@ How to read it against the dashboard:
 figure by about 1.3 kW at the same flow, so figures before and after it are not comparable):
 - **Power about right** (≈). The utility's monthly figures (November total 1899 kWh, the pump's own meter 804 kWh, non-heating
   months 890–930 kWh) leave about 1000 kWh for heating; the pump's power figure cannot be 55 % high.
-- **Heat probably somewhat low** (≈). The radiator inventory over eight whole days points to a reported heat about 5 to 15 % low, not proven
-  (findings 12-28 03:43, detail: tracker item 5). A PW060 owner on
+- **Heat unverified** (?). The radiator inventory cannot settle it: over eight whole days it gives +6 to −39 % against the board, depending on
+  the HERZ head model and the upper rooms' temperature (findings 12-28 03:56, detail: tracker item 5). A PW060 owner on
   haustechnikdialog.de (thread 282851, 2025-02-13) reports the flow reading badly wrong against two external heat meters; one report, not
   reproduced here.
 - **Capacity is 25–30 % below the table at both speeds, with power at the table:** 6.5 kW at 40 Hz against ≈ 9.5 kW, 10.5 kW at 70 Hz

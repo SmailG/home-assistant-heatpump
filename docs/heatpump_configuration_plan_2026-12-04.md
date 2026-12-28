@@ -16,8 +16,8 @@ live parameter reads and two change-and-restore tests on 2026-12-04 08:49–08:5
   outdoor stayed within −4 to 0 °C and peaked at about 13:00, exactly when the 43 °C target appears.
 - **The pump's own energy figures are the instrument** for every comparison here: heat, flow and COP come from the pump with
   no external meter (all compensation offsets 0, except the in/out difference: −0.6 K since 11:45, § C), electrical power is
-  computed from current and voltage. Cross-checked 2026-12-04 without a meter: power about right (utility monthly figures), heat at
-  most 10 % low (radiator inventory), so its COP figures are close to real (tracker items 5 and 15). Heat and COP figures before and after 11:45 are not comparable. The metric that judges a
+  computed from current and voltage. Cross-checked 2026-12-04 without a meter: power about right (utility monthly figures), heat
+  unverified (the radiator inventory cannot settle it, tracker item 5). Heat and COP figures before and after 11:45 are not comparable. The metric that judges a
   change is the pump's **electricity per degree-day** (`sensor.heat_pump_electricity_per_degree_day_weather`; § HA additions), never its heat or COP.
 - The house is in central Bosnia (January mean about +1 °C, mean daily minimum −2 to −3 °C, record −22 °C;
   weatherapi.com and aqi.in climate pages for Doboj). Design outdoor temperature taken as **−15 °C

@@ -5301,3 +5301,27 @@ common heads (Danfoss, Heimeier; Herz about 22 to 23.5; make unknown here), so t
 - Not in it: pipe losses (raise the true heat), towels and furniture on or before the radiators and the room sensor's own error (0.5 K is about 4 %).
 - **Field comparison with this:** at a heat figure 6 / 15 % low the gap to systems without buffer, volumiser or fan coils becomes −4 to −12 % / +4 to −5 % on the four rows of 12-25 to 12-27.
   The gap may be mostly a reading error near 0 °C. This replaces "the radiators do not support that much" above.
+
+### 2026-12-28 03:56 — Withdrawn: the radiators do not show the board's heat 5 to 15 % low (owner 03:55: the heads are HERZ, scale to 6)
+
+The entry above took 4.5 and 5 as 25 to 28 °C. HERZ's data sheets, heads with a scale to 6 (the owner's model is not known):
+
+| HERZ head | 4 | 5 | 6 | 4.5 (interpolated) | about 3.7 (interpolated) |
+|---|---|---|---|---|---|
+| 7230 / 7260 | 20 | 23.5 | 27 to 28 | 21.8 | 19 |
+| 7262 | 20 | 22 | 25 | 21 | 19.4 |
+| 9230 / 9260 (read from a run-together table) | 22 | 25 | 28 | 23.5 | 20.7 |
+
+HERZ allows "a few degrees" of deviation by installation. At 24 °C and above in the upper rooms the two 1.4 m radiators at 4.5 and the rail at 3.7 are then shut or largely throttled, not open.
+Eight days again, valve open at its set temperature and shut 2 K above (assumed), 3 K water split, valve rooms at the sensor's temperature to 1 K warmer, against the board's 682.7 kWh:
+
+| Head | Radiators against board |
+|---|---|
+| 7230 / 7260 | −22 to −29 % |
+| 7262 | −34 to −39 % |
+| 9230 / 9260 | +6 to −4 % |
+
+- The result hangs on the head model and the upper rooms' real temperature, so **the radiators neither confirm nor exclude a low heat figure**. The "+4 to −12 %" gaps of the entry above are withdrawn;
+  the field comparison stands as read, 10 to 17 % under like systems (entry on the comparison systems' hydraulics), with the heat figure unverified.
+- −22 % and lower would mean the board reads far too high, or that the valves pass more than their scale says, or large pipe losses; not separable here.
+- What settles it without a meter: whether the two 1.4 m upper radiators and the rail at 3.7 are normally warm, the head model, and the upper rooms' temperature.
