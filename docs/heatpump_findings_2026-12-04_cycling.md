@@ -5551,3 +5551,29 @@ Steady rows only (30 s grid, one-off query; return 45 to 46 °C, valve at or und
 - **No COP gain is on record from the step made:** pinned rows COP 2.35 at 40 Hz (probe −2) against 2.38 and 2.51 at 35 (probe −1), ofid 0.525 against 0.518 and 0.531. What is left is fewer starts, 0 to 4 % (entry of today on start cost). Not the fix for the gap to like systems.
 
 **The table of the 40 to 35 Hz entry is re-sourced:** its query let more than one entity into the valve column. `hydro` pinned rows instead: heat 6.8 to 5.9 and 6.2 kW (−13 and −9 %), power 2.89 to 2.48 and 2.47 kW (−14 and −15 %). The conclusion stands; do not cite the query table.
+
+### 2026-12-28 05:59 — Now against the factory settings: clearly better on two measures (owner 05:57)
+
+**1. Of ideal** (`window`, compressor on; the first is after the compensation change of 12-04 11:45, with the compressor minimum, valve limit, opening and period still at factory; the curve was already on):
+
+| Window | COP as read | Outlet °C | Ideal | Of ideal |
+|---|---|---|---|---|
+| 12-04 12:00 to 12-05 08:39 | 1.81 | 47.0 | 4.70 | 0.396 |
+| 12-16 23:35 to 12-18 21:30 | 2.43 | 43.6 | 5.49 | 0.455 |
+| 12-25 to 12-28 05:55 | 2.58 | 43.3 | 5.60 | 0.473 |
+
+- Of ideal +15 to +19 %. In `cycle` runs at the one well-shared lift (ideal COP 4.8 to 5.1): 0.355 (3 runs) against 0.470 (19) and 0.466 (8).
+- 12-02 and 12-03 are left out: their heat was read before the compensation change.
+
+**2. Electricity per degree-day, no heat sensor in it** (one-off: hourly electricity and room from the recorder's statistics, outdoor from `weather.home` for every day):
+
+| Days | Outdoor °C | Room °C | kWh a day | kWh per degree-day |
+|---|---|---|---|---|
+| 12-02, 12-03 (factory) | −2.1, −2.9 | 23.6, 23.4 | 66, 68 | 2.56, 2.58 |
+| 12-05 to 12-08 (partly changed) | 0.5 to 1.2 | 23.7 to 23.9 | 53 to 60 | 2.25 to 2.62 |
+| 12-12, 12-13, 12-27 | 1.2, 2.3, 2.0 | 24.1 | 37, 40, 35 | 1.60, 1.81, 1.56 |
+
+- Against the factory days about −35 %. Colder air alone lowers the ideal COP by some 10 % between those days, so roughly a quarter to a third is left (estimate).
+- Weak points: wind and sun are not in it, and the weather service can miss the local cold (12-08: probe −3 at the floor, service 1.2).
+- **What did it is not separated.** The minimum speed step (40 to 35 Hz) shows no gain in steady COP. The water is 4 to 5 K cooler, partly from the milder days.
+- The gap to like systems (10 to 17 %) was measured on 12-25 to 12-27 and before, so it is what is left after this gain.
