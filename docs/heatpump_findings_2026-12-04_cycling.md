@@ -5476,3 +5476,24 @@ The entry above set 5.5 to 7 kW against the label's 22 kW, which holds at 7 °C 
 - **"This model is simply less efficient at low speed" is not what its maker claims:** the table has its best COP at minimum speed. The table is no yardstick either: 64 to 65 % of Carnot is above every system on the site running steadily (best 55.6 %); it states no speed (30 Hz is our inference, ours is 34 to 35 Hz).
 - A heat reading 10 % low would take the 12-27 row from −29 to −22 %, so it cannot explain the distance to the table alone.
 - The label says the system is hermetically sealed; the technical manual (commissioning list, pdf p. 154) has needle valves on the pipes for the low and high side, so a technician can read the pressure without cutting into the circuit. Not checked on this unit.
+
+### 2026-12-28 05:33 — Share by power is higher than share by heat; the pump almost never runs under 2 kW (owner 05:32, both confirmed)
+
+Averages while running (`window`), against the table's MAX row at our temperatures:
+
+| Window | Heat kW, share | Power kW, share |
+|---|---|---|
+| 12-27 00:00 to 11:23 | 6.6 of 17.8, 37 % | 2.83 of 6.1, 46 % |
+| 12-25 | 7.0 of 20.6, 34 % | 2.61 of 6.0, 43 % |
+
+- In the table's own MIN row (0 / 48 °C) it is the other way round: 40 % of the heat for 32 % of the power. Ours is the COP gap in another form, not a second finding.
+- Lowest steady power on the recorder (one-off query, speed held over 3 min or run older than 5 min):
+
+| Setting | Speed | Lowest | Average |
+|---|---|---|---|
+| Factory, 12-02 to 12-04 (39 rows) | 38 to 41 Hz | 2.83 kW | 2.95 kW |
+| Minimum speed (R12) 35, since 12-16 | 34 to 35 Hz | 1.92 kW | 2.37 kW |
+
+- Under 2 kW only in the last minutes of runs on 12-22 and 12-23, after the outage, with cool water (`hydro` descent: outlet 37, return 33 °C, 7.4 kW for 2.09 kW, COP 3.55). Rows of 12-17 and 12-27 12:10 to 12:13 under 2 kW are speed changes.
+- The label's 1.68 kW belongs to 7 °C outside and 35 °C water. From the displacement (75.2 cm³, assumed filling 0.90 to 0.95, overall efficiency 0.60 to 0.70) that point fits about 30 to 35 Hz; at the factory 40 Hz it would take about 2.0 to 2.3 kW. So the factory minimum speed cannot show the label's minimum (inference, no document states the speed).
+- Speed explains part of the power excess over the table (35 against an inferred 30 Hz is 17 % of the 29 % on 12-27), but then the heat should be 17 % higher too, and it is 8 % lower.
