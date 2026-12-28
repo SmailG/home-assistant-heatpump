@@ -50,7 +50,7 @@ In order. Items 1 to 3 are tool work on data already on disk; nothing here is a 
 
 - In/out temperature compensation (C10) -0.6 K against the offset: late in a stop it reads 0.44 to 0.54 K (0.32 K in the 55 h Away stop of 12-20 to 12-22), and the offset under load is unmeasured, so no change (findings 12-27 10:02 and its correction; one 0.1 K step is about 3 % of the heat). What would settle it: a measurement of the offset under load, such as the external heat meter of tracker item 5.
 - Mild-regime efficiency difference 12-12/13 against 12-09 to 12-11 (about 4 % of ideal, cause unknown, the board excluded): a dry mild day with the RS485 board live (since 12-16 23:31), then `cycle` at matched ideal COP against the 12-10/11 bus hours; `docs/heatpump_potential_optimisations.md` item 25.
-- Bus flags on a cold night: done 12-27. The chassis flag matches the off-period draw; the backup-heater flag (0x0005 bit 5) comes on in every defrost and at no other time. Open: whether the backup heater draws power then.
+- Bus flags on a cold night: done 12-27. The chassis flag matches the off-period draw; the backup-heater flag (0x0005 bit 5) comes on in every defrost and at no other time. Open: whether a backup heater is fitted at all (findings 12-28).
 - Band 03 / 04 target superheats 7 K (12-08 16:46): the first cold night with long floor runs, `phases`; findings 12-08 16:50 predictions A / B.
 - Band 04 initial opening (A18) 160: the first start at probe ≤ −5, `starts`, paired `boost`; arm its watcher before it (on the Odroid: `LOCAL=1 bash a18_watch.sh arm HOURS`; none runs since 12-10 17:28; one watcher at a time).
 - The ambient probe's new position: the first sunny off period (tracker item 17).

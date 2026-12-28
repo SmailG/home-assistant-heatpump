@@ -5417,3 +5417,12 @@ outside from `room`; the 12-07 night was before the 45 Hz start point and before
 - **Left for the constant part:** the heat (flow) figure, the high side or compressor, or this model simply being less efficient. The comparisons cannot tell these apart.
 - **Test without a meter, if the backup heater allows it:** its electricity is its heat. Nights heated by it alone against nights on the pump, kWh per degree of difference: the board's heat is checked against the house. The house takes about 2.9 to 3.4 kW (12-25, 12-27).
   Its power, its place in the pipe and whether it can run alone are not on record.
+
+### 2026-12-28 04:33 — The backup-heater test is out: the manuals answer all three questions put to the owner (owner 04:32)
+
+- **Power:** the heat pump has none built in. The nameplate lists none; the technical manual (§ 6.2.5, § 9.9) describes an external heater through a relay or contactor; the B-series operating manual says outright that there is no built-in heater. Only the maker's optional
+  hydraulic module (rebadge manual LWP, "Hydraulic Module (Optional accessories)") carries one, 3 kW.
+- **Alone, without the compressor:** not through the controller. § 9.9 needs the compressor to have run P27 (30) min, and all five conditions at once.
+- **Meter:** an external heater is fed on its own, so the pump's figure does not hold it.
+- **"A backup heater is wired" is not established.** It rests on one owner sentence (12-04 08:25, "Yes but, The backup heater has specific conditions to turn on"), read as yes. The output works (bus flag in each defrost); whether anything hangs on it is not on record.
+- So the test proposed in the entry above is withdrawn. What settles the two open items is one visit: a clamp-on flow meter against the board's 1.83 m³/h, and the high-side pressure while the compressor runs at its lowest speed.

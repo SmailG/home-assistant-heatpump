@@ -236,7 +236,7 @@ Live-value notes:
   map (checked 2026-12-07 20:20, findings). The restart differential (P01) moves only the restart point (return = target − P01 − 1, measured at P01 = 2, 3 and 5). The only knob
   on the transition is the frequency operating mode after constant temperature (P25; 0 = reduce frequency and keep running, live). The stop side moves only with the target (curve). The Smart-mode maximum
   frequency has no parameter either (§ Open).
-- **A backup heater is wired** (owner, 2026-12-04). Start conditions, all required (technical manual
+- **Backup heater: output present, heater not confirmed** (?; the unit has none built in, and the owner's sentence of 2026-12-04 was read as yes, findings 12-28 04:33). Start conditions, all required (technical manual
   `heatpump_manual_EN_technical_PW030-070-E.pdf`, "Auxiliary electric heater for space heating", enable
   conditions 1–5): heating mode; ambient < P26 (**4 °C** live, bus 0x00CF) or ambient sensor fault; heating demand and **return ≤
   target (P05) − P01**; pump running; **and the compressor has run for P27 (30) min**. Stops at ambient >
