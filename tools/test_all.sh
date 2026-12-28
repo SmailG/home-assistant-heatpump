@@ -8,6 +8,7 @@ OUT=$(mktemp -d) || exit 2; T() { timeout -k 5 "${TEST_TIMEOUT:-300}" "$@"; }; P
 # name | pass line | command
 CHECKS=${CHECKS:-$(cat <<'LIST'
 analysis|selftest: all passed|T $PY -I tools/hp_analyse.py selftest
+field comparison|selftest: all passed|T python3 -I tools/hpm_compare.py selftest
 sniffer trace|selftest: all passed|T python3 -I tools/sniffer_trace.py --selftest
 sniffer decoder|frame_gate selftest: all passed|c++ -std=c++17 -Idocs tools/sniffer_decode_test.cpp -o $OUT/decode && T $OUT/decode
 heating rule|OK|T uv run -q --with jinja2 --with pyyaml python tools/test_heating_rule.py

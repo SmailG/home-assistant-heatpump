@@ -5226,3 +5226,26 @@ all hours. The lift here is outlet C minus the probe's mean from `room`. Medians
 
 **Our blocks under 0 °C** (`window`): the rows above, and 12-08 02:50–08:05 (−5 to −6.4 °C, outlet 51.0) at 1.48 on the open-valve branch (12-08 04:35, 06:50). 12-02 15:00 to
 12-03 10:00 (−2 to −4 °C) reads 1.94 before the in/out compensation of 12-04 11:45; about 1.6 with it (estimate: 0.6 K at 1.4 m³/h is 1.0 kW). None ran on today's boost speeds or curve.
+
+### 2026-12-28 03:11 — Correction to the field comparison above: part of the gap is how our board counts heat
+
+Two faults in the table above. (1) Since firmware 2.2.0 the board reports 0 kW once the compressor stops, while the comparison systems' heat meters keep counting: about 0.05 kWh a
+stop (`heatcheck` 12-27), 2 to 3 % of the heat. (2) The outside means of the 12-25 and 12-26 rows were typed from a range, not computed. Now from `room`; the table is made by the new
+`tools/hpm_compare.py` (`fetch`, `match`, `selftest`; data fetched 12-28 03:06 to 03:12). This table replaces the one above.
+
+| Our window | Outside | Outlet C | COP as read | Systems (days) | Their range | Their median | Gap as read | With the heat after stops | And if our heat reads the full 10 % low |
+|---|---|---|---|---|---|---|---|---|---|
+| 12-27 04:00–09:40 | 0.55 | 44.4 | 2.20 | 10 (27) | 2.39–2.90 | 2.65 | −17 % | −15 % | −6 % |
+| 12-27 00:00–11:24 | 1.73 | 44.1 | 2.31 | 11 (49) | 2.48–3.23 | 2.73 | −15 % | −14 % | −4 % |
+| 12-25 whole day | 6.28 | 42.8 | 2.70 | 16 (129) | 2.79–3.81 | 3.27 | −17 % | −15 % | −6 % |
+| 12-26 08:00–20:00 | 6.35 | 41.8 | 2.70 | 17 (185) | 2.84–4.09 | 3.36 | −20 % | −18 % | −9 % |
+| 12-05 21:00 to 12-06 09:00 | −0.73 | 46.6 | 1.94 | 2 (3) | 2.39–2.41 | 2.40 | −19 % | as read | −10 % |
+| 12-04 14:00 to 12-05 11:00 | −1.35 | 47.1 | 1.84 | 2 (3) | 2.36–2.48 | 2.42 | −24 % | as read | −16 % |
+| 12-13 00:00–09:00 | −1.66 | 46.8 | 2.04 | 2 (3) | 2.36–2.48 | 2.42 | −16 % | as read | −6 % |
+| 12-07 19:05–22:29 | −2.42 | 47.6 | 2.13 | 1 (1) | 2.48 | 2.48 | −14 % | as read | −5 % |
+
+- **Verdict:** below typical by 14 to 18 % in the current state, or 4 to 9 % if the heat figure reads the full 10 % low. The data cannot tell a weaker unit from an under-reading heat
+  figure, so it adds nothing to the case for a charge or restriction fault.
+- The rows of 12-04 to 12-07 are from the old probe position and older settings; under 0 °C one or two systems match.
+- The Midea (id 444) is one system of 10 kW; "level with" it stands, "of the same size" in the heading above does not.
+- The field trial's coldest-day figures were read at the source: Table 10.2, n 484, median 2.44 [2.20, 2.70], mean −0.4 °C.
