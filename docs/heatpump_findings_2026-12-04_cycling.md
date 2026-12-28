@@ -5526,3 +5526,28 @@ Steady rows only (30 s grid, one-off query; return 45 to 46 °C, valve at or und
 - Whole runs (`window`, 12-04 12:00 to 12-05 08:39 against 12-05 08:45 to 12-07): power 3.46 to 3.02 kW (−13 %), heat 6.24 to 5.81 kW (−7 %). Not in proportion, but the two windows differ in weather (ideal COP 4.70 against 4.87), boost share (20 against 15 %) and valve limits.
 - Over the wide range the maker's table is not linear either: at 0 / 48 °C maximum against minimum is 2.5 times the heat for 3.2 times the power.
 - So scaling 35 to 30 Hz in proportion is supported by the step we made; 30 Hz itself was never run.
+
+### 2026-12-28 05:52 — Minimum speed against similar pumps (research 05:42, advisor 05:48); 32 as a setting alone would probably change nothing
+
+**Other R290 units** (opened and read by the session unless marked):
+
+| Unit | Heat range at 7 °C / 35 °C water | Minimum speed setting, factory | Source |
+|---|---|---|---|
+| Ours (PW060) | 8.8 to 22.0 kW | 40 Hz (R12, 35 now) | capacity table; timeline |
+| Kaisai KHX-16PY3, Highly compressor, 1.30 kg | 8.0 to 22.0 kW, 1.6 to 6.9 kW in | 30 Hz (C02, range 20 to 60); 60 Hz in low ambient heating (C10) | KHX technical manual |
+| Nobel 16 | 5.0 to 17.0 kW | 35 Hz (P46, range 0 to 90) | Nobel technical manual |
+| Midea Mars 35 (Elmir's match), scroll | 100 % = 35 kW, table minimum 37.5 % = 13.1 kW | no frequency in the manual | Mars engineering manual V7 |
+| Midea Nature 12 | at −7 °C / 45 °C water: 6.28 kW for 2.15 kW (our table MIN there: 6.4 for 1.85) | no frequency in the manual | Nature engineering manual |
+
+- The 25 Hz of a larger Philips / Midea is neither confirmed nor refuted. No unit states displacement and minimum speed together, so Hz cannot be compared between compressors.
+- Our Hz is the shaft speed: 6 poles, 45 to 330 Hz electrical for 900 to 6600 rpm (compressor specification § 3).
+- By heat, our minimum is not out of line; the factory 40 Hz was the highest of the three settings found.
+
+**What going lower would take here:**
+- **R12 accepts 30 to 120 (Modbus map), so 25 is out.** Below 30 Hz the maker also asks for a higher oil level.
+- **R12 = 32 alone probably does nothing** (inference): the compressor runs on the listed frequency points (R00 30, R01 35, R02 40, shadow 12-27), and R12 = 38 on 12-04 10:57 left it at 40. With 32 the lowest permitted point is still 35. A real 32 needs point 1 (R00) at 32 as well: two factory writes.
+- Held speed reads about 1 Hz under the setting (39 at 40, 34 at 35). On that pattern 30 would hold near 29, on the 29.1 Hz natural frequency; 32 near 31.
+- The valve is at its lower limit at the floor with superheat 2 K (`hydro` pinned, 12-25 to 12-28; `eevfloor` lowest 0.4 to 2.5 K a run), so less gas means a risk of wet suction.
+- **No COP gain is on record from the step made:** pinned rows COP 2.35 at 40 Hz (probe −2) against 2.38 and 2.51 at 35 (probe −1), ofid 0.525 against 0.518 and 0.531. What is left is fewer starts, 0 to 4 % (entry of today on start cost). Not the fix for the gap to like systems.
+
+**The table of the 40 to 35 Hz entry is re-sourced:** its query let more than one entity into the valve column. `hydro` pinned rows instead: heat 6.8 to 5.9 and 6.2 kW (−13 and −9 %), power 2.89 to 2.48 and 2.47 kW (−14 and −15 %). The conclusion stands; do not cite the query table.

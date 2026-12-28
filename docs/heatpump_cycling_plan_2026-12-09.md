@@ -24,6 +24,8 @@ the heat at COP 2.1 against 2.5–2.6 at the floor, an estimate of about 4 % of 
 
 ## 2. Floor frequency (R12) 35 → 32 Hz: the change (written for 30, which is out since 12-10)
 
+**Correction 12-28 (findings 05:52): R12 = 32 alone probably changes nothing (≈).** The compressor runs on the frequency points R00 to R11 (30, 35, 40 …), and R12 = 38 left it at 40 on 12-04. A real 32 needs frequency point 1 (R00, DP 119[10]) at 32 too, so step 0a is two factory writes. Expected gain: fewer starts only, 0 to 4 %.
+
 **What it is.** R12, the lower limit of constant-temperature operating frequency, DP 120[2] (`parameter_group_3` index 2), 35 since 12-05 08:41
 (40 factory). Range 30–120 Hz, 1 Hz steps (Modbus 0x012B). 30 Hz is also frequency point 1 (R00, DP 119[10]), a step the controller already
 lists but has never run here (reference doc § Modbus). The compressor's own minimum is unverified: the tracker's "runs from 15 rps" line cites no sheet.
