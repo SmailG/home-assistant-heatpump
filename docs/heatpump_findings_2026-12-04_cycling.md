@@ -5344,3 +5344,14 @@ volumetric efficiency of 0.97, while reading it as cooling would need 1.23. Pinn
 - The efficiency at this speed with cold, nearly wet suction gas is not in the spec, so the size is open. The boost rows read +16 to +32 % but are a start transient; not used.
 - Either the board reads low or the compressor moves less gas than its spec; this check cannot tell which.
 - **Both checks together:** a heat figure from about right to about 10 % low fits both; neither proves it. At 10 % low the gap to like systems is 0 to −9 % instead of −10 to −17 %.
+
+### 2026-12-28 04:03 — Owner's photo: the head is a HERZ 7230 / 7260 type, not 9230 / 9260; the rail's valve body is stamped "1" (one-pipe version)
+
+Photo of one towel rail's valve (owner 04:01), compared with HERZ's drawings:
+
+- **Head:** no comfort symbol between 3 and 4, slotted body and pointer as in the 7230 / 7260 drawing (data sheet 0925). The 7262 high-lift head is drawn almost the same, so it is not excluded. Scale 7230 / 7260 (page 2, read
+  as an image): 3 = 16.5, 4 = 20, 5 = 23.5, 6 = 27 to 28 °C. The pointer stands between 3 and 4, so about 18 to 19 °C.
+- **The 03:59 entry's use of the 9230 / 9260 row is withdrawn.** The 7230 / 7260 row applies: radiators −22 to −29 % against the board (one-off valve model). The displacement check gives +4 to +18 %. **The two disagree in sign, so
+  "from about right to about 10 % low fits both" is withdrawn too; the heat figure is unverified.** The model takes each head at the room sensor's temperature or warmer; this head sits just above the floor beside its pipes, so what it senses is unknown.
+- **Valve body:** HERZ heart mark and what reads as "1". HERZ data sheet VTA / VUA 1122: "1" = four-way valve for one-pipe systems, "2" = for two-pipe. In the one-pipe version 40 % of the water goes through the radiator and 60 % past it at nominal lift.
+  Right in a one-pipe loop; on a two-pipe circuit it would send that share straight back to the return. The house's pipe layout and the other valves' stamps are not on record; effect on the COP not estimated.
