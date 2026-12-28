@@ -5448,3 +5448,16 @@ outside from `room`; the 12-07 night was before the 45 Hz start point and before
 - The 254 min run of 12-07 22:29 reads 0.465, inside the 0.432 to 0.472 of the four runs before it that evening. Length alone bought nothing there (settings of that night: 70 Hz boost).
 - A start loses about 0.06 to 0.08 kWh of heat (12-16), about 4 % of the heat at 12-25's 37 starts and 69 kWh; about 0.05 kWh a stop reaches the water afterwards, uncounted since 2.2.0. So the real cost lies between about nothing and 4 %.
 - **Conclusion:** starts are not the main cause of the 10 to 17 % gap to like systems. No change of the restart differential (P01) and no added water volume is proposed for the COP.
+
+### 2026-12-28 04:46 — The comparison data has no compressor frequency (owner 04:45)
+
+None of the 91 daily and 117 system fields of heatpumpmonitor.org holds a frequency or speed. The nearest is running heat against nameplate output, on days running 85 % or more (one-off, 383 days):
+
+| Running output / nameplate | Systems / days | Median % Carnot (range) |
+|---|---|---|
+| 0.30–0.40 | 3 / 9 | 53.0 (51.7 to 55.5) |
+| 0.40–0.50 | 7 / 58 | 48.0 (43.4 to 54.2) |
+| 0.50–0.65 | 15 / 136 | 43.8 (41.7 to 55.6) |
+| 0.65 and over | 13 / 180 | 43.1 (39.2 to 52.9) |
+
+Other systems read better at a low share of their nameplate, ours (5.5 to 7 kW of 22 kW) does not. Weak: different systems per row, and nameplates are not stated alike (ours is the maximum).
