@@ -5497,3 +5497,16 @@ Averages while running (`window`), against the table's MAX row at our temperatur
 - Under 2 kW only in the last minutes of runs on 12-22 and 12-23, after the outage, with cool water (`hydro` descent: outlet 37, return 33 °C, 7.4 kW for 2.09 kW, COP 3.55). Rows of 12-17 and 12-27 12:10 to 12:13 under 2 kW are speed changes.
 - The label's 1.68 kW belongs to 7 °C outside and 35 °C water. From the displacement (75.2 cm³, assumed filling 0.90 to 0.95, overall efficiency 0.60 to 0.70) that point fits about 30 to 35 Hz; at the factory 40 Hz it would take about 2.0 to 2.3 kW. So the factory minimum speed cannot show the label's minimum (inference, no document states the speed).
 - Speed explains part of the power excess over the table (35 against an inferred 30 Hz is 17 % of the 29 % on 12-27), but then the heat should be 17 % higher too, and it is 8 % lower.
+
+### 2026-12-28 05:38 — Water temperature near 7 °C outside (owner 05:37: "We didnt run 45-48 at 7 c outside for sure", confirmed)
+
+I had told the owner "yours is usually 45 to 48 °C" beside the label's 7 °C point. Water outlet while the compressor ran, one-minute grid on the `*_best` sensors (one-off query):
+
+| Probe (rounded) | 12-08 to 12-18, mean (10th to 90th percentile) | Since 12-25 |
+|---|---|---|
+| 7 °C | 40.5 (36 to 43), never 45 | 41.7 (37.6 to 44.9), 10 % of the minutes at 45 or more |
+| 5 °C | 41.7 (37 to 44.9) | 43.1 (38.6 to 46.2) |
+| 0 °C | 45.6 (41 to 48) | 45.2 (41.2 to 47.7) |
+
+- 12-19 to 12-24 (outage and reheating) is left out: 43.7 at 7 °C, up to 48.
+- At the floor (34 to 36 Hz, probe 6 to 8, outage left out, 323 min): outlet 43.4 °C, 2.29 kW. Table MIN at 7 °C and 43.4 °C: 1.85 kW, at 35 °C 1.66 kW. So the warmer water explains about 0.2 of the 0.6 kW over the label; the rest is speed (35 against an inferred 30 Hz: about 0.3 kW) and about 0.1 kW unexplained.
