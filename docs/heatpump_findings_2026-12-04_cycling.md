@@ -5274,3 +5274,10 @@ board = `window` heat, all hours, plus 0.05 kWh a stop since 12-14. One-off calc
   that; heat lost by the pipes (not measured) raises it. So the board is about right to about 10 % low, and the check cannot tell those two apart.
 - For the field comparison (12-28 above): the heat would have to read 17 to 22 % low to close the 14 to 18 % gap. The radiators do not support that much, but do not exclude it.
 - What would narrow it: per radiator the floor, the valve setting and the room's temperature. The board's split is checked at zero (`heatcheck`), so the unverified half is the flow figure.
+
+### 2026-12-28 03:34 — The comparison systems' hydraulics (owner's question 03:34)
+
+The site's list records emitters, hydraulic separation and volumiser per system (owner-entered). The sample had radiators and no underfloor heating by selection; buffers and fan coils were
+not filtered. Of the 17 systems matched in any row: 13 have no separation (as here), 2 a buffer (774, 830), 2 left it blank; 4 have a volumiser (499, 710, 851, 1090); 1 also has fan coils
+(499). Without a buffer, header or fan coils the gap is −12 to −19 % on the four rows of 12-25 to 12-27 (heat after stops included) against −14 to −18 % for all. The metered Midea (444) has a
+low loss header and no emitter recorded, so it is not a like-for-like case.
