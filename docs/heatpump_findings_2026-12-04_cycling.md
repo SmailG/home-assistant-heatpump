@@ -5355,3 +5355,13 @@ Photo of one towel rail's valve (owner 04:01), compared with HERZ's drawings:
   "from about right to about 10 % low fits both" is withdrawn too; the heat figure is unverified.** The model takes each head at the room sensor's temperature or warmer; this head sits just above the floor beside its pipes, so what it senses is unknown.
 - **Valve body:** HERZ heart mark and what reads as "1". HERZ data sheet VTA / VUA 1122: "1" = four-way valve for one-pipe systems, "2" = for two-pipe. In the one-pipe version 40 % of the water goes through the radiator and 60 % past it at nominal lift.
   Right in a one-pipe loop; on a two-pipe circuit it would send that share straight back to the return. The house's pipe layout and the other valves' stamps are not on record; effect on the COP not estimated.
+
+### 2026-12-28 04:08 — Owner: the bathroom with the rail at 5 is about 25 °C or more; some radiators are in series, balanced
+
+Owner 04:08: "Yes it is a 1 and the system splits between floors etc, some of them are piped in a series, i did balance them tho", and "The bathroom with the towel radiator set to 5 is usually the hottest in the house. Easy about 25 C".
+
+- **The valve scale does not describe this house.** The sheet gives 23.5 °C at 5 and allows deviations; the room is at least 1.5 K over that (owner's estimate, no thermometer reading on record). A head just above the floor may sense cooler air than the room (unchecked).
+- **The −22 to −29 % row above is not evidence that the board reads high:** it needs those valves shut at temperatures where the owner finds the room heated. With every head shifted up by the same 1.5 K the settings fall
+  almost on the 9230 / 9260 scale (4.5 = 23.3, 5 = 25, 3.7 = 20.5 °C), whose row read +6 to −4 %. One room does not prove the shift for the others, so no figure is taken from the radiators.
+- **Valve stamped "1":** the version for a series (one-pipe) connection, which part of the house has. The bypass question of the entry above is closed; nothing to change.
+- **Heat figure: unverified.** The one check left is the compressor's displacement, +4 to +18 % against the board, which rests on an assumed volumetric efficiency.
