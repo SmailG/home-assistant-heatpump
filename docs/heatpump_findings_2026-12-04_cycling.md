@@ -5281,3 +5281,23 @@ The site's list records emitters, hydraulic separation and volumiser per system 
 not filtered. Of the 17 systems matched in any row: 13 have no separation (as here), 2 a buffer (774, 830), 2 left it blank; 4 have a volumiser (499, 710, 851, 1090); 1 also has fan coils
 (499). Without a buffer, header or fan coils the gap is −12 to −19 % on the four rows of 12-25 to 12-27 (heat after stops included) against −14 to −18 % for all. The metered Midea (444) has a
 low loss header and no emitter recorded, so it is not a like-for-like case.
+
+### 2026-12-28 03:43 — Radiator check redone with the owner's full list: the board's heat is probably 5 to 15 % low
+
+The check earlier tonight treated the rails as unidentified and the upper floor as throttled. The owner's list of 12-04 18:54 has the valve settings, and the owner adds (03:42) that both rails are
+white and the valves are on the rails and the upper floor. The list is now in the reference doc. 5.4 m of the 8.8 m of panel has no valve. Settings of 4.5 and 5 are about 25 to 28 °C on
+common heads (Danfoss, Heimeier; Herz about 22 to 23.5; make unknown here), so they are open or nearly so at 24 to 25 °C; only the rail at 3.7 is likely to throttle. White rails: 870 to 1,000 W.
+
+| Case, sum of the eight days | Radiators against board (682.7 kWh, after-stop heat included) |
+|---|---|
+| Every valve open, one room temperature | +12 to +15 % |
+| Rooms with a valve 1 K warmer | +10 % |
+| Rooms with a valve 2 K warmer | +6 % |
+| 1 K warmer, the 3.7 rail at half output | +6 % |
+| 2 K warmer, those panels and one rail at three quarters, the other rail at half | −7 % |
+
+- The four coldest days (12-05, 12-06, 12-13, 12-27) read +6 to +10 % in the 1 K case, the mildest two (12-25, 12-26) +14 to +15 %. A wrong flow figure would give one constant factor, so
+  something else (valves closing, sun, the exponent) moves the mild days; the cold ones are the cleaner evidence.
+- Not in it: pipe losses (raise the true heat), towels and furniture on or before the radiators and the room sensor's own error (0.5 K is about 4 %).
+- **Field comparison with this:** at a heat figure 6 / 15 % low the gap to systems without buffer, volumiser or fan coils becomes −4 to −12 % / +4 to −5 % on the four rows of 12-25 to 12-27.
+  The gap may be mostly a reading error near 0 °C. This replaces "the radiators do not support that much" above.

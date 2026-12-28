@@ -55,6 +55,15 @@ figure on it matches the manuals' PW060-DKZLRS-E:
 | Max operating pressure | 3.2 MPa | |
 | Protection | class I, IPX4; ≤ 53 dB(A); DN25; 170 kg | 170 kg |
 
+**Radiators** (owner, 2026-12-04 18:54 and 2026-12-28 03:42; all panels type 22, 600 mm high; pipes white plastic, through the floor):
+
+| Radiator | Thermostatic valve |
+|---|---|
+| 0.8 m, 1.8 m, 2 × 1.4 m (5.4 m) | none |
+| 0.6 m, upper floor | set to 5 |
+| 2 × 1.4 m, upper floor | set to 4.5 |
+| 2 white bathroom towel rails, 1800 × 500 | one at 5, one at about 3.7 |
+
 **Installation** (owner, 2026-12-04): the heat pump feeds **radiators**, with **no buffer tank**. The water
 volume the pump works against is only the radiator circuit's own, so there is little stored heat between
 starts; radiators also need higher flow temperatures than underfloor heating. **Electricity: a two-tariff EPBiH household meter** (owner, 2026-12-15; lower tariff 13–16 and 22–07 Monday to Saturday, all Sunday, winter clock; about half the higher rate); the EV charges after midnight on weekdays, in the lower block. `hp_analyse.py tariff` splits the pump's electricity by block.
@@ -528,8 +537,8 @@ How to read it against the dashboard:
 figure by about 1.3 kW at the same flow, so figures before and after it are not comparable):
 - **Power about right** (≈). The utility's monthly figures (November total 1899 kWh, the pump's own meter 804 kWh, non-heating
   months 890–930 kWh) leave about 1000 kWh for heating; the pump's power figure cannot be 55 % high.
-- **Heat nearly right** (≈). The radiator inventory over eight whole days puts the reported heat about right to about 10 % low
-  (findings 12-28 03:34, detail: tracker item 5). A PW060 owner on
+- **Heat probably somewhat low** (≈). The radiator inventory over eight whole days points to a reported heat about 5 to 15 % low, not proven
+  (findings 12-28 03:43, detail: tracker item 5). A PW060 owner on
   haustechnikdialog.de (thread 282851, 2025-02-13) reports the flow reading badly wrong against two external heat meters; one report, not
   reproduced here.
 - **Capacity is 25–30 % below the table at both speeds, with power at the table:** 6.5 kW at 40 Hz against ≈ 9.5 kW, 10.5 kW at 70 Hz
