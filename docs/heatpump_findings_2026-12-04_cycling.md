@@ -5461,3 +5461,18 @@ None of the 91 daily and 117 system fields of heatpumpmonitor.org holds a freque
 | 0.65 and over | 13 / 180 | 43.1 (39.2 to 52.9) |
 
 Other systems read better at a low share of their nameplate, ours (5.5 to 7 kW of 22 kW) does not. Weak: different systems per row, and nameplates are not stated alike (ours is the maximum).
+
+### 2026-12-28 05:26 — Output shares put right; steady running against the factory table (owner 05:26, nameplate photo)
+
+The entry above set 5.5 to 7 kW against the label's 22 kW, which holds at 7 °C outside and 35 °C water. Against the capacity table at our own temperatures (`heatpump_capacity_PD60-CRL-DC-E.pdf`, linear between 45 and 55 °C; ours = `hydro` medians, steady rows only):
+
+| Steady rows | Outside / water °C | Ours kW, kW in, COP | Table MIN kW, kW in, COP | COP | Share of table MAX | % Carnot, ours / table |
+|---|---|---|---|---|---|---|
+| 12-27 pinned | 0 / 48 | 6.6, 2.49, 2.65 | 7.2, 1.92, 3.74 | −29 % | 37 % | 46 / 65 |
+| 12-25 descent | 6 / 46 | 7.1, 2.38, 2.99 | 8.3, 1.90, 4.34 | −31 % | 35 % | 45 / 65 |
+| 12-07 night pinned | −4 / 49 | 5.5, 2.52, 2.19 | 6.6, 1.93, 3.42 | −36 % | 34 % | 41 / 64 |
+
+- **Correct share: about 35 % of the maximum at these temperatures, not 25 to 30 %.** The 0.30–0.40 row stays the matching one.
+- **"This model is simply less efficient at low speed" is not what its maker claims:** the table has its best COP at minimum speed. The table is no yardstick either: 64 to 65 % of Carnot is above every system on the site running steadily (best 55.6 %); it states no speed (30 Hz is our inference, ours is 34 to 35 Hz).
+- A heat reading 10 % low would take the 12-27 row from −29 to −22 %, so it cannot explain the distance to the table alone.
+- The label says the system is hermetically sealed; the technical manual (commissioning list, pdf p. 154) has needle valves on the pipes for the low and high side, so a technician can read the pressure without cutting into the circuit. Not checked on this unit.
