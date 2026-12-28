@@ -5325,3 +5325,22 @@ Eight days again, valve open at its set temperature and shut 2 K above (assumed)
   the field comparison stands as read, 10 to 17 % under like systems (entry on the comparison systems' hydraulics), with the heat figure unverified.
 - −22 % and lower would mean the board reads far too high, or that the valves pass more than their scale says, or large pipe losses; not separable here.
 - What settles it without a meter: whether the two 1.4 m upper radiators and the rail at 3.7 are normally warm, the head model, and the upper rooms' temperature.
+
+### 2026-12-28 03:59 — Heads probably HERZ 9230 / 9260; the compressor's displacement as a second check on the heat figure
+
+**Heads** (owner 03:58, "probably"). Data sheet 9230 / 9260 D / H, issue 1025, page 2 read as an image: * 8, 1 = 10, 2 = 13, 3 = 17.5, the HERZ comfort symbol = 20, 4 = 22, 5 = 25, 6 = 28 °C, "a few degrees" of
+deviation by installation. The comfort symbol between 3 and 4 marks this series. So 4.5 is about 23.5 and a bit under 4 about 21 °C. The last row of the table in the entry above applies: radiators
++6 % against the board with the valve rooms at the sensor's temperature, +2 % at 0.5 K warmer, −4 % at 1 K, −28 % at 2 K (one-off model: open at the set temperature, shut 2 K above).
+
+**Compressor displacement** (one-off, CoolProp). Spec: 75.2 cm³ a turn; R290 rated 19,060 W at 60 rps, 7.2 / 54.4 °C, liquid 46.1, suction 35 °C. That is heat including the input: it gives a
+volumetric efficiency of 0.97, while reading it as cooling would need 1.23. Pinned rows (`hydro`, `gap`): 35 Hz, evaporating −4 °C, superheat 2 K, liquid 44.6 °C. Assumed: Hz = turns a second,
+120 W for fan and electronics, 85 % of the rest into the gas.
+
+| Pinned rows | Board kW | 0.80 | 0.87 | 0.90 | 0.95 (volumetric efficiency) |
+|---|---|---|---|---|---|
+| 12-27 00:00–11:24 | 6.6 | 6.9 (+4 %) | 7.3 (+10 %) | 7.5 (+13 %) | 7.8 (+18 %) |
+| 12-18 00:00–12:00 | 6.4 | 6.9 (+8 %) | 7.3 (+14 %) | 7.5 (+17 %) | 7.8 (+22 %) |
+
+- The efficiency at this speed with cold, nearly wet suction gas is not in the spec, so the size is open. The boost rows read +16 to +32 % but are a start transient; not used.
+- Either the board reads low or the compressor moves less gas than its spec; this check cannot tell which.
+- **Both checks together:** a heat figure from about right to about 10 % low fits both; neither proves it. At 10 % low the gap to like systems is 0 to −9 % instead of −10 to −17 %.
