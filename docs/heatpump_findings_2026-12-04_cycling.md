@@ -5365,3 +5365,17 @@ Owner 04:08: "Yes it is a 1 and the system splits between floors etc, some of th
   almost on the 9230 / 9260 scale (4.5 = 23.3, 5 = 25, 3.7 = 20.5 °C), whose row read +6 to −4 %. One room does not prove the shift for the others, so no figure is taken from the radiators.
 - **Valve stamped "1":** the version for a series (one-pipe) connection, which part of the house has. The bypass question of the entry above is closed; nothing to change.
 - **Heat figure: unverified.** The one check left is the compressor's displacement, +4 to +18 % against the board, which rests on an assumed volumetric efficiency.
+
+### 2026-12-28 04:09 — The indoor sensors also contradict the −22 to −29 % radiator row (owner 04:08)
+
+Recorder statistics, read-only. The eight days of the radiator check (12-05, 06, 13, 17, 18, 25, 26, 27):
+
+| Sensor | Reading |
+|---|---|
+| `sensor.wifi_t_h_temperature` (the one every room figure uses) | daily means 23.7 to 24.1 °C |
+| `sensor.termostat_temperature` | 24.06 against 24.05 °C over the 19 hours both recorded (12-09 / 12-10) |
+| `sensor.ch_s12ftxq_27a9_indoor_temperature` (Gree, area Living Room, whole degrees, since 12-18) | daily means 3.6 to 4.4 K under the first, moving with it; not used as a room temperature, cause of the offset not checked |
+
+- By the 7230 / 7260 scale and the model's 2 K band the two 1.4 m upper radiators (4.5) shut at about 23.8 °C, so the row has them shut or nearly so in rooms the owner finds hotter than the rest. Warm air from below could do part of that; it does not fit the owner throttling them because the rooms get too hot.
+- The row would also put the 12-27 04:00–09:40 COP at 1.60 to 1.76 instead of 2.25, against a compressor check that asks for more heat, not less. **Row rejected.**
+- The sensor's floor is not on record.
