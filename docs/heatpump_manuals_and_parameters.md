@@ -528,8 +528,8 @@ How to read it against the dashboard:
 figure by about 1.3 kW at the same flow, so figures before and after it are not comparable):
 - **Power about right** (≈). The utility's monthly figures (November total 1899 kWh, the pump's own meter 804 kWh, non-heating
   months 890–930 kWh) leave about 1000 kWh for heating; the pump's power figure cannot be 55 % high.
-- **Heat nearly right** (≈). The radiator inventory emits 6.8 kW at 48/45/23.5 °C, 7.0–7.5 kW with pipe losses, against 6.3–6.8 kW
-  reported: the flow reading is at most 10 % low and the pump's COP figures are close to real (detail: tracker item 5). A PW060 owner on
+- **Heat nearly right** (≈). The radiator inventory over eight whole days puts the reported heat about right to about 10 % low
+  (findings 12-28 03:34, detail: tracker item 5). A PW060 owner on
   haustechnikdialog.de (thread 282851, 2025-02-13) reports the flow reading badly wrong against two external heat meters; one report, not
   reproduced here.
 - **Capacity is 25–30 % below the table at both speeds, with power at the table:** 6.5 kW at 40 Hz against ≈ 9.5 kW, 10.5 kW at 70 Hz

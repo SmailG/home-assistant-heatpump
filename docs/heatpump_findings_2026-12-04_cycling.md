@@ -5249,3 +5249,28 @@ stop (`heatcheck` 12-27), 2 to 3 % of the heat. (2) The outside means of the 12-
 - The rows of 12-04 to 12-07 are from the old probe position and older settings; under 0 °C one or two systems match.
 - The Midea (id 444) is one system of 10 kW; "level with" it stands, "of the same size" in the heading above does not.
 - The field trial's coldest-day figures were read at the source: Table 10.2, n 484, median 2.44 [2.20, 2.70], mean −0.4 °C.
+
+### 2026-12-28 03:34 — Heat from the radiators against the board's figure, over eight whole days (owner's question 03:32)
+
+**Correction:** the 12-04 check used 1,900 W/m for the type 22 H600 panels. Makers' tables give 1,679 (Korado) to 1,709 (Purmo), median 1,694 W/m at ΔT 50, exponent about 1.336;
+rails of 1800 × 500 range from about 490 (chrome) to 950 W (white), exponent about 1.24. Ours are not identified.
+
+**Method:** hourly means of water mean and room (`room`), emission of 8.8 m of panel and two rails with every valve open and every room at the sensor's temperature, summed per day;
+board = `window` heat, all hours, plus 0.05 kWh a stop since 12-14. One-off calculation, not a subcommand.
+
+| Day | Board kWh | Radiators, low / mid / high data | Mid against board | Mid, rooms 1 K warmer than the sensor |
+|---|---|---|---|---|
+| 12-05 | 113.6 | 118 / 123 / 130 | +9 % | +2 % |
+| 12-06 | 109.6 | 116 / 121 / 128 | +10 % | +3 % |
+| 12-13 | 87.1 | 89 / 93 / 99 | +7 % | −1 % |
+| 12-17 | 81.1 | 84 / 88 / 93 | +8 % | −1 % |
+| 12-18 | 68.1 | 74 / 77 / 82 | +13 % | +3 % |
+| 12-25 | 70.8 | 80 / 83 / 88 | +17 % | +7 % |
+| 12-26 | 67.8 | 75 / 78 / 84 | +16 % | +5 % |
+| 12-27 | 84.6 | 89 / 92 / 98 | +9 % | +1 % |
+| Sum | 682.7 | 725 / 755 / 802 | +11 % | +2 % |
+
+- With valves open and one room temperature the radiators would give 6 to 17 % more than the board reports, mid 11 %. The upper floor is warmer and its valves are throttled (owner 12-27), which lowers
+  that; heat lost by the pipes (not measured) raises it. So the board is about right to about 10 % low, and the check cannot tell those two apart.
+- For the field comparison (12-28 above): the heat would have to read 17 to 22 % low to close the 14 to 18 % gap. The radiators do not support that much, but do not exclude it.
+- What would narrow it: per radiator the floor, the valve setting and the room's temperature. The board's split is checked at zero (`heatcheck`), so the unverified half is the flow figure.
