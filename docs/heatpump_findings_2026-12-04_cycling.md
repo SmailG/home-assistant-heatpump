@@ -5187,3 +5187,42 @@ Compressor stopped 16:40:12; the valve read 136 at 16:42:00 and 350 at 16:42:12 
 | the unit itself against its table | pinned at 35 Hz, probe 0, outlet 48: COP 2.65; table at 0 C read between 45 and 55: 3.7 at MIN speed, 2.9 at MAX (which Hz these are is not stated) | gauges at the unit (tracker item 15); the pump's heat reading may be up to 10 % low (item 5) |
 | cable | about 2 % at best on a cold day | above |
 | the rest of the settings | 1 to 2 % or less each, no case strong enough now | none before the curve is judged |
+
+### 2026-12-28 03:08 — Against owner-submitted field data the unit is 13 to 24 % below typical R290 systems at the same lift, and level with a metered Midea of the same size
+
+Owner's question (02:56): how do the figures compare with other R290 pumps' real-world data; (03:01) the blocks under 0 °C.
+
+**Source and method.** heatpumpmonitor.org, public daily statistics per system. Taken: R290 air-source, external class 2 heat meter, radiators and no
+underfloor heating: all 52 systems of 9 kW and over and every third (by id) of the 182 smaller ones; 89 of the 113 gave usable days. A day counts with 20 h of
+data, 5 kWh electricity and at most 5 % hot water; COP = all heat / all electricity of the day (starts, defrosts, standby in it; the circulation pump is in the
+electricity on the nine systems within 1.5 °C and 2 °C flow of the 5.5 °C row). Matched on lift (mean running flow minus outside) within 1.5 K and outside within 3 K. Our side: `window`,
+all hours. The lift here is outlet C minus the probe's mean from `room`. Medians are over systems, not days.
+
+| Our window | Outside | Outlet C | Our COP | Systems (days) | Their range | Their median | Gap |
+|---|---|---|---|---|---|---|---|
+| 12-27 04:00–09:40 | 0.6 | 44.4 | 2.20 | 10 (28) | 2.39–2.90 | 2.65 | −17 % |
+| 12-27 00:00–11:24 | 1.9 | 44.1 | 2.30 | 11 (54) | 2.52–3.23 | 2.73 | −16 % |
+| 12-25 whole day | 5.5 | 42.8 | 2.70 | 14 (133) | 2.80–3.72 | 3.10 | −13 % |
+| 12-26 08:00–20:00 | 6 | 41.8 | 2.70 | 18 (181) | 2.80–3.92 | 3.42 | −21 % |
+| 12-05 21:00 to 12-06 09:00 | −0.75 | 46.6 | 1.94 | 2 (3) | 2.39–2.41 | 2.40 | −19 % |
+| 12-04 14:00 to 12-05 11:00 | −1.4 | 47.1 | 1.84 | 2 (3) | 2.36–2.48 | 2.42 | −24 % |
+| 12-13 00:00–09:00 | −1.7 | 46.8 | 2.04 | 2 (3) | 2.36–2.48 | 2.42 | −16 % |
+| 12-07 19:05–22:29 | −2.4 | 47.6 | 2.13 | 2 (2) | 2.37–2.48 | 2.43 | −12 % |
+| 12-07 22:29 to 12-08 02:50 | −4.2 | 49.3 | 2.03 | none | | | |
+
+- No system's median is under ours in any row. Under 0 °C only two systems match, so those rows are weak.
+- **One Chinese-built R290 unit with external meters matches ours:** Midea M Thermal 10 kW (id 444; not in the 89, its emitters are not recorded), 20 to 28 starts
+  a day: 2.21 at 0.6 °C / 44.4, 2.24 at 1.9 / 44.1, 2.54 at 5.5 / 42.8, 1.92 at −1.4 / 47 (days 5, 8, 27, 2; matched on outside ± 1.5 and flow ± 2).
+- **Starts alone do not explain the gap:** two systems with 38 and 47 starts a day (ids 1251 and 1248) read 3.33 and 3.25 in the 5.5 °C match, and our own near-continuous
+  evening (12-07 19:05, compressor on 2.8 of 3.4 h, no defrost) is still 12 % under its two matches.
+- **Meter:** our heat reading may be up to 10 % low (reference doc § Rated performance). At the full 10 % the first four rows become −3 to −12 %. Our electricity may leave out
+  the circulation pump: the whole unit reads 22 to 23 W in a mild stop with the pump running at 1.8 m³/h (reference doc, off-period power). Unchecked; if so, the gap is a little larger.
+- **Bias:** owners who fit a class 2 meter and publish run better than average systems. The UK field trial (Electrification of Heat interim report, 484 units, all
+  refrigerants, hot water and backup heaters included) has a median of 2.44 and quartiles of 2.20 and 2.70 on the coldest day (mean −0.4 °C, flow not given; read by the research agent,
+  not re-read here).
+- **Correction:** the brief called this a 6 kW unit. The nameplate is 8.8–22.0 kW at A7 / W35; it delivers 6 to 7 kW because it runs near its minimum speed.
+- No measured data from a Power World owner was found.
+- **Not shown:** the cause. Candidates: the unit's design, the refrigerant charge or a restriction (tracker item 15), the heat reading, cycling and boost.
+
+**Our blocks under 0 °C** (`window`): the rows above, and 12-08 02:50–08:05 (−5 to −6.4 °C, outlet 51.0) at 1.48 on the open-valve branch (12-08 04:35, 06:50). 12-02 15:00 to
+12-03 10:00 (−2 to −4 °C) reads 1.94 before the in/out compensation of 12-04 11:45; about 1.6 with it (estimate: 0.6 K at 1.4 m³/h is 1.0 kW). None ran on today's boost speeds or curve.
