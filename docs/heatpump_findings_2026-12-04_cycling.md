@@ -5607,3 +5607,15 @@ How the other systems measure the outside, and whether they meter such a cable, 
 
 **Now:** no first suspect. Open, in no proven order: the heat figure as a whole (flow and split), unequal comparison, the high side (overcharge, condenser), the compressor, the model itself. **Test:** a heat meter with its own paired temperature sensors (flow and split together), not a clamp-on flow meter, with the high-side pressure on the same visit.
 Free and first: December's utility total against the pump's own kWh. The gain since the factory settings (05:59) does not depend on any of this: both sides were read with C10 at −0.6, and the second measure uses no heat figure.
+
+### 2026-12-28 16:28 — Correction to the entry above (points 2, 4 and 5), after a second review
+
+- **Point 5, the flow step:** "partly comes back, so it is mostly the settling of the split" was not shown by what was cited (the +0.30 kW is a run's normal rise while the valve closes). Read again on 12-02 to 12-04 at the floor (39.8 Hz, power within 5 %, flow 1.55 to 1.11 m³/h): the heat figure is 19 % lower after 1 to 3 min (14 steps),
+ 15 % after 4 to 6 min (9), 7 % after 8 to 12 min (8), with the valve closing meanwhile. An outlet-high offset of 0.32 to 0.6 K, uncompensated then, explains 3 to 5 % of it. So the figure may move with the pump speed beyond the offset, by an amount this cannot fix. At 55 to 65 Hz too few steps hold still long enough (2, 1, 0).
+ It says nothing about the direction of an error at today's 1.83 m³/h, so point 2 stands in that narrower form.
+- **Point 4, the missing row:** outside taken from our probe with the fan on and the run at least 10 min old (the air the coil sees): −11 / −9 / −10 / −14 %, and with the cable out −6 / −5 / −10 / −14 %. The "0 %" cell is 3 systems on the weather service on a clear calm night, and the two 12-27 columns overlap (one morning).
+ **Reading: about 5 to 17 % below like systems, the size not fixed, the direction holds.** 12-25 and 12-26, without the cable, read −9 to −17 % in every variant.
+- **Point 3:** the 4 h means of the long stop are 0.28 to 0.35 K; over all stops past 1 h, 0.28 to 0.43. One stop, at 22 to 28 °C water.
+- **The cable is inside our power figure:** 23 W in all 21 stops of 12-26 12:20 to 12-27 03:05, 109 W in 11 of the 12 from 03:41 (23 W in the one after the defrost), `offperiods`.
+- **Spread within one model:** the three or four 10 kW Vaillant Arotherm systems matched to each window differ by 12, 13, 24 and 27 % among themselves (2.47–2.76, 2.48–2.81, 3.07–3.81, 3.01–3.82). Ours (2.25, 2.35, 2.76, 2.77) is 5 to 10 % under the lowest of them. A gap of this size is not by itself a sign of a fault.
+- `tools/hpm_compare.py` takes the outside from all probe rows and leaves the cable in: a point for its review before the push.
