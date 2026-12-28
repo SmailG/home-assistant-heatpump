@@ -5388,3 +5388,32 @@ Owner: hotter upstairs without the valves; now "about even, slightly hotter mayb
 - The bathroom at about 25 °C with its rail at 5 is a closed room and says nothing about the other rooms.
 - Against the −22 to −29 % row there remains the COP it implies (1.60 to 1.76 for 12-27 04:00–09:40) and the compressor's displacement, which asks for more heat than the board, not less. So the row is unlikely, not refuted by the room sensors.
 - Unchanged: no heat figure is taken from the radiators; the board's heat is unverified.
+
+### 2026-12-28 04:30 — Root cause of the gap to like systems (owner 04:23: "I honestly doubt its the heat sensor"): the gap does not follow the starts; a constant remainder is open
+
+Method: a wrong flow figure is one constant factor; a cost of starting changes with the share of the time the pump runs. Measure = COP as % of the site's own Carnot figure (condensing = flow + 2, evaporating = outside − 6), `window` "all" figures,
+outside from `room`; the 12-07 night was before the 45 Hz start point and before firmware 2.2.0. The site side is a one-off over the 12-28 download (32 systems, 607 days, outside −4 to 8 °C, flow 38 to 49 °C).
+
+| Window | Outside °C | Water °C | Running | COP | % Carnot |
+|---|---|---|---|---|---|
+| 12-07 19:05 – 12-08 02:49 (one run of 254 min, one defrost) | −3.4 | 48.7 | 90 % | 2.07 | 38.5 |
+| 12-18 00:00–12:00 | 1.7 | 44.7 | 55 % | 2.20 | 35.1 |
+| 12-27 00:00–11:24 | 1.7 | 44.1 | 51 % | 2.31 | 36.4 |
+| 12-25 | 6.3 | 42.8 | 40 % | 2.70 | 37.8 |
+| 12-26 08:00–20:00 | 6.4 | 41.8 | 38 % | 2.70 | 37.0 |
+
+(After 12-14 add about 1 point for the heat after a stop that the board no longer counts.)
+
+| Other systems, running time only | Systems / days | Median % Carnot (range) |
+|---|---|---|
+| running 90 % of the day or more | 22 / 343 | 43.6 (39.2 to 53.7) |
+| running under 50 % | 7 / 26 | 41.9 (40.2 to 46.9) |
+
+- **Starts explain little:** our almost continuous night is 0 to 3 points over our cycling windows and still about 5 points (12 %) under the others' continuous days. Different settings, weather and one defrost, one night: not a proof.
+- Long runs since 12-16 at the same ideal COP read 0.47 to 0.48 of ideal against 0.464 for short ones in the cold; the larger step in mild weather is all from 12-23 and 12-24 (cold house after the outage) and is not used.
+- **Withdrawn, never reported as a finding:** "every phase at floor efficiency would give 9 to 16 %" ranks phases by ofid (`mechanism-first.md`).
+- **A starved circuit (low charge, blocked filter or valve) does not fit:** it would show a high superheat, a wide-open valve and a cold evaporator. On 12-27 (`hydro`, `gap`) the floor reads superheat 2 K with the valve at its lower limit, evaporating 4 K under
+  the air, and the liquid leaves within 0.3 K of the return water. An overcharge, a poor condenser or a weak compressor is not excluded: there is no high-pressure sensor.
+- **Left for the constant part:** the heat (flow) figure, the high side or compressor, or this model simply being less efficient. The comparisons cannot tell these apart.
+- **Test without a meter, if the backup heater allows it:** its electricity is its heat. Nights heated by it alone against nights on the pump, kWh per degree of difference: the board's heat is checked against the house. The house takes about 2.9 to 3.4 kW (12-25, 12-27).
+  Its power, its place in the pipe and whether it can run alone are not on record.
