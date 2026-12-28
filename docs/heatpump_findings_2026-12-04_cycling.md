@@ -5577,3 +5577,33 @@ Steady rows only (30 s grid, one-off query; return 45 to 46 °C, valve at or und
 - Weak points: wind and sun are not in it, and the weather service can miss the local cold (12-08: probe −3 at the floor, service 1.2).
 - **What did it is not separated.** The minimum speed step (40 to 35 Hz) shows no gain in steady COP. The water is 4 to 5 K cooler, partly from the milder days.
 - The gap to like systems (10 to 17 %) was measured on 12-25 to 12-27 and before, so it is what is left after this gain.
+
+### 2026-12-28 16:23 — Independent attack on "the water flow is the main suspect" (owner 15:56: "I seriously doubt it"): withdrawn as first suspect; the size of the gap is not established
+
+Independent auditor, then its main points re-run here (scripts are one-offs in the session scratch, not tools). No pump write.
+
+**1. The owner reports point the other way.** haustechnikdialog.de, user ChristophP, PW060, 2025-02-13, two posts the same morning (read through a page extract; the pages answer 403 directly): thread 282851, 08:58, "Werte zum Durchfluss grundfalsch", two external heat meters in series that agree;
+thread 273570, 09:19, the unit's figure is "um das doppelte zu hoch", the externally measured COP never reached 3. We had logged only the first post, without a direction, and used it as support for "reads low". The entry of 03:08 ("no measured data from a Power World owner was found") is wrong too.
+Which PW060 version and firmware they have is not stated. A factor of two does not fit this unit: the refrigerant side (75.2 cm³ a turn, 34.4 Hz, 39 pinned runs 12-04 to 12-07) meets the board's heat at a volumetric efficiency of about 0.74; half the heat would need about 0.19. A smaller over-reading is not excluded.
+
+**2. The flow suspicion was elimination only.** No recorded row shows the flow reading wrong, and none can: a constant scale error at a fixed pump speed is invisible in our data.
+
+**3. The in/out compensation (C10, −0.6 K) is as good a suspect, and it is ours.** Stop of 12-20 to 12-22, circulation on, water steady at 22 to 28 °C (from 1 h after the stop; all such stops 12-16 to 12-28: 7127 bus rows): outlet − inlet **0.32 K** (4 h means 0.28 to 0.35 there), not 0.6. In ordinary stops it reads 0.44 to 0.64 K and grows with
+the cooling rate (−0.1 to −0.4 K/min), so part of the 0.6 is cooling water, not sensor offset. The offset with water at 45 °C and the compressor on is not measured. 0.1 K is 0.21 kW, about 3 % of the heat: if 0.32 K holds in operation, the board reads about 9 % low; if 0.6 K holds, nothing. A flow meter alone cannot see this.
+
+**4. The size of the gap depends on choices not checked before.** COP against like systems (no buffer, volumiser or fan coils), heat after stops included:
+
+| Outside from | 12-27 04:00 | 12-27 00:00 | 12-25 | 12-26 08:00–20:00 |
+|---|---|---|---|---|
+| our probe (the figure given) | −12 % | −10 % | −14 % | −17 % |
+| our probe, base-plate cable taken out | −7 % | −6 % | −14 % | −17 % |
+| weather service | −5 % | −7 % | −9 % | −14 % |
+| weather service, cable taken out | 0 % | −3 % | −9 % | −14 % |
+
+How the other systems measure the outside, and whether they meter such a cable, is unchecked; 3 to 14 systems a cell. The cable (86 W, measured in a stop, taken as the same in runs) is a real cost, not a reading error. Almost every cell is still below them, 12-26 by the most: the direction stands, "10 to 17 %" does not.
+
+**5. Weak or undecided.** Reported against refrigerant-side heat rises with the flow (0.72 at 1.11, 0.78 at 1.53, 0.87 at 1.83 m³/h, 40 Hz), on different days, settings and with the compensation at 0 before 12-04 11:45: a hint only. The drop of the heat figure at a flow step (−0.65 kW at the floor) partly comes back within 4 to 8 min
+(+0.30 kW), so it is mostly the settling of the split. Utility: November leaves 969 to 1009 kWh above the non-heating months against the pump's 804, so the electricity figure is not shown to read high; if anything low, which would make the gap larger.
+
+**Now:** no first suspect. Open, in no proven order: the heat figure as a whole (flow and split), unequal comparison, the high side (overcharge, condenser), the compressor, the model itself. **Test:** a heat meter with its own paired temperature sensors (flow and split together), not a clamp-on flow meter, with the high-side pressure on the same visit.
+Free and first: December's utility total against the pump's own kWh. The gain since the factory settings (05:59) does not depend on any of this: both sides were read with C10 at −0.6, and the second measure uses no heat figure.

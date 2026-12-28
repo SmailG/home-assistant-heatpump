@@ -135,7 +135,7 @@ Before changing anything there:
 
 Forum context (haustechnikdialog.de thread 282851, read 2026-12-04): a PW050-DKZLRS-A (R32 EVI) owner saw Silent go no
 lower than 64 Hz, obtained the factory PIN and lowered the frequency (no parameter or value given); a PW060 owner found the
-flow reading wrong against two heat meters (not reproduced here, § Rated performance); a 2026-09 post gives a user code 666,
+flow reading wrong against two heat meters, and in thread 273570 the unit's figure twice too HIGH (does not fit this unit, § Rated performance); a 2026-09 post gives a user code 666,
 not the factory PIN. No owner publishes measured performance or frequencies for this family.
 
 ## Settings
@@ -370,7 +370,7 @@ about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:4
   at that sensor. The air-side approach is probe − suction gas (2–3 K, flat); probe − Te is that plus the superheat.
 - **The board's heat figure is flow × (outlet − inlet − 0.6 K) × 1.163** (`heatcheck` on 1097 bus-live rows, 12-10/11: 1.32–1.36 kW under the raw
   split in every phase; C10 = −0.6 K set 12-04 11:45 against a 0.6 K outlet-high sensor offset, confirmed by the off-period raw split of 0.5 K on
-  the bus day). heat_output is the calibrated figure; a heat computed from the reported water temperatures overstates by 1.3 kW at 1.8 m³/h.
+  the bus day). heat_output is the compensated figure (unverified under load, § Rated performance); a heat computed from the reported water temperatures overstates by 1.3 kW at 1.8 m³/h.
 - **Runs at a mild probe (3–11 °C) did not pin at the 260 opening** (findings 12-09 17:22, 12-10 18:59, 12-16 08:33; since A16 260 → 200 at 12-16 08:40 pinned samples appear, 16 in the 200 group on day one, the second night is the rest of the judge, findings 12-17 00:0x): the start lands in band 01 (opening 300, probe 8–11) or
   band 02 (260 until 12-16 08:40, 200 since; probe 3–7; 76 starts at 260 12-10..12-16, `bands`), the boost (50 Hz point until 12-16 08:45, 45 since) lifts the return in 5–8 min, and the loop warms faster than the valve closes (5 steps a minute
   at A01 25 s), so the run ends in the descent at target + 2 with the valve still at 130–258 after 10–24 min, one start an hour. Lift-normalised efficiency
@@ -541,8 +541,9 @@ figure by about 1.3 kW at the same flow, so figures before and after it are not 
   months 890–930 kWh) leave about 1000 kWh for heating; the pump's power figure cannot be 55 % high.
 - **Heat unverified** (?). The radiators cannot check it (how far the upper floor's valves open is unknown); the compressor's
   displacement gives 4 to 18 % more than the board, on an assumed volumetric efficiency (findings 12-28 04:08, detail: tracker item 5). A PW060 owner on
-  haustechnikdialog.de (thread 282851, 2025-02-13) reports the flow reading badly wrong against two external heat meters; one report, not
-  reproduced here.
+  haustechnikdialog.de (thread 282851, 2025-02-13) reports the flow reading badly wrong against two external heat meters, and the same user in thread 273570 the unit's figure
+  twice too high, COP never reaching 3; a factor of two does not fit this unit's refrigerant side. The in/out compensation (C10, −0.6 K) is as open as the flow: the split is
+  0.32 K in a long steady stop, unmeasured with the compressor on, and 0.1 K is about 3 % of the heat (findings 12-28, the entry on the owner's doubt about the flow).
 - **Capacity is 25–30 % below the table at both speeds, with power at the table:** 6.5 kW at 40 Hz against ≈ 9.5 kW, 10.5 kW at 70 Hz
   against ≈ 15 kW (0 °C / 45 °C row). ? Cause not established: the refrigerant circuit or the table itself; the air side is not the limiter (evaporator approach, ambient − low-pressure saturation, 4.0 K at 40 Hz and 8.6 K at 70 Hz, 12-03 to 12-05; a 12 % faster fan, D06 70 → 80, changed neither). Next step: a technician's
   gauge check (subcooling and superheat at 40 and 70 Hz), tracker item 15. Defrost is ruled out (the 9 defrosts of 12-02 to 12-04, 6 of them read as of 12-04 morning: about 2 min each, discharge never above 73 °C; entry rule in § Settings, Live-value notes).
