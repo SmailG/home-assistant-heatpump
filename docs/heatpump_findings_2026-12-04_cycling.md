@@ -5379,3 +5379,12 @@ Recorder statistics, read-only. The eight days of the radiator check (12-05, 06,
 - By the 7230 / 7260 scale and the model's 2 K band the two 1.4 m upper radiators (4.5) shut at about 23.8 °C, so the row has them shut or nearly so in rooms the owner finds hotter than the rest. Warm air from below could do part of that; it does not fit the owner throttling them because the rooms get too hot.
 - The row would also put the 12-27 04:00–09:40 COP at 1.60 to 1.76 instead of 2.25, against a compressor check that asks for more heat, not less. **Row rejected.**
 - The sensor's floor is not on record.
+
+### 2026-12-28 04:15 — Correction: the upper floor is hotter only WITHOUT the thermostatic valves (owner 04:14)
+
+Owner: hotter upstairs without the valves; now "about even, slightly hotter maybe upstairs"; the bathroom is upstairs too, "but its doors are almost always shut".
+
+- The entry above argued that the row has radiators shut in rooms the owner finds hotter than the rest. **That argument is withdrawn:** about even at 24 °C is what throttling valves would give. How far they are open is unknown.
+- The bathroom at about 25 °C with its rail at 5 is a closed room and says nothing about the other rooms.
+- Against the −22 to −29 % row there remains the COP it implies (1.60 to 1.76 for 12-27 04:00–09:40) and the compressor's displacement, which asks for more heat than the board, not less. So the row is unlikely, not refuted by the room sensors.
+- Unchanged: no heat figure is taken from the radiators; the board's heat is unverified.

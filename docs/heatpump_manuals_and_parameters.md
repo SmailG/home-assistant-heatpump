@@ -57,14 +57,14 @@ figure on it matches the manuals' PW060-DKZLRS-E:
 
 **Radiators** (owner, 2026-12-04 18:54 and 2026-12-28 03:42; all panels type 22, 600 mm high; pipes white plastic, through the floor):
 
-| Radiator | Thermostatic valve (HERZ 7230 / 7260 type by the owner's photo of one, 12-28 04:01: 3 = 16.5, 4 = 20, 5 = 23.5, 6 = 27 to 28 °C by the sheet; here the rooms run warmer, the bathroom at 5 about 25 °C, owner 04:08) |
+| Radiator | Thermostatic valve (HERZ 7230 / 7260 type by the owner's photo of one, 12-28 04:01: 3 = 16.5, 4 = 20, 5 = 23.5, 6 = 27 to 28 °C by the sheet; the upper bathroom at 5, door almost always shut, is about 25 °C, owner 04:08) |
 |---|---|
 | 0.8 m, 1.8 m, 2 × 1.4 m (5.4 m) | none |
 | 0.6 m, upper floor | set to 5 |
 | 2 × 1.4 m, upper floor | set to 4.5 |
 | 2 white bathroom towel rails, 1800 × 500 | one at 5, one at about 3.7; the photographed one has a HERZ four-way valve stamped "1", the one-pipe version |
 
-Piping (owner, 2026-12-28): the circuit splits between the floors, some radiators are in series, and the owner balanced them.
+Piping (owner, 2026-12-28): the circuit splits between the floors, some radiators are in series, and the owner balanced them. Without the thermostatic valves the upper floor is hotter; with them the floors are about even, the upper one perhaps slightly warmer.
 
 **Installation** (owner, 2026-12-04): the heat pump feeds **radiators**, with **no buffer tank**. The water
 volume the pump works against is only the radiator circuit's own, so there is little stored heat between
@@ -539,7 +539,7 @@ How to read it against the dashboard:
 figure by about 1.3 kW at the same flow, so figures before and after it are not comparable):
 - **Power about right** (≈). The utility's monthly figures (November total 1899 kWh, the pump's own meter 804 kWh, non-heating
   months 890–930 kWh) leave about 1000 kWh for heating; the pump's power figure cannot be 55 % high.
-- **Heat unverified** (?). The radiators cannot check it (the valves do not follow their scale here); the compressor's
+- **Heat unverified** (?). The radiators cannot check it (how far the upper floor's valves open is unknown); the compressor's
   displacement gives 4 to 18 % more than the board, on an assumed volumetric efficiency (findings 12-28 04:08, detail: tracker item 5). A PW060 owner on
   haustechnikdialog.de (thread 282851, 2025-02-13) reports the flow reading badly wrong against two external heat meters; one report, not
   reproduced here.
