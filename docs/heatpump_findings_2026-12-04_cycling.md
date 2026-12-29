@@ -5619,3 +5619,40 @@ Free and first: December's utility total against the pump's own kWh. The gain si
 - **The cable is inside our power figure:** 23 W in all 21 stops of 12-26 12:20 to 12-27 03:05, 109 W in 11 of the 12 from 03:41 (23 W in the one after the defrost), `offperiods`.
 - **Spread within one model:** the three or four 10 kW Vaillant Arotherm systems matched to each window differ by 12, 13, 24 and 27 % among themselves (2.47–2.76, 2.48–2.81, 3.07–3.81, 3.01–3.82). Ours (2.25, 2.35, 2.76, 2.77) is 5 to 10 % under the lowest of them. A gap of this size is not by itself a sign of a fault.
 - `tools/hpm_compare.py` takes the outside from all probe rows and leaves the cable in: a point for its review before the push.
+
+### 2026-12-29 16:27 — The flow figure is the circulation pump's own estimate, not a meter reading; four instruments checked on the recorded data (owner 12-29: "pursue any suspects")
+
+No pump write. The one-off scripts of this entry become the subcommands `instruments` and `running` (same day); figures here are theirs to reproduce.
+
+**1. Flow (m³/h) and the pump's "actual" (%) are one signal.**
+
+| Check | Result |
+|---|---|
+| Raw bus frames 12-10 20:00 to 12-11 04:00 (11,987) and 12-10 13:00 to 19:00 (8,952), both registers in the same reply, means over 5 min | flow = 0.0567 × actual, residual 0.0008 to 0.0009 m³/h (0.05 %), correlation 0.95 and 0.97; control (blocks shifted by a third): −0.01 and 0.11 |
+| Daily means 12-05 to 12-29 at the 80 % setting, water 24 to 46 °C | ratio 0.0567 every day (0.05667 to 0.05674) |
+| Other pump settings, 0.94 to 2.1 m³/h (12-02 to 12-04) | 0.0563 to 0.0570 |
+
+- Single frames scatter by ± 0.01 because one of the two is smoothed; read alone they look independent (read that way first, then corrected by the 5 min means).
+- The manuals and the wiring list name a water flow **switch** and a pump **signal cable**, no flow meter (technical manual EN, § water flow switch, § 8.7.2, terminal list 32).
+- Pump makers send an estimated flow back as a duty cycle. Grundfos, medium UPM (literature 5439385): 0 to 70 % = 0 to 4 m³/h, **0.057 m³/h per %**, stated ± 0.2 m³/h above 1 m³/h, "gives an indication on the actual flow". Wilo Para iPWM: ± 20 % above 1.4 m³/h. Which make our pump is, and its tolerance, is unknown.
+- Two other R290 units have a setting for it: "P146 is set correctly for correct flow feedback from water pumps" (SolarEast manual: 62 or 66 by pump model; Arden: 62 or 75, "0 to 100 L/min"). 0.0567 × 70 % is 66 L/min; the 12 m pump in both tables takes 62. Another maker's controller, so a hint only: with 62 our flow would be 6 % lower. Ours has a flow compensation (C09, 0.0 m³/h) at the display.
+- **Reading:** the board's heat carries the tolerance of that estimate, about ± 11 % by Grundfos's figure at 1.83 m³/h and more by Wilo's. That is as large as the whole gap to like systems (5 to 17 %), and its direction is not known. The gap is therefore no evidence that this unit is inefficient. This is not the withdrawn argument by elimination: it is what the number is made of. The owner report of a figure twice too high (thread 273570) fits a scale that is wrong for the pump.
+
+**2. The in/out compensation (C10, −0.6 K) follows the cooling rate.** Raw outlet − inlet in 331 stops 12-16 23:40 to 12-29 16:00, from minute 8, bus rows (17,911):
+
+| Inlet cooling, K/min | 0 | −0.05 | −0.10 | −0.15 | −0.20 | −0.30 | −0.40 |
+|---|---|---|---|---|---|---|---|
+| Split K (water 24 to 28 °C at 0, 36 to 40 °C at −0.30 and −0.40) | 0.29 to 0.33 | 0.35 to 0.42 | 0.42 to 0.44 | 0.44 to 0.46 | 0.49 to 0.54 | 0.51 to 0.56 | 0.61 to 0.64 |
+
+- At one rate the water temperature (24 to 44 °C) moves it by −0.10 to +0.27 K per 10 K, no clear trend below −0.225 K/min. At steady water it is 0.3 K; steady water above 28 °C has never been recorded with the compressor off, so 0.3 K at 42 °C is an extrapolation.
+- If 0.3 K holds while running, C10 takes off 0.3 K too much and the heat reads about 9 % low. Compressor-off evidence: no ground for a change.
+
+**3. Electricity.** Measured, not computed: power ÷ (3 × volts × amps) rises with load from 0.84 (34 Hz) to 0.92 (50 to 70 Hz). The same at every speed before and after firmware 2.2.0 (30 to 34 Hz 0.841 / 0.843, 35 to 39 Hz 0.858 / 0.860, 40 to 44 Hz 0.875 / 0.874), so the current compensation (C14, 8.2 A) does not show in it.
+Power at the floor at matched outlet and evaporating temperature, after against before: +55 W (95 % −23 to +138, 138 and 51 runs): no step shown, 5 % not excluded.
+
+**4. The circulation pump reads 23 W at 1.83 m³/h** (12-04 12:16, 12-14 16:24: 0 W with it off, 22 to 23 W with it on). Whether that is its real draw is unchecked: the meter works at a power factor of 0.03 there, and a 12 m pump of this class is rated 20 to 180 W (Grundfos UPMXL). If it draws 40 W more than shown, that is about 1 kWh a day, 3 % of 12-27's 35 kWh, and would make our COP lower, not higher. 520 of the 531 class 2 R290 systems in the field data count their pump.
+
+**5. The compressor at the reported heat is far under its rating.** Maker's point (60 rps, 7.2 / 54.4 °C): volumetric 0.96, overall isentropic 0.71. Ours at the floor on 12-27 (34.4 rps, −4 °C, superheat 2 K, 2390 W, condensing assumed 47 °C): 0.77 and 0.50; with 9 % more heat 0.87 and 0.57. Condensing at 53 °C instead gives 0.55 and 0.63. The spec has no performance curves (all 32 pages read as images).
+Either the heat reads low, or the compressor or the high side is poor: this cannot tell which. Both columns come from the same heat figure, so they are one hint, not two.
+
+**Now:** the heat figure is not good enough to judge this unit against others to better than about ± 15 %. Changes on the unit itself at the same pump setting stay comparable: the scale is constant.
