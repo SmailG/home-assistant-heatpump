@@ -41,7 +41,7 @@ In order. Items 1 to 3 are tool work on data already on disk; nothing here is a 
 - **Base-plate heating cable**: next item 8 above; design and judge in tracker item 27.
 - **Install the Home Assistant companion app** so `notify.notify` exists: until then the alerts (DP 1 off, external parameter change, stale data, the parameter watcher put a value back) reach only the persistent-notification pane.
 
-- **The gap to like systems (about 5 to 17 %, size not fixed): no fault shown.** Our flow figure is the circulation pump's own estimate, about ± 10 to 20 % by pump makers' data, as large as the gap (findings 12-29 16:27). A firm answer needs a heat meter with its own paired temperature sensors and the high-side pressure on one visit (tracker items 5, 15); the session recommended not paying for it on this evidence (reply 12-28 16:28). Is the pump under warranty, and is there an installer (asked 12-27 22:33 and 12-28 03:12, not answered)? An installer can also say whether a backup heater hangs on terminal 2.
+- **The gap to like systems (about 5 to 20 %, size not fixed): no fault shown.** Our flow figure is the circulation pump's own estimate, about ± 10 to 20 % by pump makers' data, as large as the gap (findings 12-29 16:27). A firm answer needs a heat meter with its own paired temperature sensors and the high-side pressure on one visit (tracker items 5, 15); the session recommended not paying for it on this evidence (reply 12-28 16:28). Is the pump under warranty, and is there an installer (asked 12-27 22:33 and 12-28 03:12, not answered)? An installer can also say whether a backup heater hangs on terminal 2.
 
 ## Owner actions
 

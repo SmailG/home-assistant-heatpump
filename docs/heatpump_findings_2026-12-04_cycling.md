@@ -5741,3 +5741,15 @@ Two items that were only in the chat:
 **docs/powerworld_email_2026-12-04.md**
 
 - old line: is target − P01 − 1 (3 K at P01 = 2, 6 K at P01 = 5, set 09:25). No reply yet; the owner doubts a full one.
+
+### 2026-12-29 16:37 — The field comparison on one more day (12-28): 13 to 21 % below; the mild days read a larger gap than the cold one
+
+No pump write. `hpm_compare.py match`: 12-28 whole day, outlet 42.9 °C and COP 2.66 (64.5 / 24.3 kWh) from `window`, outside 6.9 (probe) and 5.9 °C (weather service) from `degreeday`. The cable did not matter (mild day).
+
+| Outside from | All matched | Like ours | With the uncounted heat after stops (+2.4 %: 32 stops x 0.05 kWh) |
+|---|---|---|---|
+| Probe | −21 % (14 systems) | −19 % (8) | −19, −17 % |
+| Weather service | −15 % (15) | −15 % (9) | −13, −13 % |
+
+- Every matched system reads above ours. Three identical 10 kW units differ by 11 to 15 % among themselves on this match.
+- With 12-25 and 12-26 (−9 to −17 %) and 12-27 (0 to −12 %) the range over all days is **0 to 21 %**, and the three mild days are the larger ones. Four days, so an observation, not a rule; no cause is claimed.

@@ -601,7 +601,7 @@ The table puts its best COP at minimum speed. It is no yardstick: 64 to 65 % of 
 
 heatpumpmonitor.org, systems with external class 2 heat meters, radiators and no underfloor heating, matched on lift and outside temperature
 (`tools/hpm_compare.py`; findings 12-28 03:08, 03:11, 16:23, 16:28). "Like systems" also have no buffer, volumiser or fan coils.
-**Reading: about 5 to 17 % below like systems; the size is not fixed, the direction holds.** Against all matched systems (probe as outside, cable in) 14 to 18 % (findings 03:11).
+**Reading: about 5 to 20 % below like systems (12-28 alone: 13 to 19 %, findings 12-29), larger on the mild days than on the cold one; the size is not fixed, the direction holds.** Against all matched systems (probe as outside, cable in) 14 to 18 % (findings 03:11).
 
 COP against like systems, heat after stops included:
 
