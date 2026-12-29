@@ -33,6 +33,9 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              one-sided share on the bus rows is a bias of the board's heat reading (candidate G); Tuya rows are the control.
                                              Then the off periods by minutes since the stop: raw split (the sensors' offset, what C10 cancels) and heat_output
                                              Then one line: heat still passed to the water in the first 5 min after a stop, kWh per stop, with and without its first grid row
+  tools/hp_analyse.py instruments FROM TO     what each reading is made of: flow against the pump's own signal, power against volts x amps, raw split against the cooling rate
+  tools/hp_analyse.py running  FROM TO        while the compressor runs, by outside band: Hz, W (and its p5), heat, COP, outlet and inlet
+  tools/hp_analyse.py degreeday FROM TO       per day: electricity, outside (weather.home), room, kWh per degree-day; no heat reading in it
   tools/hp_analyse.py boost    FROM TO        boost samples (>= 64 Hz, valve < 440) by valve bucket x minutes since the last defrost onset: n, COP, SH, discharge
   tools/hp_analyse.py rises    FROM TO        mid-run rises (>= 55 Hz after the run first reached the floor) and what followed within 15 min
                                              (defrost onset / stop / continues), then every defrost onset classed by what preceded it
@@ -117,6 +120,7 @@ from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # python3 -I leaves the script's own directory off sys.path
 import hp_cycle
+import hp_instruments
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 TIMELINE = REPO / "docs" / "heatpump_param_timeline.csv"
@@ -157,7 +161,8 @@ EXTRA_ENTITIES = {"window": CYCLE_ENTITIES, "cycle": CYCLE_ENTITIES, "bands": CY
                   "hydro": HYDRO_ENTITIES, "gap": HYDRO_ENTITIES, "heatcheck": HYDRO_ENTITIES, "pairs": PAIR_ENTITIES,
                   "raw_detail": ["water_outlet", "low_pressure_saturation", "suction_gas", "cooling_coil_condenser_liquid"],
                   "trace": ["water_outlet", "low_pressure_saturation", "suction_gas", "cooling_coil_condenser_liquid", "water_flow"],
-                  "eevfloor": ["water_outlet"]}
+                  "eevfloor": ["water_outlet"], "running": ["water_outlet"],
+                  "instruments": ["water_flow", "pump_target", "pump_actual", "water_outlet", "machine_current", "supply_voltage"]}
 TEMPERATURES = ("evaporator_coil", "ambient", "water_inlet", "water_outlet", "suction_gas", "cooling_coil_condenser_liquid",
                 "low_pressure_saturation")  # |value| > 150 is a corrupt sample
 AUX_MAX = 5000  # steps; real aux_eev readings are 5-549, the one corrupt row read 8410453 (findings 12-08 14:20)
@@ -1578,6 +1583,18 @@ def weather_hourly(text):
     return out
 
 
+def cmd_degreeday(a, b):
+    meter, room = "sensor.heat_pump_electricity_total", ROOM_STATS[0][1]
+    energy = {h: v[meter] for h, v in pull_hourly(a - 3600, b, [meter], col="sum").items()}
+    rooms = {h: v[room] for h, v in pull_hourly(a, b, [room]).items()}
+    text = recorder(f'select s.last_updated_ts, json_extract(a.shared_attrs, \\"$.temperature\\") from states s join states_meta m on s.metadata_id=m.metadata_id '
+                    f'join state_attributes a on s.attributes_id=a.attributes_id where m.entity_id=\\"{WEATHER_ENTITY}\\" and s.state not in (\\"unknown\\",\\"unavailable\\") '
+                    f'and s.last_updated_ts >= {a - 4 * 3600} and s.last_updated_ts < {b} order by 1')
+    changes = [(float(t), float(v)) for t, _, v in (line.partition("|") for line in text.splitlines()) if v]
+    probe = {h: v[entity_id("ambient")] for h, v in pull_hourly(a, b, [entity_id("ambient")]).items()}
+    hp_instruments.print_degreeday(*(hp_instruments.degree_days(energy, rooms, o, lambda h: cet(h, "%m-%d")) for o in (hp_instruments.carried_hourly(changes, energy), probe)))
+
+
 def cmd_weather(a, b):
     sel = ", ".join(f'json_extract(a.shared_attrs, \\"$.{k}\\")' for k in WEATHER_ATTRS)
     text = recorder(f'select s.last_updated_ts, s.state, {sel} from states s join states_meta m on s.metadata_id=m.metadata_id '
@@ -2697,6 +2714,8 @@ def selftest():
     selftest_eevfloor(chk)
     selftest_aux_hourly(chk)
     selftest_weather(chk)
+    hp_instruments.selftest(chk, off_periods, runs)
+    selftest_instrument_commands(chk)
     selftest_main(chk)
     selftest_alerts(chk)
     selftest_no_coolprop(chk)
@@ -3157,6 +3176,43 @@ def selftest_main(chk):
         param(T, "period", ts("2026-12-10 06:30")) == 30.0 and param(T, "period", ts("2026-12-10 07:30")) == 25.0)
 
 
+def selftest_instrument_commands(chk):
+    """`instruments`, `running` and `degreeday` through main() on a stubbed recorder: the wiring, not the arithmetic (that is hp_instruments.selftest)."""
+    global recorder, CACHE
+    import tempfile
+    real, real_cache = recorder, CACHE
+    a, day = ts("2026-12-03 00:00"), ts("2026-12-04 00:00")
+    off = lambda t: 600 <= t - a < 3600
+    v = lambda t: {"compressor_frequency": 0 if off(t) else 35, "water_flow": 1.5, "pump_actual": 30, "pump_target": 80, "machine_current": 4, "supply_voltage": 230,
+                   "electrical_power": 23 if off(t) else 2346, "heat_output": 6, "ambient": 1, "main_eev": 80, "fault_code": 0, BUS_LIVE: 20, "water_outlet": 40.5}
+    names = list(dict.fromkeys(ENTITIES + EXTRA_ENTITIES["instruments"] + ["pump_actual"]))
+    states = "".join(f"{entity_id(e)}|{t}|{v(t).get(e, 40)}\n" for t in range(int(a), int(a) + 6000, 30) for e in names) + f"{LAST}|{a + 5970}|0\n"
+
+    def stat(q_):
+        hours = range(int(a) - 3600, int(day), 3600)
+        if WEATHER_ENTITY in q_:
+            return "".join(f"{h}|4\n" for h in hours)
+        col = "sum" if "s.sum" in q_ else "mean"
+        first = int(a) if f">= {a} " in q_ else int(a) - 3600
+        out = {("sum", "sensor.heat_pump_electricity_total"): lambda h: (h - a) / 3600, ("mean", ROOM_STATS[0][1]): lambda h: 24, ("mean", entity_id("ambient")): lambda h: 0}
+        return "".join(f"{i}|{h}|{f(h)}\n" for (c, i), f in out.items() if i in q_ and c == col for h in hours if h >= first)
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            CACHE = pathlib.Path(tmp)
+            recorder = lambda q_: states
+            out, err = run_main(["instruments", "2026-12-03 00:00", "2026-12-03 01:40"])
+            chk("instruments: end to end: one flow ratio, power on and off, a steady split row",
+                err is None and "0.05000" in out and "35-39 Hz" in out and "\noff  " in out and "-0.05 to +0.05" in out)
+            out, err = run_main(["running", "2026-12-03 00:00", "2026-12-03 01:40"])
+            chk("running: end to end with its one outside band", err is None and [x.split()[0] for x in out.splitlines() if ".." in x and not x.startswith("#")] == ["0..2"])
+            recorder = stat
+            out, err = run_main(["degreeday", "2026-12-03 00:00", "2026-12-04 00:00"])
+            row = next((x.split() for x in out.splitlines() if x.split()[:1] == ["12-03"]), [])
+            chk("degreeday: 24 kWh over 20 K (service) and 24 K (probe), in that order", err is None and row == ["12-03", "24", "24.0", "24.0", "|", "4.0", "1.20", "|", "0.0", "1.00"])
+    finally:
+        recorder, CACHE = real, real_cache
+
+
 def selftest_no_coolprop(chk):
     # CoolProp missing: the window columns read "needs .venv", also when every sample would be skipped before CoolProp is touched
     real_load = hp_cycle.load
@@ -3295,6 +3351,8 @@ def main():
         return cmd_roomhold(a, b)
     if cmd == "weather":
         return cmd_weather(a, b)
+    if cmd == "degreeday":
+        return cmd_degreeday(a, b)
     if cmd == "cycle":
         need_cycle(" ".join([cmd] + [f'"{x}"' for x in args[1:3]]))
     T = timeline()
@@ -3364,6 +3422,10 @@ def main():
         cmd_heatcheck(rows, T, onsets)
         cmd_heatcheck_off(rows)
         cmd_poststop(rows)
+    elif cmd == "instruments":
+        hp_instruments.print_instruments(rows, off_periods(rows), BUS_LIVE, lambda t: in_post_defrost(t, onsets))
+    elif cmd == "running":
+        hp_instruments.print_running(rows, runs(rows), lambda t: in_post_defrost(t, onsets))
     elif cmd == "aux":
         cmd_aux(S, a, b)
     elif cmd == "alerts":
