@@ -1,7 +1,7 @@
 # Cycling plan, 2026-12-09 (draft 00:40)
 
-**State 2026-12-26:** the restart differential (P01) step (§ 4) is done, 5 since 12-09 08:55. The boost points (§ 5, § 5a) are done, 45 / 65 Hz since 12-16. For the floor (§ 2) only 32 Hz is left:
-**30 Hz is out**, 0.9 Hz above the compressor's 29.1 Hz natural frequency. The pause (§ 3) is not built.
+**State 2026-12-29:** the restart differential (P01) step (§ 4) is done, 5 since 12-09 08:55. The boost points (§ 5, § 5a) are done, 45 / 65 Hz since 12-16. For the floor (§ 2) only 32 Hz is left, and it probably needs frequency point 1 (R00) at 32 too:
+**30 Hz is out**, 0.9 Hz above the compressor's 29.1 Hz natural frequency. The pause (§ 3) is not built. Since 12-28 neither is proposed: starts are not the main cause of the gap to like systems, no change of the restart differential (P01) or added water volume is proposed for the COP (findings 12-28 04:43), and the recommendation is to stay at 35 Hz (findings 12-28 05:52).
 
 Owner's asks (12-09 00:01 to 00:22): "we should really do something about this cycling"; a pause driven by what the house takes rather than
 a thermostat; the floor frequency (R12) 35 → 30 Hz defined now with what could be moved against wet suction; a ceiling frequency that follows
@@ -28,7 +28,7 @@ the heat at COP 2.1 against 2.5–2.6 at the floor, an estimate of about 4 % of 
 
 **What it is.** R12, the lower limit of constant-temperature operating frequency, DP 120[2] (`parameter_group_3` index 2), 35 since 12-05 08:41
 (40 factory). Range 30–120 Hz, 1 Hz steps (Modbus 0x012B). 30 Hz is also frequency point 1 (R00, DP 119[10]), a step the controller already
-lists but has never run here (reference doc § Modbus). The compressor's own minimum is unverified: the tracker's "runs from 15 rps" line cites no sheet.
+lists but has never run here (reference doc § Modbus). The compressor's own range is 900 to 6600 rpm (15 to 110 rps) by the maker's specification.
 The only floor step on record (40 → 35, 12-05) went together with the band lower limit 90 → 80, so "R12 alone" is itself untested.
 
 **Expected effect** (heat scaled with frequency at fixed lift, an assumption; the datasheet MIN column reads about 4.9 kW at 30 Hz, tracker F5):
@@ -50,7 +50,7 @@ stays the owner's decision to drop (without it the recorder's integer superheat 
 
 | step | what | why it should help | what argues against it | how it is judged |
 |---|---|---|---|---|
-| 0a | R12 35 → 32 alone, limits unchanged (the softer step, the owner's rule: 160 before 140) | tests "R12 alone" with a small step | 32 is 1.3 Hz under the 33.3 Hz and 2.9 Hz over the 29.1 Hz natural frequency (spec), the band's width unknown; 3 Hz is a 9 % change, near the noise of one window | `phases` pinned row: superheat median, share ≤ 0 K, discharge − outlet; `window` of ideal; `runs` starts/h |
+| 0a | R12 35 → 32 with frequency point 1 (R00) at 32 (probably needed, ≈), two factory writes, limits unchanged (the softer step, the owner's rule: 160 before 140) | tests the floor step with a small step | 32 is 1.3 Hz under the 33.3 Hz and 2.9 Hz over the 29.1 Hz natural frequency (spec), the band's width unknown; 3 Hz is a 9 % change, near the noise of one window | `phases` pinned row: superheat median, share ≤ 0 K, discharge − outlet; `window` of ideal; `runs` starts/h |
 | 1 | band 03 lower limit A33 80 → 70 (DP 122[16], stored 40 → 35; 70 is the global minimum 0x0061, DP 123[3], stored 35, so lower needs it too) | lets the valve close 10 more steps when the controller asks | the one period with a lower limit (76, 12-05/06) read worse, 53 % of pinned samples ≤ 1 K against 12–33 % at 80 (findings 12-08 16:50 table); unexplained, 390 samples, at 35 Hz | the same pinned row at 30 Hz with 70 against 80 |
 | 2 | fan speed at the floor (D06 70 → 80, display only, owner at the unit) | more air raises the evaporating temperature and the superheat at a given opening | effect size unmeasured here; fan power rises; D06 was reverted once (F4, no effect on COP) | pinned superheat and coil temperature by period |
 | not a step | band target superheats (A05 / A06, 7 K) | — | they act only while the valve is off its limit; the pinned reading did not move with them (findings 12-08 16:50) | — |
@@ -156,9 +156,9 @@ floor, P01 and opening).
 ## 6. Order proposed
 
 1. Done 12-09: P01 3 → 5 (§ 4), judged by starts/h at matched probe and `window`.
-2. R12 35 → 32 (§ 2 step 0a; 30 is out) with the low-side watcher proven first, on a −3 to +2 evening; step 1 (A33 70) only if it reverts.
+2. Not proposed since 12-28 (findings 05:52). R12 35 → 32 with R00 at 32 (§ 2 step 0a; 30 is out) with the low-side watcher proven first, on a −3 to +2 evening; step 1 (A33 70) only if it reverts.
    The tracker's gauge and resonance gates stand until the owner drops them.
 3. Done, 45 / 65 since 12-16: the boost's speed, R08 / R09 70 / 75 → 60 / 65 (§ 5a), the fan held by the cap, alternating evenings, judged lift-normalised against the floor;
    then 55 / 70 if it reads well. No valve step for the boost.
 4. The pause (§ 3) once the room count after the curve step says it would fire; built on the Odroid as a replayable script.
-A buffer tank remains the fix at the source (100 l at 6 K is about 0.7 kWh, doubling run and off times); hardware, the owner's call.
+A buffer tank remains the fix for the cycling at the source (100 l at 6 K is about 0.7 kWh, doubling run and off times); hardware, the owner's call. It is not proposed for the COP (findings 12-28 04:43).

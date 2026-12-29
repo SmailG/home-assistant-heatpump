@@ -35,7 +35,7 @@ not in this folder:
 | How the pump cycles and modulates (48 h analysis, settings test, what to try) | `docs/heatpump_findings_2026-12-04_cycling.md` |
 | Why the settings of 2026-12-04 were chosen, and the metric that judges each change (not the values to write: § Current state) | `docs/heatpump_configuration_plan_2026-12-04.md` |
 | The per-band redesign (band map, boost COP by valve position, the per-band table, the one-write-a-night sequence; draft, owner's decision pending) | `docs/heatpump_band_design_2026-12-08.md` |
-| The cycling plan (demand against floor output; R12 35 → 32 with the low-side watcher, 30 is out; the demand-gated pause; done: P01 5 and the boost points) | `docs/heatpump_cycling_plan_2026-12-09.md` |
+| The cycling plan (demand against floor output; R12 35 → 32 probably needs R00 too and is not proposed since 12-28, 30 is out; the demand-gated pause; done: P01 5 and the boost points) | `docs/heatpump_cycling_plan_2026-12-09.md` |
 | Why the boost's evaporator runs 4 K colder and the start is the least efficient phase: candidates A–K, each with prediction, test, kill criterion and status (spec 12-16; the tests run one by one on the record and the bus) | `docs/heatpump_boost_loss_hypotheses_2026-12-16.md` |
 | What could still be optimised, with a verdict per item and what would change it; where the datasheet figures come from; the capacity shortfall against the table (item 15) | `docs/heatpump_potential_optimisations.md` (tracker) |
 | What was asked of the manufacturer (four questions, sent 2026-12-04; unanswered; the drafted follow-up was dropped 12-08: they do not answer) | `docs/powerworld_email_2026-12-04.md` |
@@ -112,7 +112,8 @@ ssh odroid 'tail -50 /srv/nvme/docker-apps/homeassistant/config/home-assistant.l
 .venv/bin/python -I tools/hp_analyse.py selftest      # under plain python3 the CoolProp cases are SKIPPED. Setup: uv venv .venv && uv pip install -p .venv -r tools/requirements.txt
 .venv/bin/python -I tools/hp_analyse.py runs "2026-12-07 12:00" "2026-12-07 18:00"
 # runs | pairs | phases | defrosts | daily | window | raw [--detail] | trace | eevfloor | starts | boost | bands | rises | cycle | offperiods | offdecay | frost | room | roomhold
-#   | weather | tariff | aux | alerts | hydro | gap | heatcheck | live-controls; --cache reuses a finished pull (~/.cache/hp_analyse)
+#   | weather | tariff | aux | alerts | hydro | gap | heatcheck | instruments | running | degreeday | live-controls; --cache reuses a finished pull (~/.cache/hp_analyse)
+python3 -I tools/hpm_compare.py match <dir> <FLOW> probe=<O>,service=<O> <COP>   # our COP among owner-submitted R290 systems, every variant in one table (`fetch <dir>` first)
 # Gate a commit on the captured result, never on a pipeline's exit code: `r=$(... selftest 2>&1 | tail -1); echo "$r"`.
 
 # Writes to the pump: /hp-write first, each one the owner's go. All print the read-back and the whole-set diff.
@@ -151,7 +152,7 @@ cd docs && esphome upload heatpump_rs485_sniffer.yaml --device hp-rs485-sniffer.
 - `weather.home` in the recorder holds current conditions only (no forecast attributes): "will tonight reach −5" is judged from the probe trend and the owner.
 - A Home Assistant change is verified on the live system: `hp_deploy.sh`, then the entity state or a shadow read.
 
-## Current state, 2026-12-27 08:09
+## Current state, 2026-12-29 16:40
 
 One line per topic, replaced as it changes. Dates, owner quotes and how each value came about: the findings log by timestamp, `docs/heatpump_param_timeline.csv`
 and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
@@ -177,6 +178,7 @@ and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
 | Backup heater allowed below (P26) | 4 °C | DP 118[15] |
 | Circulation pump, mode | Manual 80 % (1.82 m³/h), Smart | |
 
+- **Heat, flow, COP:** the flow is the circulation pump's own estimate (findings 12-29 16:27), so the board's heat and COP are good for comparing this unit with itself, not better than about ± 15 % against others. Against like R290 systems it reads about 5 to 17 % below, no fault shown; against the factory settings of ideal is up 15 to 19 %. Reference doc § Rated performance.
 - **Probe:** on the shaded intake side since 12-08 12:54; leave out probe-binned figures 12-08 18:21 to 18:35.
 - **One heating curve in HA** (`heat_pump_tariff_p23_schedule`, the only automation that writes P23 and P22; live since 12-27 08:08): water target = the line through `input_number.heat_pump_water_at_minus_5` (46.5) and `_at_plus_5` (40.5), never under `heat_pump_water_mild` (38); + / - `heat_pump_tariff_shift` (2.0 K) in a lower block that a higher one follows / in a higher block; + 1.5 K per K the room is under its target, at most 2 K either way, the target `heat_pump_room_target` (24.0) itself moving + / - `heat_pump_room_swing` (0.4 K) with the tariff. P23 = outdoor + (water - 20) / (P24 / 10), P24 8. Runs at half past every hour (leaves a P23 within 0.9 steps), at 07:00 / 13:00 / 16:00 / 22:00, 5 s after a helper or P24 change and on Away; no HA-start trigger; switches the curve (P22) on when it is off. Idle until the water at -5 is above the water at +5. P23 has no timeline rows while `ha_curve` is not 0 (read it from the recorder; every helper edit gets a new `ha_curve` number and a row). Start values, replay and predictions: findings 12-25 09:31 and 09:46. After an edit: `uv run --with jinja2 --with pyyaml python tools/test_heating_rule.py`; `replay OUTDOOR ROOM [SLOPE SHIFT SWING]` runs it over recorder rows.
 - **Away (owner "away mode should only run the heat pump in lower tariff blocks"):** `input_boolean.heat_pump_away`. Higher-tariff block: P23 0 (target 20 °C at 0 °C outside and above; the compressor starts only if the return falls to target − P01 − 1; the circulation pump runs on). Lower-tariff block: the curve lowered by `input_number.heat_pump_away_cut` (8.5 K), no tariff or room term. Off: the normal value at once, nothing saved. The restart differential (P01) is not part of it.

@@ -41,6 +41,11 @@ Applies to every session: a report is written in the chat, not in a file, so thi
   humidity, dew point and wind for the weather side; a within-day A/B (the same day split at the change) beats any between-day comparison.
 - **Days are compared with `window` over the same clock hours at matched probe, never by `COP today` readings:** it restarts at midnight and first covers only one run's start-up (findings 12-27 08:39).
 - **One window is not a verdict.** The spread within one setting equals the spread between settings; judge by alternating nights.
+- **What a reading is made of comes before what it shows** (`instruments`): flow = the circulation pump's own estimate, so heat and COP carry its unknown scale. Fine for this unit
+  against itself at one pump setting; no evidence of a fault against other systems (12-29).
+- **A comparison percentage is quoted as the whole table's range, never one cell** (`hpm_compare.py match` prints every outside source, cable in and out, and the spread within one model): "10 to 17 % below" was one column of a table that ran 0 to 17 % (12-28).
+- **Water, power and speed at an outside temperature come from `running`, never from memory:** "45 to 48 °C at 7 °C outside" and "it runs under 2 kW" were both corrected by the owner (12-28).
+- **Two measures are independent only if neither moves with something else:** electricity per degree-day was called a second proof of the gain; half its fall was less heat per degree (12-29).
 - **Never attribute a change to the weather, a setting or the time of day without the per-day or per-setting table** (probe ambient, coil,
   HA `weather.home`). Onset correlation is not cause: the 12-07 defrosts looked like weather (findings 12-07 15:40) and were the P14 rule on a
   sun-warmed probe (12-07 17:00).
@@ -54,6 +59,9 @@ Applies to every session: a report is written in the chat, not in a file, so thi
   valve position (A42) verdict from mild weather was withdrawn 18 min later; it was made for cold stops).
 - **Name a parameter by its full name with the code in brackets** ("the ambient reference point of the heating curve (P23)"). Codes alone only
   in tables and timeline rows (owner, asked twice).
+- **What is left after ruling out the rest is "not ruled out", never the "main suspect"**: name the row that shows it wrong, or say none does (the water flow, 12-28: withdrawn; the evidence came only from checking what the reading is made of, 12-29).
+- **An outside source is quoted after reading all that author's posts, with its direction:** a flow complaint cited for "our heat reads low" said the unit reads twice too high (12-28).
+- **A proposed value is checked against the setting's own range and frequency steps first** (25 Hz was discussed for a setting that starts at 30, 12-28).
 - **Never propose asking Power World (the manufacturer) to settle an unknown: they do not answer** (owner, 2026-12-08 14:13). Settle it from
   the recorder, a controlled test, the display or app, the board's Modbus register map, a photo at the unit or a public datasheet.
 - **Every "so", "because", "means" names what was read** (command or file), or says "unchecked".

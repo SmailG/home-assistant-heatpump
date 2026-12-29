@@ -21,6 +21,8 @@ The gateway is not found from the Odroid (section 3); its IP, port and network a
 | Compressor | EVI scroll, inverter | Mars brochure |
 | Controller | Colour touch wired controller, built-in Wi-Fi, Midea SmartHome app, Modbus | midea.bg product page; Mars brochure |
 
+**Lowest speed** (owner, 2026-12-28 05:42): Elmir's pump, which the owner called a Philips / Midea R290 larger than the Power World unit, "modulates down to 25hz even". Not confirmed: the Mars engineering manual V7 gives no frequency; it lists 100 % as 35 kW and a table minimum of 37.5 %, 13.1 kW (research 12-28, Power World findings 05:52).
+
 It is not the M-Thermal Arctic (4 to 16 kW, twin rotary). The smaller Vivax AENA series is that family. Confirm the match on the
 nameplate when someone is at the unit (the Vivax plate usually carries the Midea model code too).
 

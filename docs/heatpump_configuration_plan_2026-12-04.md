@@ -1,5 +1,7 @@
 # Configuration plan for the heat pump (2026-12-04)
 
+> Dated plan of 12-04, kept for its reasons. What runs now is in `CLAUDE.md` § Current state (the ambient reference point of the heating curve (P23) is written by the hourly heating curve since 12-27), open steps in `TODO.md` and `heatpump_potential_optimisations.md`, how the pump compares with other systems in `heatpump_manuals_and_parameters.md` § Rated performance.
+
 A dated plan: which settings to run, why, in what order, and how to see whether each one worked. Live
 values and Tuya positions stay in `heatpump_manuals_and_parameters.md`; the 48 h behaviour study is
 `heatpump_findings_2026-12-04_cycling.md`. Figures below come from the Home Assistant recorder
@@ -122,12 +124,12 @@ The remaining losses sit here, and the mechanisms interact:
 
 - **The floor is R12** (display group R, DP 120[2], "Lower limit of constant-temperature operating"; reference doc § Modbus
   protocol): 40 Hz factory, **35 Hz since 2026-12-05 08:41**. The speed table starts at 30 Hz. At 30 Hz the model gives continuous
-  running down to −2 °C and 1.5 instead of 2.1 starts per hour at +5 °C.
+  running down to −2 °C and 1.5 instead of 2.1 starts per hour at +5 °C. 30 Hz is out since 12-10 (0.9 Hz above the compressor's 29.1 Hz natural frequency; tracker F5).
 - **"Heating main valve automatic adjustment lower limit"** band 03 (A33 = DP 122[16]) was 90 steps, is 80 since 2026-12-06 23:12
   (12-05: 70 from 11:49 to 18:23, 80 from 18:55, 76 from 19:12 to 12-06 23:12); together with the global minimum opening 0x0061 (DP 123[3], 70 since 15:03)
   and bands 02/04 at 80 (122[15], 122[17], since 12-05 16:42) it sets the valve's floor, and the strictest floor wins (binding: 80). At 90 the valve stopped at its limit in every cycle while the computed suction superheat sat at 1–3 K, below the
   4–7 K targets, so a lower compressor speed needs the valve to close further: the floor and the valve floors were lowered
-  together. At 35 Hz with the valve pinned at 80 the suction superheat is 3–5 K (findings 12-07 10:05); the low readings sit in the descent.
+  together. At 35 Hz with the valve pinned at 80 the suction superheat median is 1–2 K, never 0 (findings 12-07 18:00, 18:20).
 - "Heating main valve initial opening": factory ladder (bands 00–07) 350, 300, 300, 250, 200, 190, 120, 100; **live 350, 300, 200, 200, 160, 190, 120, 100** (band 02 200 since 12-16 08:40, 260 from 12-07 12:18; band 03 200 since 12-07 12:00; band 04 160 since 12-08 17:31; 250 → 220 on 12-06 21:40) and adjustment period A01 = 25 s (30 factory). After the boost the valve re-opens to the band's opening and closes to its floor at about 7 steps/min at 25 s: at 40 Hz and 250 it needed 35 min to close to 90 (run 12:56–13:56), heat rising 4.8 → 6.8 kW at a constant 2.9 kW input (about 0.5 kWh per cycle, about 8 %). At 35 Hz with 200 the valve is at 148–160 at the first floor sample and reaches the 80 limit in 9–11.5 min (findings 12-07 15:40, 16:35; 18 min at 250, 13.5 at 220). A01 is DP 121[4] (protocol 0x0047, 20–90 s), a DP 119–123 index; Power World question 2; tracker step F6.
 - **Discharge superheat is low at the floor** (pump's own sensors, 03:00–07:00 on 12-04 while at 40 Hz:
   discharge gas 57 °C mean, water outlet 48.7, so the condensing temperature is about 51 and the discharge
@@ -228,8 +230,8 @@ metric is unaffected.
    writes carry the whole-set diff; the fan table (D03–D08) is display-only. The parameters are identified (reference doc § Modbus
    protocol and § Display factory menu).
 8. **Later:** a technician's gauge check (subcooling and superheat at 40 and 70 Hz; tracker item 15); Power World's answers
-   (email sent 2026-12-04, unanswered, the follow-up was dropped 12-08: they do not answer; asks why R12 = 40, whether 0x0061's label is narrower than its function, and whether the coil approach of 4.0 / 8.6 K is expected); external
-   heat and electricity meters would tighten the cross-checks of 2026-12-04, not overturn them.
+   (email sent 2026-12-04, unanswered, the follow-up was dropped 12-08: they do not answer; asks why R12 = 40, whether 0x0061's label is narrower than its function, and whether the coil approach of 4.0 / 8.6 K is expected); the heat figure is
+   still unverified (the radiator check was withdrawn on 12-28); a heat meter with paired temperature sensors would settle it (tracker item 5).
 
 ## Unverified or open
 

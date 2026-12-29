@@ -64,7 +64,7 @@ figure on it matches the manuals' PW060-DKZLRS-E:
 | 2 × 1.4 m, upper floor | set to 4.5 |
 | 2 white bathroom towel rails, 1800 × 500 | one at 5, one at about 3.7; the photographed one has a HERZ four-way valve stamped "1", the one-pipe version |
 
-Piping (owner, 2026-12-28): the circuit splits between the floors, some radiators are in series, and the owner balanced them. Without the thermostatic valves the upper floor is hotter; with them the floors are about even, the upper one perhaps slightly warmer.
+Piping (owner, 2026-12-28): the circuit splits between the floors, some radiators are in series, and the owner balanced them. Without the thermostatic valves the upper floor is hotter; with them the floors are about even, the upper one perhaps slightly warmer. Those valves are in the bedroom and the other upper rooms for that reason, so opening them is not a way to run cooler water (owner, 12-27 14:35).
 
 **Installation** (owner, 2026-12-04): the heat pump feeds **radiators**, with **no buffer tank**. The water
 volume the pump works against is only the radiator circuit's own, so there is little stored heat between
@@ -133,10 +133,11 @@ Before changing anything there:
 - Note the old value first. The full pre-change state is in `heatpump_params_snapshot_2026-12-03.json`.
 - Change one value at a time and read it back (as with P18), so its Tuya position can be confirmed.
 
-Forum context (haustechnikdialog.de thread 282851, read 2026-12-04): a PW050-DKZLRS-A (R32 EVI) owner saw Silent go no
-lower than 64 Hz, obtained the factory PIN and lowered the frequency (no parameter or value given); a PW060 owner found the
-flow reading wrong against two heat meters, and in thread 273570 the unit's figure twice too HIGH (does not fit this unit, § Rated performance); a 2026-09 post gives a user code 666,
-not the factory PIN. No owner publishes measured performance or frequencies for this family.
+Forum context (haustechnikdialog.de, read 2026-12-04 and 12-28; the pages answer 403 to a direct fetch): in thread 282851 a PW050-DKZLRS-A (R32 EVI) owner saw Silent go no
+lower than 64 Hz, obtained the factory PIN and lowered the frequency (no parameter or value given), and a 2026-09 post gives a user code 666,
+not the factory PIN. A PW060 owner (user ChristophP, 2025-02-13, read through a page extract) found the flow reading wrong against two external heat meters in series
+that agree (thread 282851, 08:58) and, in thread 273570 (09:19), the unit's figure twice too HIGH, the externally measured COP never reaching 3; which PW060 version
+and firmware is not stated, and a factor of two does not fit this unit (§ Rated performance). No owner publishes frequencies for this family.
 
 ## Settings
 
@@ -236,7 +237,7 @@ Live-value notes:
   map (checked 2026-12-07 20:20, findings). The restart differential (P01) moves only the restart point (return = target − P01 − 1, measured at P01 = 2, 3 and 5). The only knob
   on the transition is the frequency operating mode after constant temperature (P25; 0 = reduce frequency and keep running, live). The stop side moves only with the target (curve). The Smart-mode maximum
   frequency has no parameter either (§ Open).
-- **Backup heater: output present, heater not confirmed** (?; the unit has none built in, and the owner's sentence of 2026-12-04 was read as yes, findings 12-28 04:33). Start conditions, all required (technical manual
+- **Backup heater: output present, heater not confirmed** (?; the unit has none built in: the nameplate lists none, and the technical manual makes the space-heating e-heater (§ 6.2.5) and the tank heater (§ 6.2.4) optional, bought separately, § 9.9 calling it external; only the maker's optional hydraulic module carries one, 3 kW (rebadged manual); the owner's sentence of 2026-12-04 was read as yes; findings 12-28 04:33, 04:38). The tank heater can run without the compressor (disinfection with the tank over 65 °C, § 9.6; a fault that locks the compressor out, § 9.8), the space-heating heater cannot. Start conditions, all required (technical manual
   `heatpump_manual_EN_technical_PW030-070-E.pdf`, "Auxiliary electric heater for space heating", enable
   conditions 1–5): heating mode; ambient < P26 (**4 °C** live, bus 0x00CF) or ambient sensor fault; heating demand and **return ≤
   target (P05) − P01**; pump running; **and the compressor has run for P27 (30) min**. Stops at ambient >
@@ -318,7 +319,7 @@ The Smart Life app shows them under **Factory Parameters** after password **4180
 | 124[3], [4] | Max fan speed under silent mode, heating/DHW; cooling | 60, 60 | |
 | 124[5–11] | Target overheat correction value 1–7 (display B77–B83; "overheat" = superheat) | −5, 5, 10, 15, 20, 30, 30 °C | ≈ assistant valve's (group B, after its control mode B76); the register map gives the name and range (−30 … 30) only, not what selects 1–7. Inert while the assistant valve stays shut (never open with the compressor on, findings 12-08 14:20); not the main valve's, which holds its band target 4–5 K |
 | 124[12], [13] | not in the app list | 0, 180 | unidentified |
-| 124[14–17] | A-phase current, voltage, **water flow**, in/out temp difference compensation | 0 mA, 0 V, 0.0 m³/h, **−0.6 °C** (stored −6, tenths) | ✔ [17] set 2026-12-04 11:45 (owner's decision) to cancel a 0.6 K outlet-high sensor offset measured from the pump's own off-period heat figure (1.2–1.7 kW at 1.83 m³/h = 0.56–0.80 K). Took effect at once: the implied ΔT behind the heat figure fell from 5.1 to 4.7 K within 30 s of the write while running; the display shows C10 = −0.6; and in the 13:56–14:07 off period with the pump circulating (1.83 m³/h) the heat figure read 0.6 → 0.4 → 0.0 kW against 1.2–1.7 kW in every off period before the change. **Still needed under firmware 2.2.0** (`heatcheck` 12-27: raw split late in a stop 0.51 K before the update, 0.44 to 0.54 after, 0.32 in the 55 h Away stop of 12-20 to 12-22; with C10 at 0 on 12-14 the board read flow x raw split within the resolution of 13 whole-degree rows). Since 2.2.0 the heat figure is 0 as soon as the compressor stops, whatever C10 is (12-14 16:17: 10.9 to 0.0 kW at the stop with C10 at 0), so check C10 by the raw split in `heatcheck`, not by a zero heat figure; `COP today` reads about 2 to 4 % lower since 12-14 15:06 for that reason. It feeds the heat/COP figure only; the displayed integer temperatures still differ by 1 at times, and the control uses the inlet alone. **Heat and COP figures before and after 11:45 are not comparable** (about 1.3 kW lower at the same flow) |
+| 124[14–17] | A-phase current, voltage, **water flow**, in/out temp difference compensation | 0 mA, 0 V, 0.0 m³/h, **−0.6 °C** (stored −6, tenths) | ✔ [17] set 2026-12-04 11:45 (owner's decision) to cancel a 0.6 K outlet-high sensor offset measured from the pump's own off-period heat figure (1.2–1.7 kW at 1.83 m³/h = 0.56–0.80 K). Took effect at once: the implied ΔT behind the heat figure fell from 5.1 to 4.7 K within 30 s of the write while running; the display shows C10 = −0.6; and in the 13:56–14:07 off period with the pump circulating (1.83 m³/h) the heat figure read 0.6 → 0.4 → 0.0 kW against 1.2–1.7 kW in every off period before the change. **Still needed under firmware 2.2.0** (`heatcheck` 12-27: raw split late in a stop 0.51 K before the update, 0.44 to 0.54 after, 0.32 in the 55 h Away stop of 12-20 to 12-22; **the offset with the compressor on is unmeasured, and 0.1 K is 0.21 kW, about 3 % of the heat**, findings 12-28 16:23; with C10 at 0 on 12-14 the board read flow x raw split within the resolution of 13 whole-degree rows). Since 2.2.0 the heat figure is 0 as soon as the compressor stops, whatever C10 is (12-14 16:17: 10.9 to 0.0 kW at the stop with C10 at 0), so check C10 by the raw split in `heatcheck`, not by a zero heat figure; `COP today` reads about 2 to 4 % lower since 12-14 15:06 for that reason. It feeds the heat/COP figure only; the displayed integer temperatures still differ by 1 at times, and the control uses the inlet alone. **Heat and COP figures before and after 11:45 are not comparable** (about 1.3 kW lower at the same flow) |
 | 124[18] | With expansion board or not | 1 | (Er73 = expansion board comms) |
 | 124[19] | **Power linear compensation coefficient** | 75 | feeds the pump's own power figure; meaning of 75 unchecked |
 | 126[0–17] | **[0] = C13 B-phase current compensation, [1] = C14 C-phase current compensation, in mA ✔ (display 0.3 A / 8.2 A = cloud 300 / 8200, 12-14 after the 2.2.0 update; both 0 before)**, power comp., EEV initial opening hold time, max HW tank temp, compressor preheating (Disable), preheating power-down time, preheating times 1–5, low-pressure protection / recover, pressure switch (Invalid), DC fan 1/2 selection, DC pump type | 0 except [0] 300 and [1] 8200 since 12-14 | DP 125 is not a parameter group |
@@ -352,7 +353,7 @@ about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:4
   for 7.2 min on average (Smart boosts, 79 cycles 12-02 to 12-05) until the return reaches the target (so the restart differential P01 sets how much of a run's heat the boost delivers: the thermal mass 570 kJ/K × 4 K at a 5 kW surplus gives the 7 min; findings 12-07 19:45); then the floor (35 Hz now; the compressor may sit at 38–40 Hz for a while first, R12 being a clamp); stop at return = target + 2.
   Off period at P01 = 3: 11.5 min; at −0.5 C with P23 = 29 runs are 25 min median and starts 1.42 per hour, duty 64 % (findings 12-07 07:50;
   1.08 per hour, runs 41 min, at P23 = 30 the night before); P01 = 5 at −1 °C gave runs 34–41 min, off 16–18 min, about 1 start per 55 min.
-  Starts per hour is reported, not gated (band design doc 12-08 § 4–5): P01 4 lengthens runs on the boost side and is kWh-neutral (findings 12-07 20:28, 21:00); the lever against cycling is the floor side or the curve. Above 0 °C outdoors the runs shorten and
+  Starts per hour is reported, not gated (band design doc 12-08 § 4–5): P01 4 lengthens runs on the boost side and is kWh-neutral (findings 12-07 20:28, 21:00); the lever against cycling is the floor side or the curve. A start costs somewhere between about nothing and 4 % of the heat at 37 starts a day (findings 12-28 04:43). Above 0 °C outdoors the runs shorten and
   starts rise (model: 1.7 per hour at +2 °C, 2.2 at +10 °C); the manual's limit is 4 per hour, and the
   notification automation fires above 3.
 - **The boost's evaporator runs 3–4 K colder than the floor's: its superheat is 3 K higher (5–6 against 2–3 K), plus about 1 K of gas approach from
@@ -369,8 +370,10 @@ about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:4
   12-07..12-16; findings 12-16 10:24), whatever the wire controller's system diagram draws. So **coil − Te is not an evaporator loss**: it is the superheat
   at that sensor. The air-side approach is probe − suction gas (2–3 K, flat); probe − Te is that plus the superheat.
 - **The board's heat figure is flow × (outlet − inlet − 0.6 K) × 1.163** (`heatcheck` on 1097 bus-live rows, 12-10/11: 1.32–1.36 kW under the raw
-  split in every phase; C10 = −0.6 K set 12-04 11:45 against a 0.6 K outlet-high sensor offset, confirmed by the off-period raw split of 0.5 K on
-  the bus day). heat_output is the compensated figure (unverified under load, § Rated performance); a heat computed from the reported water temperatures overstates by 1.3 kW at 1.8 m³/h.
+  split in every phase; C10 = −0.6 K set 12-04 11:45 against a 0.6 K outlet-high sensor offset). The stop readings do not fix it: 0.5 K on
+  the bus day, 0.44 to 0.64 K in ordinary stops (growing with the cooling rate), 0.32 K in the one long steady stop (12-20 to 12-22, water 22 to 28 °C; 4 h means
+  0.28 to 0.35; over all stops past 1 h, 0.28 to 0.43; findings 12-28 16:23, 16:28). If 0.32 K holds with the compressor on, the board reads about 9 % low;
+  if 0.6 K holds, nothing. heat_output is the compensated figure (unverified under load, § Rated performance); a heat computed from the reported water temperatures overstates by 1.3 kW at 1.8 m³/h.
 - **Runs at a mild probe (3–11 °C) did not pin at the 260 opening** (findings 12-09 17:22, 12-10 18:59, 12-16 08:33; since A16 260 → 200 at 12-16 08:40 pinned samples appear, 16 in the 200 group on day one, the second night is the rest of the judge, findings 12-17 00:0x): the start lands in band 01 (opening 300, probe 8–11) or
   band 02 (260 until 12-16 08:40, 200 since; probe 3–7; 76 starts at 260 12-10..12-16, `bands`), the boost (50 Hz point until 12-16 08:45, 45 since) lifts the return in 5–8 min, and the loop warms faster than the valve closes (5 steps a minute
   at A01 25 s), so the run ends in the descent at target + 2 with the valve still at 130–258 after 10–24 min, one start an hour. Lift-normalised efficiency
@@ -418,8 +421,8 @@ about −0.5 to 0 C unless dated 12-08 (night 2: findings 07:50; afternoon: 15:4
 - **Power switch off (DP 1)** ✔ stops the circulation pump too (12-08 07:58:14: flow 0.0, pump "actual" 0.0, power 0 W; flow back at 08:04:44; findings 12-08 14:00). The
   return sensor then reads a stagnant pipe (48 → 44 in 5 min, back to 47 when flow resumed) and the compressor restarts at 29 Hz for 4 min, then 49 Hz
   (12-08 07:57–08:10). Read such a start as "after a power cut", not as a natural restart. DP 5 is `work_mode` and has no off.
-- **Circulation pump:** Manual 80 % setting, 1.82–1.84 m³/h, pump "actual" about 32, in every phase and through every off period; the outlet − inlet split is 3–4 K at the floor and 5–6 K in the boost. In Auto (F04 = 1, until 12-04 00:52) the controller ran 50 % (1.11 m³/h, split 4–5 K) at the floor, 80 % in the boost and 100 % (2.07) in the off period (`hydro`, findings 12-09 01:20). It is running through every off period (flow 1.83 at 23 W and at 109 W alike, findings 12-08 14:00). The off-period power is about 100 W at a probe of about +2 and below and 23 W above: an extra ~85 W load switched by the ambient reading, not the pump: the base-plate anti-freeze heater under the unit (owner, 12-08 13:53): a self-regulating heating cable the owner added (podnogrijanje.ba SGK-1001, 25 W/m at 230 V, on at 25 °C / off at 65 °C cable temperature), fed from the pump's chassis-heater output, looped on the pan and about 10 cm into the ground against ice (owner 12-15 11:45). It sits inside the pump's power reading, so cold-day off periods and the whole-window figures include it; it follows the probe, which moved 12-08 12:54.
-  The pump draws about 100 W at any speed (owner). Flow does not follow the heat output (that is Auto).
+- **Circulation pump:** Manual 80 % setting, 1.82–1.84 m³/h, pump "actual" about 32, in every phase and through every off period; the outlet − inlet split is 3–4 K at the floor and 5–6 K in the boost. In Auto (F04 = 1, until 12-04 00:52) the controller ran 50 % (1.11 m³/h, split 4–5 K) at the floor, 80 % in the boost and 100 % (2.07) in the off period (`hydro`, findings 12-09 01:20). It is running through every off period (flow 1.83 at 23 W and at 109 W alike, findings 12-08 14:00). The off-period power is about 100 W at a probe of about +2 and below and 23 W above: an extra ~85 W load switched by the ambient reading, not the pump: the base-plate anti-freeze heater under the unit (owner, 12-08 13:53): a self-regulating heating cable the owner added (podnogrijanje.ba SGK-1001, 25 W/m at 230 V, on at 25 °C / off at 65 °C cable temperature), fed from the pump's chassis-heater output, looped on the pan and about 10 cm into the ground against ice (owner 12-15 11:45); it goes 10 to 20 cm into the drain pipe (owner 12-27 22:17). Whether the two describe the same length of cable is not on record. It sits inside the pump's power reading, so cold-day off periods and the whole-window figures include it; it follows the probe, which moved 12-08 12:54.
+  The pump draws about 100 W at any speed (owner; ? the whole unit reads 22 to 23 W in a mild stop with it running and 0 W with it off, so the meter sees it but may read it low, § Flow, power and heat readings). Flow does not follow the heat output (that is Auto).
 - **Outlet − inlet:** 0–1 K while the compressor is off; about 3 K at the floor and 5 K in the boost expected
   at this flow (scaled from the 75 % measurements: 3.5 and 5.6 K; ? not yet measured at 80 %).
 - **Frequency at the floor:** the reading alternates 34 and 35 Hz at R12 = 35 (39 and 40 at R12 = 40). Readings of 10–30 Hz appear only in a start ramp.
@@ -433,10 +436,31 @@ outlet) / 2, about 1.5 K under the target at a 4 K split, and the compressor con
 electricity-weighted on the night 12-15/16 at a target of 41.6–43.4). The house fixes the water mean it needs at a given outdoor temperature;
 the target, the hysteresis and the flow only decide where the return and the outlet sit around it (`.claude/rules/mechanism-first.md`).
 
+**Water outlet while the compressor runs, by probe** (`running` prints it now; this table: one-off query on the `*_best` sensors, findings 12-28 05:38; 12-19 to 12-24 left out as outage and reheating;
+those days read 43.7 °C at probe 7, up to 48). Water of 45 to 48 °C belongs to about 0 °C outside, not to 7.
+
+| Probe (rounded) | 12-08 to 12-18, mean (10th to 90th percentile) | Since 12-25 |
+|---|---|---|
+| 7 °C | 40.5 (36 to 43), never 45 | 41.7 (37.6 to 44.9), 10 % of the minutes at 45 or more |
+| 5 °C | 41.7 (37 to 44.9) | 43.1 (38.6 to 46.2) |
+| 0 °C | 45.6 (41 to 48) | 45.2 (41.2 to 47.7) |
+
+**Power while running** (steady = speed held over 3 min or run older than 5 min; one-off query, findings 12-28 05:33):
+
+| Setting | Speed | Lowest steady | Average |
+|---|---|---|---|
+| Factory, 12-02 to 12-04 (39 rows) | 38 to 41 Hz | 2.83 kW | 2.95 kW |
+| Minimum speed (R12) 35, since 12-16 | 34 to 35 Hz | 1.92 kW | 2.37 kW |
+
+Under 2 kW it reads at speed changes and in the last minutes of runs with cool water (12-22, 12-23; `hydro` descent: outlet 37, return 33 °C, 7.4 kW for 2.09 kW,
+COP 3.55). The label's 1.68 kW belongs to 7 °C outside and 35 °C water; at the floor at probe 6 to 8 (34 to 36 Hz, outage left out, 323 min) the pump takes 2.29 kW
+with 43.4 °C water: of the 0.6 kW over the label about 0.2 is the warmer water, about 0.3 the speed (35 against an inferred 30 Hz) and about 0.1 unexplained
+(findings 12-28 05:38).
+
 | Looks broken, isn't | Why |
 |---|---|
 | COP shows 20–67 for minutes (seen before the 2.2.0 update of 12-14) | The compressor is stopped and the board still reported heat from the flow/return difference, over standby power. Since 2.2.0 it reports 0 kW once the compressor stops and the spikes are gone (0 to 5 readings a day above 6, at most 8.0, 12-15 to 12-27). Ignore COP at 0 Hz (the dashboard chart pins its COP axis to 1–4 for this reason). |
-| Heat output reads 0 kW as soon as the compressor stops, although the outlet is still above the inlet | Firmware 2.2.0 (12-14): the board no longer reports the heat the condenser still gives off (before it, about 0.04 kWh a stop on 12-10/11). So `COP today` and `window`'s all-hours column read about 2 to 4 % lower since 12-14 15:06 for the same machine: compare across the update on the compressor-on column. The zero says nothing about the in/out compensation (C10); check that by the raw split in `heatcheck` (findings 12-27 10:02). |
+| Heat output reads 0 kW as soon as the compressor stops, although the outlet is still above the inlet | Firmware 2.2.0 (12-14): the board no longer reports the heat the condenser still gives off (before it, about 0.04 kWh a stop on 12-10/11; since it, 0.046 to 0.052 kWh a stop reaches the water uncounted, `heatcheck`, findings 12-27 14:50). So `COP today` and `window`'s all-hours column read about 2 to 4 % lower since 12-14 15:06 for the same machine: compare across the update on the compressor-on column. The zero says nothing about the in/out compensation (C10); check that by the raw split in `heatcheck` (findings 12-27 10:02). |
 | `COP today` steps at midnight (12-26/27: 2.67 until 23:59, blank from 00:00, 2.07 at 00:03:46, 2.59 by 00:12:57) | The daily electricity and heat counters restart at 00:00; the sensor is blank up to 0.2 kWh of electricity, and its first value covers only the start-up of one run. Compare days with `window` over the same clock hours at matched probe, never across the reset (findings 12-27 08:39). |
 | A whole night at a probe of 0 to 1 °C reads a COP near 2.2 | Normal on firmware 2.2.0: `window`'s all-hours column over the stretches of 12-16 to 12-18 and 12-27 reads 2.12 to 2.23 with a defrost in them and 2.17 to 2.32 without; inside a run, 15 to 30 min in, the `frost` medians are 2.53 (12-14 15:06 to 12-18) and 2.56 (12-27) (findings 12-27 09:44, 09:47). |
 | Compressor stops while the return is above the target | It stops at target + 2 (the integer sensors read +1 at 12-07 22:19 and 12-08 02:43). |
@@ -449,7 +473,7 @@ the target, the hysteresis and the flow only decide where the return and the out
 | A run of 9–11 min that ends right after the boost, with no floor phase (12-07 11:20, 17:22) | The stop rule fired: the return reached target + 2 while the compressor was still coming down from 70 Hz. After a short off period (8 min, return 45 → 40) the boost's 5–6 kW surplus lifts the return the 4 K to the target in about 9 min, and the ramp-down's heat (8 kW at 59 Hz, valve still 160–180) carries it the last kelvin or two. Whether it stops there or goes on to a floor phase can hang on 1 K of curve target: the 17:22 run ran at a target of 43 (probe 0 °C) and stopped at return 45; the 17:40 run at a target of 44 (probe −1 °C) touched 45, fell back to 44 and ran 34 min to a stop at 46. Not a fault; such a run is all boost, COP about 1.9 (findings 12-07 19:55, `raw` 17:10–18:16). |
 | Valve sits at exactly its limit (80) for minutes before the stop | Normal: at 35 Hz with the 200 opening the limit is reached 9–11.5 min after the first floor sample, in the runs long enough to get there (22–34 min); superheat pinned there reads 1–2 K (median, never 0). |
 | EEV sweeps `87 -> 363 -> 350` (~100 s after stop) and pre-positions before compressor Hz rises | Normal homing and pre-start sequence (`sniffer_trace.py` on 2.4 s Modbus frames): after a stop, the controller drives `0 -> +550` open against the 500-step mechanical upper stop to zero-reset the stepper, then steps `-150` back to the `350` standby park (10 s sampling aliases `+550 -> 500 -> 350` into `363 -> 350`). Before a start, 33/33 raw runs step `350 -> 300/260/200` 9–15 s before `Hz > 0`. |
-| Outdoor coil warms `+3.5 K` and `Te` climbs `+2.5 K` (`3.5–4.3 C`) during cold off periods (`probe <= +2 C`) | Cold off-cycle thermosiphoning (`offperiods`, findings `12-18 15:42`): with the circulation pump running at 80 % and the EEV parked at `350`, warm condenser refrigerant migrates to the outdoor coil and dilutes crankcase oil, feeding the 15–20 min cold-sump soak (`DmO`) and `ofid` ramp (`0.476 -> 0.515`) on the next start. |
+| Outdoor coil warms `+3.5 K` and `Te` climbs `+2.5 K` (`3.5–4.3 C`) during cold off periods (`probe <= +2 C`) | Cold off-cycle thermosiphoning (`offperiods`, findings `12-18 15:42`): with the circulation pump running at 80 % and the EEV parked at `350`, warm condenser refrigerant migrates to the outdoor coil and dilutes crankcase oil, feeding the 15–20 min cold-sump soak (`DmO`) and `ofid` ramp (`0.476 -> 0.515`) on the next start. A park at 80 instead of 350 read the same Te − ambient at probe 0.5 to 2 C (findings 12-27 11:28; the liquid line was not compared at the same outlet temperature, 14:50). |
 | Defrost about 7 min into a run, several times in an afternoon | The P14 rule: the boost pulls the coil to −3..−4 C and a sun-warmed probe (old position, until 12-08 12:54) at +2..+4 C makes probe − coil 5 K (Live-value notes, Defrost entry). Count per compressor hour before calling it frost. |
 | Ambient reads 11–16 C in sun with the compressor off, band 02 chosen at start, curve target high then falling (old probe position, until 12-08 12:54) | The probe was sun-heated when the fan was off (Live-value notes). The reading fell to the real value within about 6 min of the fan starting. The shaded position since 12-08 12:54 is not yet characterised. |
 | Discharge − outlet reads 0–4 K for the first minutes of every start | Normal: the discharge gas is cold after a stop (12-08: the 10:26 start read 4, 4, 5, 5 K at 10:28–10:34; the 10:49 start 2, 4, 5). A replay over 12-04 11:03 to 12-08 10:58 (107 starts) found 121 two-read episodes under 5 K with no start window and 9 after a 20-min start window: 7 are the open-valve run of 12-08 04:49–05:56, 2 normal band 02 descents at 35 Hz (12-07 10:52, 12:20; valve 200–260, 3–4 K for 10 min). A margin that stays under 5 K is the signature of the open side; it rises as the valve closes (boost median 16 K at the limit, 10 at 101–160, 6–7 at 161–220, 5 above 220; findings 12-08 11:10). |
@@ -459,6 +483,7 @@ the target, the hysteresis and the flow only decide where the return and the out
 | Compressor holds 44–68 Hz for an hour or more with the return at the target, no stop | Constant-temperature modulation when the load exceeds the 35 Hz floor's output (probe −5…−6, target 47–48). Healthy with the valve pinned at 80 (COP about 2.0); with the valve open at 180–300 it is the poor branch, COP 1.2–1.5 (Two valve states above). |
 | Compressor stops seconds after the target is lowered (a write of the ambient reference point of the heating curve, P23, or a curve step) | The stop rule is return = target + 2: a write that lowered the curve target 48 → 46 under a return of 48 stopped the pump 27 s later (12-08 08:49). |
 | Compressor idle 3 min after a stop | The manual's restart delay. |
+| A radiator surface reads about 36 °C | ≈ Normal near the end of an off period: on 12-28 04:19 (probe 5.5, target 42) the compressor had been off since about 04:02, water out 37.7 and back 37.1 °C and falling, restart due near a return of 36 (target − P01 − 1). Advice, not measured: worth a look if a radiator stays that low after the pump has run 15 min or more (on an upper radiator that can be its valve). Findings 12-29 16:34. |
 | The ambient probe reads 2–5 K above the radar, `weather.home` and Smart Life in the evening and falls back overnight | ≈ The site (what is left once the display work and the CN1 tap were ruled out; the wall or unit mass giving back the day's heat is unchecked): the offset (12-09 16:00–22:00 hourly offset 1.4–3.2 K, peak at 18:00, with nothing connected to the bus; 12-10 about 5 K at 20:45, 0–2 K by 23:40). It is not the display work (the display is indoors, the probe at the outdoor unit) and not the CN1 tap (it faded with the tap still on). Probe-binned figures in the evening carry it: the curve target reads low and the start opens a wider band (band 02, 254–260) until the probe falls below about 6 (findings 12-10 19:41, 21:00, 23:43, 23:57). |
 | Current cycle, off period and last cycle minutes right after a Home Assistant restart | They count from the trigger-based, restored `sensor.heat_pump_compressor_state_since` (attribute `for_state`; last cycle keeps the run start in its attribute `started`), so a restart mid-run does not reset them (shown by a restart at 00:30:41 on 12-11, findings 12-11 00:31). `binary_sensor.heat_pump_compressor_running` holds its last value while `sensor.heat_pump_compressor_frequency_best` has none (since 12-25), so a restart no longer reads as a stop. The old `last_changed` basis re-stamps to the start-up instant on every restart. |
 | Off-period power about 100 W at a probe of about +2 and below, 23 W above (`offperiods` 12-09 to 12-14: 108 W and 100 % of samples ≥ 60 W at probe ≤ +2 over 68 periods, 22–23 W and 5 % above over 96) | The base-plate (drain pan) anti-freeze heater, which also runs 10 to 20 cm into the drain pipe, no ice since it was fitted (both owner, 12-27 22:17) (what it is: owner, 12-08 13:53: a self-regulating cable the owner added, 25 W/m, on the chassis-heater output, findings 12-15 11:53; tracker item 27; in the cold it stays on through runs too, off only for some minutes after a defrost, findings 12-27 11:28), not the circulation pump, which runs through every off period (flow 1.83 at both readings, findings 12-08 14:00). |
@@ -528,7 +553,7 @@ outside) and the columns −12 and 12 °C left out here.
 
 How to read it against the dashboard:
 - These are steady-state ratings with the compressor running, at the rated water flow (3.78 m³/h, § 8).
-- The MIN rows are the 30 Hz point; this pump's floor was 40 Hz (35 Hz since 2026-12-05). At −4 to 0 °C it settled at 40 Hz and delivered
+- ≈ The MIN rows are taken as the 30 Hz point (inferred; no document states a speed); this pump's floor was 40 Hz (35 Hz since 2026-12-05). At −4 to 0 °C it settled at 40 Hz and delivered
   4.8–6.8 kW (rising as the expansion valve closes), against about 9.5 kW the table implies at 40 Hz (§ below); at 35 Hz it delivers 5.7–6.3 kW for 2.46–2.55 kW.
 - The dashboard's COP spikes (up to ~67) occurred with the compressor **stopped**: before the 2.2.0
   update (12-14) the pump still reported heat output from the water's flow/return difference, divided by
@@ -540,19 +565,105 @@ figure by about 1.3 kW at the same flow, so figures before and after it are not 
 - **Power about right** (≈). The utility's monthly figures (November total 1899 kWh, the pump's own meter 804 kWh, non-heating
   months 890–930 kWh) leave about 1000 kWh for heating; the pump's power figure cannot be 55 % high.
 - **Heat unverified** (?). The radiators cannot check it (how far the upper floor's valves open is unknown); the compressor's
-  displacement gives 4 to 18 % more than the board, on an assumed volumetric efficiency (findings 12-28 04:08, detail: tracker item 5). A PW060 owner on
+  displacement gives 4 to 18 % more than the board, on an assumed volumetric efficiency (findings 12-28 04:08, detail: tracker item 5); over 39 pinned runs 12-04 to 12-07 (34.4 Hz) it meets the board's heat at an efficiency of about 0.74 (findings 12-28 16:23). A PW060 owner on
   haustechnikdialog.de (thread 282851, 2025-02-13) reports the flow reading badly wrong against two external heat meters, and the same user in thread 273570 the unit's figure
   twice too high, COP never reaching 3; a factor of two does not fit this unit's refrigerant side. The in/out compensation (C10, −0.6 K) is as open as the flow: the split is
   0.32 K in a long steady stop, unmeasured with the compressor on, and 0.1 K is about 3 % of the heat (findings 12-28, the entry on the owner's doubt about the flow).
-- **Capacity is 25–30 % below the table at both speeds, with power at the table:** 6.5 kW at 40 Hz against ≈ 9.5 kW, 10.5 kW at 70 Hz
-  against ≈ 15 kW (0 °C / 45 °C row). ? Cause not established: the refrigerant circuit or the table itself; the air side is not the limiter (evaporator approach, ambient − low-pressure saturation, 4.0 K at 40 Hz and 8.6 K at 70 Hz, 12-03 to 12-05; a 12 % faster fan, D06 70 → 80, changed neither). Next step: a technician's
-  gauge check (subcooling and superheat at 40 and 70 Hz), tracker item 15. Defrost is ruled out (the 9 defrosts of 12-02 to 12-04, 6 of them read as of 12-04 morning: about 2 min each, discharge never above 73 °C; entry rule in § Settings, Live-value notes).
+- **Capacity read 25–30 % below the table at 40 and 70 Hz (12-03 to 12-05), with power at the table:** 6.5 kW at 40 Hz against ≈ 9.5 kW, 10.5 kW at 70 Hz
+  against ≈ 15 kW (0 °C / 45 °C row). ? Cause not established: the heat figure, the high side (overcharge, condenser), the compressor, the model or the table itself; a starved circuit (low charge, blocked filter or valve) does not fit the floor's readings (superheat 2 K with the valve at its lower limit, findings 12-28 04:30); the air side is not the limiter (evaporator approach, ambient − low-pressure saturation, 4.0 K at 40 Hz and 8.6 K at 70 Hz, 12-03 to 12-05; a 12 % faster fan, D06 70 → 80, changed neither). If a firm answer is wanted: a technician's gauge check (subcooling
+  and superheat at the floor and boost speeds, the high-side pressure) with a heat meter that has its own paired temperature sensors on the same visit (findings 12-28 16:23), tracker item 15. Defrost is ruled out (the 9 defrosts of 12-02 to 12-04, 6 of them read as of 12-04 morning: about 2 min each, discharge never above 73 °C; entry rule in § Settings, Live-value notes).
   The factory calibration offsets (water flow, in/out difference, phase currents, voltage, power) are all 0 except the in/out difference,
   −0.6 K since 2026-12-04 11:45, and the power coefficient is 75.
 - That flow is normal for this output: the circulation pump holds a 5 K difference in Auto (§ Factory parameters), so the rated
   3.78 m³/h applies only at 22 kW.
 - The technical manual's sizing example quotes 13.7 kW at −15 °C / 35 °C for the PW060. This table says
   12.3 kW. The two disagree; the table is the more detailed source.
+
+**Steady running against the table at our temperatures**
+
+`hydro` medians, steady rows only; table read linearly between 45 and 55 °C (findings 12-28 05:26).
+
+| Steady rows | Outside / water °C | Ours kW, kW in, COP | Table MIN kW, kW in, COP | COP | Share of table MAX | % Carnot, ours / table |
+|---|---|---|---|---|---|---|
+| 12-27 pinned | 0 / 48 | 6.6, 2.49, 2.65 | 7.2, 1.92, 3.74 | −29 % | 37 % | 46 / 65 |
+| 12-25 descent | 6 / 46 | 7.1, 2.38, 2.99 | 8.3, 1.90, 4.34 | −31 % | 35 % | 45 / 65 |
+| 12-07 night pinned | −4 / 49 | 5.5, 2.52, 2.19 | 6.6, 1.93, 3.42 | −36 % | 34 % | 41 / 64 |
+
+The table puts its best COP at minimum speed. It is no yardstick: 64 to 65 % of Carnot is above every system on heatpumpmonitor.org running steadily (best 55.6 %).
+
+| Averages while running (`window`; findings 12-28 05:33) | Heat kW, share of table MAX | Power kW, share of table MAX |
+|---|---|---|
+| 12-27 00:00 to 11:23 | 6.6 of 17.8, 37 % | 2.83 of 6.1, 46 % |
+| 12-25 | 7.0 of 20.6, 34 % | 2.61 of 6.0, 43 % |
+| Table MIN row, 0 / 48 °C | 40 % | 32 % |
+
+**Against other R290 systems**
+
+heatpumpmonitor.org, systems with external class 2 heat meters, radiators and no underfloor heating, matched on lift and outside temperature
+(`tools/hpm_compare.py`; findings 12-28 03:08, 03:11, 16:23, 16:28). "Like systems" also have no buffer, volumiser or fan coils.
+**Reading: about 5 to 17 % below like systems; the size is not fixed, the direction holds.** Against all matched systems (probe as outside, cable in) 14 to 18 % (findings 03:11).
+
+COP against like systems, heat after stops included:
+
+| Outside taken from | 12-27 04:00 | 12-27 00:00 | 12-25 | 12-26 08:00–20:00 |
+|---|---|---|---|---|
+| our probe | −12 % | −10 % | −14 % | −17 % |
+| our probe, base-plate cable taken out | −7 % | −6 % | −14 % | −17 % |
+| our probe, fan on and run at least 10 min old | −11 % | −9 % | −10 % | −14 % |
+| the same, cable taken out | −6 % | −5 % | −10 % | −14 % |
+| weather service | −5 % | −7 % | −9 % | −14 % |
+| weather service, cable taken out | 0 % | −3 % | −9 % | −14 % |
+
+- 3 to 14 systems a cell; the "0 %" cell is 3 systems on a clear calm night, and the two 12-27 columns overlap (one morning). How the other systems measure the
+  outside, and whether they meter such a cable, is unchecked. 12-25 and 12-26, without the cable, read −9 to −17 % in every variant.
+- **Spread within one model:** the three or four 10 kW Vaillant Arotherm systems matched to each window differ by 12, 13, 24 and 27 % among themselves (2.47–2.76,
+  2.48–2.81, 3.07–3.81, 3.01–3.82). Ours (2.25, 2.35, 2.76, 2.77) is 5 to 10 % under the lowest of them, so a gap of this size is not by itself a sign of a fault.
+- One 10 kW Midea M Thermal with external meters (id 444) reads level with ours (matched with the outside means of the first, uncorrected table, findings 03:08);
+  it has a low loss header and no emitter recorded, so it is not like for like.
+- A UK field trial (484 units, all refrigerants) reads a median of 2.44 [2.20, 2.70] on the coldest day, mean −0.4 °C (findings 03:11).
+- The data holds no compressor frequency (findings 04:46).
+- **What the gap says about this unit: nothing firm.** Our flow is the circulation pump's own estimate, and pump makers state about ± 10 to 20 % for such a figure,
+  as large as the gap itself (§ Flow, power and heat readings). Also open, in no proven order: unequal comparison, the high side (overcharge, condenser), the
+  compressor, the model itself (findings 12-28 16:23, 12-29 16:27). Starts are not the main cause (findings 12-28 04:43).
+
+**Flow, power and heat readings: what each is made of** (`instruments`, findings 12-29 16:27)
+
+| Reading | What it is | How good |
+|---|---|---|
+| Water flow (0x0030) | ✔ 0.0567 × the pump's "actual" signal (0x002A), to 0.05 % over 5 min means at the 80 % setting, 0.0563 to 0.0570 from 0.94 to 2.1 m³/h; no flow meter in the manuals or the wiring list, only a flow switch | the pump's estimate: Grundfos states ± 0.2 m³/h above 1 m³/h, Wilo ± 20 %; our pump's make and tolerance ?; direction of the error ? |
+| Electric power (0x0035) | ✔ measured: the ratio to volts × amps rises with load, 0.84 at 34 Hz to 0.96 above 60 Hz, unchanged by firmware 2.2.0 | the utility's monthly figures put it about right |
+| Outlet − inlet | two sensors, minus the in/out compensation (C10) of 0.6 K | compressor off the raw split is 0.32 K at steady water and rises with the cooling rate to 0.62 K; with it on ? |
+| Heat | flow × (outlet − inlet − 0.6) × 1.163 | good for comparing this unit with itself at one pump setting; against other systems not better than about ± 15 % |
+| Circulation pump's draw | 22 to 23 W for the whole unit with the compressor off (0 W with the pump off) | the meter works at a power factor of 0.03 there; if the pump draws 40 W more than shown, about 1 kWh a day is missing and our COP would be lower |
+
+- Two other makers' R290 units have a setting that must match the pump for the flow to read right (P146, 62 or 66 or 75 by pump model). Ours shows only a flow
+  compensation (C09, 0.0 m³/h). The power linear compensation coefficient (C08, 75) is not known to be the same thing.
+- The compressor at the board's heat reads 0.77 volumetric and 0.50 isentropic against 0.96 and 0.71 at the maker's rating point; with 9 % more heat 0.87 and 0.57.
+  So either the heat reads low or the compressor or high side is poor; this cannot tell which.
+
+**Against the factory settings**
+
+(findings 12-28 05:59). Of ideal is from `window`, compressor on. The first window is after the in/out compensation (C10) change of 12-04 11:45, with the minimum speed,
+valve limit, opening and period still at factory and the curve already on.
+
+| Window | COP as read | Outlet °C | Ideal | Of ideal |
+|---|---|---|---|---|
+| 12-04 12:00 to 12-05 08:39 | 1.81 | 47.0 | 4.70 | 0.396 |
+| 12-16 23:35 to 12-18 21:30 | 2.43 | 43.6 | 5.49 | 0.455 |
+| 12-25 to 12-28 05:55 | 2.58 | 43.3 | 5.60 | 0.473 |
+
+Electricity per degree-day (`degreeday`; outside from `weather.home`):
+
+| Days | Outdoor °C | Room °C | kWh a day | kWh per degree-day |
+|---|---|---|---|---|
+| 12-02, 12-03 (factory) | −2.1, −2.9 | 23.6, 23.4 | 66, 68 | 2.56, 2.58 |
+| 12-05 to 12-08 (partly changed) | 0.5 to 1.2 | 23.7 to 23.9 | 53 to 60 | 2.25 to 2.62 |
+| 12-12, 12-13, 12-27 | 1.2, 2.3, 2.0 | 24.1 | 37, 40, 35 | 1.60, 1.81, 1.56 |
+
+Of ideal is up 15 to 19 % and electricity per kWh heat down about a fifth, on the same flow setting and in/out compensation (C10), so a wrong scale of the heat
+figure does not make the gain. Electricity per degree-day is **not** a second proof: from 12-05/06 to 12-27 it fell 38 %, about half of that because the house took
+about 22 % less heat per degree (also at night, so not the sun alone; cause unchecked). `degreeday` prints it from the weather service and from our probe
+(findings 12-29 16:34).
 
 ## Sensors
 
@@ -792,10 +903,8 @@ What this changes:
 
 - ? DP 126 reads zeros in the cloud (except [0] and [1], the current compensations) while the display's C03–C06 show 42 / 36 / 0.3 / 1.5 bar: the cloud copy of
   DP 126 is not the controller's (another reason the display is the authority).
-- ? **C14 C-phase current compensation reads 8.2 A since the 2.2.0 update (C13 0.3 A; both 0.0 A on 12-04)**, DP 126[1] = 8200 (mA). Not seen in the reported machine current or power (one run, findings 12-14 16:23); what it does on this three-phase unit is unknown. Watch `hydro` Im / W at 49 Hz against 12-14 11:00–15:00 (5.2 A, 3212 W); setting it back to 0.0 at the display is the owner's call.
-
-Not settled yet (most need someone at the pump):
-
+- ≈ **C14 C-phase current compensation 8.2 A since the 2.2.0 update (C13 0.3 A; both 0.0 A on 12-04)**, DP 126[1] = 8200 (mA): no effect on the readings. Power over
+  3 × volts × amps is the same at every speed before and after the update (findings 12-29 16:27).
 - **The 35 Hz trial (F2)** was judged 2026-12-07 18:55 (findings): safe, no demonstrated whole-day gain; no setting tried is separable on the
   whole-window kWh electricity per kWh heat (0.47–0.51 everywhere; findings 20:10). Live values: § What is normal now; queue and verdicts: tracker.
   Open: the whole-day kWh per degree-day over 3 non-sun days (the probe was moved 12-08); band 02 at 260 was identified (probe 3–7, 76 starts 12-10..12-16) and read 10 % under band 03 per run because its runs never pinned (findings 12-16 08:13 and after); A16 260 → 200 written 12-16 08:40, day one met prediction A (band 02 runs 0.43–0.48 of ideal at probe 3–7, 16 pinned samples in the 200 group), the second night is the rest of the judge (findings 12-17 00:0x);
@@ -822,11 +931,14 @@ Not settled yet (most need someone at the pump):
   they do not answer). Each is settled from the recorder, a controlled test or the unit instead (tracker items 1, 2, 15).
 - **Link drops to the Odroid** (findings 12-07 15:40, 16:35): the ZeroTier path dropped three times on 12-07 (13:45–14:40, 15:20–15:27, about 16:02–16:30); Home Assistant and the recorder ran throughout (no gap), the Odroid had been up since its 05:00 scheduled reboot. Cause unknown (owner checking the home network). The watcher is blind and cannot revert during a drop; its ssh read has no connect timeout, so a blind cycle can take minutes (noted as harmless).
 - **Backup heater** (§ Settings, Live-value notes): whether its "target" is P05 or the curve target with P22
-  on is unchecked. Its output comes on in every defrost (bus, 12-17 to 12-27); whether the heater then draws power is unchecked (the pump's meter would not see it).
+  on is unchecked. Its output comes on in every defrost (bus, 12-17 to 12-27); whether a heater is fitted at all, and whether it then draws power, is unchecked (the pump's meter would not see it): terminal 2 at the unit, an installer's look, settles the first.
 - **P08 = 1**: which sensors it offsets (inlet, outlet, tank).
 - The unidentified Tuya positions (§ Where settings sit in Tuya).
-- **Capacity 25–30 % below the table at 40 and 70 Hz** (§ Rated performance (PW060)): the radiator and utility cross-checks are
-  done; the gauge check (subcooling, superheat at both speeds) by a technician is pending (tracker item 15).
+- **The gap to the table and to like systems** (§ Rated performance (PW060)): the utility figures put the power figure about right; the radiators cannot check the heat
+  figure (findings 12-28). A technician's gauge check and a heat meter with its own paired temperature sensors on one visit would separate the causes (tracker item 15).
+- ? **The offset behind the in/out compensation (C10) with the compressor on** (§ What is normal now): same visit.
+- ? **Whether this unit has the low- and high-side needle service valves** of the technical manual's commissioning list (pdf p. 154); the label says hermetically sealed.
+- ? **The thermostatic head model:** 7230 / 7260 by the owner's photo of one; the 7262 is drawn almost the same and is not excluded (findings 12-28 04:03).
 - Whether the curve saves electricity: kWh per degree-day with P22 alternating on/off on mild days, the heating curve automation off (plan § Rollout 6). The
   metric's first valid day is 2026-12-05.
 - **Comfort:** the curve is P24 8 with P23 written by the hourly heating curve since 12-27 08:08, room target 24.0 °C, moving ± 0.4 K with the tariff. Hourly `room`

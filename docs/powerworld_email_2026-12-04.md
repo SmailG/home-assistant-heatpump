@@ -2,7 +2,7 @@
 
 Sent by the owner 2026-12-04. The text below is the email text as sent. Two figures in it were already out of date or
 loose: the pump setting (75 %, about 1.5 m³/h) was 80 % (1.82 m³/h) from 10:29 that day, and "restarts 3–4 K below target"
-is target − P01 − 1 (3 K at P01 = 2, 6 K at P01 = 5, set 09:25). No reply yet; the owner doubts a full one.
+is target − P01 − 1 (3 K at P01 = 2, 6 K at P01 = 5, set 09:25). Unanswered; the drafted follow-up was dropped on 12-08 (owner: they do not answer), so nothing below is waiting on them.
 
 To: technical@powerworld-e.com
 Subject: PW060-DKZLRS-E (R290, 3-phase, board CC1010B): questions on the 40 Hz heating floor and the EEV limits

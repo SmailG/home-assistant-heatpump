@@ -1,5 +1,7 @@
 # Heat pump band redesign — draft 2026-12-08 07:20, revised 08:15 after the adversarial review (owner's decision pending on every parameter step; the § 5 step 0 baseline was run 07:57–08:05 through DP 1)
 
+> A working design, partly carried out: § 4 and § 7 carry each row's status. Still open: the first band 04 start at A18 160, band 03 (A17) after it, P14 7 (`TODO.md`). The reasons under § 4 "Not changed" predate the boost points 45 / 65 (12-16) and the hourly heating curve (12-27).
+
 Owner's request (12-08 07:08): understand the open-valve regime of the night of 12-07/08, redesign the configuration safely, band by band,
 without waiting for Power World. The owner's premise "the 35 Hz floor caused it" is examined in § The floor premise. Figures: `tools/hp_analyse.py starts` (band map) and `boost` (boost samples by valve bucket and minutes since the last defrost onset),
 both added 12-08 07:30 and run over 12-02 00:00 .. 12-08 07:00; the first draft's one-off tables were replaced by their output at 07:40
