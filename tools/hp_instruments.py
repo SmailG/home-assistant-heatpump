@@ -223,7 +223,7 @@ def print_degreeday(days, jumped, sources):
     if jumped:
         print(f"# LEFT OUT, the meter total jumped (an hour under 0 or over {MAX_HOUR_KWH} kWh): {', '.join(jumped)}")
     print(f"# kWh/dd = electricity / (room - outside) summed over the hours; kWh/day scaled to 24 h; under {DAY_HOURS} usable hours a day is absent and a source reads '-'; * = the source lacks some hours of "
-          "the day. No heat reading in it, but wind, sun, a warming or cooling house and the lower COP of colder air are, and the heat the house takes per degree moved by 20 % (12-29): never a proof of "
+          "the day. No heat reading in it, but wind, sun, a warming or cooling house and the lower COP of colder air are, and the heat the house takes per degree moved by about 15 % (12-29): never a proof of "
           "efficiency by itself. The service misses local cold (12-08: 1.2 against the probe's night of -6); the probe read high in sun with the fan off until it was moved on 12-08 12:54")
 
 
@@ -264,6 +264,7 @@ def selftest(chk, off_periods, runs):
         and not split_by_rate(W, off_periods(W), "bus", lambda t: True))
     T = [(t, {**r, "water_inlet": 31 if t < 1800 else 30.6, "bus": 9 if t < 1800 else 20}) for t, r in W]
     chk("instruments: the step where the bus takes over from Tuya is no cooling", {q[0] for q in split_by_rate(T, off_periods(T), "bus")} == {0})
+    chk("instruments: a next run starting under 2.5 min before the end of the data is no crash", len(split_by_rate(W[:122], off_periods(W[:122]), "bus")) == 79)
     N = [(t, {**r, "water_outlet": None if t == 1800 else r["water_outlet"], "water_inlet": None if t == 2400 else r["water_inlet"]}) for t, r in W]
     chk("instruments: a missing outlet costs its row, a missing inlet its own and the two spans on it", len(split_by_rate(N, off_periods(N), "bus")) == 79 - 1 - 3)
     b = rate_bins([(x, 1, 1, 1) for x in (-9, -.35, -.255, -.25, -.155, -.15, -.055, -.05, .04, .05)])
@@ -272,6 +273,7 @@ def selftest(chk, off_periods, runs):
     G = [(t, {"compressor_frequency": 35 if t < 1200 else 0, "ambient": 1.9 if t < 900 else 2, "water_outlet": 45, "water_inlet": 41, "electrical_power": 2400, "heat_output": 6}) for t in range(0, 1800, 30)]
     d = running_rows(G, runs(G))
     chk("running: rows from minute 10 of the run to its stop, by 2 K band", {k: len(q) for k, q in d.items()} == {0: 10, 2: 10})
+    chk("running: a row without a heat reading is out", sum(map(len, running_rows([(t, {**r, "heat_output": None if t == 750 else 6}) for t, r in G], runs(G)).values())) == 19)
     chk("running: -1.5 C is in the band from -2", set(running_rows([(t, {**r, "ambient": -1.5}) for t, r in G], runs(G))) == {-2})
     chk("running: a skipped time is out", not running_rows(G, runs(G), lambda t: True))
     chk("running: a second run starts its own 10 min", sum(map(len, running_rows(G + [(t + 1800, r) for t, r in G], [(0, 1200), (1800, 3000)]).values())) == 40)

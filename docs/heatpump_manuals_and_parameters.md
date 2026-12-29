@@ -631,15 +631,15 @@ COP against like systems, heat after stops included:
 | Reading | What it is | How good |
 |---|---|---|
 | Water flow (0x0030) | ✔ 0.0567 × the pump's "actual" signal (0x002A), to 0.05 % over 5 min means at the 80 % setting, 0.0563 to 0.0570 from 0.94 to 2.1 m³/h; no flow meter in the manuals or the wiring list, only a flow switch | the pump's estimate: Grundfos states ± 0.2 m³/h above 1 m³/h, Wilo ± 20 %; our pump's make and tolerance ?; direction of the error ? |
-| Electric power (0x0035) | ✔ measured: the ratio to volts × amps rises with load, 0.84 at 34 Hz to 0.96 above 60 Hz, unchanged by firmware 2.2.0 | the utility's monthly figures put it about right |
+| Electric power (0x0035) | ≈ not volts × amps × a constant: the ratio rises with load, 0.84 at 34 Hz to 0.96 above 60 Hz, unchanged by firmware 2.2.0 | the utility's monthly figures put it about right |
 | Outlet − inlet | two sensors, minus the in/out compensation (C10) of 0.6 K | compressor off the raw split is 0.32 K at steady water and rises with the cooling rate to 0.62 K; with it on ? |
 | Heat | flow × (outlet − inlet − 0.6) × 1.163 | good for comparing this unit with itself at one pump setting; against other systems not better than about ± 15 % |
 | Circulation pump's draw | 22 to 23 W for the whole unit with the compressor off (0 W with the pump off) | the meter works at a power factor of 0.03 there; if the pump draws 40 W more than shown, about 1 kWh a day is missing and our COP would be lower |
 
 - Two other makers' R290 units have a setting that must match the pump for the flow to read right (P146, 62 or 66 or 75 by pump model). Ours shows only a flow
   compensation (C09, 0.0 m³/h). The power linear compensation coefficient (C08, 75) is not known to be the same thing.
-- The compressor at the board's heat reads 0.77 volumetric and 0.50 isentropic against 0.96 and 0.71 at the maker's rating point; with 9 % more heat 0.87 and 0.57.
-  So either the heat reads low or the compressor or high side is poor; this cannot tell which.
+- ? One-off, on assumed condensing at 47 °C and 120 W of auxiliaries: the compressor at the board's heat (12-27) reads 0.77 volumetric and 0.50 isentropic against 0.96 and
+  0.71 at the maker's rating point; with 9 % more heat 0.87 and 0.57, at 53 °C condensing 0.55 and 0.63. Either the heat reads low or the compressor or high side is poor; it cannot tell which.
 
 **Against the factory settings**
 
@@ -661,9 +661,10 @@ Electricity per degree-day (`degreeday`; outside from `weather.home`):
 | 12-12, 12-13, 12-27 | 1.2, 2.3, 2.0 | 24.1 | 37, 40, 35 | 1.60, 1.81, 1.56 |
 
 Of ideal is up 15 to 19 % and electricity per kWh heat down about a fifth, on the same flow setting and in/out compensation (C10), so a wrong scale of the heat
-figure does not make the gain. Electricity per degree-day is **not** a second proof: from 12-05/06 to 12-27 it fell 38 %, about half of that because the house took
-about 22 % less heat per degree (also at night, so not the sun alone; cause unchecked). `degreeday` prints it from the weather service and from our probe
-(findings 12-29 16:34).
+figure does not make the gain. Electricity per degree-day alone is **not** a second proof:
+from 12-05/06 to 12-27 it fell 33 to 38 % (our probe / weather service), but the house also took about 15 % less heat per degree (radiators by water and room
+temperature, and the board, agree; why is unchecked). What is left, about 20 % less electricity per unit of radiator output, uses no heat figure and matches the
+board's own 20 %; it assumes the thermostatic valves stood the same (findings 12-29 16:55).
 
 ## Sensors
 

@@ -5753,3 +5753,20 @@ No pump write. `hpm_compare.py match`: 12-28 whole day, outlet 42.9 °C and COP 
 
 - Every matched system reads above ours. Three identical 10 kW units differ by 11 to 15 % among themselves on this match.
 - With 12-25 and 12-26 (−9 to −17 %) and 12-27 (0 to −12 %) the range over all days is **0 to 21 %**, and the three mild days are the larger ones. Four days, so an observation, not a rule; no cause is claimed.
+
+### 2026-12-29 16:55 — The gain against 12-05/06 checked without the heat figure: about 20 %; and what in the 16:27 and 16:34 entries is a one-off
+
+No pump write. The 16:34 entry called half of the fall in electricity per degree-day "the house and the weather (or the board's heat figure)". Both factors came from the board's heat, so it could not tell. Check from the water instead (one-off on the hourly rows of `room`, hours with the circulation off left out; radiator output taken as (water mean − room) to the power 1.3, valves and flow assumed the same):
+
+| | 12-05 | 12-06 | 12-12 | 12-13 | 12-27 | 12-05/06 to 12-27 |
+|---|---|---|---|---|---|---|
+| Probe, water mean °C | −0.8, 44.8 | −0.3, 44.3 | 2.4, 40.8 | 2.6, 40.9 | 2.7, 40.9 | |
+| Radiator output per degree (index) | 13.34 | 13.07 | 11.14 | 11.30 | 11.27 | −15 % |
+| Board heat per degree-day (probe) | 4.64 | 4.55 | 3.92 | 4.07 | 3.87 | −16 % |
+| Electricity per degree-day (probe) | 2.45 | 2.33 | 1.69 | 1.83 | 1.61 | −33 % |
+
+- The radiators and the board agree, so the house did take about 15 % less heat per degree (why: unchecked), and electricity per unit of radiator output fell about 21 %, against 20 % by the board. **The gain holds without the board's heat.** It is electricity per heat as run: cooler water and milder air are part of it; of ideal, which takes those out, is up 13 to 16 % between the same days.
+- The thermostatic valves are the open assumption: if they stood further closed on the later days, the radiators gave less than the index says and the gain is smaller.
+- **One-offs, not reproduced by a subcommand** (16:27 said all were): the raw-frame correlations, the +55 W regression at the floor, the before / after 2.2.0 split of the power ratio (run `instruments` on each side), the pump on / off steps, and the compressor figures of point 5, which assume condensing at 47 °C, 120 W of auxiliaries and 90 % of the rest into the gas.
+- "Measured, not computed" for the power says more than the check shows: it shows the power is not volts x amps x a constant.
+- The gap over the four days checked is 0 to 21 % (16:41); in/out compensation too large would make our COP higher, an under-read circulation pump lower.

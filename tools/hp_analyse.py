@@ -3192,8 +3192,8 @@ def selftest_instrument_commands(chk):
         """Run, stop 600 to 3600 s, run; defrost onsets at 300 and 5400 s; first block at another pump command; four rows at 5 C; one wild power row."""
         s, off = t - a, 600 <= t - a < 3600
         return {"compressor_frequency": 0 if off else 35, "water_flow": 1.5, "pump_actual": 30, "pump_target": 60 if s < 300 else 80, "machine_current": 1.1 if off else 4, "supply_voltage": 230,
-                "electrical_power": 23 if off else 9999 if s == 0 else 2346, "heat_output": 6, "ambient": 5 if 4200 <= s < 4320 else 1, "main_eev": 480 if s in (300, 330, 5400, 5430) else 80,
-                "fault_code": 0, BUS_LIVE: 20, "water_outlet": 40.5}
+                "electrical_power": 23 if off else 9999 if s == 0 else 2000 if 4320 <= s < 4440 else 2346, "heat_output": 6, "ambient": 5 if 4200 <= s < 4320 else 1, "main_eev": 480 if s in (300, 330, 5400, 5430) else 80,
+                "fault_code": 0, BUS_LIVE: 20, "water_outlet": 38.5 if 4320 <= s < 4560 else 42.5 if 5100 <= s < 5400 else 40.5}
     names = list(dict.fromkeys(ENTITIES + CYCLE_ENTITIES + EXTRA_ENTITIES["instruments"] + ["pump_actual"]))
     states = "".join(f"{entity_id(e)}|{t}|{v(t).get(e, 40)}\n" for t in range(int(a), int(a) + 6000, 30) for e in names) + f"{LAST}|{a + 5970}|0\n"
 
@@ -3218,7 +3218,7 @@ def selftest_instrument_commands(chk):
                 and "60 % (1)" in out and ["off", "100", "23", "1.1", "0.030"] in got and ["35-39", "Hz", "100", "2346", "4.0", "0.850"] in got and ["-0.05", "to", "+0.05", "64", "1", "40.0", "0.50"] in got)
             out, err = run_main(["running"] + window)
             chk("running: end to end, the whole row; the thin band is named, the post-defrost rows are out", err is None and "4..6 (2 min)" in out
-                and ["0..2", "18", "35", "2346", "2346", "6.0", "2.56", "40.5", "40.5", "40.5", "40.0"] in printed(out))
+                and ["0..2", "18", "35", "2308", "2000", "6.0", "2.60", "40.6", "38.5", "42.5", "40.0"] in printed(out))
             out, err = run_main(["window"] + window)
             chk("window: the COP and probe line", err is None and re.search(r"# COP all \d\.\d\d, compressor on \d\.\d\d; probe mean 1\.1 C", out) is not None)
             recorder = stat
@@ -3368,6 +3368,8 @@ def main():
     if cmd == "weather":
         return cmd_weather(a, b)
     if cmd == "degreeday":
+        if "--cache" in sys.argv:
+            print("# --cache: nothing is cached for degreeday, read fresh")
         return cmd_degreeday(a, b)
     if cmd == "cycle":
         need_cycle(" ".join([cmd] + [f'"{x}"' for x in args[1:3]]))

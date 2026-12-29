@@ -45,7 +45,7 @@ Applies to every session: a report is written in the chat, not in a file, so thi
   against itself at one pump setting; no evidence of a fault against other systems (12-29).
 - **A comparison percentage is quoted as the whole table's range, never one cell** (`hpm_compare.py match` prints every outside source, cable in and out, and the spread within one model): "10 to 17 % below" was one column of a table that ran 0 to 17 % (12-28).
 - **Water, power and speed at an outside temperature come from `running`, never from memory:** "45 to 48 °C at 7 °C outside" and "it runs under 2 kW" were both corrected by the owner (12-28).
-- **Two measures are independent only if neither moves with something else:** electricity per degree-day was called a second proof of the gain; half its fall was less heat per degree (12-29).
+- **Two measures are independent only if neither moves with something else:** electricity per degree-day was called a second proof of the gain, but the heat per degree had moved too; the proof is electricity against the radiators' water and room temperature (12-29).
 - **Never attribute a change to the weather, a setting or the time of day without the per-day or per-setting table** (probe ambient, coil,
   HA `weather.home`). Onset correlation is not cause: the 12-07 defrosts looked like weather (findings 12-07 15:40) and were the P14 rule on a
   sun-warmed probe (12-07 17:00).

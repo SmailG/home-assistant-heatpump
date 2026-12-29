@@ -263,9 +263,9 @@ def selftest():
     assert m["metering_inc_controls"] == 0.5, m
     assert metering([], [1]) == {}
     assert our_cops("2.2") == [2.2] and our_cops("2.2,2.3") == [2.2, 2.3]
-    for bad in ("2,2.1,2.2", "2.3,2.2"):
+    for f, bad in ((our_cops, "2,2.1,2.2"), (our_cops, "2.3,2.2"), (pairs, "probe=1,2")):
         try:
-            our_cops(bad)
+            f(bad)
             raise AssertionError(bad)
         except SystemExit:
             pass
