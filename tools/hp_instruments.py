@@ -11,13 +11,15 @@ import statistics as st
 
 BLOCK_S = 300            # mean blocks: one of flow / pump signal is smoothed by the board, so single rows scatter (12-29)
 HZ_BINS = ((30, 35), (35, 40), (40, 45), (45, 50), (50, 60), (60, 80))
-CABLE_W = 60             # as hp_analyse.OFF_HEATER_W: an off sample at or above it has the base-plate cable on
+CABLE_W = 60             # an off sample at or above it has the base-plate cable on (hp_analyse.OFF_HEATER_W is this)
 RATE_SPAN_ROWS = 5       # cooling rate over +- 2.5 min
 RATE_MIN_AGE = 8         # min since the stop: the condenser's heat is out of the water by then
 RATE_EDGES = (-0.35, -0.25, -0.15, -0.05, 0.05)  # K/min
 BUS_MIN = 10             # replies a minute: the bus is live
 RUN_AGE_MIN = 10         # `running`: minutes of the run left out (start transient)
 DAY_HOURS = 20           # a day counts with this many usable hours
+MAX_HOUR_KWH = 12        # the unit cannot draw it in an hour (5.8 kW maximum input on its label); more, or under 0, is a jump of the meter
+MIN_BLOCKS, MIN_ROWS = 6, 20  # fewer flow blocks / grid rows are named, not tabled
 
 
 def have(r, *keys):
@@ -49,6 +51,8 @@ def flow_blocks(rows):
 def flow_scale(pairs):
     """flow = k x signal over the blocks: k, the residual's sd in % of the mean flow, and the correlation with a control (the blocks shifted by a third)."""
     x, y = [p[0] for p in pairs], [p[1] for p in pairs]
+    if not sum(x):
+        return None
     k, cut = sum(y) / sum(x), len(x) // 3
     return dict(n=len(x), flow=st.mean(y), k=k, resid=100 * st.pstdev([b - k * a for a, b in pairs]) / st.mean(y),
                 r=corr(x, y), control=corr(x[cut:], y[:len(y) - cut]) if cut else None)
@@ -85,7 +89,7 @@ def split_by_rate(rows, stops, bus_key, skip=lambda t: False):
             t, r = rows[i]
             a, b = i - RATE_SPAN_ROWS, i + RATE_SPAN_ROWS
             if (t - first >= 60 * RATE_MIN_AGE and b < len(rows) and rows[b][0] < end and not skip(t) and have(r, "water_flow", "water_outlet", "water_inlet")
-                    and r["water_flow"] >= 1 and (r.get(bus_key) or 0) >= BUS_MIN and have(rows[a][1], "water_inlet") and have(rows[b][1], "water_inlet")):
+                    and r["water_flow"] >= 1 and all((rows[j][1].get(bus_key) or 0) >= BUS_MIN for j in (a, i, b)) and have(rows[a][1], "water_inlet") and have(rows[b][1], "water_inlet")):
                 rate = (rows[b][1]["water_inlet"] - rows[a][1]["water_inlet"]) / ((rows[b][0] - rows[a][0]) / 60)
                 out.append((rate, r["water_outlet"] - r["water_inlet"], r["water_inlet"], first))
             i += 1
@@ -93,7 +97,7 @@ def split_by_rate(rows, stops, bus_key, skip=lambda t: False):
 
 
 def rate_bins(points):
-    """The points by cooling rate, fastest first: [(label, points)]; warming faster than the last edge is left out."""
+    """The points by cooling rate, fastest first: [(label, points)]; warming faster than the last edge is left out (the print counts it)."""
     lows = (float("-inf"),) + RATE_EDGES[:-1]
     out = []
     for lo, hi in zip(lows, RATE_EDGES):
@@ -121,19 +125,28 @@ def quantile(v, f):
 
 
 def degree_days(energy, room, outside, day_of):
-    """energy = {hour: meter total kWh at the hour's end}, room / outside = {hour: mean C}. A day needs DAY_HOURS usable hours: one whose previous
-    hour's total is there too. [(day, hours, outside, room, kWh a day, kWh per degree-day)]"""
-    days = {}
+    """energy = {hour: meter total kWh at the hour's end}, room = {hour: mean C}, outside = {source: {hour: mean C}}. An hour counts with the previous
+    hour's total and a room value; a day needs DAY_HOURS of them, and a source its own DAY_HOURS. Returns ([(day, hours, room, kWh a day,
+    {source: (outside, kWh per degree-day, hours)})], [days left out because the meter jumped])."""
+    days, jumped = {}, []
     for h in sorted(energy):
-        if h - 3600 in energy and h in room and h in outside:
-            days.setdefault(day_of(h), []).append((energy[h] - energy[h - 3600], room[h], outside[h]))
+        if h - 3600 in energy and h in room:
+            days.setdefault(day_of(h), []).append((h, energy[h] - energy[h - 3600], room[h]))
     out = []
     for d, v in days.items():
-        dd = sum(r - o for _, r, o in v) / 24
-        if len(v) >= DAY_HOURS and dd > 0:
-            kwh = sum(x[0] for x in v)
-            out.append((d, len(v), st.mean(x[2] for x in v), st.mean(x[1] for x in v), kwh / len(v) * 24, kwh / dd))
-    return out
+        if any(not 0 <= k <= MAX_HOUR_KWH for _, k, _ in v):
+            jumped.append(d)
+            continue
+        if len(v) < DAY_HOURS:
+            continue
+        cols = {}
+        for src, o in outside.items():
+            w = [(k, r, o[h]) for h, k, r in v if h in o]
+            dd = sum(r - t for _, r, t in w) / 24
+            if len(w) >= DAY_HOURS and dd > 0:
+                cols[src] = (st.mean(t for _, _, t in w), sum(k for k, _, _ in w) / dd, len(w))
+        out.append((d, len(v), st.mean(r for _, _, r in v), sum(k for _, k, _ in v) / len(v) * 24, cols))
+    return out, jumped
 
 
 def carried_hourly(changes, hours, max_age=4 * 3600):
@@ -153,55 +166,65 @@ def carried_hourly(changes, hours, max_age=4 * 3600):
 
 
 def print_instruments(rows, stops, bus_key, skip):
-    print("flow against the pump's own signal, 5 min means")
+    print("flow against the pump's own signal, 5 min means (bus and Tuya rows)")
     print(f"{'command %':>9} {'blocks':>6} {'flow m3/h':>9} {'flow / signal':>13} {'residual %':>10} {'corr':>6} {'control':>7}")
+    thin, f = [], lambda v: f"{v:.2f}" if v is not None else "-"
     for cmd, pairs in sorted(flow_blocks(rows).items()):
-        if len(pairs) < 6:
+        s = flow_scale(pairs) if len(pairs) >= MIN_BLOCKS else None
+        if s is None:
+            thin.append(f"{cmd:.0f} % ({len(pairs)})")
             continue
-        s, f = flow_scale(pairs), lambda v: f"{v:.2f}" if v is not None else "-"
         print(f"{cmd:9.0f} {s['n']:6} {s['flow']:9.2f} {s['k']:13.5f} {s['resid']:10.2f} {f(s['r']):>6} {f(s['control']):>7}")
-    print("# one ratio at every command and a residual far under 1 % = one signal: the board's m3/h is the pump's estimate times a constant, not a meter (12-29). Makers state "
-          "about 10 to 20 % for such an estimate. control = the blocks shifted by a third; it stays near 0 unless both drift over the whole window")
+    if thin:
+        print(f"# not tabled, under {MIN_BLOCKS} blocks or no pump signal: {', '.join(thin)}")
+    print("# steady values always give a small residual: that alone shows nothing. corr near 1 with control near 0 = the two move together, one is made from the other; corr low = "
+          "undetermined, never 'two signals'. control = the blocks shifted by a third; both drift over many days, so read it on a window of hours. 2026-12-29: flow = 0.0567 x "
+          "signal at every command, so the m3/h is the pump's own estimate; makers state about 10 to 20 % for one")
     print(f"\n{'power':14} {'n':>6} {'W':>6} {'A':>5} {'W/(3VA)':>8}   medians")
     pf = power_factors(rows)
     for lab in ["off", "off, cable on"] + [f"{lo}-{hi - 1} Hz" for lo, hi in HZ_BINS]:
         if pf.get(lab):
             print(f"{lab:14} {len(pf[lab]):6} " + "{:6.0f} {:5.1f} {:8.3f}".format(*(st.median(x[j] for x in pf[lab]) for j in range(3))))
-    print("# a ratio that moves with the load = the power is measured, not volts x amps x a constant. A step of the running ratio between two windows (a firmware update) = the power or "
-          "current reading changed. Off, the ratio is a few %: a draw of tens of W is uncertain there")
+    print(f"# speeds outside {HZ_BINS[0][0]} to {HZ_BINS[-1][1] - 1} Hz are not in it. A ratio that moves with the load = the power is not volts x amps x a constant. A step of the running ratio between two windows "
+          "(a firmware update) = the power or the current reading changed. Off, the ratio is a few %: a draw of tens of W is uncertain there")
     print(f"\n{'inlet, K/min':16} {'n':>6} {'stops':>5} {'inlet C':>7} {'out - in K':>10}   compressor off, minute {RATE_MIN_AGE} on, bus rows, means")
-    for lab, v in rate_bins(split_by_rate(rows, stops, bus_key, skip)):
+    points = split_by_rate(rows, stops, bus_key, skip)
+    binned = rate_bins(points)
+    for lab, v in binned:
         if v:
             print(f"{lab:16} {len(v):6} {len({x[3] for x in v}):5} {st.mean(x[2] for x in v):7.1f} {st.mean(x[1] for x in v):10.2f}")
-    print("# the sensors' own offset is the row at steady water; faster cooling adds to it. Compressor off only: no ground for changing C10 by itself")
+    print(f"# {len(points) - sum(len(v) for _, v in binned)} warming rows left out. The sensors' own offset is the row at steady water; faster cooling adds to it. Compressor off only: no ground for changing C10 by itself")
 
 
 def print_running(rows, runs, skip):
-    d = running_rows(rows, runs, skip)
+    d, thin = running_rows(rows, runs, skip), []
     print(f"{'outside C':>10} {'min':>6} {'Hz':>4} {'W':>6} {'W p5':>6} {'heat kW':>7} {'COP':>5} {'outlet C':>8} {'p10':>5} {'p90':>5} {'inlet C':>7}")
     for b in sorted(d):
         v = d[b]
-        if len(v) < 20:
+        if len(v) < MIN_ROWS:
+            thin.append(f"{b}..{b + 2} ({len(v) / 2:.0f} min)")
             continue
         m = lambda k: st.mean(r[k] for r in v)
         out, w = [r["water_outlet"] for r in v], [r["electrical_power"] for r in v]
         print(f"{b:4}..{b + 2:<4} {len(v) / 2:6.0f} {m('compressor_frequency'):4.0f} {m('electrical_power'):6.0f} {quantile(w, .05):6.0f} {m('heat_output'):7.1f} "
               f"{1000 * m('heat_output') / m('electrical_power'):5.2f} {m('water_outlet'):8.1f} {quantile(out, .1):5.1f} {quantile(out, .9):5.1f} {m('water_inlet'):7.1f}")
-    print(f"# compressor on, from minute {RUN_AGE_MIN} of a run, 20 min after a defrost left out; means of the grid rows (W p5, outlet p10 / p90: quantiles). COP and heat are the board's; "
-          "they are not whole-run figures (`window` is)")
+    if thin:
+        print(f"# not tabled, under {MIN_ROWS // 2} min: {', '.join(thin)}")
+    print(f"# compressor on, from minute {RUN_AGE_MIN} of a run, 20 min from a defrost's onset left out (an onset before FROM is not seen); means of the grid rows (W p5, outlet p10 / p90: "
+          "quantiles). COP and heat are the board's; they are not whole-run figures (`window` is)")
 
 
-def print_degreeday(by_service, by_probe):
-    """Two tables of degree_days side by side: outside from the weather service and from the unit's probe."""
-    probe = {row[0]: row for row in by_probe}
-    print(f"{'':>6} {'':>5} {'':>6} {'':>7} | {'weather service':^18} | {'our probe':^18}")
-    print(f"{'day':>6} {'hours':>5} {'room C':>6} {'kWh/day':>7} | {'outside':>7} {'kWh/dd':>10} | {'outside':>7} {'kWh/dd':>10}")
-    for d, n, o, r, k, per in by_service:
-        q = probe.get(d)
-        print(f"{d:>6} {n:5} {r:6.1f} {k:7.1f} | {o:7.1f} {per:10.2f} | " + (f"{q[2]:7.1f} {q[5]:10.2f}" if q else f"{'-':>7} {'-':>10}"))
-    print(f"# kWh/dd = electricity / (room - outside) summed over the hours; a day under {DAY_HOURS} usable hours is absent. No heat reading in it, but wind, sun, a warming or cooling house and the lower "
-          "COP of colder air are: compare days of like temperature. The service misses local cold (12-08: 1.2 against the probe's night of -6); the probe read high in sun with the fan off "
-          "until it was moved on 12-08 12:54. A gain counts only where both columns show it")
+def print_degreeday(days, jumped, sources):
+    print(f"{'':>6} {'':>5} {'':>6} {'':>7} | " + " | ".join(f"{s:^19}" for s in sources))
+    print(f"{'day':>6} {'hours':>5} {'room C':>6} {'kWh/day':>7} | " + " | ".join(f"{'outside':>7} {'kWh/dd':>10} " for _ in sources))
+    for d, n, r, k, cols in days:
+        cells = [f"{cols[s][0]:7.1f} {cols[s][1]:10.2f}{'*' if cols[s][2] < n else ' '}" if s in cols else f"{'-':>7} {'-':>10} " for s in sources]
+        print(f"{d:>6} {n:5} {r:6.1f} {k:7.1f} | " + " | ".join(cells))
+    if jumped:
+        print(f"# LEFT OUT, the meter total jumped (an hour under 0 or over {MAX_HOUR_KWH} kWh): {', '.join(jumped)}")
+    print(f"# kWh/dd = electricity / (room - outside) summed over the hours; kWh/day scaled to 24 h; under {DAY_HOURS} usable hours a day is absent and a source reads '-'; * = the source lacks some hours of "
+          "the day. No heat reading in it, but wind, sun, a warming or cooling house and the lower COP of colder air are, and the heat the house takes per degree moved by 20 % (12-29): never a proof of "
+          "efficiency by itself. The service misses local cold (12-08: 1.2 against the probe's night of -6); the probe read high in sun with the fan off until it was moved on 12-08 12:54")
 
 
 def selftest(chk, off_periods, runs):
@@ -215,9 +238,14 @@ def selftest(chk, off_periods, runs):
     f = flow_blocks(R)
     chk("instruments: 12 full blocks at 80 %; a block with two commands, still water and a one-row block are out", set(f) == {80} and len(f[80]) == 12)
     s = flow_scale(f[80])
-    chk("instruments: flow = 0.05 x signal is found with no residual although single rows scatter", near(s["k"], .05) and s["resid"] < 1e-6 and near(s["r"], 1) and abs(s["control"]) < .9)
+    chk("instruments: flow = 0.05 x signal is found with no residual although single rows scatter", near(s["k"], .05) and s["resid"] < 1e-6 and near(s["r"], 1) and s["control"] < .6)
     x = flow_scale([(30, 1.5), (31, 1.4), (32, 1.6), (33, 1.3), (30, 1.7), (31, 1.5)])
-    chk("instruments: an independent flow keeps a residual", x["resid"] > 5 and x["r"] < .5)
+    chk("instruments: an independent flow keeps a residual", near(x["k"], 9 / 187) and near(x["resid"], 11.02, .01) and x["r"] < .5 and near(x["flow"], 1.5))
+    y = flow_scale([(30 + i * 5 % 7 / 100, 1.7 + i * 3 % 5 / 1000) for i in range(35)])
+    chk("instruments: two independent steady signals have a tiny residual and no correlation: the residual alone shows nothing", y["resid"] < .5 and abs(y["r"]) < .3)
+    chk("instruments: a silent pump signal gives no scale instead of a crash", flow_scale([(0, 1.5)] * 6) is None)
+    chk("instruments: water under 0.3 m3/h and a missing signal make no block", not flow_blocks([(30 * i, {"pump_target": 80, "pump_actual": 5, "water_flow": .2}) for i in range(10)])
+        and not flow_blocks([(30 * i, {"pump_target": 80, "pump_actual": None, "water_flow": 1.5}) for i in range(10)]))
     # power
     P = lambda hz, w, a, v=230: (0, {"compressor_frequency": hz, "electrical_power": w, "machine_current": a, "supply_voltage": v})
     p = power_factors([P(34, 2346, 4), P(35, 2346, 4), P(0, 23, 1), P(0, 60, 1), P(0, 0, 0), P(90, 5000, 8), P(34, None, 4), P(34, 100, 1, 0)])
@@ -234,23 +262,34 @@ def selftest(chk, off_periods, runs):
     chk("instruments: Tuya rows, still water and a skipped time give no point",
         not split_by_rate([row(t, bus=9) for t in range(0, 4200, 30)], off_periods(W), "bus") and not split_by_rate([row(t, flow=.9) for t in range(0, 4200, 30)], off_periods(W), "bus")
         and not split_by_rate(W, off_periods(W), "bus", lambda t: True))
-    b = rate_bins([(-9, 1, 1, 1), (-.35, 1, 1, 1), (-.05, 1, 1, 1), (.04, 1, 1, 1), (.05, 1, 1, 1)])
-    chk("instruments: rate bins take their lower edge, warming is out", [len(q) for _, q in b] == [1, 1, 0, 0, 2] and b[0][0] == "under -0.35" and b[4][0] == "-0.05 to +0.05")
+    T = [(t, {**r, "water_inlet": 31 if t < 1800 else 30.6, "bus": 9 if t < 1800 else 20}) for t, r in W]
+    chk("instruments: the step where the bus takes over from Tuya is no cooling", {q[0] for q in split_by_rate(T, off_periods(T), "bus")} == {0})
+    N = [(t, {**r, "water_outlet": None if t == 1800 else r["water_outlet"], "water_inlet": None if t == 2400 else r["water_inlet"]}) for t, r in W]
+    chk("instruments: a missing outlet costs its row, a missing inlet its own and the two spans on it", len(split_by_rate(N, off_periods(N), "bus")) == 79 - 1 - 3)
+    b = rate_bins([(x, 1, 1, 1) for x in (-9, -.35, -.255, -.25, -.155, -.15, -.055, -.05, .04, .05)])
+    chk("instruments: rate bins take their lower edge, warming is out", [len(q) for _, q in b] == [1, 2, 2, 2, 2] and b[0][0] == "under -0.35" and b[4][0] == "-0.05 to +0.05")
     # running: the first 10 min and a stop are out, the band takes its lower edge
     G = [(t, {"compressor_frequency": 35 if t < 1200 else 0, "ambient": 1.9 if t < 900 else 2, "water_outlet": 45, "water_inlet": 41, "electrical_power": 2400, "heat_output": 6}) for t in range(0, 1800, 30)]
     d = running_rows(G, runs(G))
     chk("running: rows from minute 10 of the run to its stop, by 2 K band", {k: len(q) for k, q in d.items()} == {0: 10, 2: 10})
+    chk("running: -1.5 C is in the band from -2", set(running_rows([(t, {**r, "ambient": -1.5}) for t, r in G], runs(G))) == {-2})
     chk("running: a skipped time is out", not running_rows(G, runs(G), lambda t: True))
     chk("running: a second run starts its own 10 min", sum(map(len, running_rows(G + [(t + 1800, r) for t, r in G], [(0, 1200), (1800, 3000)]).values())) == 40)
-    chk("quantile: p5 and p90 of 0..99", quantile(range(100), .05) == 5 and quantile(range(100), .9) == 90 and quantile([3], .9) == 3)
-    # degree-days: 24 h at 1 kWh, 24 K; a day of 19 hours and an hour without its predecessor are out
-    H = lambda n, a=0: [a + 3600 * i for i in range(n)]
-    E = {h: h / 3600 for h in H(24 + 19 + 1, -3600)}
-    t = degree_days(E, {h: 24 for h in E}, {h: 0 for h in E}, lambda h: h // 86400)
-    chk("degreeday: 24 kWh over 24 K is 1.00; a 19 h day is absent", len(t) == 1 and t[0][1] == 24 and near(t[0][4], 24) and near(t[0][5], 1))
-    chk("degreeday: an hour whose previous total is missing is not counted as the jump over the gap",
-        degree_days({h: v for h, v in E.items() if h != 3600}, {h: 24 for h in E}, {h: 0 for h in E}, lambda h: h // 86400)[0][1] == 22)
-    chk("degreeday: a day warmer outside than in is absent", not degree_days(E, {h: 10 for h in E}, {h: 12 for h in E}, lambda h: h // 86400))
+    chk("quantile: p5 and p90 of 0..99", quantile(range(99, -1, -1), .05) == 5 and quantile(range(99, -1, -1), .9) == 90 and quantile([3], .9) == 3)
+    # degree-days: day 0 has 24 h, day 1 20 h, day 2 19 h; 1 kWh an hour, room 24, outside 0 (a) and 12 (b)
+    E = {h: h / 3600 for h in [-3600 + 3600 * i for i in range(1 + 24 + 20)] + [2 * 86400 + 3600 * i for i in range(20)]}
+    R, dof = {h: 24 for h in E}, lambda h: h // 86400
+    t, bad = degree_days(E, R, {"a": {h: 0 for h in E}, "b": {h: 12 for h in E}}, dof)
+    chk("degreeday: 24 kWh over 24 K is 1.00, over 12 K 2.00; 20 h scale to 24 and keep the ratio; 19 h are absent", bad == [] and [(d, n, r, k, c["a"], c["b"]) for d, n, r, k, c in t] ==
+        [(0, 24, 24, 24, (0, 1, 24), (12, 2, 24)), (1, 20, 24, 24, (0, 1, 20), (12, 2, 20))])
+    t, _ = degree_days({h: v for h, v in E.items() if h != 3600}, R, {"a": {h: 0 for h in E}}, dof)
+    chk("degreeday: an hour whose previous total is missing is not counted as the jump over the gap", t[0][1] == 22 and near(t[0][4]["a"][1], 1))
+    t, _ = degree_days(E, R, {"a": {h: 0 for h in E if h >= 86400}, "b": {h: 12 for h in E if h != 7200}, "w": {h: 30 for h in E}, "s": {h: 0 for h in E if h < 19 * 3600}}, dof)
+    chk("degreeday: a day stands without a source; a source with 23 of 24 h counts its own hours, one with 19 gives no figure; warmer outside than in gives no figure",
+        set(t[0][4]) == {"b"} and t[0][4]["b"][2] == 23 and near(t[0][4]["b"][1], 2) and set(t[1][4]) == {"a", "b"})
+    for size in (-700, 700):
+        t, bad = degree_days({h: v + (size if h >= 36000 else 0) for h, v in E.items()}, R, {"a": {h: 0 for h in E}}, dof)
+        chk(f"degreeday: a meter jump of {size} kWh takes its day out by name", bad == [0] and [x[0] for x in t] == [1])
     c = carried_hourly([(0, 1.0), (1800, 3.0)], [0, 3600, 14400, 18000])
     chk("carried_hourly: the mean within the hour, carried on, absent once older than 4 h", c == {0: 2.0, 3600: 3.0})
     chk("carried_hourly: nothing before the first value", carried_hourly([(7200, 1.0)], [0]) == {})

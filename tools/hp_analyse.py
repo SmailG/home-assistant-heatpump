@@ -115,7 +115,7 @@ Ideal cycle (`cycle`, and `ideal` / `of ideal` in `window`; maths and assumption
                  or curve change on the room side
   room           hourly mean of the recorder's long-term statistics (statistics joined to statistics_meta on statistic_id), the hour in progress has no row
 """
-import bisect, contextlib, csv, datetime as dt, io, hashlib, math, os, pathlib, statistics as st, subprocess, sys
+import bisect, contextlib, csv, datetime as dt, io, hashlib, math, os, pathlib, re, statistics as st, subprocess, sys
 from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # python3 -I leaves the script's own directory off sys.path
@@ -663,6 +663,8 @@ def cmd_window(rows, T, onsets):
           f"{f'{out_c:.1f}' if out_c is not None else '-':>8} | "
           f"{ideal:>8}  {of_ideal:>8} | "
           f"{param(T, 'floor', mid):.0f}/{eff_limit(T, mid):.0f}/{param(T, 'opening', mid):.0f}/{param(T, 'period', mid):.0f}")
+    probe = [r["ambient"] for _, r in rows if r.get("ambient") is not None]
+    print(f"# COP all {h_all / e_all if e_all else 0:.2f}, compressor on {h_on / e_on if e_on else 0:.2f}; probe mean {f'{st.mean(probe):.1f}' if probe else '-'} C over the window (`weather` ends with the service's)")
     print("# outlet C = electricity-weighted mean water outlet while running: the water the compressor condensed against (compare settings on it, "
           "not on the curve target; the pump controls on the return, so a hysteresis or flow change moves the target or the split, not this)")
     print("# el/heat = kWh electricity per kWh heat (1/COP) from the pump's own W readings integrated on the 30 s grid; 'all' includes off "
@@ -800,7 +802,7 @@ def discharge_check(cyc):
     return (st.median(d) if d else None), sum(1 for x in d if x < 0), len(d)
 
 
-OFF_HEATER_W = 60  # an off-period sample at or above this reads as the base-plate heater being on (about 85 W; the pump's own standby is 20-25 W)
+OFF_HEATER_W = hp_instruments.CABLE_W  # an off-period sample at or above this reads as the base-plate heater being on (about 85 W; the pump's own standby is 20-25 W)
 OFF_PROBE_C = 2    # probe at or below this: the heater's regime
 OFF_FLOW_MIN = 0.1  # m3/h: below this median flow the circulation pump is stopped
 
@@ -1592,7 +1594,8 @@ def cmd_degreeday(a, b):
                     f'and s.last_updated_ts >= {a - 4 * 3600} and s.last_updated_ts < {b} order by 1')
     changes = [(float(t), float(v)) for t, _, v in (line.partition("|") for line in text.splitlines()) if v]
     probe = {h: v[entity_id("ambient")] for h, v in pull_hourly(a, b, [entity_id("ambient")]).items()}
-    hp_instruments.print_degreeday(*(hp_instruments.degree_days(energy, rooms, o, lambda h: cet(h, "%m-%d")) for o in (hp_instruments.carried_hourly(changes, energy), probe)))
+    outside = {"weather service": hp_instruments.carried_hourly(changes, energy), "our probe": probe}
+    hp_instruments.print_degreeday(*hp_instruments.degree_days(energy, rooms, outside, lambda h: cet(h, "%m-%d")), list(outside))
 
 
 def cmd_weather(a, b):
@@ -1609,6 +1612,8 @@ def cmd_weather(a, b):
         d = H[h]
         f = lambda k, w, nd: f"{d[k]:{w}.{nd}f}" if d[k] is not None else f"{'-':>{w}}"
         print(f"{cet(h)}   {d['state']:<14} {f('temperature', 7, 1)}  {f('humidity', 6, 0)}  {f('dew_point', 8, 1)}  {f('wind_speed', 9, 1)}  {d['n']:4d}")
+    temps = [d["temperature"] for d in H.values() if d["temperature"] is not None]
+    print(f"# mean of the {len(temps)} hours with a temperature: {st.mean(temps):.1f} C" if temps else "# no temperature in the window")
 
 
 def pair_stats(rows, t, b, step):
@@ -3177,38 +3182,49 @@ def selftest_main(chk):
 
 
 def selftest_instrument_commands(chk):
-    """`instruments`, `running` and `degreeday` through main() on a stubbed recorder: the wiring, not the arithmetic (that is hp_instruments.selftest)."""
+    """`instruments`, `running`, `degreeday`, `weather`'s mean and `window`'s COP line through main() on a stubbed recorder: whole printed rows, so a swapped column or unit shows."""
     global recorder, CACHE
     import tempfile
     real, real_cache = recorder, CACHE
     a, day = ts("2026-12-03 00:00"), ts("2026-12-04 00:00")
-    off = lambda t: 600 <= t - a < 3600
-    v = lambda t: {"compressor_frequency": 0 if off(t) else 35, "water_flow": 1.5, "pump_actual": 30, "pump_target": 80, "machine_current": 4, "supply_voltage": 230,
-                   "electrical_power": 23 if off(t) else 2346, "heat_output": 6, "ambient": 1, "main_eev": 80, "fault_code": 0, BUS_LIVE: 20, "water_outlet": 40.5}
-    names = list(dict.fromkeys(ENTITIES + EXTRA_ENTITIES["instruments"] + ["pump_actual"]))
+
+    def v(t):
+        """Run, stop 600 to 3600 s, run; defrost onsets at 300 and 5400 s; first block at another pump command; four rows at 5 C; one wild power row."""
+        s, off = t - a, 600 <= t - a < 3600
+        return {"compressor_frequency": 0 if off else 35, "water_flow": 1.5, "pump_actual": 30, "pump_target": 60 if s < 300 else 80, "machine_current": 1.1 if off else 4, "supply_voltage": 230,
+                "electrical_power": 23 if off else 9999 if s == 0 else 2346, "heat_output": 6, "ambient": 5 if 4200 <= s < 4320 else 1, "main_eev": 480 if s in (300, 330, 5400, 5430) else 80,
+                "fault_code": 0, BUS_LIVE: 20, "water_outlet": 40.5}
+    names = list(dict.fromkeys(ENTITIES + CYCLE_ENTITIES + EXTRA_ENTITIES["instruments"] + ["pump_actual"]))
     states = "".join(f"{entity_id(e)}|{t}|{v(t).get(e, 40)}\n" for t in range(int(a), int(a) + 6000, 30) for e in names) + f"{LAST}|{a + 5970}|0\n"
 
     def stat(q_):
         hours = range(int(a) - 3600, int(day), 3600)
         if WEATHER_ENTITY in q_:
-            return "".join(f"{h}|4\n" for h in hours)
+            want = ("s.last_updated_ts", "$.temperature", f">= {a - 4 * 3600}", f"< {day}")
+            return "".join(f"{h}|4\n" for h in hours) if all(w in q_ for w in want) else ""
         col = "sum" if "s.sum" in q_ else "mean"
         first = int(a) if f">= {a} " in q_ else int(a) - 3600
-        out = {("sum", "sensor.heat_pump_electricity_total"): lambda h: (h - a) / 3600, ("mean", ROOM_STATS[0][1]): lambda h: 24, ("mean", entity_id("ambient")): lambda h: 0}
+        out = {("sum", "sensor.heat_pump_electricity_total"): lambda h: (h - a) / 3600, ("mean", ROOM_STATS[0][1]): lambda h: 22, ("mean", entity_id("ambient")): lambda h: -2}
         return "".join(f"{i}|{h}|{f(h)}\n" for (c, i), f in out.items() if i in q_ and c == col for h in hours if h >= first)
+    printed = lambda out: [x.split() for x in out.splitlines()]
+    window = ["2026-12-03 00:00", "2026-12-03 01:40"]
     try:
         with tempfile.TemporaryDirectory() as tmp:
             CACHE = pathlib.Path(tmp)
             recorder = lambda q_: states
-            out, err = run_main(["instruments", "2026-12-03 00:00", "2026-12-03 01:40"])
-            chk("instruments: end to end: one flow ratio, power on and off, a steady split row",
-                err is None and "0.05000" in out and "35-39 Hz" in out and "\noff  " in out and "-0.05 to +0.05" in out)
-            out, err = run_main(["running", "2026-12-03 00:00", "2026-12-03 01:40"])
-            chk("running: end to end with its one outside band", err is None and [x.split()[0] for x in out.splitlines() if ".." in x and not x.startswith("#")] == ["0..2"])
+            out, err = run_main(["instruments"] + window)
+            got = printed(out)
+            chk("instruments: end to end, whole rows (flow; W, A and ratio; split with the post-defrost minutes out)", err is None and ["80", "19", "1.50", "0.05000", "0.00", "-", "-"] in got
+                and "60 % (1)" in out and ["off", "100", "23", "1.1", "0.030"] in got and ["35-39", "Hz", "100", "2346", "4.0", "0.850"] in got and ["-0.05", "to", "+0.05", "64", "1", "40.0", "0.50"] in got)
+            out, err = run_main(["running"] + window)
+            chk("running: end to end, the whole row; the thin band is named, the post-defrost rows are out", err is None and "4..6 (2 min)" in out
+                and ["0..2", "18", "35", "2346", "2346", "6.0", "2.56", "40.5", "40.5", "40.5", "40.0"] in printed(out))
+            out, err = run_main(["window"] + window)
+            chk("window: the COP and probe line", err is None and re.search(r"# COP all \d\.\d\d, compressor on \d\.\d\d; probe mean 1\.1 C", out) is not None)
             recorder = stat
             out, err = run_main(["degreeday", "2026-12-03 00:00", "2026-12-04 00:00"])
-            row = next((x.split() for x in out.splitlines() if x.split()[:1] == ["12-03"]), [])
-            chk("degreeday: 24 kWh over 20 K (service) and 24 K (probe), in that order", err is None and row == ["12-03", "24", "24.0", "24.0", "|", "4.0", "1.20", "|", "0.0", "1.00"])
+            chk("degreeday: 24 kWh, room 22, over 18 K (service) and 24 K (probe), in that order", err is None
+                and ["12-03", "24", "22.0", "24.0", "|", "4.0", "1.33", "|", "-2.0", "1.00"] in printed(out))
     finally:
         recorder, CACHE = real, real_cache
 
