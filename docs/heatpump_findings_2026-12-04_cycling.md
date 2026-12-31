@@ -5993,3 +5993,16 @@ Owner sent both bills as PDF. The unit prices are the same on both; every line w
 An extra kWh is billed in the red block: 0.245 KM higher, 0.125 KM lower tariff, with grid fee, renewables fee and VAT. 54 and 294 kWh at those prices are 49.9 KM; the stairwell lighting share adds 1.6 KM.
 The higher lower-tariff share has several possible parts, not separated: five Sundays against four, the pump's tariff schedule, the rest of the house.
 The "November total 1899 kWh" in earlier entries is this billing period, not the calendar month; the period of the pump's own 804 kWh is not recorded.
+
+### 2026-12-31 20:47: the pump's cost is shown as billed (owner 20:35 "Yes, make the change, have it reviewed and deploy it, make it live")
+
+| KM per kWh | Until now (green block, no fee, no VAT) | Since 20:46 (red block, network and renewables fee, 17 % VAT) |
+|---|---|---|
+| Higher tariff | 0.1988 | 0.2455 |
+| Lower tariff | 0.0994 | 0.1248 |
+| Single rate (`tariff` only) | 0.1590 | 0.1972 |
+
+Prices from the bill of 12-29; the single rate's 0.1650 is from the price list, not on the bill. Cost since 12-02 read 139.03 KM before and 172.92 after (397.993 x 0.2455 + 602.692 x 0.1248 = 172.92). The step of 34 KM is a re-pricing of
+all kWh since 12-02, not a cost of that hour. `tariff` and `check` use the same prices and the selftest compares them with the sensor: re-run an old window before comparing its feninga with a new printout.
+Too high for a bill period where house and pump together stay near or under the red limit (about 1000 kWh per 30 days). Independent review: ready, no wrong value; its two Mediums (no test on the card's prices) fixed, five of five planted
+wrong prices caught. Skipped: an availability on the sensor for a meter that is unavailable (older than this change, no case on record looked up). Home Assistant restarted 20:45, `hp_health.sh` nothing to look at. Backup stamp 20261231_204330.
