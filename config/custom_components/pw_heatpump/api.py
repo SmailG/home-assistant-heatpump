@@ -6,6 +6,7 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import struct
 import time
 import uuid
@@ -13,6 +14,7 @@ from typing import Any
 
 import aiohttp
 
+_LOGGER = logging.getLogger(__name__)
 TOKEN_MARGIN_S = 120
 REQUEST_TIMEOUT_S = 15
 CONFIRM_POLL_S = 2
@@ -70,11 +72,13 @@ class TuyaOpenAPI:
         return data.get("result")
 
     async def _call_with_token(self, method: str, path: str, body: Any = None) -> Any:
-        """Call with the cached token; when Tuya refuses it before its stated end (12-30 22:00:01), fetch a new one and repeat once."""
+        """Call with the cached token; when Tuya refuses it before its stated end (12-30 22:00:01), fetch a new one and repeat once.
+        No lock: two calls refused together both ask, and Tuya answers a repeated request with the same token (tested 12-31 03:55)."""
         token = await self._get_token()
         try:
             return await self._call(method, path, body, token=token)
-        except TuyaTokenError:
+        except TuyaTokenError as err:
+            _LOGGER.warning("Tuya refused the access token, asking for a new one: %s", err)
             if self._token == token:  # not already replaced by a call running beside this one
                 self._token = ""
             return await self._call(method, path, body, token=await self._get_token())
@@ -105,7 +109,8 @@ class TuyaOpenAPI:
 
         The shadow lags a write by seconds, so the lock is held until the value reads back: a second write that starts
         earlier would send the old array and undo this one (12-20 11:22:59). The lock covers Home Assistant only, not
-        the app, the display or tools/param_write.py.
+        the app, the display or tools/param_write.py. A write repeated after a refused token sends the array read before it, up to
+        about 15 s older.
         """
         value = int(value)
         async with self._param_lock:

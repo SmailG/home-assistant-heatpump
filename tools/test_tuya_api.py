@@ -29,14 +29,16 @@ class Reply:
 class Tuya:
     """Hands out tokens t1, t2, ... and refuses every token in `refused` with `code`; keeps one parameter group that a write changes."""
 
-    def __init__(self, refused=(), code=1010):
-        self.refused, self.code = set(refused), code
+    def __init__(self, refused=(), code=1010, no_token=()):
+        self.refused, self.code, self.no_token = set(refused), code, set(no_token)
         self.tokens, self.calls, self.group = 0, [], [1, 2, 3]
 
     def request(self, method, url, data=None, headers=None, timeout=None):
         token = headers.get("access_token", "")
         if "/token?" in url:
             self.tokens += 1
+            if self.tokens in self.no_token:
+                return Reply({"success": False, "code": 500, "msg": "system error"})
             return Reply({"success": True, "result": {"access_token": f"t{self.tokens}", "expire_time": 7200}})
         self.calls.append((method, token))
         if token in self.refused:
@@ -55,6 +57,7 @@ def client(server):
 class TokenRefused(unittest.TestCase):
     def setUp(self):
         api.CONFIRM_POLL_S = 0
+        api._LOGGER.disabled = True
 
     def test_a_refused_token_is_replaced_and_the_write_lands(self):
         for code in (1010, 1011, 1012):
@@ -79,6 +82,24 @@ class TokenRefused(unittest.TestCase):
         with self.assertRaisesRegex(api.TuyaError, "1010"):
             asyncio.run(client(server).get_shadow())
         self.assertEqual((len(server.calls), server.tokens), (2, 2))
+
+    def test_no_new_token_reports_the_write_as_failed_and_the_next_call_recovers(self):
+        server = Tuya(refused=["t1"], no_token=[2])
+        tuya = client(server)
+
+        async def go():
+            with self.assertRaisesRegex(api.TuyaError, "500"):
+                await tuya.issue({"parameter_group_1": api.encode_ints([4, 5, 6])})
+            self.assertEqual(server.group, [1, 2, 3])
+            await tuya.issue({"parameter_group_1": api.encode_ints([4, 5, 6])})
+        asyncio.run(go())
+        self.assertEqual((server.group, server.tokens), ([4, 5, 6], 3))
+
+    def test_a_refusal_is_logged(self):
+        api._LOGGER.disabled = False
+        with self.assertLogs(api._LOGGER, "WARNING") as log:
+            asyncio.run(client(Tuya(refused=["t1"])).get_shadow())
+        self.assertEqual(len(log.output), 1)
 
     def test_another_error_is_not_repeated(self):
         server = Tuya(refused=["t1"], code=2001)
