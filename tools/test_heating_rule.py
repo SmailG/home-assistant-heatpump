@@ -41,6 +41,20 @@ class Obj:
         self.__dict__.update(kw)
 
 
+class States(dict):
+    """Home Assistant's `states`: called with an entity id it gives the state, subscripted the object, None when there is none."""
+
+    def __init__(self, value):
+        super().__init__()
+        self.value = value
+
+    def __call__(self, entity):
+        return self.value(entity)
+
+    def __missing__(self, entity):
+        return None
+
+
 class House:
     """when: 'YYYY-MM-DD HH:MM'; out, room, p23, slope, away and any helper by keyword; broken: entities whose write fails."""
 
@@ -62,10 +76,10 @@ class House:
                 return default
         env = self.env = jinja2.Environment(undefined=jinja2.StrictUndefined)
         env.filters.update(float=to_float, int=lambda v, d=jinja2.Undefined: d if (f := to_float(v, d)) is d else int(f))
-        states_fn = lambda e: self.s.get(e, "unknown")
+        states_fn = self.states = States(lambda e: self.s.get(e, "unknown"))
         states_fn.sensor = Obj(wifi_t_h_temperature=Obj(last_updated=self.now - dt.timedelta(minutes=50), last_reported=self.now - dt.timedelta(minutes=5)))
         states_fn.input_datetime = Obj(heat_pump_last_ha_write=Obj(last_changed=self.now - dt.timedelta(minutes=2)))
-        env.globals.update(states=states_fn, now=lambda: self.now, utcnow=lambda: self.now.astimezone(dt.timezone.utc), timedelta=dt.timedelta, is_state=lambda e, v: states_fn(e) == v,
+        env.globals.update(states=states_fn, now=lambda: self.now, utcnow=lambda: self.now.astimezone(dt.timezone.utc), timedelta=dt.timedelta, as_datetime=dt.datetime.fromisoformat, is_state=lambda e, v: states_fn(e) == v,
                            has_value=lambda e: states_fn(e) not in ("unknown", "unavailable"), state_attr=lambda e, a: {"min": 0, "max": 40}[a])
 
     def render(self, text, v):
@@ -296,13 +310,23 @@ class HeatingCurve(unittest.TestCase):
         self.assertEqual((chosen["data"]["option"], default["data"]["option"]), ("lower", "higher"))
         self.assertEqual(chosen["target"], default["target"])
 
+    def stale(self, ages, replies):
+        h = House(PLAIN)
+        h.s[BUS] = replies
+        for name, age in zip(("electrical_power", "compressor_frequency", "water_inlet"), ages):
+            if age is not None:
+                h.states[f"sensor.heat_pump_{name}_best"] = Obj(last_changed=h.now - dt.timedelta(minutes=age))
+        return h.render(STALE["triggers"][0]["value_template"], {})
+
     def test_the_stale_alarm_is_silent_while_the_bus_answers(self):
         for minutes, replies, fires in ((46, "0", True), (46, "unavailable", True), (46, "9", True), (46, "10", False), (46, "25", False), (44, "0", False)):
-            h = House(PLAIN)
-            h.s[BUS] = replies
-            seen = Obj(last_changed=h.now - dt.timedelta(minutes=minutes))
-            text = STALE["triggers"][0]["value_template"].replace("states[i]", "seen").replace("as_datetime('2000-01-01T00:00:00+00:00')", "long_ago")
-            self.assertEqual(h.render(text, {"seen": seen, "long_ago": h.now - dt.timedelta(days=9999)}), fires, (minutes, replies))
+            self.assertEqual(self.stale([minutes] * 3, replies), fires, (minutes, replies))
+        self.assertEqual(STALE["triggers"][0]["for"], {"minutes": 5})
+
+    def test_one_changing_reading_of_the_three_keeps_the_stale_alarm_silent(self):
+        for ages in ((1, 46, 46), (46, 1, 46), (46, 46, 1)):
+            self.assertEqual(self.stale(ages, "0"), False, ages)
+        self.assertEqual(self.stale((None, 46, 46), "0"), True)
 
     def test_triggers(self):
         t = {x["id"]: x for x in RULE["triggers"]}

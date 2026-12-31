@@ -384,11 +384,10 @@
 - id: heat_pump_alert_stale_data
   alias: "Heat pump: notify when no reading has changed for 45 min"
   description: >
-    Power, compressor frequency and the return temperature all unchanged for 45 min: the Tuya MQ link or the recorder is stalled
-    (at the live edge a stall reads like a steady state). In a normal off period the return falls about 1 K every 3 min, so 45 min of
-    no change does not happen while the pump heats. It does while the pump idles at a steady return: 27 false alarms on 12-20 to 12-22 with the
-    house empty and the bus alive, so the rule is silent while the RS485 bus answers (the threshold of hp_best.jinja; the three readings then
-    come from the bus). Evaluated every minute by the now() in the template.
+    Power, compressor frequency and the return temperature all unchanged for 45 min while the RS485 bus is silent (under the 10 replies a minute
+    of hp_best.jinja): both sources stand still. With the bus alive an unchanged reading is a pump idling at a steady return (27 false alarms on
+    12-20 to 12-22, house empty), and a Tuya stall alone is not reported here. The 5 min outlast the bus's short drops (longest seen 108 s, 12-17
+    to 12-31). Evaluated every minute by the now() in the template.
   initial_state: true
   mode: single
   triggers:
@@ -399,16 +398,17 @@
         {% for i in ids if states[i] is not none and states[i].last_changed > ns.newest %}{% set ns.newest = states[i].last_changed %}{% endfor %}
         {{ (now() - ns.newest).total_seconds() > 2700
            and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute') | float(0) < 10 }}
+      for: {minutes: 5}
   actions:
     - action: script.heat_pump_notify
       data:
         notification_id: "heat_pump_stale_data"
-        title: "Heat pump: no reading has changed for 45 min"
+        title: "Heat pump: no reading has changed for 45 min and the bus is silent"
         message: >
           Power {{ states('sensor.heat_pump_electrical_power_best') }} W, {{ states('sensor.heat_pump_compressor_frequency_best') }} Hz,
           return {{ states('sensor.heat_pump_water_inlet_best') }} °C, all unchanged since
-          {{ states.sensor.heat_pump_water_inlet_best.last_changed.astimezone().strftime('%H:%M') }}. Check the log for "attached to tuya MQ"
-          and the recorder; the figures at the live edge are not final.
+          {{ states.sensor.heat_pump_water_inlet_best.last_changed.astimezone().strftime('%H:%M') }}. Check the RS485 sniffer's power and link,
+          and the log for "attached to tuya MQ"; the figures at the live edge are not final.
 
 - id: heat_pump_tariff_block
   alias: "Heat pump: EPBiH tariff block"

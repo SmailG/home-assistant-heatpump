@@ -675,7 +675,7 @@ def cmd_window(rows, T, onsets):
 
 
 # ---------- tariff ----------
-# EPBiH households, two-tariff meter, winter clock time (epbih.ba "Tarifni modeli", read 2026-12-15): the lower tariff runs 13-16 and 22-07
+# EPBiH households, two-tariff meter, fixed CET all year (epbih.ba "Tarifni modeli", read 2026-12-15): the lower tariff runs 13-16 and 22-07
 # Monday to Saturday and all day Sunday. Prices: the 2025-09-01 price list's green block, 19.88 / 9.94 feninga per kWh, single rate 15.90
 # (znamjato.com reading of the list, 2026-03-30), all excluding VAT and the renewables fee. Owner confirmed the meter and the utility 2026-12-15.
 TARIFF_LOW_HOURS = ((13, 16), (22, 24), (0, 7))
@@ -753,7 +753,7 @@ def cmd_tariff(rows):
     print("# COP = heat / electricity of the block, off periods and defrosts included, heat from the board's own figure (Tuya; reads lower since firmware 2.2.0, 12-14: compare on one side of it); feninga/kWh heat = the two-rate cost over the heat: the judge of a"
           " tariff shift on days of like outside temperature, read with the total cost and the room: heating more than needed in the lower block lowers it too")
     print("# electricity from the pump's own W reading on the 30 s grid (standby and the base-plate heater included; an externally fed backup heater is not);"
-          " blocks by the EPBiH household winter clock (lower 13-16, 22-07 Mon-Sat, all Sunday); prices excl. VAT and the renewables fee;"
+          " blocks by the EPBiH household tariff in CET (lower 13-16, 22-07 Mon-Sat, all Sunday); prices excl. VAT and the renewables fee;"
           " the first and last day cover only the window's part of them")
 
 
