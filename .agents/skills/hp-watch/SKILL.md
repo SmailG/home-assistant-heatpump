@@ -14,7 +14,7 @@ recorded failure (findings 12-08 09:50, 11:10; `.claude/rules/watchers-arming.md
 1. **Name the failure path of THIS change** that the bound alone stops, in the change's direction. A closing valve step raises the
    discharge margin, so "discharge − outlet < 5 K" could only fire on the baseline (it did: 121 episodes in 107 starts). No path, no bound.
 2. **Windows** (after a defrost onset superheat reads 23–36 K, margin 2 K, valve 450–550, also at 0 Hz; after a start the margin is 0–4 K):
-   discharge and superheat need the compressor on and are blind for 20 min after a defrost onset; the standby-park bound acts 2 to 8 min after a start; the fault code always acts, the defrost count on every minute that can be judged; the discharge − outlet margin is also blind for 20 min after a start. A sun-heated probe (the old position, until 12-08 12:54; the shaded position is not yet characterised) drives the P14 defrost rule: an onsets bound must not count daytime defrosts at a
+   discharge and superheat need the compressor on and are blind for 20 min after a defrost onset; the standby-park bound acts 2 to 8 min after a start; the fault code always acts, the defrost count on every minute that can be judged; the discharge − outlet margin is also blind for 20 min after a start. A sun-heated probe (the old position, until 12-08 12:54; the shaded position reads right in sun, 12-31) drives the P14 defrost rule: an onsets bound must not count daytime defrosts at a
    probe reading above the band under test.
 3. **Two consecutive reads** for a value bound; the fault code acts on one.
 

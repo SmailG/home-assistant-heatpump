@@ -35,7 +35,7 @@ Each line is a mistake made and corrected in this project (findings 12-07 17:58 
   `window` beside it (heat per degree moves too); against other systems → `tools/hpm_compare.py match`, the whole table. No command fits → write one, not a scratch script
   (12-28: water at 7 °C outside, the gap in percent and the degree-day proof were one-offs or memory, and each was corrected).
 - **One window is not a verdict.** The spread within one setting equals the spread between
-  settings. A judgement needs alternating nights, and read a sunny day with the probe in mind (at its old position, until 12-08 12:54, it read 8–13 K high with the fan off; the shaded position is not yet characterised; the owner reseated the probe about 18:25 on 12-08).
+  settings. A judgement needs alternating nights, and read a sunny day with the probe in mind (at its old position, until 12-08 12:54, it read 8–13 K high with the fan off; the shaded position reads right in sun, 12-31; the owner reseated the probe about 18:25 on 12-08).
 
 ## Causes and mechanisms
 

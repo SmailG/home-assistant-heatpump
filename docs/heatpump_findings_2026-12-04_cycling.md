@@ -5770,3 +5770,57 @@ No pump write. The 16:34 entry called half of the fall in electricity per degree
 - **One-offs, not reproduced by a subcommand** (16:27 said all were): the raw-frame correlations, the +55 W regression at the floor, the before / after 2.2.0 split of the power ratio (run `instruments` on each side), the pump on / off steps, and the compressor figures of point 5, which assume condensing at 47 °C, 120 W of auxiliaries and 90 % of the rest into the gas.
 - "Measured, not computed" for the power says more than the check shows: it shows the power is not volts x amps x a constant.
 - The gap over the four days checked is 0 to 21 % (16:41); in/out compensation too large would make our COP higher, an under-read circulation pump lower.
+
+### 2026-12-31 03:50: dated checks and the first three weekdays of the heating curve (owner 03:33: "do any dated and pending checks and analyse the heat pumps operation in detail"); no pump write
+
+**State.** Shadow against 12-29 16:32: only DP 118[12] (P23, the curve). Odroid up since 12-29 05:00:43, no watcher, no alert since 12-27 08:00 (`script.heat_pump_notify`; `alerts` replay 0 fires in all three rules). Superheat at the valve limit never under 1.5 K on 14 bus-live spans, 231 min, probe down to -1.5 (`eevfloor`).
+
+**1. Standby valve position (A42) at 350: the baseline night.** 12-29 20:00 to 12-30 12:00, two defrosts (03:11, 06:38), `offdecay --probe -8 2`, thaw minutes by stop after the defrost, probe C in brackets:
+
+| stop | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| 350, from 12-30 03:57 | 3.5 (0.5) | 4.0 (0.0) | 4.5 (0.0) | defrost | | |
+| 350, from 12-30 07:00 | 4.5 (0.0) | 5.5 (0.0) | 6.0 (0.0) | 4.0 (2.0) | | |
+| 80, from 12-27 07:23 | 5.0 (1.0) | 5.5 (1.0) | 7.0 (1.0) | 7.0 (1.0) | 7.5 (2.0) | 7.0 (2.0) |
+
+- The 12-27 16:09 prediction "80 was the cause" said 4.0 to 6.0 min at 350: met (one stop at 3.5), in colder air than the night at 80. Te - ambient 3.0 to 3.2 K at minutes 3 to 15 against 2.6 at 80: no fall.
+- Limit: the water after a stop was 1 to 3 K warmer than on 12-27 (new curve) and the runs about 40 min instead of 23, so this is not a clean pair. It leaves no question that would justify a night at 80. **Closed: 350 stays.**
+
+**2. Tariff.** `tariff`, now with heat, COP and price per kWh of heat. 12-24 to 12-26 is the old curve at nearly the same outside temperature:
+
+| | 12-24 to 12-26 | 12-28 to 12-30 |
+|---|---|---|
+| Probe mean C (`window`) | 6.2 | 5.9 |
+| Lower-tariff share of electricity | 51 % | 68 % |
+| Electricity / heat, all hours | 0.367 | 0.400 (+9 %) |
+| COP, all hours | 2.73 | 2.50 |
+| Water outlet while running C | 42.7 | 44.1 |
+| Of ideal | 0.482 | 0.466 |
+| Cost, KM, 3 days | 11.57 | 11.44 |
+| Feninga per kWh of heat | 5.42 | 5.25 (-3 %) |
+| Starts/h | 1.44 | 1.36 |
+
+- The share beats the estimate of 61 % (12-25 09:46).
+- The 9 % is not all the curve's: the hourly probe means ran from -0.5 to 12.5 C with 13 hours under 2 C, against 4.1 to 10.8 C and none (`room`); the house was also still warming after Away on 12-24 (room from 23.1). How much each took is not separated. Bounds on the saving, cost at the old 51 % share against the cost paid: 0.13 KM a weekday if all of the 9 % is the curve's, 0.48 if none is.
+- By outside band from minute 10 of a run (`running`, against 12-23 22:00 to 12-27 08:00) COP is 4 to 9 % lower between 0 and 8 C at 1 to 3 K warmer outlet water. 76 % of the run minutes past minute 10 now start in a lower block, at + 2 K of water, against 54 % (`runs`, by the run's start; a one-off count).
+
+**3. Room.** 24.2 / 24.3 / 24.3 at 07:00 and 23.9 / 23.9 / 23.6 at 22:00 on 12-28, 12-29, 12-30: 0.3 / 0.4 / 0.7 K lower (predicted 0.2 to 0.4). Lowest hourly mean 23.5 (12-29 13:00, 12-30 13:00 and 19:00), on the limit of "under 23.5: lower the shift first", not under it. Nothing changed before the five weekdays are complete (01-01, judge from 01-02).
+
+**4. The cold night in detail.** 12-29 22:00 to 12-30 07:00, probe mean 0.4: COP 2.19, outlet 47.7, of ideal 0.464, 1.22 starts/h, runs 30 to 64 min but one (16 min after a defrost), 2 defrosts at 0.4 kWh each. Against 12-12 20:00 to 12-13 08:00 (-1.2 C, outlet 46.4, of ideal 0.444, COP 2.09) and 12-17 20:00 to 12-18 08:00 (1.1 C, 45.3, 0.465, COP 2.27): the low COP is the lift, not a loss of efficiency.
+
+**5. Boost speed 45 (R08) against 50.** The two nights above of like ideal COP (4.82 now, 4.79 on 12-12/13): electricity / heat while running 0.456 against 0.485, starts/h 1.22 against 1.08. One night each, and the 12-14 firmware lies between, so no size is claimed; nothing points to a revert. **Keep 45.**
+
+**6. Two failed P23 writes.** Both corrected by a later run:
+
+| Time | Log | Effect |
+|---|---|---|
+| 12-28 10:30 | "reads 27 after writing 28" after two attempts | 1 step for one hour |
+| 12-30 22:00 | "1010 token invalid" on the read before the write | P23 stayed 29 until 22:30 (35), the first half hour of the lower tariff |
+
+- The client kept a cached token until its stated end and did not ask for a new one when Tuya refused it. Why Tuya refused it early: unchecked. Fix on branch `token-retry` (a new token and one repeat on 1010 / 1011 / 1012), not deployed.
+
+**7. Turn of the year.** `daily` and `tariff` had the year 2026 written in: from 01-01 `daily` would have looked for its rows a year back and `tariff` printed the wrong weekday (the block split itself was right). Fixed with cases across 12-31 / 01-01. In Home Assistant the monthly meters reset themselves and the one-off history load is off.
+
+**8. Tariff hours, from the regulator's decision** (FERK 07-13-2-471-2/24, art. 7; EPBiH "Tarifni modeli" says the same): only Sunday is lower all day, no public holiday is named, so 1 January is an ordinary Friday for the rule. **In summer time the lower blocks are 14 to 17 and 23 to 8**, the same hours of the sun as in winter: the rule and the meters run on local winter hours and would be one hour early from 2027-03-28.
+
+**9. Others.** Probe in sun: 12-29 13:00 to 15:00 and 12-30 13:00 to 14:00 it read 0.3 to 0.9 K under the weather service, so the shaded place does not heat up (old place: 8 to 13 K high). Reboot of 12-29 05:00: the compressor had stopped by itself at 04:58:40, so a reboot inside a run is still unseen. The Gree adapter dropped out several times a day, back each time. Pump electricity 12-02 03:24 to 12-31 03:38: 983 kWh.

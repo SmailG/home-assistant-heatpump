@@ -50,8 +50,8 @@ Applies to every session: a report is written in the chat, not in a file, so thi
   HA `weather.home`). Onset correlation is not cause: the 12-07 defrosts looked like weather (findings 12-07 15:40) and were the P14 rule on a
   sun-warmed probe (12-07 17:00).
 - **The ambient probe moved to the shaded intake side at 12-08 12:54.** Every probe-binned figure (band at start, defrost entries, curve
-  target, boost pairing by probe) changes its input there: compare across the move only with that stated, and treat a sunny day with the new
-  position as uncharacterised. The owner reseated the probe again about 18:25 (statement 18:26, findings 18:30): rows around then may be handling.
+  target, boost pairing by probe) changes its input there: compare across the move only with that stated, and in sun the new
+  position reads right (0.3 to 0.9 K under the weather service, 12-29 and 12-30; findings 12-31). The owner reseated the probe again about 18:25 (statement 18:26, findings 18:30): rows around then may be handling.
 
 ## Reports
 
