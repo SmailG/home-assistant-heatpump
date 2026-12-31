@@ -27,6 +27,9 @@ Applies to every session: a write goes out through `ssh`, not through a file edi
 
 ## Checking a write
 
+- **"reads X after writing Y" says what Tuya holds, not what the pump holds:** Tuya can lose the pump's report (12-31 09:30: Tuya 27, pump 29). Read the pump's own registers on
+  the bus before calling a write lost (listening only; P23 is 0x00CE, the other addresses are in the Modbus map):
+  `cd docs && timeout 40 esphome logs heatpump_rs485_sniffer.yaml --device hp-rs485-sniffer.local > LOG 2>&1; python3 -I ../tools/sniffer_trace.py --params LOG`
 - **Every write is followed by a whole-set diff** (owner rule, 2026-12-04 22:30). `tools/param_write.py` snapshots all parameter groups (DP 118-124, 126) before and after
   and prints every index that moved outside the target as `SIDE EFFECTS`. A write made any other way (the display, the app) is followed by
   `bash tools/shadow_snapshot.sh`, which saves every group to `logs/shadow/` and diffs it index by index against the previous snapshot. A side effect is reported before anything else is written.

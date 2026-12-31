@@ -46,7 +46,7 @@ Tool work on data already on disk unless a line says otherwise.
 - Whether a backup heater is fitted at all (terminal 2 at the unit; its output comes on in every defrost): reference doc § Open (findings 12-28 04:33).
 - Probe swing of 12-31 05:52 to 06:53 (it read 6, 10, then 5 °C while the weather service held 7.1 to 7.2; one start opened at 300), cause unchecked: reference doc § Open; findings 12-31 08:59. Smoothing it before the heating curve reads it was suggested and withdrawn the same day: replayed, it gains nothing (findings, entry on the probe swings).
 - Outdoor-temperature mode switch (Power below −9 °C): it has never run, the coldest probe reading on record is −7.0 °C, so its write is unverified. Read `home-assistant.log` and the mode after the first night under −9 °C.
-- A P23 write that did not land ("reads 27 after writing 28", 12-28 10:30, after two attempts; right again an hour later): cause unchecked, once so far (findings 12-31 03:50).
+- **P23 writes that arrive but are not confirmed** (12-31 09:30 proven on the bus, 12-28 10:30 not provable): Tuya loses the pump's report, Home Assistant keeps the old value, repeats the same write with an error every half hour and would skip a return to the old value. Candidate, owner's decision: the sniffer publishes the pump's own P23 (register 0x00CE, polled by the display every 2.4 s) and Home Assistant confirms with it, Tuya as fallback. Findings 12-31, the two entries on these writes.
 - Tuya access-token refusal: the retry is live since 12-31 06:38 but untested against a real early refusal; the warning "Tuya refused the access token" in `home-assistant.log`, followed or not by a failed write, will show it (findings 12-31 06:42).
 
 ## Repo and tooling
