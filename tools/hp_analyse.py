@@ -69,6 +69,13 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
   tools/hp_analyse.py offdecay FROM TO [--probe LO HI]  Te, coil, liquid line and outlet at fixed minutes after each stop, by the valve's standby park (A42); then per stop the minutes until the coil leaves 0 C
   tools/hp_analyse.py room     FROM TO        hourly means (recorder statistics table) of the room, the ambient probe, the curve target and the water inlet
   tools/hp_analyse.py weather  FROM TO        hourly means of weather.home's recorded conditions (temperature, humidity, dew point, wind; modal condition)
+  tools/hp_analyse.py rows     ENTITY[,ENTITY...] FROM TO [--last]
+                                             the recorder's state rows of any entity (full ids; % = any run of characters) as time | entity | state |
+                                             user, time ordered, unfiltered (text, unknown and unavailable states included, nothing dropped): the rows
+                                             with FROM <= time < TO, plus per entity the value in force at FROM (marked). `user` = the change carries a
+                                             Home Assistant user (context_user_id_bin), '-' otherwise. --last: only the newest row before TO per entity,
+                                             with its age at the earlier of TO and now. An entity or pattern that matches nothing in the recorder ends
+                                             the command with its name and exit 1; an entity without a row before TO is named under the table.
   tools/hp_analyse.py aux      FROM TO        non-zero aux_eev recorder rows split by compressor on / off: first and last time, range, discharge at the rows
   tools/hp_analyse.py alerts   FROM TO        replay of the deployed HA notification rules (wet suction: superheat below 1 K; open valve; discharge collapse: discharge
                                              - outlet below 3 K and variants) on the raw recorder rows with HA's `for:` semantics (continuous truth,
@@ -115,7 +122,7 @@ Ideal cycle (`cycle`, and `ideal` / `of ideal` in `window`; maths and assumption
                  or curve change on the room side
   room           hourly mean of the recorder's long-term statistics (statistics joined to statistics_meta on statistic_id), the hour in progress has no row
 """
-import bisect, contextlib, csv, datetime as dt, io, hashlib, math, os, pathlib, re, statistics as st, subprocess, sys
+import bisect, contextlib, csv, datetime as dt, fnmatch, io, hashlib, math, os, pathlib, re, statistics as st, subprocess, sys, time
 from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # python3 -I leaves the script's own directory off sys.path
@@ -1616,6 +1623,79 @@ def cmd_degreeday(a, b):
     hp_instruments.print_degreeday(*hp_instruments.degree_days(energy, rooms, outside, lambda h: cet(h, "%m-%d")), list(outside))
 
 
+# ---------- rows ----------
+ROW_ENTITY = re.compile(r"[a-z0-9_.%]+")
+
+
+def row_patterns(arg):
+    """The comma list of `rows`. Anything outside [a-z0-9_.%] is refused, so no item can leave its SQL string."""
+    patterns = arg.split(",")
+    bad = [p for p in patterns if not ROW_ENTITY.fullmatch(p)]
+    if bad:
+        sys.exit(f"ERROR: not an entity id or % pattern (only a-z 0-9 _ . %): {bad}")
+    return patterns
+
+
+def row_match(pattern):
+    """SQL test of m.entity_id: equality, or GLOB for a wildcard (LIKE would read every _ as a wildcard too)."""
+    return f"m.entity_id glob '{pattern.replace('%', '*')}'" if "%" in pattern else f"m.entity_id = '{pattern}'"
+
+
+def rows_query(patterns, a, b):
+    """One query: the matching entity ids (tag E), then their rows in [a, b) and each one's last row before a (tag R). The state comes last
+    so that a '|' in it shifts no column; its line breaks become spaces."""
+    where = "(" + " or ".join(row_match(p) for p in patterns) + ")"
+    cols = "'R', m.entity_id, s.last_updated_ts, s.context_user_id_bin is not null, replace(replace(s.state, char(10), char(32)), char(13), char(32))"
+    return (f"select 'E', m.entity_id, 0, 0, '' from states_meta m where {where} "
+            f"union all select {cols} from states s join states_meta m on m.metadata_id = s.metadata_id "
+            f"where {where} and s.last_updated_ts >= {a} and s.last_updated_ts < {b} "
+            f"union all select {cols} from states_meta m join states s on s.state_id = (select s2.state_id from states s2 "
+            f"where s2.metadata_id = m.metadata_id and s2.last_updated_ts < {a} order by s2.last_updated_ts desc limit 1) "
+            f"where {where} order by 3, 2")
+
+
+def parse_rows(text):
+    """(entity ids that exist, [(ts, entity, from a user, state)])"""
+    ids, rows = [], []
+    for line in text.splitlines():
+        p = line.split("|", 4)
+        if len(p) != 5:
+            continue
+        if p[0] == "E":
+            ids.append(p[1])
+        elif p[0] == "R":
+            rows.append((float(p[2]), p[1], p[3] == "1", p[4]))
+    return ids, rows
+
+
+def age_text(seconds):
+    m, s = divmod(int(seconds), 60)
+    h, m = divmod(m, 60)
+    return f"{h} h {m:02d} min {s:02d} s"
+
+
+def cmd_rows(patterns, a, b, last_only, now):
+    ids, rows = parse_rows(recorder(rows_query(patterns, a, b)))
+    missing = [p for p in patterns if not any(fnmatch.fnmatchcase(i, p.replace("%", "*")) for i in ids)]
+    if missing:
+        sys.exit(f"ERROR: no such entity in the recorder: {', '.join(missing)}")
+    if last_only:
+        rows = list({r[1]: r for r in rows}.values())  # time ordered: the last one per entity wins
+        rows.sort()
+    at = min(b, now)
+    print("time (CET)          | entity | state | user")
+    for t, entity, user, state in rows:
+        tail = " (in force at FROM)" if t < a else ""
+        if last_only:
+            tail += f" | age {age_text(at - t)}"
+        print(f"{cet(t, '%Y-%m-%d %H:%M:%S')} | {entity} | {state} | {'user' if user else '-'}{tail}")
+    empty = sorted(set(ids) - {r[1] for r in rows})
+    if empty:
+        print(f"# no row before TO: {', '.join(empty)}")
+    print(f"# {len(rows)} rows, {len(ids)} entities, {cet(a, '%Y-%m-%d %H:%M:%S')}..{cet(b, '%Y-%m-%d %H:%M:%S')} CET"
+          + (f"; age at {cet(at, '%Y-%m-%d %H:%M:%S')}" if last_only else ""))
+
+
 def cmd_weather(a, b):
     sel = ", ".join(f'json_extract(a.shared_attrs, \\"$.{k}\\")' for k in WEATHER_ATTRS)
     text = recorder(f'select s.last_updated_ts, s.state, {sel} from states s join states_meta m on s.metadata_id=m.metadata_id '
@@ -2741,6 +2821,7 @@ def selftest():
     selftest_eevfloor(chk)
     selftest_aux_hourly(chk)
     selftest_weather(chk)
+    selftest_rows(chk)
     hp_instruments.selftest(chk, off_periods, runs)
     selftest_instrument_commands(chk)
     selftest_main(chk)
@@ -2940,6 +3021,64 @@ def captured(fn, *args):
     with contextlib.redirect_stdout(buf):
         fn(*args)
     return buf.getvalue()
+
+
+def stub_ssh_db(tmp, sql):
+    """A recorder database made from `sql` and an `ssh` that runs its command here: recorder() then runs the real query and shell quoting."""
+    db = pathlib.Path(tmp) / "rec.db"
+    subprocess.run(["sqlite3", str(db)], input=sql, text=True, check=True)
+    ssh = pathlib.Path(tmp) / "ssh"
+    ssh.write_text('#!/bin/bash\nexec bash -c "${@: -1}"\n')
+    ssh.chmod(0o755)
+    return db
+
+
+def selftest_rows(chk):
+    global DB
+    import tempfile
+    a, b = ts("2026-12-03 00:00"), ts("2026-12-03 01:00")
+    meta = ["sensor.a_b", "sensor.aXb", "sensor.a_late", "automation.x_y"]
+    #        entity, ts, state, user
+    data = [(0, a - 7200, "1", None), (0, a - 60, "2", None), (0, a, "3", "x'01'"), (0, a + 90, "unavailable", None), (0, b, "9", None),
+            (1, a + 5, "77", None), (2, b + 5, "5", None), (3, a + 30, "on|y' || char(10) || 'z", None)]
+    sql = "create table states_meta(metadata_id integer, entity_id text); create table states(state_id integer, metadata_id integer, state text, last_updated_ts real, context_user_id_bin blob);"
+    sql += "".join(f"insert into states_meta values({i}, '{e}');" for i, e in enumerate(meta))
+    sql += "".join(f"insert into states values({n}, {m}, '{v}', {t}, {u or 'null'});" for n, (m, t, v, u) in enumerate(data))
+    old_db, old_path = DB, os.environ["PATH"]
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            DB = str(stub_ssh_db(tmp, sql))
+            os.environ["PATH"] = f"{tmp}{os.pathsep}{old_path}"
+            span = ["2026-12-03 00:00", "2026-12-03 01:00"]
+            out, err = run_main(["rows", "sensor.a_b,automation.%"] + span)
+            lines = out.splitlines()
+            chk("rows: the value in force, then [FROM, TO) in time order, user marked, a text state with | and a line break on one line", err is None and lines[1:5] == [
+                "2026-12-02 23:59:00 | sensor.a_b | 2 | - (in force at FROM)", "2026-12-03 00:00:00 | sensor.a_b | 3 | user",
+                "2026-12-03 00:00:30 | automation.x_y | on|y z | -", "2026-12-03 00:01:30 | sensor.a_b | unavailable | -"] and lines[5].startswith("# 4 rows, 2 entities"))
+            out, err = run_main(["rows", "sensor.a_%"] + span)
+            chk("rows: _ is literal in a wildcard, an entity without a row before TO is named", err is None and "sensor.aXb" not in out
+                and "# no row before TO: sensor.a_late" in out and "3 rows, 2 entities" in out)
+            out, err = run_main(["rows", "sensor.a_b,sensor.a_c,light.%"] + span)
+            chk("rows: every entity that does not exist is named, nothing else printed", out == "" and err == "ERROR: no such entity in the recorder: sensor.a_c, light.%")
+            out = captured(cmd_rows, ["sensor.a%"], a, b, True, a + 3690)
+            chk("rows --last: the newest row before TO per entity, aged at TO when now is later", [l for l in out.splitlines() if l.startswith("2026")] == [
+                "2026-12-03 00:00:05 | sensor.aXb | 77 | - | age 0 h 59 min 55 s", "2026-12-03 00:01:30 | sensor.a_b | unavailable | - | age 0 h 58 min 30 s"])
+            out = captured(cmd_rows, ["sensor.a_b"], a + 600, b, True, a + 700)
+            chk("rows --last: aged at now before TO, and marked when it is older than FROM", "unavailable | - (in force at FROM) | age 0 h 10 min 10 s" in out)
+            out, err = run_main(["rows", "sensor.a_b"] + span + ["--last"])
+            chk("rows: --last through main", err is None and out.count("| age ") == 1)
+        finally:
+            DB, os.environ["PATH"] = old_db, old_path
+    bad = ['sensor.a"', "sensor.$x", "sensor.`x`", "sensor.a;", "sensor. a", "sensor.A", "sensor.a,", "sensor.a\n", "sensor.a'"]
+    refused = []
+    for x in bad:
+        try:
+            row_patterns(x)
+        except SystemExit:
+            refused.append(x)
+    chk("rows: every character outside a-z 0-9 _ . % is refused", refused == bad and row_patterns("sensor.a_1,automation.%") == ["sensor.a_1", "automation.%"])
+    chk("rows: a missing argument and a reversed window exit before any pull", run_main(["rows", "sensor.a_b", "2026-12-03 00:00"])[1].startswith("need ENTITY")
+        and "TO must be after FROM" in run_main(["rows", "sensor.a_b", "2026-12-03 01:00", "2026-12-03 00:00"])[1])
 
 
 def selftest_weather(chk):
@@ -3407,6 +3546,14 @@ def main():
         sys.exit(0 if selftest() else 1)
     if cmd == "live-controls":
         return live_controls(cache)
+    if cmd == "rows":
+        pos = [x for x in args[1:] if x != "--last"]
+        if len(pos) != 3:
+            sys.exit('need ENTITY[,ENTITY...] FROM TO [--last]  (CET "YYYY-MM-DD HH:MM")')
+        patterns, a, b = row_patterns(pos[0]), ts(pos[1]), ts(pos[2])
+        if b <= a:
+            sys.exit(f"TO must be after FROM ({pos[1]} .. {pos[2]})")
+        return cmd_rows(patterns, a, b, "--last" in args, time.time())
     if len(args) < 3:
         sys.exit("need FROM TO (CET 'YYYY-MM-DD HH:MM')")
     a, b = ts(args[1]), ts(args[2])
