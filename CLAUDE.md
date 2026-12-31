@@ -78,8 +78,8 @@ Data path, `config/custom_components/pw_heatpump/`:
    the recorder since 12-11 08:29. Two readings are merged only when `hp_analyse.py pairs` says `same`.
    `heatpump_automations.yaml` (included as `automation heatpump:`) holds the alerts (fault, short cycling, DP 1 off, a parameter changed outside HA, no
    reading for 45 min while the RS485 bus is silent too, the heating curve unable to run, wet suction, discharge collapse, open valve, the parameter watcher's messages by webhook), the outdoor-temperature mode switch
-   (Power below −9 °C), the heating curve (P23 from weather, tariff, room and Away) and the EPBiH tariff meters. Every alert goes through `script.heat_pump_notify` (persistent + `notify.notify`; no
-   companion app is registered, so only the persistent half reaches anyone). The startup warning "Source sensor sensor.heat_pump_electricity_total has
+   (Power below −9 °C), the heating curve (P23 from weather, tariff, room and Away) and the EPBiH tariff meters. Every alert goes through `script.heat_pump_notify` (persistent + `notify.notify`, which
+   reaches the owner's iPhone through the companion app since 12-31, confirmed by the owner). The startup warning "Source sensor sensor.heat_pump_electricity_total has
    no unit of measurement" is cosmetic. A change is judged with `hp_analyse.py window` / `cycle` at matched probe; `sensor.heat_pump_electricity_per_degree_day_weather` also moves with the heat the house takes per degree (12-29).
 5. **Dashboard.** `heatpump_dashboard.yaml` (YAML-mode Lovelace; views Overview, Charts, Settings: a new control goes to Settings unless it is changed day to day) plus the custom card `www/hp-compare/` (uPlot, per-user state via
    `frontend/set_user_data`), loaded as a resource in `configuration.yaml`.

@@ -26,14 +26,12 @@ Tool work on data already on disk unless a line says otherwise.
 - Defrost difference (P14) 7 was to follow two nights' figures at 6: no verdict on them is on record (the defrost cost column it also waited for exists since 12-13, findings 12-13 22:19); valve period (A01) 20 s and the opening steps on alternating nights (A01 30 s showed no effect either way, findings 12-10 16:44, 17:06): `docs/heatpump_potential_optimisations.md` items 16, F6.
 
 - **Base-plate heating cable, cyclic timer (owner 12-27 22:29):** no relay was decided 12-27 16:11 (owner 16:07 "make decisions yourself"); open is a 5 min on / 5 min off timer in series under the board's own output. Safe in principle (it heats in stops and runs alike), saves at best about half of the cable's about 2.8 kWh in the 10.9 days to 12-27; the session advised skipping it (12-27 22:33); no device chosen. Tracker item 27; findings 12-27 16:11, 22:17, 22:33.
-- **Install the Home Assistant companion app** so `notify.notify` exists: until then the alerts (DP 1 off, external parameter change, stale data, the parameter watcher put a value back) reach only the persistent-notification pane (`CLAUDE.md` § Architecture).
 
 - **The gap to like systems (about 5 to 20 %, size not fixed; 0 to 21 % over every day and variant, findings 12-29 16:37): no fault shown.** Our flow figure is the circulation pump's own estimate, about ± 10 to 20 % by pump makers' data, as large as the gap (findings 12-29 16:27). A firm answer needs a heat meter with its own paired temperature sensors and the high-side pressure on one visit (tracker items 5, 15); the session recommended not paying for it on this evidence (reply 12-28 16:28). Is the pump under warranty, and is there an installer (asked 12-27 22:33 and 12-28 03:12, not answered)? An installer can also say whether a backup heater hangs on terminal 2.
 
 ## Owner actions
 
 - **Change the Odroid SSH password** (`ssh -t odroid passwd`; asked 12-26).
-- **December's electricity total:** send it when the bill arrives, to compare with the pump's own kWh; free and the first check of the gap to like systems (findings 12-28 16:23).
 - **Gree indoor adapter drops off the home network:** offline on 12-25 from 12:22 (still so at 13:00) and again in the night after (read again since 12-26 03:55); cause unchecked (power or Wi-Fi at the unit). Times as read in the sessions of 12-25 and 12-26. Since then it drops out several times a day and comes back (findings 12-31 03:50).
 
 ## Judgements waiting for data
@@ -47,6 +45,7 @@ Tool work on data already on disk unless a line says otherwise.
 - Probe swing of 12-31 05:52 to 06:53 (it read 6, 10, then 5 °C while the weather service held 7.1 to 7.2; one start opened at 300), cause unchecked: reference doc § Open; findings 12-31 08:59. Smoothing it before the heating curve reads it was suggested and withdrawn the same day: replayed, it gains nothing (findings, entry on the probe swings).
 - Outdoor-temperature mode switch (Power below −9 °C): it has never run, the coldest probe reading on record is −7.0 °C, so its write is unverified. Read `home-assistant.log` and the mode after the first night under −9 °C.
 - **P23 writes that arrive but are not confirmed** (12-31 09:30 proven on the bus, 12-28 10:30 not provable): Tuya lost one report of the pump, Home Assistant kept the old value until the next different one (11:30), repeated the same write with an error at 10:30 and would have skipped a return to the old value. The writes of 11:30, 12:30 and 13:00 were confirmed, the last one on the bus too, so the path works and this is rare. Owner 12-31 14:03: not now, only if it happens again: the sniffer publishes the pump's own P23 (register 0x00CE, polled by the display every 2.4 s) and Home Assistant confirms with it, Tuya as fallback. Findings 12-31, the two entries on these writes.
+- **Price the pump at the red block with the next config change:** 20.63 / 10.31 feninga in place of the green 19.88 / 9.94, in `hp_analyse.py` (`TARIFF_KM_PER_KWH`) and the cost sensor in `configuration.yaml`; the December bill is 1180 kWh into red, so our costs read about 4 % low (findings 12-31, the bill). The single rate becomes 16.50.
 - Tuya access-token refusal: the retry is live since 12-31 06:38 but untested against a real early refusal; the warning "Tuya refused the access token" in `home-assistant.log`, followed or not by a failed write, will show it (findings 12-31 06:42).
 
 ## Repo and tooling

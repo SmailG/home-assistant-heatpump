@@ -5932,3 +5932,20 @@ Deployed 14:03 to 14:07 (backup 20261231_140335; `configuration.yaml`, `heatpump
 Read back 14:07: 0 warnings outside the Gree adapter (it failed once at the start and was back at 14:06:19), both tariff selects "lower", every heat-pump automation on, P23 40, bus readings live.
 First boundary runs under it: 16:00 and 22:00. The owner also settled: Home Assistant update to 2026.12.4 as its own change (yes), the pump's own P23 from the sniffer (not now, only if a report is lost again),
 alerts on the phone (yes), and pushing without a question (documents when committed, code once its independent review passed; pump writes keep their own go).
+
+### 2026-12-31 14:25: the December electricity bill against the pump's own reading
+
+Owner sent the bill (period 28.11. to 29.12., 32 days, read on 29.12.). Pump: `hp_analyse.py tariff "2026-12-02 00:00" "2026-12-29 23:59"` (the record starts 12-02 about 03:00).
+
+| | Higher tariff | Lower tariff | Total | Lower share |
+|---|---|---|---|---|
+| Household meter, 32 days | 960 kWh | 1287 kWh | 2247 kWh | 57 % |
+| Pump, 12-02 to 12-29 | 381 kWh | 569 kWh | 949 kWh | 60 % |
+
+Four days (11-28 to 12-01) are missing from our record. At 30 to 65 kWh a day (the span of ordinary days in the record) the pump took about 1070 to 1210 kWh, 48 to 54 % of the bill, which leaves
+1040 to 1180 kWh, 32 to 37 kWh a day, for everything else. November left 36.5 a day (1899 less the pump's 804), the non-heating months 30 to 31. So two bills say the same: the pump's electricity reading
+does not run high; the 2 to 7 kWh a day over the non-heating months is winter use of the house, a reading that is somewhat low, or both. The bill cannot tell these apart.
+
+**Tariff hours confirmed on the bill:** lower tariff Monday to Saturday 13 to 16 and 22 to 7, all Sunday. **Price blocks:** green to 374 kWh and blue to 1067 kWh for 32 days (350 and 1000 per 30 days), red above.
+The house is 1180 kWh into red, so what the pump saves or adds is priced at red: 20.63 / 10.31 feninga (price list of 2025-09-01 as read on znamjato.com, euronews.ba gives the same), against the green 19.88 / 9.94
+that `tariff` and the cost sensor use. Our cost figures are therefore about 4 % low for the pump; the comparisons between settings and tariff blocks do not move, both rates rise alike.
