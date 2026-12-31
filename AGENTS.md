@@ -106,12 +106,17 @@ bash tools/hp_deploy.sh config            # or: config config/<file> ...
 bash tools/hp_deploy.sh tools
 bash tools/hp_deploy.sh rollback <STAMP>
 ssh odroid 'tail -50 /srv/nvme/docker-apps/homeassistant/config/home-assistant.log'   # the previous run's log is .log.1
+# After a restart, reboot, deploy or scheduled run (read-only): host, recorder, log, heating rule, alerts, watcher, disk, config. Exit 0 fine, 1 look at it, 2 could not read
+bash tools/hp_health.sh            # or: bash tools/hp_health.sh "2026-12-31 05:05"
 # A changed compose.yml: copy it to the Odroid by hand (hp_deploy leaves it out, and a sync before that overwrites the edit), then `docker compose up -d --no-deps --pull never homeassistant` instead (keeps the image); keep `stop_grace_period: 60s`: a stop
 # takes about 14 s and Docker's default 10 s loses the saved states (12-25).
 
 # Every operating figure comes from this tool; FROM/TO in CET ("YYYY-MM-DD HH:MM"), flags AFTER them. What each subcommand prints: docs/hp_analyse_reference.md
 .venv/bin/python -I tools/hp_analyse.py selftest      # under plain python3 the CoolProp cases are SKIPPED. Setup: uv venv .venv && uv pip install -p .venv -r tools/requirements.txt
 .venv/bin/python -I tools/hp_analyse.py runs "2026-12-07 12:00" "2026-12-07 18:00"
+# Is the pump running well, against a reference period; and any entity's recorder rows (never query the recorder by hand)
+.venv/bin/python -I tools/hp_analyse.py check "2026-12-28 00:00" "2026-12-31 08:50" "2026-12-24 00:00" "2026-12-27 00:00"
+.venv/bin/python -I tools/hp_analyse.py rows "number.heat_pump_curve_ambient_point_p23,input_number.heat_pump_%" "2026-12-30 00:00" "2026-12-31 00:00"   # --last = newest only
 # runs | pairs | phases | defrosts | daily | window | raw [--detail] | trace | eevfloor | starts | boost | bands | rises | cycle | offperiods | offdecay | frost | room | roomhold
 #   | weather | tariff | aux | alerts | hydro | gap | heatcheck | instruments | running | degreeday | live-controls; --cache reuses a finished pull (~/.cache/hp_analyse)
 python3 -I tools/hpm_compare.py match <dir> <FLOW> probe=<O>,service=<O> <COP>   # our COP among owner-submitted R290 systems, every variant in one table (`fetch <dir>` first)
