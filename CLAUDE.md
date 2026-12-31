@@ -108,7 +108,7 @@ bash tools/hp_deploy.sh rollback <STAMP>
 ssh odroid 'tail -50 /srv/nvme/docker-apps/homeassistant/config/home-assistant.log'   # the previous run's log is .log.1
 # After a restart, reboot, deploy or scheduled run (read-only): host, recorder, log, heating rule, alerts, watcher, disk, config. Exit 0 fine, 1 look at it, 2 could not read
 bash tools/hp_health.sh            # or: bash tools/hp_health.sh "2026-12-31 05:05"
-# A changed compose.yml: copy it to the Odroid by hand (hp_deploy leaves it out, and a sync before that overwrites the edit), then `docker compose up -d --no-deps --pull never homeassistant` instead (keeps the image); keep `stop_grace_period: 60s`: a stop
+# A changed compose.yml: copy it to the Odroid by hand (hp_deploy leaves it out, and a sync before that overwrites the edit), then `docker compose up -d --no-deps --pull never homeassistant` instead; the image is a fixed version (2026.12.4 since 12-31), so an update is an edit of that line after a pull, a config check in the new image and a proven backup (findings 12-31); keep `stop_grace_period: 60s`: a stop
 # takes about 14 s and Docker's default 10 s loses the saved states (12-25).
 
 # Every operating figure comes from this tool; FROM/TO in CET ("YYYY-MM-DD HH:MM"), flags AFTER them. What each subcommand prints: docs/hp_analyse_reference.md

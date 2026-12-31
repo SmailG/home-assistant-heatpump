@@ -636,8 +636,8 @@ script:
   heat_pump_notify:
     alias: "Heat pump: notify (persistent + push)"
     description: >
-      One place for every heat-pump alert: a persistent notification in the UI and a push through notify.notify, which exists once
-      the Home Assistant companion app is registered (none was on 12-15; the push step then fails and is skipped).
+      One place for every heat-pump alert: a persistent notification in the UI and a push through notify.notify to every phone with
+      the Home Assistant companion app (one since 12-31); a push that fails is skipped.
     fields:
       notification_id: {description: "persistent_notification id", example: "heat_pump_fault"}
       title: {description: "title", example: "Heat pump: fault"}

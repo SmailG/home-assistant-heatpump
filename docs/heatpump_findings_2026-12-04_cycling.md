@@ -5949,3 +5949,18 @@ does not run high; the 2 to 7 kWh a day over the non-heating months is winter us
 **Tariff hours confirmed on the bill:** lower tariff Monday to Saturday 13 to 16 and 22 to 7, all Sunday. **Price blocks:** green to 374 kWh and blue to 1067 kWh for 32 days (350 and 1000 per 30 days), red above.
 The house is 1180 kWh into red, so what the pump saves or adds is priced at red: 20.63 / 10.31 feninga (price list of 2025-09-01 as read on znamjato.com, euronews.ba gives the same), against the green 19.88 / 9.94
 that `tariff` and the cost sensor use. Our cost figures are therefore about 4 % low for the pump; the comparisons between settings and tariff blocks do not move, both rates rise alike.
+
+### 2026-12-31 14:35: Home Assistant 2026.12.4, phone alerts
+
+**Update 2026.11.3 to 2026.12.4** (owner 14:03), 14:32:07 stopped, 14:34 up. It replaces the faulty JSON library: `orjson` 3.13.0 is still installed under that name, but the import now resolves to `meteorjson` 3.13.0, the repaired
+copy (read in both images; the notice names versions before 2026.12.2). Home Assistant's own warning about it is gone. `compose.yml` names the version now in place of `stable`.
+
+| Checked | Result |
+|---|---|
+| Before | config check and all modules of the three custom integrations in the new image; backup of `.storage` and the database compared file by file after a clean stop |
+| After | the listener attached to Tuya's MQ, `supply_voltage` (Tuya only) changing, recorder closed cleanly, schema 53, P23 40, 269 entities as before, none newly unavailable, no new statistics issue, no error in the log |
+| Not proven yet | a P23 write from the new version: the 16:00 boundary is the first |
+
+Way back, best before midnight (a later one loses the January meters): `bash /srv/nvme/docker-apps/homeassistant/backup-ha-20261231_143207/update.sh rollback <that folder>` at minute 2 to 14 or 32 to 44; image `ha-rollback:2026.11.3`.
+
+**Phone alerts:** the companion app is registered; a test through `script.heat_pump_notify` reached the owner's iPhone (owner 14:13 "Yes got the alert").

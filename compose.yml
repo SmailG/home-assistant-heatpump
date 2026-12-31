@@ -1,6 +1,7 @@
 services:
   homeassistant:
-    image: ghcr.io/home-assistant/home-assistant:stable
+    # A fixed version, so a pull or a new container never updates by itself. Before a change: backup of .storage, config check with the new image.
+    image: ghcr.io/home-assistant/home-assistant:2026.12.4
     container_name: homeassistant
     restart: unless-stopped
     # Docker's default 10 s killed HA in the 12-25 05:00 reboot before it saved its states: it came back with old ones.
