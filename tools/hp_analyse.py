@@ -42,6 +42,22 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
   tools/hp_analyse.py raw      FROM TO [--detail]  the 30 s grid, for reading a run by eye before reporting a surprise (--detail adds bus-res out, Te, Tgas, liq, dis, ret-liq)
   tools/hp_analyse.py trace    FROM TO        ungridded raw recorder state-change events in [FROM, TO), showing per-sensor update timestamps, SH vs (Tgas-Te), ret-liq, and SKEW / DERIV_MISMATCH warnings when independent publish timers desync sensors
   tools/hp_analyse.py eevfloor FROM TO        audit every main_eev <= 82 window (coldest ambient, highest outlet, min SH, SH/DmO trend) and the final 5 min before every defrost onset
+  tools/hp_analyse.py check    FROM TO [REF_FROM REF_TO]
+                                             one page for "is the pump running well", from one pull per period, each figure beside the reference period:
+                                             faults, the fires of the three deployed alert rules, runs and off periods, defrosts and their cost,
+                                             SH / discharge / outlet / Te / flow by phase (`hydro` over the whole period), the valve at its limit
+                                             (`eevfloor`), `window`'s energy figures, the lower tariff's share and feninga per kWh heat, room mean and
+                                             lowest hourly mean. No verdicts: the last line names what crossed a limit in the FIRST period. Six limits:
+                                             a fault reading other than 0, a fire of wet suction, discharge collapse or open valve, superheat under
+                                             1 K with the valve at its limit, more than 6 starts in 60 min (the compressor's specification).
+                                             starts = true starts (a run already going at FROM is none); run minutes = runs with both a start and a
+                                             stop inside the period; off under 10 min not after a defrost = not begun within 20 min of an onset; most
+                                             starts in 60 min = true starts in a sliding hour [t, t + 3600): HA's sensor.heat_pump_starts_last_hour also
+                                             counts a run going at the hour's beginning, so it can read one higher.
+                                             'no data' = the entities were never read in the period, never a 0; 'not read' in the last line = minutes
+                                             without a value (before the first row, or unavailable). The line says 'no limit crossed' only when all six
+                                             were checked and nothing a limit reads was lost for more than 10 min (nor the recorder silent, nor the data
+                                             ending, by more than that); otherwise 'no crossing in what was read'.
   tools/hp_analyse.py pairs    FROM TO        each Tuya sensor against its RS485 bus twin on the 30 s grid: rows, median Tuya - bus, median and p90 |Tuya - bus|,
                                              share within one Tuya step, and `agree` (|median| <= 1 step and p90 <= 2 steps): which pairs carry the same reading
   .venv/bin/python -I tools/hp_analyse.py cycle FROM TO
@@ -69,6 +85,13 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
   tools/hp_analyse.py offdecay FROM TO [--probe LO HI]  Te, coil, liquid line and outlet at fixed minutes after each stop, by the valve's standby park (A42); then per stop the minutes until the coil leaves 0 C
   tools/hp_analyse.py room     FROM TO        hourly means (recorder statistics table) of the room, the ambient probe, the curve target and the water inlet
   tools/hp_analyse.py weather  FROM TO        hourly means of weather.home's recorded conditions (temperature, humidity, dew point, wind; modal condition)
+  tools/hp_analyse.py rows     ENTITY[,ENTITY...] FROM TO [--last]
+                                             the recorder's state rows of any entity (full ids; % = any run of characters) as time | entity | state |
+                                             user, time ordered, unfiltered (text, unknown and unavailable states included, nothing dropped): the rows
+                                             with FROM <= time < TO, plus per entity the value in force at FROM (marked). `user` = the change carries a
+                                             Home Assistant user (context_user_id_bin), '-' otherwise. --last: only the newest row before TO per entity,
+                                             with its age at the earlier of TO and now. An entity or pattern that matches nothing in the recorder ends
+                                             the command with its name and exit 1; an entity without a row before TO is named under the table.
   tools/hp_analyse.py aux      FROM TO        non-zero aux_eev recorder rows split by compressor on / off: first and last time, range, discharge at the rows
   tools/hp_analyse.py alerts   FROM TO        replay of the deployed HA notification rules (wet suction: superheat below 1 K; open valve; discharge collapse: discharge
                                              - outlet below 3 K and variants) on the raw recorder rows with HA's `for:` semantics (continuous truth,
@@ -115,7 +138,7 @@ Ideal cycle (`cycle`, and `ideal` / `of ideal` in `window`; maths and assumption
                  or curve change on the room side
   room           hourly mean of the recorder's long-term statistics (statistics joined to statistics_meta on statistic_id), the hour in progress has no row
 """
-import bisect, contextlib, csv, datetime as dt, io, hashlib, math, os, pathlib, re, statistics as st, subprocess, sys
+import bisect, contextlib, csv, datetime as dt, fnmatch, io, hashlib, math, os, pathlib, re, statistics as st, subprocess, sys, time
 from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # python3 -I leaves the script's own directory off sys.path
@@ -242,9 +265,9 @@ def entity_id(e):
 PULL_VERSION = 2  # 2 (12-13): the bus replies counter keeps its unavailable rows (as 0); a cache file of an older query is pulled again
 
 
-def cache_key(a, b, entities):
+def cache_key(a, b, entities, extra=""):
     """Keyed by entity ids, not names: a cache file written before a name was remapped to its *_best twin (12-11) is pulled again."""
-    return hashlib.sha1(f"{a}|{b}|{','.join(entity_id(e) for e in entities)}|{PULL_VERSION}".encode()).hexdigest()[:12]
+    return hashlib.sha1(f"{a}|{b}|{','.join(entity_id(e) for e in entities)}|{PULL_VERSION}{extra}".encode()).hexdigest()[:12]
 
 
 def cache_final(text, b):
@@ -253,11 +276,10 @@ def cache_final(text, b):
     return newest is not None and newest >= b
 
 
-def pull(a, b, entities, cache=False):
-    """(state changes for [a-1h, b], the recorder's newest valid row over `entities`) in ONE ssh query (one sqlite snapshot) and one cache file.
-    The newest row has no upper bound, so a past window that ends in a quiet stretch (rows only on change) is not cut short. A cache file
-    without the sentinel (written before 12-10) is pulled again. Errors if any entity returns no rows."""
-    key = cache_key(a, b, entities)
+def pull_text(a, b, entities, cache=False, extra=""):
+    """The recorder's lines for `pull`, from ONE ssh query (one sqlite snapshot) and one cache file. `extra` = more `union all` selects for the
+    same query (`check`); they are part of the cache key."""
+    key = cache_key(a, b, entities, extra)
     CACHE.mkdir(parents=True, exist_ok=True)
     f = CACHE / f"{key}.txt"
     if not (cache and f.exists() and cache_final(f.read_text(), b)):
@@ -276,9 +298,16 @@ def pull(a, b, entities, cache=False):
              # plus the newest valid row over the entities, unbounded, as a sentinel row (same filter as the rows above)
              f'union all select \\"{LAST}\\", max((select s3.last_updated_ts from states s3 where s3.metadata_id = m.metadata_id '
              f'and s3.state not in (\\"unknown\\",\\"unavailable\\") order by s3.last_updated_ts desc limit 1)), \\"0\\" '
-             f'from states_meta m where m.entity_id in ({ids}) order by 2')
+             f'from states_meta m where m.entity_id in ({ids}){extra} order by 2')
         f.write_text(recorder(q))
-    text = f.read_text()
+    return f.read_text()
+
+
+def pull(a, b, entities, cache=False):
+    """(state changes for [a-1h, b], the recorder's newest valid row over `entities`) from `pull_text`.
+    The newest row has no upper bound, so a past window that ends in a quiet stretch (rows only on change) is not cut short. A cache file
+    without the sentinel (written before 12-10) is pulled again. Errors if any entity returns no rows."""
+    text = pull_text(a, b, entities, cache)
     S, bad = parse_states(text, entities)
     last = last_row(text)
     empty = [e for e in entities if not S[e] and e not in OPTIONAL]
@@ -641,7 +670,8 @@ def integrate_kwh(rows, key, only_on=False, unit_w=1000.0):
     return tot
 
 
-def cmd_window(rows, T, onsets):
+def window_stats(rows, T, onsets):
+    """The figures of the `window` row; `check` prints the same ones."""
     a, b = rows[0][0], rows[-1][0]
     hours = (b - a) / 3600
     starts = [s for s, e in runs(rows) if a <= s]
@@ -651,27 +681,36 @@ def cmd_window(rows, T, onsets):
     e_all, h_all = integrate_kwh(rows, "electrical_power", unit_w=1.0), integrate_kwh(rows, "heat_output", unit_w=1000.0)
     e_on, h_on = integrate_kwh(rows, "electrical_power", True, unit_w=1.0), integrate_kwh(rows, "heat_output", True, unit_w=1000.0)
     heat_w = [r.get("heat_output") for r, _ in on if r.get("heat_output") is not None]
-    mid = (a + b) / 2
     ideal, of_ideal, skipped = cycle_columns(rows, h_all)
-    out_c = el_weighted_mean(on, "water_outlet")
+    probe = [r["ambient"] for _, r in rows if r.get("ambient") is not None]
+    return {"a": a, "b": b, "hours": hours, "starts": len(starts), "on": len(on), "boost": boost, "e_all": e_all, "h_all": h_all, "e_on": e_on,
+            "h_on": h_on, "heat_w": heat_w, "ideal": ideal, "of_ideal": of_ideal, "skipped": skipped,
+            "out_c": el_weighted_mean(on, "water_outlet"), "probe": st.mean(probe) if probe else None}
+
+
+def cmd_window(rows, T, onsets):
+    w = window_stats(rows, T, onsets)
+    a, b, hours, on, out_c = w["a"], w["b"], w["hours"], w["on"], w["out_c"]
+    e_all, h_all, e_on, h_on, heat_w = w["e_all"], w["h_all"], w["e_on"], w["h_on"], w["heat_w"]
+    mid = (a + b) / 2
     print("window                         hours  starts  starts/h  on-h  boost%  defrosts | kWh el all  kWh heat all  el/heat | "
           "kWh el on  kWh heat on  el/heat  mean kW out  outlet C |   ideal  of ideal | floor/lim/open/per (mid)")
-    print(f"{cet(a)}..{cet(b, '%H:%M')}  {hours:5.2f}  {len(starts):6}  {len(starts) / hours if hours else 0:8.2f}  "
-          f"{len(on) * GRID / 3600:4.1f}  {100 * boost / len(on) if on else 0:5.0f}%  {sum(1 for o in onsets if a <= o <= b):8} | "
+    print(f"{cet(a)}..{cet(b, '%H:%M')}  {hours:5.2f}  {w['starts']:6}  {w['starts'] / hours if hours else 0:8.2f}  "
+          f"{on * GRID / 3600:4.1f}  {100 * w['boost'] / on if on else 0:5.0f}%  {sum(1 for o in onsets if a <= o <= b):8} | "
           f"{e_all:10.2f}  {h_all:12.2f}  {e_all / h_all if h_all else 0:7.3f} | "
           f"{e_on:9.2f}  {h_on:11.2f}  {e_on / h_on if h_on else 0:7.3f}  {st.mean(heat_w) if heat_w else 0:11.2f}  "
           f"{f'{out_c:.1f}' if out_c is not None else '-':>8} | "
-          f"{ideal:>8}  {of_ideal:>8} | "
+          f"{w['ideal']:>8}  {w['of_ideal']:>8} | "
           f"{param(T, 'floor', mid):.0f}/{eff_limit(T, mid):.0f}/{param(T, 'opening', mid):.0f}/{param(T, 'period', mid):.0f}")
-    probe = [r["ambient"] for _, r in rows if r.get("ambient") is not None]
-    print(f"# COP all {h_all / e_all if e_all else 0:.2f}, compressor on {h_on / e_on if e_on else 0:.2f}; probe mean {f'{st.mean(probe):.1f}' if probe else '-'} C over the window (`weather` ends with the service's)")
+    probe = w["probe"]
+    print(f"# COP all {h_all / e_all if e_all else 0:.2f}, compressor on {h_on / e_on if e_on else 0:.2f}; probe mean {f'{probe:.1f}' if probe is not None else '-'} C over the window (`weather` ends with the service's)")
     print("# outlet C = electricity-weighted mean water outlet while running: the water the compressor condensed against (compare settings on it, "
           "not on the curve target; the pump controls on the return, so a hysteresis or flow change moves the target or the split, not this)")
     print("# el/heat = kWh electricity per kWh heat (1/COP) from the pump's own W readings integrated on the 30 s grid; 'all' includes off "
           "periods and standby, 'on' compressor-on samples only; post-defrost minutes are NOT excluded here (a defrost is a cost of the window; its heat counts NEGATIVE)")
     print("# ideal = electricity-weighted mean ideal-cycle COP over compressor-on samples; of ideal = kWh heat all / the heat the electricity used "
           "while running would have bought in the ideal cycle (off-period electricity is not in the denominator); condensing is assumed "
-          f"(water outlet + {hp_cycle.CONDENSING_APPROACH_K:.0f} K); skipped compressor-on samples: {skipped}")
+          f"(water outlet + {hp_cycle.CONDENSING_APPROACH_K:.0f} K); skipped compressor-on samples: {w['skipped']}")
 
 
 # ---------- tariff ----------
@@ -1095,6 +1134,8 @@ def hydro_key(by, t, T, rec, probe):
     their own group, dropped when a probe range is given (an off period belongs to no start); a run outside the range is skipped."""
     if by == "day":
         return cet(t, "%m-%d")
+    if by == "all":  # `check`: the whole period as one group
+        return "all"
     if by == "opening":
         if rec is None:
             return None if probe else "off (between runs)"
@@ -1614,6 +1655,79 @@ def cmd_degreeday(a, b):
     probe = {h: v[entity_id("ambient")] for h, v in pull_hourly(a, b, [entity_id("ambient")]).items()}
     outside = {"weather service": hp_instruments.carried_hourly(changes, energy), "our probe": probe}
     hp_instruments.print_degreeday(*hp_instruments.degree_days(energy, rooms, outside, lambda h: cet(h, "%m-%d")), list(outside))
+
+
+# ---------- rows ----------
+ROW_ENTITY = re.compile(r"[a-z0-9_.%]+")
+
+
+def row_patterns(arg):
+    """The comma list of `rows`. Anything outside [a-z0-9_.%] is refused, so no item can leave its SQL string."""
+    patterns = arg.split(",")
+    bad = [p for p in patterns if not ROW_ENTITY.fullmatch(p)]
+    if bad:
+        sys.exit(f"ERROR: not an entity id or % pattern (only a-z 0-9 _ . %): {bad}")
+    return patterns
+
+
+def row_match(pattern):
+    """SQL test of m.entity_id: equality, or GLOB for a wildcard (LIKE would read every _ as a wildcard too)."""
+    return f"m.entity_id glob '{pattern.replace('%', '*')}'" if "%" in pattern else f"m.entity_id = '{pattern}'"
+
+
+def rows_query(patterns, a, b):
+    """One query: the matching entity ids (tag E), then their rows in [a, b) and each one's last row before a (tag R). The state comes last
+    so that a '|' in it shifts no column; its line breaks become spaces."""
+    where = "(" + " or ".join(row_match(p) for p in patterns) + ")"
+    cols = "'R', m.entity_id, s.last_updated_ts, s.context_user_id_bin is not null, replace(replace(s.state, char(10), char(32)), char(13), char(32))"
+    return (f"select 'E', m.entity_id, 0, 0, '' from states_meta m where {where} "
+            f"union all select {cols} from states s join states_meta m on m.metadata_id = s.metadata_id "
+            f"where {where} and s.last_updated_ts >= {a} and s.last_updated_ts < {b} "
+            f"union all select {cols} from states_meta m join states s on s.state_id = (select s2.state_id from states s2 "
+            f"where s2.metadata_id = m.metadata_id and s2.last_updated_ts < {a} order by s2.last_updated_ts desc limit 1) "
+            f"where {where} order by 3, 2")
+
+
+def parse_rows(text):
+    """(entity ids that exist, [(ts, entity, from a user, state)])"""
+    ids, rows = [], []
+    for line in text.splitlines():
+        p = line.split("|", 4)
+        if len(p) != 5:
+            continue
+        if p[0] == "E":
+            ids.append(p[1])
+        elif p[0] == "R":
+            rows.append((float(p[2]), p[1], p[3] == "1", p[4]))
+    return ids, rows
+
+
+def age_text(seconds):
+    m, s = divmod(int(seconds), 60)
+    h, m = divmod(m, 60)
+    return f"{h} h {m:02d} min {s:02d} s"
+
+
+def cmd_rows(patterns, a, b, last_only, now):
+    ids, rows = parse_rows(recorder(rows_query(patterns, a, b)))
+    missing = [p for p in patterns if not any(fnmatch.fnmatchcase(i, p.replace("%", "*")) for i in ids)]
+    if missing:
+        sys.exit(f"ERROR: no such entity in the recorder: {', '.join(missing)}")
+    if last_only:
+        rows = list({r[1]: r for r in rows}.values())  # time ordered: the last one per entity wins
+        rows.sort()
+    at = min(b, now)
+    print("time (CET)          | entity | state | user")
+    for t, entity, user, state in rows:
+        tail = " (in force at FROM)" if t < a else ""
+        if last_only:
+            tail += f" | age {age_text(at - t)}"
+        print(f"{cet(t, '%Y-%m-%d %H:%M:%S')} | {entity} | {state} | {'user' if user else '-'}{tail}")
+    empty = sorted(set(ids) - {r[1] for r in rows})
+    if empty:
+        print(f"# no row before TO: {', '.join(empty)}")
+    print(f"# {len(rows)} rows, {len(ids)} entities, {cet(a, '%Y-%m-%d %H:%M:%S')}..{cet(b, '%Y-%m-%d %H:%M:%S')} CET"
+          + (f"; age at {cet(at, '%Y-%m-%d %H:%M:%S')}" if last_only else ""))
 
 
 def cmd_weather(a, b):
@@ -2288,6 +2402,285 @@ def cmd_alerts(S, a, b):
             print(f"    MISS {cet(s_)}  true {(e_ - s_) / 60:.1f} min, run age {age_f / 60:.1f} min at the fire instant, {age_e / 60:.1f} min at the end")
 
 
+# ---------- check ----------
+CHECK_ENTITIES = list(dict.fromkeys(["compressor_frequency", "main_eev", "suction_superheat", "evaporator_coil", "ambient", "heat_output",
+                                     "electrical_power", "discharge_minus_outlet", "discharge_gas", "water_outlet", "water_flow",
+                                     "low_pressure_saturation", "fault_code", "fault_bitmap", BUS_LIVE, *hp_cycle.INPUTS]))
+CHECK_ROOM, CHECK_STAT, CHECK_GAP = "sensor.wifi_t_h_temperature", "__stat__", "__gap__"
+CHECK_PHASES = ("boost", "ramp-up", "step-down", "descent", "pinned", "off")
+CHECK_PHASE_COLUMNS = (("SH K", "sh", "suction_superheat", "{:.1f}"), ("disch C", "dis", "discharge_gas", "{:.1f}"),
+                       ("outlet C", "out", "water_outlet", "{:.1f}"), ("Te C", "te", "low_pressure_saturation", "{:.1f}"),
+                       ("flow m3/h", "flow", "water_flow", "{:.2f}"))
+# the three rules Home Assistant runs; the rest of ALERT_RULES are threshold variants and retired forms
+DEPLOYED_ALERTS = (("wet suction", ALERT_RULES[0]), ("discharge collapse", ALERT_RULES[1]), ("open valve", ALERT_RULES[5]))
+CHECK_NEEDS = {"faults": ("fault_code", "fault_bitmap"), "wet suction": ("compressor_frequency", "main_eev", "suction_superheat"),
+               "discharge collapse": ("compressor_frequency", "main_eev", "discharge_minus_outlet"),
+               "open valve": ("compressor_frequency", "main_eev", "suction_superheat"), "runs": ("compressor_frequency",),
+               "defrosts": ("compressor_frequency", "main_eev", "evaporator_coil"), "phases": ("compressor_frequency", "main_eev"),
+               "valve limit": ("compressor_frequency", "main_eev", "suction_superheat", "discharge_minus_outlet"),
+               "window": ("electrical_power", "heat_output"), "tariff": ("electrical_power", "heat_output")}
+SHORT_MIN = 10        # a run or an off period under this is short
+STARTS_LIMIT = 6      # starts per hour, the compressor maker's specification
+SH_LIMIT_K = 1        # superheat with the valve at its limit, as the wet suction rule
+SILENT_S = 600        # no row of any entity for longer: the recorder or Home Assistant was not writing
+
+
+def check_extra_sql(a, b):
+    """Two more kinds of row in the period's one pull: the room's hourly statistics, and where an entity turned unavailable (the pull drops
+    those rows and carries the last value on, so without them a dead sensor reads as a steady one)."""
+    ids = ",".join(f"'{entity_id(e)}'" for e in CHECK_ENTITIES if e != BUS_LIVE)
+    gone = f"m.entity_id in ({ids}) and s.state in ('unknown', 'unavailable')"
+    cols = f"'{CHECK_GAP}' || m.entity_id, s.last_updated_ts, 0"
+    return (f" union all select '{CHECK_STAT}' || m.statistic_id, s.start_ts, s.mean from statistics s join statistics_meta m "
+            f"on m.id = s.metadata_id where m.statistic_id = '{CHECK_ROOM}' and s.start_ts >= {a} and s.start_ts < {b} "
+            f"union all select {cols} from states s join states_meta m on m.metadata_id = s.metadata_id "
+            f"where {gone} and s.last_updated_ts >= {a} and s.last_updated_ts < {b} "
+            f"union all select {cols} from states_meta m join states s on s.state_id = (select s2.state_id from states s2 "
+            f"where s2.metadata_id = m.metadata_id and s2.last_updated_ts < {a} order by s2.last_updated_ts desc limit 1) where {gone}")
+
+
+def parse_check_extras(text):
+    """({entity id: [when it turned unavailable]}, [room's hourly means])"""
+    gone, room = {}, []
+    for line in text.splitlines():
+        p = line.split("|")
+        if len(p) != 3:
+            continue
+        if p[0].startswith(CHECK_GAP):
+            gone.setdefault(p[0][len(CHECK_GAP):], []).append(float(p[1]))
+        elif p[0].startswith(CHECK_STAT) and p[2]:
+            room.append(float(p[2]))
+    return gone, room
+
+
+def unread_seconds(series, gone, a, end):
+    """Seconds of [a, end) without a reading: before the first value, and from each unavailable row to the next value."""
+    times = [t for t, _ in series]
+    first = min(times[0] if times else end, end)
+    spans = {first: a}  # end of a stretch -> its earliest start: rows before the same next value are one stretch
+    for g in gone:
+        i = bisect.bisect_right(times, g)
+        y = min(times[i] if i < len(times) else end, end)
+        spans[y] = min(spans.get(y, y), max(g, a))
+    return sum(max(y - x, 0) for y, x in spans.items())
+
+
+def silent_seconds(S, a, end):
+    """The longest stretch of [a, end] without a row of any entity."""
+    times = sorted({t for v in S.values() for t, _ in v if a <= t < end} | {a, end})
+    return max(y - x for x, y in zip(times, times[1:]))
+
+
+def most_starts(starts):
+    """The most true starts inside any sliding hour [s, s + 3600)."""
+    return max((sum(1 for x in starts if s <= x < s + 3600) for s in starts), default=0)
+
+
+def run_figures(rows, onsets):
+    """`check`'s run figures. A run already going at the first row is not a start, and neither it nor a run still going at the last row has a
+    length. An off period followed a defrost when it began within the post-defrost 20 min of an onset."""
+    R = runs(rows)
+    starts = [s for s, _ in R if s > rows[0][0]]
+    offs = off_periods(rows)
+    hours = (rows[-1][0] - rows[0][0]) / 3600
+    lengths = [(e - s) / 60 for s, e in R if s > rows[0][0] and e < rows[-1][0]]
+    return {"starts": len(starts), "going": len(R) - len(starts), "per_hour": len(starts) / hours if hours else 0, "lengths": lengths,
+            "offs": [p["minutes"] for p in offs], "short_runs": sum(1 for m in lengths if m < SHORT_MIN), "most": most_starts(starts),
+            "short_offs": sum(1 for p in offs if p["minutes"] < SHORT_MIN and not in_post_defrost(p["start"], onsets))}
+
+
+def valve_figures(rows, T, onsets):
+    """The valve at its limit, over `eevfloor`'s spans."""
+    spans = eevfloor_audit(rows, T, onsets)[0]
+    return {"spans": len(spans), "min": sum(s["min"] for s in spans),
+            "sh": min((s["sh_min"] for s in spans if s["sh_min"] is not None), default=None),
+            "dmo": min((s["dmo_min"] for s in spans if s["dmo_min"] is not None), default=None)}
+
+
+def tariff_figures(rows):
+    """(the lower block's share of the electricity, feninga per kWh of heat or None) over the period; None without electricity."""
+    days, heats = tariff_kwh(rows), tariff_kwh(rows, "heat_output", 1000.0)
+    el = {k: sum(d[k] for d in days.values()) for k in ("high", "low")}
+    heat = {k: sum(d[k] for d in heats.values()) for k in ("high", "low")}
+    total = el["high"] + el["low"]
+    return (el["low"] / total, tariff_heat_columns(el, heat)[2]) if total else None
+
+
+def fault_values(S, a, end):
+    """The fault bitmap and code readings other than 0 in [a, end), the value in force at a included."""
+    return [v for k in CHECK_NEEDS["faults"] for v in [value_at(S[k], a)] + [v for t, v in S[k] if a < t < end] if v]
+
+
+def check_grid_figures(p, rows, T, readable):
+    """The parts of one period read off the 30 s grid; a part whose entities cannot be read stays None."""
+    sign_defrost_heat(rows)
+    onsets = defrost_onsets(rows)
+    if readable(*CHECK_NEEDS["runs"]):
+        p["runs"] = run_figures(rows, onsets)
+    if readable(*CHECK_NEEDS["defrosts"]):
+        cost = sum(c[4] for c in defrost_costs(rows, onsets)[1])
+        el = integrate_kwh(rows, "electrical_power", unit_w=1.0)
+        p["defrosts"] = (len(onsets), cost if el else None, 100 * cost / el if el else None)
+    if readable(*CHECK_NEEDS["phases"]):
+        p["phases"] = hydro_groups(rows, T, onsets, "all").get("all", {})
+    if readable(*CHECK_NEEDS["valve limit"]):
+        p["limit"] = valve_figures(rows, T, onsets)
+    if readable(*CHECK_NEEDS["window"]):
+        p["window"] = window_stats(rows, T, onsets)
+    if readable(*CHECK_NEEDS["tariff"]):
+        p["tariff"] = tariff_figures(rows)
+
+
+def check_period(a, b, T, cache):
+    """Every figure `check` prints for [a, b), from one pull; None = not read."""
+    text = pull_text(a, b, CHECK_ENTITIES, cache, check_extra_sql(a, b))
+    S = parse_states(text, CHECK_ENTITIES)[0]
+    last = last_row(text)
+    end = data_end(b, last)
+    p = {"a": a, "b": b, "end": end, "faults": None, "alerts": {}, "runs": None, "defrosts": None, "phases": None, "limit": None, "window": None,
+         "tariff": None, "room": None, "unread": {}, "silent": 0, "short": None, "data_to": None, "bus": None}
+    gone, room = parse_check_extras(text)
+    if room:
+        hours = len(range(math.ceil(a / 3600) * 3600, math.ceil(max(end, a)), 3600))
+        p["room"] = (st.mean(room), min(room), len(room), hours)
+    unread = {e: unread_seconds(S[e], gone.get(entity_id(e), []), a, end) if end > a else 0 for e in CHECK_ENTITIES if e != BUS_LIVE}
+    readable = lambda *names: end > a and all(unread[n] < end - a for n in names)
+    if not any(readable(e) for e in unread):
+        p["nodata"] = ["all"]
+        return p
+    p["unread"] = {e: s for e, s in unread.items() if s}
+    p["silent"], p["data_to"] = silent_seconds(S, a, end), min(last, b)
+    p["short"] = last if end < b else None
+    if readable(*CHECK_NEEDS["faults"]) or fault_values(S, a, end):
+        p["faults"] = fault_values(S, a, end)
+    for name, rule in DEPLOYED_ALERTS:
+        if readable(*CHECK_NEEDS[name]):
+            p["alerts"][name] = len(alert_fires(S, a, min(b, last), *rule[1:])[0])
+    rows = grid(S, a, end)
+    p["bus"] = bus_share(rows)
+    check_grid_figures(p, rows, T, readable)
+    parts = {"faults": p["faults"], "runs": p["runs"], "defrosts": p["defrosts"], "phases": p["phases"], "valve limit": p["limit"],
+             "window": p["window"], "tariff": p["tariff"], "room": p["room"]}
+    p["nodata"] = [k for k, v in parts.items() if v is None] + [f"{n} alert" for n, _ in DEPLOYED_ALERTS if n not in p["alerts"]]
+    return p
+
+
+def mmm(values):
+    """'min / median / max', '-' when empty."""
+    return f"{min(values):g} / {st.median(values):g} / {max(values):g}" if values else "-"
+
+
+def num(v, fmt="{:.1f}"):
+    return "-" if v is None else fmt.format(v)
+
+
+def check_read(p, *entities):
+    """Were these entities read for some of the period?"""
+    return p["data_to"] is not None and all(p["unread"].get(e, 0) < p["end"] - p["a"] for e in entities)
+
+
+def check_cells(p):
+    """[(label, text)] of one period's one-line figures; 'no data' for what was not read, never a 0 in its place."""
+    r, lim, w, d = p["runs"], p["limit"], p["window"], p["defrosts"]
+    out = [("data to", None if p["data_to"] is None else cet(p["data_to"])), ("bus share", None if p["bus"] is None else f"{p['bus']:.0%}"),
+           ("fault readings not 0", None if p["faults"] is None else str(len(p["faults"])) + (f" (values {sorted(set(p['faults']))})" if p["faults"] else ""))]
+    out += [(f"alert fires: {name}", None if name not in p["alerts"] else str(p["alerts"][name])) for name, _ in DEPLOYED_ALERTS]
+    out += [("starts", r and f"{r['starts']}" + (f" (+{r['going']} going at FROM)" if r["going"] else "")),
+            ("starts per hour", r and f"{r['per_hour']:.2f}"), ("run min: min / med / max", r and mmm(r["lengths"])),
+            ("off min: min / med / max", r and mmm(r["offs"])), ("runs under 10 min", r and str(r["short_runs"])),
+            ("off under 10 min, not after a defrost", r and (str(r["short_offs"]) if "defrosts" not in p["nodata"] else None)),
+            ("most starts in 60 min", r and str(r["most"])),
+            ("defrosts: count, cost", d and f"{d[0]}, {num(d[1], '{:.2f}')} kWh el ({num(d[2])} %)"),
+            ("valve at its limit: spans, min", lim and f"{lim['spans']}, {lim['min']:.1f}"),
+            ("valve limit: lowest superheat K", lim and num(lim["sh"])), ("valve limit: lowest discharge - outlet K", lim and num(lim["dmo"])),
+            ("electricity / heat kWh", w and f"{w['e_all']:.2f} / {w['h_all']:.2f}"),
+            ("COP / outlet C", w and f"{num(w['h_all'] / w['e_all'] if w['e_all'] else None, '{:.2f}')} / {num(w['out_c']) if check_read(p, 'water_outlet') else 'no data'}"),
+            ("ideal COP / of ideal", f"{w['ideal']} / {w['of_ideal']}" if w and check_read(p, *hp_cycle.INPUTS) else None),
+            ("probe mean C", num(w["probe"]) if w and check_read(p, "ambient") else None),
+            ("lower tariff share", p["tariff"] and f"{p['tariff'][0]:.0%}"),
+            ("feninga per kWh heat", p["tariff"] and num(p["tariff"][1], "{:.2f}")),
+            ("room C: mean / lowest hour (hours)", p["room"] and "{:.1f} / {:.1f} ({} of {})".format(*p["room"]))]
+    return [(label, "no data" if value is None else value) for label, value in out]
+
+
+def check_phase_row(p, lab):
+    """n and the medians of one phase; 0 rows = the phase did not occur."""
+    if p["phases"] is None:
+        return "no data"
+    g = p["phases"].get(lab)
+    cells = [f"{len(g['hz']) if g else 0:>6}"]
+    for _, key, entity, fmt in CHECK_PHASE_COLUMNS:
+        cells.append(f"{'no data' if not check_read(p, entity) else q(g[key], fmt) if g else '-':>10}")
+    return "".join(cells)
+
+
+def check_limits(p):
+    """(crossed, not checked) of one period's six limits."""
+    checks = {"fault readings": None if p["faults"] is None else f"fault readings not 0: {len(p['faults'])}" if p["faults"] else ""}
+    for name, _ in DEPLOYED_ALERTS:
+        n = p["alerts"].get(name)
+        checks[f"{name} alert"] = None if n is None else f"{name} fires: {n}" if n else ""
+    sh = p["limit"]["sh"] if p["limit"] else None
+    checks["superheat at the valve limit"] = (None if p["limit"] is None else
+                                             f"superheat at the valve limit {sh:.1f} K (under {SH_LIMIT_K})" if sh is not None and sh < SH_LIMIT_K else "")
+    most = p["runs"]["most"] if p["runs"] else None
+    checks["starts in 60 min"] = None if most is None else f"{most} starts in 60 min (over {STARTS_LIMIT})" if most > STARTS_LIMIT else ""
+    return [v for v in checks.values() if v], [k for k, v in checks.items() if v is None]
+
+
+def check_notes(p):
+    """What a period's figures do not cover."""
+    notes = []
+    if p["nodata"]:
+        notes.append("no data" if p["nodata"] == ["all"] else "no data: " + ", ".join(p["nodata"]))
+    if p["unread"]:
+        notes.append("not read: " + ", ".join(f"{e} {s / 60:.1f} min" for e, s in p["unread"].items()))
+    if p["silent"] > SILENT_S:
+        notes.append(f"recorder silent {p['silent'] / 60:.1f} min")
+    if p.get("short"):
+        notes.append(f"data ends {cet(p['short'])}")
+    return notes
+
+
+def check_partial(p):
+    """Did the period lose more than SILENT_S of something a limit is read from? Less (a restart) is named and nothing more."""
+    needed = {e for part in ("faults", "runs", "valve limit", *(name for name, _ in DEPLOYED_ALERTS)) for e in CHECK_NEEDS[part]}
+    return (p["silent"] > SILENT_S or any(s > SILENT_S for e, s in p["unread"].items() if e in needed)
+            or bool(p.get("short")) and p["b"] - p["short"] > SILENT_S)
+
+
+def check_last_line(periods):
+    """What crossed a limit in the first period, how many of the six could be checked, and what either period's figures do not cover."""
+    crossed, unchecked = check_limits(periods[0])
+    total = len(DEPLOYED_ALERTS) + 3
+    if crossed:
+        head = "crossed: " + "; ".join(crossed)
+    elif len(unchecked) == total:
+        head = "nothing could be checked"
+    else:
+        head = "no crossing in what was read" if unchecked or check_partial(periods[0]) else "no limit crossed"
+    line = f"{head} ({total - len(unchecked)} of {total} limits checked, first column)"
+    if unchecked:
+        line += "; not checked: " + ", ".join(unchecked)
+    for tag, p in zip(("first", "ref"), periods):
+        line += "".join(f"; {tag + ': ' if len(periods) > 1 else ''}{note}" for note in check_notes(p))
+    return line
+
+
+def cmd_check(spans, cache):
+    T = timeline()
+    periods = [check_period(a, b, T, cache) for a, b in spans]
+    tags = [f"{tag} {cet(p['a'])}..{cet(p['b'])}" for tag, p in zip(("first", "ref"), periods)]
+    print(f"{'figure':40} | " + " | ".join(f"{t:30}" for t in tags))
+    for row in zip(*(check_cells(p) for p in periods)):
+        print(f"{row[0][0]:40} | " + " | ".join(f"{value:30}" for _, value in row))
+    print(f"\n{'phase':10} | {'period':6}" + f"{'n':>6}" + "".join(f"{name:>10}" for name, *_ in CHECK_PHASE_COLUMNS))
+    for lab in CHECK_PHASES:
+        for tag, p in zip(("first", "ref"), periods):
+            print(f"{lab:10} | {tag:6}{check_phase_row(p, lab)}")
+    print(check_last_line(periods))
+
+
 def selftest_alerts(chk):
     # raw rows: run on at 60 (off before), valve 200 from 60; a defrost stroke 450 at 400-500 in case 5
     base = {"compressor_frequency": [(0, 0), (60, 35), (3000, 0)], "main_eev": [(0, 350), (60, 200)],
@@ -2741,6 +3134,9 @@ def selftest():
     selftest_eevfloor(chk)
     selftest_aux_hourly(chk)
     selftest_weather(chk)
+    selftest_rows(chk)
+    selftest_check(chk)
+    selftest_check_parts(chk)
     hp_instruments.selftest(chk, off_periods, runs)
     selftest_instrument_commands(chk)
     selftest_main(chk)
@@ -2940,6 +3336,246 @@ def captured(fn, *args):
     with contextlib.redirect_stdout(buf):
         fn(*args)
     return buf.getvalue()
+
+
+def stub_ssh_db(tmp, sql):
+    """A recorder database made from `sql` and an `ssh` that runs its command here: recorder() then runs the real query and shell quoting."""
+    db = pathlib.Path(tmp) / "rec.db"
+    subprocess.run(["sqlite3", str(db)], input=sql, text=True, check=True)
+    ssh = pathlib.Path(tmp) / "ssh"
+    ssh.write_text('#!/bin/bash\nexec bash -c "${@: -1}"\n')
+    ssh.chmod(0o755)
+    return db
+
+
+def selftest_rows(chk):
+    global DB
+    import tempfile
+    a, b = ts("2026-12-03 00:00"), ts("2026-12-03 01:00")
+    meta = ["sensor.a_b", "sensor.aXb", "sensor.a_late", "automation.x_y"]
+    #        entity, ts, state, user
+    data = [(0, a - 7200, "1", None), (0, a - 60, "2", None), (0, a, "3", "x'01'"), (0, a + 90, "unavailable", None), (0, b, "9", None),
+            (1, a + 5, "77", None), (2, b + 5, "5", None), (3, a + 30, "on|y' || char(10) || 'z", None)]
+    sql = "create table states_meta(metadata_id integer, entity_id text); create table states(state_id integer, metadata_id integer, state text, last_updated_ts real, context_user_id_bin blob);"
+    sql += "".join(f"insert into states_meta values({i}, '{e}');" for i, e in enumerate(meta))
+    sql += "".join(f"insert into states values({n}, {m}, '{v}', {t}, {u or 'null'});" for n, (m, t, v, u) in enumerate(data))
+    old_db, old_path = DB, os.environ["PATH"]
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            DB = str(stub_ssh_db(tmp, sql))
+            os.environ["PATH"] = f"{tmp}{os.pathsep}{old_path}"
+            span = ["2026-12-03 00:00", "2026-12-03 01:00"]
+            out, err = run_main(["rows", "sensor.a_b,automation.%"] + span)
+            lines = out.splitlines()
+            chk("rows: the value in force, then [FROM, TO) in time order, user marked, a text state with | and a line break on one line", err is None and lines[1:5] == [
+                "2026-12-02 23:59:00 | sensor.a_b | 2 | - (in force at FROM)", "2026-12-03 00:00:00 | sensor.a_b | 3 | user",
+                "2026-12-03 00:00:30 | automation.x_y | on|y z | -", "2026-12-03 00:01:30 | sensor.a_b | unavailable | -"] and lines[5].startswith("# 4 rows, 2 entities"))
+            out, err = run_main(["rows", "sensor.a_%"] + span)
+            chk("rows: _ is literal in a wildcard, an entity without a row before TO is named", err is None and "sensor.aXb" not in out
+                and "# no row before TO: sensor.a_late" in out and "3 rows, 2 entities" in out)
+            out, err = run_main(["rows", "sensor.a_b,sensor.a_c,light.%"] + span)
+            chk("rows: every entity that does not exist is named, nothing else printed", out == "" and err == "ERROR: no such entity in the recorder: sensor.a_c, light.%")
+            out = captured(cmd_rows, ["sensor.a%"], a, b, True, a + 3690)
+            chk("rows --last: the newest row before TO per entity, aged at TO when now is later", [l for l in out.splitlines() if l.startswith("2026")] == [
+                "2026-12-03 00:00:05 | sensor.aXb | 77 | - | age 0 h 59 min 55 s", "2026-12-03 00:01:30 | sensor.a_b | unavailable | - | age 0 h 58 min 30 s"])
+            out = captured(cmd_rows, ["sensor.a_b"], a + 600, b, True, a + 700)
+            chk("rows --last: aged at now before TO, and marked when it is older than FROM", "unavailable | - (in force at FROM) | age 0 h 10 min 10 s" in out)
+            out, err = run_main(["rows", "sensor.a_b"] + span + ["--last"])
+            chk("rows: --last through main", err is None and out.count("| age ") == 1)
+        finally:
+            DB, os.environ["PATH"] = old_db, old_path
+    bad = ['sensor.a"', "sensor.$x", "sensor.`x`", "sensor.a;", "sensor. a", "sensor.A", "sensor.a,", "sensor.a\n", "sensor.a'"]
+    refused = []
+    for x in bad:
+        try:
+            row_patterns(x)
+        except SystemExit:
+            refused.append(x)
+    chk("rows: every character outside a-z 0-9 _ . % is refused", refused == bad and row_patterns("sensor.a_1,automation.%") == ["sensor.a_1", "automation.%"])
+    chk("rows: a missing argument and a reversed window exit before any pull", run_main(["rows", "sensor.a_b", "2026-12-03 00:00"])[1].startswith("need ENTITY")
+        and "TO must be after FROM" in run_main(["rows", "sensor.a_b", "2026-12-03 01:00", "2026-12-03 00:00"])[1])
+
+
+def check_sql(periods, stats=()):
+    """Recorder tables for `check`: periods = [(a, hours, v)], v(seconds) -> {entity name: value or None}; a row only where the value changes,
+    electrical_power and suction_gas every 30 s (so the data reaches the end). stats = [(start_ts, room mean)]."""
+    names = list(dict.fromkeys(CHECK_ENTITIES + ENTITIES + CYCLE_ENTITIES))  # `window` reads the same database
+    sql = ["create table states_meta(metadata_id integer, entity_id text); create table states(state_id integer primary key, metadata_id integer,",
+           "state text, last_updated_ts real, context_user_id_bin blob); create index i on states(metadata_id, last_updated_ts);",
+           "create table statistics_meta(id integer, statistic_id text); create table statistics(metadata_id integer, start_ts real, mean real);",
+           f"insert into statistics_meta values(1, '{CHECK_ROOM}'); begin;"]
+    sql += [f"insert into states_meta values({i}, '{entity_id(e)}');" for i, e in enumerate(names)]
+    for a, hours, v in sorted(periods, key=lambda p: p[0]):
+        last = {}
+        for s in range(0, int(hours * 3600), GRID):
+            for i, e in enumerate(names):
+                x = v(s).get(e)
+                if x is not None and (x != last.get(e) or e in ("electrical_power", "suction_gas")):
+                    last[e] = x
+                    sql.append(f"insert into states(metadata_id, state, last_updated_ts) values({i}, '{x}', {a + s});")
+    sql += [f"insert into statistics values(1, {t}, {m});" for t, m in stats]
+    return "\n".join(sql + ["commit;"])
+
+
+def check_v(runs_, **over):
+    """v(seconds) for check_sql: the compressor runs in runs_ [(start, stop)], 2 min of boost then the floor at the valve's limit; over =
+    {entity: [(from, to, value)]} on top."""
+    def v(s):
+        run = next((r for r in runs_ if r[0] <= s < r[1]), None)
+        boost = run is not None and s - run[0] < 120
+        d = {e: 5 for e in CHECK_ENTITIES + ENTITIES + CYCLE_ENTITIES}
+        d.update({"fault_code": 0, "fault_bitmap": 0, BUS_LIVE: 20, "ambient": 1, "water_flow": 1.8, "discharge_minus_outlet": 10, "evaporator_coil": -4,
+                  "compressor_frequency": 0 if run is None else 65 if boost else 35, "main_eev": 350 if run is None else 200 if boost else 80,
+                  "suction_superheat": 5 if run is None or boost else 2, "discharge_gas": 60 if boost else 55, "water_outlet": 45 if boost else 44,
+                  "water_inlet": 40, "low_pressure_saturation": -6 if boost else -5, "electrical_power": 25 if run is None else 2000,
+                  "heat_output": 0 if run is None else 6})
+        for e, spans in over.items():
+            for x, y, value in spans:
+                if x <= s < y:
+                    d[e] = value
+        return d
+    return v
+
+
+def check_parse(out):
+    """{label: [column, ...]} of the rows `check` prints as 'label | column | column'."""
+    return {c[0]: c[1:] for c in ([x.strip() for x in line.split(" | ")] for line in out.splitlines()) if len(c) > 1}
+
+
+def check_run(sql, argv):
+    """main() `check` against a real sqlite recorder built from sql; (stdout, exit message)."""
+    global DB, CACHE
+    import tempfile
+    old_db, old_cache, old_path = DB, CACHE, os.environ["PATH"]
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            DB, CACHE = str(stub_ssh_db(tmp, sql)), pathlib.Path(tmp) / "cache"
+            os.environ["PATH"] = f"{tmp}{os.pathsep}{old_path}"
+            return run_main(["check"] + argv)
+        finally:
+            DB, CACHE, os.environ["PATH"] = old_db, old_cache, old_path
+
+
+CHECK_QUIET_RUNS = [(0, 600), (900, 1200), (2400, 4800), (5100, 6900), (13800, 14400)]
+
+
+def selftest_check(chk):
+    """`check` end to end, one run per outcome: nothing crossed (two periods), every limit crossed, and parts that cannot be read."""
+    a, ref = ts("2026-12-28 00:00"), ts("2026-12-24 00:00")
+    argv = ["2026-12-28 00:00", "2026-12-28 04:00", "2026-12-24 00:00", "2026-12-24 04:00"]
+    defrost = {"main_eev": [(4200, 4320, 480)], "evaporator_coil": [(4200, 4320, 20)]}
+    stats = [(t + 3600 * i, m) for t in (a, ref) for i, m in enumerate((24, 23.5, 23, 24.5))]
+    sql = check_sql([(a, 4, check_v(CHECK_QUIET_RUNS, **defrost)),
+                     (ref, 4, check_v(CHECK_QUIET_RUNS[:2], suction_superheat=[(0, 14400, 1.5)]))], stats)
+    out, err = check_run(sql, argv)
+    c = check_parse(out)
+    got = lambda label, col=0: c.get(label, ["missing", "missing"])[col]
+    chk("check: runs, true starts only, run and off minutes, short ones", err is None and got("starts") == "4 (+1 going at FROM)"
+        and got("starts per hour") == "1.00" and got("run min: min / med / max") == "5 / 30 / 40" and got("off min: min / med / max") == "5 / 12.5 / 115"
+        and got("runs under 10 min") == "1" and got("off under 10 min, not after a defrost") == "1" and got("most starts in 60 min") == "2")
+    chk("check: faults, alerts, defrost, valve at its limit", got("fault readings not 0") == "0" and got("alert fires: wet suction") == "0"
+        and got("alert fires: discharge collapse") == "0" and got("alert fires: open valve") == "0" and got("defrosts: count, cost") == "1, 0.13 kWh el (4.2 %)"
+        and got("valve at its limit: spans, min") == "5, 71.0" and got("valve limit: lowest superheat K") == "2.0" and got("valve limit: lowest discharge - outlet K") == "10.0")
+    el, heat = (float(x) for x in got("electricity / heat kWh").split(" / "))
+    chk("check: tariff and room", got("lower tariff share") == "100%" and abs(float(got("feninga per kWh heat")) - 9.94 * el / heat) < 0.02 and got("room C: mean / lowest hour (hours)") == "23.8 / 23.0 (4 of 4)")
+    phases = {(x[0], x[1].split()[0]): x[1:] for x in ([y.strip() for y in line.split(" | ")] for line in out.splitlines())
+              if len(x) == 2 and x[0] in CHECK_PHASES}
+    chk("check: phase medians of each period, a phase without rows shows none", phases.get(("boost", "first"), [""])[0].split()[1:] == ["16", "5.0", "60.0", "45.0", "-6.0", "1.80"]
+        and phases.get(("pinned", "ref"), [""])[0].split()[2] == "1.5" and phases.get(("descent", "first"), [""])[0].split()[1:3] == ["0", "-"])
+    chk("check: the reference column is its own period", got("starts", 1) == "1 (+1 going at FROM)" and got("valve limit: lowest superheat K", 1) == "1.5"
+        and got("defrosts: count, cost", 1).startswith("0, "))
+    window, _ = check_window_text(sql, argv[:2])
+    chk("check: electricity, heat and the rest are `window`'s own figures", [got("electricity / heat kWh"), got("COP / outlet C"), got("probe mean C")] == window)
+    chk("check: nothing crossed says so with the number checked", out.splitlines()[-1] == "no limit crossed (6 of 6 limits checked, first column)")
+
+    starts = [(600 + 480 * i, 900 + 480 * i) for i in range(7)]
+    bad = check_v(starts + [(5000, 14400)], fault_bitmap=[(5000, 5090, 4)], suction_superheat=[(5200, 5500, 0.5), (7000, 8200, 5)],
+                  compressor_frequency=[(7000, 8200, 50)], main_eev=[(7000, 8200, 200)], discharge_minus_outlet=[(9000, 9300, 2)])
+    out, err = check_run(check_sql([(a, 4, bad)], stats), argv[:2])
+    chk("check: every limit crossed is named, nothing else", err is None and out.splitlines()[-1] == "crossed: fault readings not 0: 1; wet suction fires: 1; "
+        "discharge collapse fires: 1; open valve fires: 1; superheat at the valve limit 0.5 K (under 1); 7 starts in 60 min (over 6) (6 of 6 limits checked, first column)")
+
+    gone = check_v(CHECK_QUIET_RUNS, compressor_frequency=[(3000, 3600, "unavailable")])
+    absent = ("fault_code", "fault_bitmap", "discharge_gas", "water_outlet", "ambient")
+    partial = lambda s: {k: v for k, v in gone(s).items() if k not in absent}
+    out, err = check_run(check_sql([(a, 4, partial)]), [argv[0], "2026-12-28 05:00"] + argv[2:])
+    c = check_parse(out)
+    last = out.splitlines()[-1]
+    chk("check: an entity or a period without data prints no data, never 0", err is None and got("fault readings not 0") == "no data"
+        and got("room C: mean / lowest hour (hours)") == "no data" and all(x[1] == "no data" for k, x in c.items() if len(x) == 2 and k != "figure")
+        and got("starts") != "no data")
+    boost = next(x for x in out.splitlines() if x.startswith("boost      | first")).split("|")[1].split()
+    chk("check: a column or cell whose entity was never read says no data and the entity is named", boost[1:] == ["20", "5.0", "no", "data", "no", "data", "-6.0", "1.80"]
+        and got("COP / outlet C").endswith("/ no data") and got("probe mean C") == "no data" and got("ideal COP / of ideal") == "no data"
+        and "discharge_gas 240.0 min" in last)
+    chk("check: the last line says what was not checked and not read, and never 'no limit crossed'", "no limit crossed" not in last
+        and last.startswith("no crossing in what was read (5 of 6 limits checked, first column)") and "not checked: fault readings" in last
+        and "compressor_frequency 10.0 min" in last and "ref: no data" in last and "first: no data: faults, room" in last
+        and "first: data ends 12-28 03:59" in last)
+
+    # nothing to judge from: no compressor or power reading in the period, and a fault entity that turned unavailable before FROM
+    silent_from_before = lambda s: {"fault_bitmap": 0 if s < 900 else "unavailable"}
+    blind = lambda s: {k: v for k, v in check_v([])(s).items() if k not in ("compressor_frequency", "electrical_power", "fault_bitmap")}
+    out, err = check_run(check_sql([(a - 1800, 0.5, silent_from_before), (a, 4, blind)]), argv[:2])
+    c = check_parse(out)
+    chk("check: without its entities a part says no data, not 0 runs, 0 spans or 0 kWh", err is None and all(got(x) == "no data" for x in (
+        "starts", "most starts in 60 min", "defrosts: count, cost", "valve at its limit: spans, min", "electricity / heat kWh", "lower tariff share",
+        "alert fires: wet suction", "alert fires: discharge collapse", "alert fires: open valve", "fault readings not 0")))
+    chk("check: an entity unavailable since before FROM is not carried as read", out.splitlines()[-1].startswith("nothing could be checked (0 of 6"))
+
+
+def check_window_text(sql, argv):
+    """The three figures `window` prints for the same data, in `check`'s cell form."""
+    global DB, CACHE
+    import tempfile
+    old_db, old_cache, old_path = DB, CACHE, os.environ["PATH"]
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            DB, CACHE = str(stub_ssh_db(tmp, sql)), pathlib.Path(tmp) / "cache"
+            os.environ["PATH"] = f"{tmp}{os.pathsep}{old_path}"
+            out, err = run_main(["window"] + argv)
+        finally:
+            DB, CACHE, os.environ["PATH"] = old_db, old_cache, old_path
+    row = next(x for x in out.splitlines() if x.count("|") == 4 and not x.startswith("window")).split("|")
+    el, heat = row[1].split()[:2]
+    cop = re.search(r"# COP all (\S+?),", out).group(1)
+    probe = re.search(r"probe mean (\S+) C", out).group(1)
+    return [f"{el} / {heat}", f"{cop} / {row[2].split()[-1]}", probe], err
+
+
+def selftest_check_parts(chk):
+    """The pure parts of `check`, with the boundaries of each limit."""
+    chk("most starts in 60 min: an hour is half open", most_starts([0, 3600]) == 1 and most_starts([0, 3599]) == 2 and most_starts([]) == 0
+        and most_starts([0, 1000, 3599, 4600, 9000]) == 3)
+    rows_ = [(0, 1), (100, 2), (400, 3)]
+    chk("unread seconds: from an unavailable row to the next value", unread_seconds(rows_, [150, 160], 0, 1000) == 250
+        and unread_seconds(rows_, [500], 0, 1000) == 500 and unread_seconds(rows_, [50], 200, 1000) == 0)
+    chk("unread seconds: unavailable before FROM counts from FROM; no value at all, or none yet, is unread",
+        unread_seconds(rows_, [150], 200, 1000) == 200 and unread_seconds([], [], 0, 1000) == 1000 and unread_seconds([(300, 1)], [], 0, 1000) == 300)
+    chk("longest silence: over all entities, edges included, rows before FROM not counted", silent_seconds({"x": [(-50, 1), (100, 1)], "y": [(800, 1)]}, 0, 900) == 700
+        and silent_seconds({"x": [(100, 1)]}, 0, 900) == 800)
+    chk("cache key: the extra selects are part of it, none leaves the old key", cache_key(1, 2, ["x"], "y") != cache_key(1, 2, ["x"])
+        and cache_key(1, 2, ["x"], "") == cache_key(1, 2, ["x"]))
+    chk("check replays the three rules Home Assistant runs, no variant or retired form", [r[0] for _, r in DEPLOYED_ALERTS] == [
+        "wet suction: superheat below 1 K, 2 min", "discharge collapse: discharge - outlet below 3 K, run age >= 15 min, held 3 min",
+        "open valve: 38-68 Hz, valve > 120, superheat >= 4 K, run age >= 15 min, held 15 min"])
+    quiet = {"faults": [], "alerts": {"wet suction": 0, "discharge collapse": 0, "open valve": 0}, "limit": {"sh": 1.0}, "runs": {"most": 6}}
+    chk("limits: superheat 1.0 and 6 starts cross nothing", check_limits(quiet) == ([], []))
+    chk("limits: superheat 0.9 and 7 starts cross", len(check_limits(dict(quiet, limit={"sh": 0.9}, runs={"most": 7}))[0]) == 2)
+    chk("limits: no spans at the limit is checked, a part not read is not", check_limits(dict(quiet, limit={"sh": None})) == ([], [])
+        and len(check_limits({"faults": None, "alerts": {}, "limit": None, "runs": None})[1]) == 6)
+    chk("limits: with none checked the line says nothing could be checked", check_last_line([{"faults": None, "alerts": {}, "limit": None,
+        "runs": None, "nodata": ["all"], "unread": {}, "silent": 0}]).startswith("nothing could be checked (0 of 6"))
+    chk("last line: one limit not checked is never 'no limit crossed', however short the gap", check_last_line([dict(quiet, faults=None, nodata=[],
+        unread={}, silent=0)]).startswith("no crossing in what was read (5 of 6"))
+    said = lambda **over: check_last_line([dict(quiet, nodata=[], unread={}, silent=0, b=ts("2026-12-03 01:00")) | over])
+    chk("last line: a restart's blip is named and still no limit crossed; more than 10 min of a limit's input is only 'what was read'",
+        said(unread={"fault_code": 36}).startswith("no limit crossed (6 of 6") and "fault_code 0.6 min" in said(unread={"fault_code": 36})
+        and said(unread={"fault_code": 601}).startswith("no crossing in what was read") and said(unread={"water_flow": 5000}).startswith("no limit crossed")
+        and said(silent=601).startswith("no crossing in what was read") and said(short=ts("2026-12-03 00:00")).startswith("no crossing in what was read")
+        and said(short=ts("2026-12-03 00:55")).startswith("no limit crossed"))
+    chk("last line: a silent recorder and data ending early are named", "recorder silent 35.0 min" in check_last_line([dict(quiet, nodata=[], unread={}, silent=2100)])
+        and "data ends" in check_last_line([dict(quiet, nodata=[], unread={}, silent=0, short=ts("2026-12-03 00:00"), b=ts("2026-12-03 01:00"))]))
 
 
 def selftest_weather(chk):
@@ -3407,6 +4043,22 @@ def main():
         sys.exit(0 if selftest() else 1)
     if cmd == "live-controls":
         return live_controls(cache)
+    if cmd == "rows":
+        pos = [x for x in args[1:] if x != "--last"]
+        if len(pos) != 3:
+            sys.exit('need ENTITY[,ENTITY...] FROM TO [--last]  (CET "YYYY-MM-DD HH:MM")')
+        patterns, a, b = row_patterns(pos[0]), ts(pos[1]), ts(pos[2])
+        if b <= a:
+            sys.exit(f"TO must be after FROM ({pos[1]} .. {pos[2]})")
+        return cmd_rows(patterns, a, b, "--last" in args, time.time())
+    if cmd == "check":
+        pos = [x for x in args[1:] if x != "--cache"]
+        if len(pos) not in (2, 4):
+            sys.exit("need FROM TO [REF_FROM REF_TO] (CET 'YYYY-MM-DD HH:MM')")
+        spans = [(ts(x), ts(y)) for x, y in zip(pos[::2], pos[1::2])]
+        if any(b <= a for a, b in spans):
+            sys.exit(f"TO must be after FROM ({' .. '.join(pos)})")
+        return cmd_check(spans, cache)
     if len(args) < 3:
         sys.exit("need FROM TO (CET 'YYYY-MM-DD HH:MM')")
     a, b = ts(args[1]), ts(args[2])
