@@ -81,7 +81,8 @@ case "$cmd" in
   status)
     tracked | differing >"$TMP/c" || die "the Odroid does not answer"; tr ' ' '\n' <<<"$TOOL_FILES" | differing >"$TMP/t" || die "the Odroid does not answer"
     cat "$TMP/c" "$TMP/t" | while read -r id p; do [ "$id" = - ] && echo "new      $p" || { contained "$id" "$p" && echo "differs  $p" || echo "LIVE HAS A CHANGE THIS BRANCH DOES NOT CONTAIN  $p"; }; done
-    { git log --diff-filter=D --name-only --format= HEAD -- config; git ls-files -d config; } | sort -u | while read -r p; do if [ -n "$p" ] && [ ! -e "$p" ]; then echo "$p"; fi; done | live_ids | grep -v '^- ' | sed 's/^[^ ]* /removed from git, still live  /'
+    { git log --diff-filter=D --name-only --format= HEAD -- config; git ls-files -d config; } | sort -u | while read -r p; do if [ -n "$p" ] && [ ! -e "$p" ]; then echo "$p"; fi; done | live_ids >"$TMP/r" || die "the Odroid does not answer"
+    grep -v '^- ' "$TMP/r" | sed 's/^[^ ]* /removed from git, still live  /'
     untracked | sed 's/^/NOT TRACKED, git add it or the next sync deletes it  /'
     P=$(pending) || die "the Odroid does not answer"; case "$P" in rollback*) echo "a rollback is unfinished: hp_deploy.sh $P";; config*) echo "a restart is pending: hp_deploy.sh config";; esac; echo "$(cat "$TMP/c" "$TMP/t" | grep -c .) files differ";;
   config)

@@ -47,19 +47,19 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              faults, the fires of the three deployed alert rules, runs and off periods, defrosts and their cost,
                                              SH / discharge / outlet / Te / flow by phase (`hydro` over the whole period), the valve at its limit
                                              (`eevfloor`), `window`'s energy figures, the lower tariff's share and feninga per kWh heat, room mean and
-                                             lowest hourly mean. No verdicts: the last line names what crossed a limit in the FIRST period. Six limits:
-                                             a fault reading other than 0, a fire of wet suction, discharge collapse or open valve, superheat under
-                                             1 K with the valve at its limit, more than 6 starts in 60 min (the compressor's specification).
+                                             lowest hourly mean. No verdicts: the last line names what crossed a limit in the FIRST period. Five limits:
+                                             a fault reading other than 0, a fire of wet suction, discharge collapse or open valve, more than
+                                             6 starts in 60 min (the compressor's specification). A limit whose input was lost for more than 10 min
+                                             counts as not checked unless it crossed. The lowest superheat at the valve limit is printed, not judged.
                                              starts = true starts (a run already going at FROM is none); run minutes = runs with both a start and a
                                              stop inside the period; off under 10 min not after a defrost = not begun within 20 min of an onset; most
                                              starts in 60 min = true starts in a sliding hour [t, t + 3600): HA's sensor.heat_pump_starts_last_hour also
                                              counts a run going at the hour's beginning, so it can read one higher.
                                              'no data' = the entities were never read in the period, never a 0; 'not read' in the last line = minutes
-                                             without a value (before the first row, or unavailable). The line says 'no limit crossed' only when all six
-                                             were checked and nothing a limit reads was lost for more than 10 min (nor the recorder silent, nor the data
-                                             ending, by more than that); otherwise 'no crossing in what was read'.
+                                             without a value (before the first row, or unavailable). The line says 'no limit crossed' only when all five
+                                             were checked and the recorder was neither silent nor ended early by more than 10 min; otherwise 'no crossing in what was read'.
   tools/hp_analyse.py pairs    FROM TO        each Tuya sensor against its RS485 bus twin on the 30 s grid: rows, median Tuya - bus, median and p90 |Tuya - bus|,
-                                             share within one Tuya step, and `agree` (|median| <= 1 step and p90 <= 2 steps): which pairs carry the same reading
+                                             share within one Tuya step, the verdict `same` (merge only those), and `agree` (|median| <= 1 step and p90 <= 2 steps): which pairs carry the same reading
   .venv/bin/python -I tools/hp_analyse.py cycle FROM TO
                                              per run and total: median evaporating temperature (Te), assumed condensing temperature (Tc), ideal-cycle COP,
                                              measured COP, `of ideal`, skipped samples; then the low-pressure sensor check and the discharge check.

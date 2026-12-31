@@ -407,8 +407,8 @@
         message: >
           Power {{ states('sensor.heat_pump_electrical_power_best') }} W, {{ states('sensor.heat_pump_compressor_frequency_best') }} Hz,
           return {{ states('sensor.heat_pump_water_inlet_best') }} °C, all unchanged since
-          {{ ([states.sensor.heat_pump_electrical_power_best.last_changed, states.sensor.heat_pump_compressor_frequency_best.last_changed,
-               states.sensor.heat_pump_water_inlet_best.last_changed] | max).astimezone().strftime('%H:%M') }}. Check the RS485 sniffer's power and link,
+          {% set at = expand('sensor.heat_pump_electrical_power_best', 'sensor.heat_pump_compressor_frequency_best', 'sensor.heat_pump_water_inlet_best')
+             | map(attribute='last_changed') | max | default(none) %}{{ at.astimezone().strftime('%H:%M') if at else 'an unknown time' }}. Check the RS485 sniffer's power and link,
           and the log for "attached to tuya MQ"; the figures at the live edge are not final.
 
 - id: heat_pump_tariff_block
