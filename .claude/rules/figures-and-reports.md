@@ -5,7 +5,7 @@ Applies to every session: a report is written in the chat, not in a file, so thi
 
 ## Figures
 
-- **Only `tools/hp_analyse.py` produces a figure.** Run `selftest` first. A new kind of check becomes a subcommand with selftest cases and
+- **Only `tools/hp_analyse.py` produces a figure** (against other owners' systems: `tools/hpm_compare.py`). Run `selftest` first. A new kind of check becomes a subcommand with selftest cases and
   killed mutants, never an ad-hoc script. Its docstring fixes the definitions.
 - **Read `raw` before reporting a surprising number.** Integer sensors, a probe reading high and a late pull all produce them.
 - **A per-row or per-boost COP carries about ± 5 % because the heat sensor is an integer** (8.7 kW is a median of 8 and 9); a boost-to-floor

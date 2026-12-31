@@ -27,6 +27,9 @@ issues a new key.
 
 - iot.tuya.com, project "Home Assistant", Central Europe data centre, simple-mode Access ID/Secret
   (`secrets.yaml`, never printed).
+- **Access token:** Tuya hands every caller the same token with its remaining life (two requests 1 s apart, 2026-12-31 03:55), so two calls
+  refused together cannot cancel each other's. A refused token gives code 1010. Since 12-31 06:38 `api.py` then asks for a new one, repeats the call once
+  and logs a warning; no real refusal has been seen since (findings 12-31 03:57, 06:42).
 - The IoT Core extension expires **2027-06-02**. Without it the controls stop; logging through the core
   `tuya` integration's stream continues.
 
