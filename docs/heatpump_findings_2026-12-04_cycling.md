@@ -5977,3 +5977,19 @@ Way back, best before midnight (a later one loses the January meters): `bash /sr
 
 The write path of the new version works, which closes the "not proven yet" line of 14:35. No reason to go back to 2026.11.3; the backup and the image `ha-rollback:2026.11.3` stay until the owner agrees to remove them.
 Fixed CET equals local time in winter, so the summer-time shift itself is still unproven (first runs after 2027-03-28, `TODO.md`).
+
+### 2026-12-31 19:36: the November and December bills side by side
+
+Owner sent both bills as PDF. The unit prices are the same on both; every line was recomputed and both totals come out.
+
+| | 28.10. to 27.11. (31 days) | 28.11. to 29.12. (32 days) | Difference |
+|---|---|---|---|
+| Higher tariff | 906 kWh | 960 kWh | +54 |
+| Lower tariff | 993 kWh (52 %) | 1287 kWh (57 %) | +294 |
+| Total | 1899 kWh | 2247 kWh | +348 |
+| Total with VAT and the 7.50 KM broadcasting tax | 362.00 KM | 413.54 KM | +51.54 |
+| Average per kWh | 0.191 KM | 0.184 KM | |
+
+An extra kWh is billed in the red block: 0.245 KM higher, 0.125 KM lower tariff, with grid fee, renewables fee and VAT. 54 and 294 kWh at those prices are 49.9 KM; the stairwell lighting share adds 1.6 KM.
+The higher lower-tariff share has several possible parts, not separated: five Sundays against four, the pump's tariff schedule, the rest of the house.
+The "November total 1899 kWh" in earlier entries is this billing period, not the calendar month; the period of the pump's own 804 kWh is not recorded.
