@@ -9,7 +9,7 @@ PD60-CRL-DC-E), heating radiators with no buffer tank, read and controlled throu
 not in this folder:
 
 - Host: `ssh odroid`, HA install `/srv/nvme/docker-apps/homeassistant/` (`compose.yml`, `config/`).
-- UI: `http://10.121.16.152:8123` (dashboard `/heat-pump/0`), over ZeroTier only.
+- UI: `http://10.121.16.152:8123` (dashboard `/heat-pump/0`), over ZeroTier.
 - This repo (private, `SmailG/home-assistant-heatpump`) tracks a copy of that install: `compose.yml` and
   `config/` minus secrets, runtime state (`.storage/`, database, logs), stock blueprints and the third-party
   `xtend_tuya` (v4.5.4, github.com/azerty9971/xtend_tuya). `config/` paths are the same in the repo and on the Odroid. **`docs/` holds
@@ -66,7 +66,7 @@ Data path, `config/custom_components/pw_heatpump/`:
    (DP, index, scale) to entities. Logging never depends on the OpenAPI credentials.
 2. **Settings (poll).** With `access_id`/`access_secret` (from `secrets.yaml`), `api.py` (a minimal Tuya OpenAPI client,
    simple mode) reads the device shadow every 15 min, which fills DPs the MQ only pushes on change.
-   A token Tuya refuses before its stated end is replaced and the call repeated once, with a warning in the log (since 12-31 06:38).
+   A token Tuya refuses before its stated end is replaced and the call repeated once, with a warning in the log (since 12-31 06:38; no real refusal seen yet).
 3. **Controls (write).** `select.py` writes DP 2 (frequency mode) and DP 5 (work mode) directly. `number.py` sets
    P01, P03–P05, P23 and P24, and `switch.py` P22, by rewriting **DP 118** (`parameter_group_1`, indexes 0, 2–4, 11–13):
    read the array, change one index, send the whole array, as the Smart Life app does. The pump ignores writes to
@@ -80,7 +80,7 @@ Data path, `config/custom_components/pw_heatpump/`:
    reading for 45 min, the heating curve unable to run, wet suction, discharge collapse, open valve, the parameter watcher's messages by webhook), the outdoor-temperature mode switch
    (Power below −9 °C), the heating curve (P23 from weather, tariff, room and Away) and the EPBiH tariff meters. Every alert goes through `script.heat_pump_notify` (persistent + `notify.notify`; no
    companion app is registered, so only the persistent half reaches anyone). The startup warning "Source sensor sensor.heat_pump_electricity_total has
-   no unit of measurement" is cosmetic. A change is judged on `sensor.heat_pump_electricity_per_degree_day_weather`.
+   no unit of measurement" is cosmetic. A change is judged with `hp_analyse.py window` / `cycle` at matched probe; `sensor.heat_pump_electricity_per_degree_day_weather` also moves with the heat the house takes per degree (12-29).
 5. **Dashboard.** `heatpump_dashboard.yaml` (YAML-mode Lovelace; views Overview, Charts, Settings: a new control goes to Settings unless it is changed day to day) plus the custom card `www/hp-compare/` (uPlot, per-user state via
    `frontend/set_user_data`), loaded as a resource in `configuration.yaml`.
 
@@ -153,14 +153,14 @@ cd docs && esphome upload heatpump_rs485_sniffer.yaml --device hp-rs485-sniffer.
 - `weather.home` in the recorder holds current conditions only (no forecast attributes): "will tonight reach −5" is judged from the probe trend and the owner.
 - A Home Assistant change is verified on the live system: `hp_deploy.sh`, then the entity state or a shadow read.
 
-## Current state, 2026-12-31 04:00
+## Current state, 2026-12-31 09:15
 
 One line per topic, replaced as it changes. Dates, owner quotes and how each value came about: the findings log by timestamp, `docs/heatpump_param_timeline.csv`
 and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
 
 - **Firmware:** MCU 2.2.0 since 12-14 15:06. The update reset every parameter to the manual's defaults; all were restored the same day (heat and COP of 12-14 15:06 to 16:22 are
   not comparable: C10 read 0). Since it the board reports 0 kW as soon as the compressor stops, so `COP today` and `window`'s all-hours column read about 2 to 4 % lower: compare across 12-14 on the compressor-on column. DP 126 [0], [1]
-  (C13 / C14 current compensation 0.3 / 8.2 A) are the update's own, effect unknown.
+  (C13 / C14 current compensation 0.3 / 8.2 A) are the update's own, no effect seen (findings 12-29 16:27).
 - **Live settings:**
 
 | Setting | Value | Position |
@@ -180,7 +180,7 @@ and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
 | Circulation pump, mode | Manual 80 % (1.82 m³/h), Smart | |
 
 - **Heat, flow, COP:** the flow is the circulation pump's own estimate (findings 12-29 16:27), so the board's heat and COP are good for comparing this unit with itself, not better than about ± 15 % against others. Against like R290 systems it reads about 5 to 20 % below, no fault shown; against the factory settings of ideal is up 15 to 19 %. Reference doc § Rated performance.
-- **Probe:** on the shaded intake side since 12-08 12:54, reads right in sun (12-31); leave out probe-binned figures 12-08 18:21 to 18:35.
+- **Probe:** on the shaded intake side since 12-08 12:54, reads right in sun (12-31); it swung 6, 10, 5 °C on 12-31 05:52 to 06:53 with the weather service steady, cause unchecked (findings 12-31 08:59); leave out probe-binned figures 12-08 18:21 to 18:35.
 - **One heating curve in HA** (`heat_pump_tariff_p23_schedule`, the only automation that writes P23 and P22; live since 12-27 08:08): water target = the line through `input_number.heat_pump_water_at_minus_5` (46.5) and `_at_plus_5` (40.5), never under `heat_pump_water_mild` (38); + / - `heat_pump_tariff_shift` (2.0 K) in a lower block that a higher one follows / in a higher block; + 1.5 K per K the room is under its target, at most 2 K either way, the target `heat_pump_room_target` (24.0) itself moving + / - `heat_pump_room_swing` (0.4 K) with the tariff. P23 = outdoor + (water - 20) / (P24 / 10), P24 8. Runs at half past every hour (leaves a P23 within 0.9 steps), at 07:00 / 13:00 / 16:00 / 22:00, 5 s after a helper or P24 change and on Away; no HA-start trigger; switches the curve (P22) on when it is off. Idle until the water at -5 is above the water at +5. First three weekdays: 68 % of the electricity in the lower tariff (51 % before), judged in full from 01-02 (findings 12-31). **Its hours are winter hours: in summer time the lower blocks are 14 to 17 and 23 to 8 (`TODO.md`, before 2027-03-28); no public holidays.** P23 has no timeline rows while `ha_curve` is not 0 (read it from the recorder; every helper edit gets a new `ha_curve` number and a row). Start values, replay and predictions: findings 12-25 09:31 and 09:46. After an edit: `uv run --with jinja2 --with pyyaml python tools/test_heating_rule.py`; `replay OUTDOOR ROOM [SLOPE SHIFT SWING]` runs it over recorder rows.
 - **Away (owner "away mode should only run the heat pump in lower tariff blocks"):** `input_boolean.heat_pump_away`. Higher-tariff block: P23 0 (target 20 °C at 0 °C outside and above; the compressor starts only if the return falls to target − P01 − 1; the circulation pump runs on). Lower-tariff block: the curve lowered by `input_number.heat_pump_away_cut` (8.5 K), no tariff or room term. Off: the normal value at once, nothing saved. The restart differential (P01) is not part of it.
 - **Watcher:** none runs since 12-27 16:09 (A42 is back at factory); the unit `hp-watch.service` stays enabled for the next `arm`. After a `stop`, `status` prints `unit: failed`: that is the
@@ -190,8 +190,8 @@ and `archive/CLAUDE_2026-12-26_1359.md` § Current state.
 - **Bus:** the RS485 sniffer is powered from the display's 12 V since 12-16 23:31, about 25 replies a minute; bus-live figures 12-10 13:16 to 12-11 13:06 and from
   12-16 23:31, Tuya between. The same board relays the Gree adapter (UDP 7000) for the Odroid. Open: registers 0x0036 / 0x0037 (tracker
   item 23). The backup-heater output comes on in every defrost and only then; the chassis flag (the owner's base-plate cable) stays on through runs in the cold.
-- **Bands:** first opening 300 = band 01 (probe 8–11), 200 = band 02 (3–7) and band 03 (−4 to +2), 160 = band 04 (≤ −5, never started at). Day one of A16 at 200 met its prediction; the second night is the
-  rest of the judge (findings 12-16 08:13, 12-17 00:0x).
+- **Bands:** first opening 300 = band 01 (probe 8–11), 200 = band 02 (3–7) and band 03 (−4 to +2), 160 = band 04 (≤ −5, never started at). A16 at 200 met its prediction on day one and
+  kept the level since (findings 12-17 00:0x, 12-31 08:59).
 - **Boost-loss spec:** warm-up (J) is weaker since 12-27 (about 0.05 kWh a stop comes back to the water after it, uncounted by the board); A and F are untested; the 45 Hz step is kept (findings 12-31).
 - **Frost** carries over from run to run in the cold and resets at a defrost; an earlier defrost would not pay (findings 12-25 05:29, 05:32).
 - **Gree indoors:** `climate.ch_s12ftxq_27a9` through hass-gree 5.0.12 at `10.88.0.10`, local only; the adapter answers no outdoor, humidity, compressor, coil or energy query, so

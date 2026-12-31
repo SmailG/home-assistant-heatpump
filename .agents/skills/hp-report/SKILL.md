@@ -5,7 +5,7 @@ description: Checklist before stating any heat-pump figure, judgement, cause or 
 
 # Before a figure, a judgement or a cause leaves the session
 
-Each line is a mistake made and corrected in this project (findings 12-07 17:58 to 12-08 11:10).
+Each line is a mistake made and corrected in this project (findings from 12-07 17:58 on).
 
 ## Figures
 
@@ -34,6 +34,11 @@ Each line is a mistake made and corrected in this project (findings 12-07 17:58 
 - **Which command answers it:** what a reading is made of → `instruments`; water, power, speed by outside temperature → `running`; electricity against the weather → `degreeday` with
   `window` beside it (heat per degree moves too); against other systems → `tools/hpm_compare.py match`, the whole table. No command fits → write one, not a scratch script
   (12-28: water at 7 °C outside, the gap in percent and the degree-day proof were one-offs or memory, and each was corrected).
+- **"How is the pump running" covers the whole operation, or says what was left out:** `runs` and `offperiods` (run lengths, starts in any hour), `hydro`
+  (superheat, discharge gas, outlet, flow by phase), `eevfloor` (superheat at the valve limit), `alerts`, `defrosts`, `bands` against an earlier span,
+  `window` and `tariff` (COP, cost), `room`. On 12-31 the first pass had cost, room, defrosts and alerts, and the owner asked again for temperatures,
+  refrigerant, superheat and cycling (findings 12-31 08:59).
+- **A share of a maximum says heat or power, and gives both** (12-28 05:33: 37 % of the maximum heat was 46 % of the maximum power; the owner caught it).
 - **One window is not a verdict.** The spread within one setting equals the spread between
   settings. A judgement needs alternating nights, and read a sunny day with the probe in mind (at its old position, until 12-08 12:54, it read 8–13 K high with the fan off; the shaded position reads right in sun, 12-31; the owner reseated the probe about 18:25 on 12-08).
 
