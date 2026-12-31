@@ -66,6 +66,7 @@ Data path, `config/custom_components/pw_heatpump/`:
    (DP, index, scale) to entities. Logging never depends on the OpenAPI credentials.
 2. **Settings (poll).** With `access_id`/`access_secret` (from `secrets.yaml`), `api.py` (a minimal Tuya OpenAPI client,
    simple mode) reads the device shadow every 15 min, which fills DPs the MQ only pushes on change.
+   A token Tuya refuses before its stated end is replaced and the call repeated once, with a warning in the log (since 12-31 06:38).
 3. **Controls (write).** `select.py` writes DP 2 (frequency mode) and DP 5 (work mode) directly. `number.py` sets
    P01, P03–P05, P23 and P24, and `switch.py` P22, by rewriting **DP 118** (`parameter_group_1`, indexes 0, 2–4, 11–13):
    read the array, change one index, send the whole array, as the Smart Life app does. The pump ignores writes to
