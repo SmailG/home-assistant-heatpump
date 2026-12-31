@@ -12,6 +12,8 @@ Loads every session (no `paths`): files are edited and copied with shell command
 - **Code goes to the Odroid or to `main` only as an independent reviewer read it** (owner 12-31 06:25 "Review any code changes before pushing", findings 12-31
   06:42; the same on 12-26 and 12-29). Lines added after the review are reviewed too, or shown not to change what runs (12-31: tests and text only, the syntax
   trees of `api.py` equal without docstrings).
+- **Pushing needs no question any more** (owner 12-31 14:03): documents are pushed when committed, code once its independent review has passed. A pump write still needs its own go
+  each time, and a deploy or restart of Home Assistant is still asked for.
 - **Never copy `secrets.yaml` or `.storage/` into the repo:** `.gitignore` alone does not stop rsync, which is why the script carries its own
   exclude list.
 - **No restart from 3 min before to 2 min after the hour and half past:** the heating rule and the tariff meters run then, and a missed run is not made up. The command refuses it.

@@ -5917,3 +5917,18 @@ from 10:00 to 13:02 the only errors are the two lines of the 10:30 repeat.
 **New: the curve asked for more than P23 can hold.** At 13:00 with 14.0 C outside the rule wanted 41.5 C water (curve 38.0, tariff + 2.0, room + 1.5), which is P23 40.9; the setting ends at 40.
 At 14 C the pump therefore aims at 20 + 0.8 x (40 - 14) = 40.8 C, 0.7 K under the wanted water. The limit is reached above about 14 C outside at 41 C water and above about 13 C at 42 C
 (outdoor = 40 - (water - 20) / 0.8). It costs little in mild weather and nothing in the cold. A steeper slope (P24) would lift the limit, because the rule derives P23 from it; no change proposed.
+
+### 2026-12-31 14:07: tariff blocks in fixed CET and the no-reading alarm are live (owner 14:03 "I agree with everything you suggested")
+
+Deployed 14:03 to 14:07 (backup 20261231_140335; `configuration.yaml`, `heatpump_automations.yaml`, `heatpump_dashboard.yaml`), after two review passes and 17 of 17 test groups.
+
+| Change | What it does |
+|---|---|
+| Heating rule and tariff meters | the blocks are read in fixed CET all year; until 2027-03-28 nothing changes on the clock |
+| Alarm "no reading changes" | fires only when power, speed and return have not changed for 45 min and the RS485 bus is silent too (5 min) |
+| Log line of the heating rule | names a P23 only when it was written |
+| Tools | `hp_analyse.py check` and `rows`, `tools/hp_health.sh` |
+
+Read back 14:07: 0 warnings outside the Gree adapter (it failed once at the start and was back at 14:06:19), both tariff selects "lower", every heat-pump automation on, P23 40, bus readings live.
+First boundary runs under it: 16:00 and 22:00. The owner also settled: Home Assistant update to 2026.12.4 as its own change (yes), the pump's own P23 from the sniffer (not now, only if a report is lost again),
+alerts on the phone (yes), and pushing without a question (documents when committed, code once its independent review passed; pump writes keep their own go).
