@@ -18,6 +18,7 @@ REQUEST_TIMEOUT_S = 15
 CONFIRM_POLL_S = 2
 CONFIRM_TIMEOUT_S = 12  # the pump re-reports a changed DP within about 5 s (tested 2026-12-02)
 WRITE_ATTEMPTS = 2
+TOKEN_ERRORS = {1010, 1011, 1012}  # expired / invalid / bad status (Tuya "Global Error Codes"); refused before the request is acted on
 
 
 def decode_ints(b64: str) -> list[int]:
@@ -31,6 +32,10 @@ def encode_ints(values: list[int]) -> str:
 
 class TuyaError(Exception):
     """Tuya answered success=false."""
+
+
+class TuyaTokenError(TuyaError):
+    """Tuya refused the access token."""
 
 
 class TuyaOpenAPI:
@@ -60,8 +65,19 @@ class TuyaOpenAPI:
         ) as resp:
             data = await resp.json(content_type=None)
         if not data.get("success"):
-            raise TuyaError(f"{path.split('?')[0]}: {data.get('code')} {data.get('msg')}")
+            error = TuyaTokenError if data.get("code") in TOKEN_ERRORS else TuyaError
+            raise error(f"{path.split('?')[0]}: {data.get('code')} {data.get('msg')}")
         return data.get("result")
+
+    async def _call_with_token(self, method: str, path: str, body: Any = None) -> Any:
+        """Call with the cached token; when Tuya refuses it before its stated end (12-30 22:00:01), fetch a new one and repeat once."""
+        token = await self._get_token()
+        try:
+            return await self._call(method, path, body, token=token)
+        except TuyaTokenError:
+            if self._token == token:  # not already replaced by a call running beside this one
+                self._token = ""
+            return await self._call(method, path, body, token=await self._get_token())
 
     async def _get_token(self) -> str:
         if self._token and time.time() < self._token_exp:
@@ -76,13 +92,13 @@ class TuyaOpenAPI:
         path = f"/v2.0/cloud/thing/{self._dev}/shadow/properties"
         if codes:
             path += "?codes=" + ",".join(codes)
-        res = await self._call("GET", path, token=await self._get_token())
+        res = await self._call_with_token("GET", path)
         return {p["dp_id"]: p["value"] for p in res.get("properties", [])}
 
     async def issue(self, props: dict[str, Any]) -> None:
         async with self._lock:
-            await self._call("POST", f"/v2.0/cloud/thing/{self._dev}/shadow/properties/issue",
-                             {"properties": json.dumps(props)}, token=await self._get_token())
+            await self._call_with_token("POST", f"/v2.0/cloud/thing/{self._dev}/shadow/properties/issue",
+                                        {"properties": json.dumps(props)})
 
     async def set_param(self, group_code: str, group_dp: int, index: int, value: int) -> list[int]:
         """Read-modify-write one value of a raw int32 parameter group and wait until the shadow shows it. Returns the array read back.
