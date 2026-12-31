@@ -191,8 +191,6 @@
 # EPBiH household tariff in fixed CET all year: lower 13-16 and 22-07 Monday to Saturday, all Sunday; no public holidays. In summer time that is 14-17 and
 # 23-08 on the wall clock (regulator's decision, findings 2026-12-31 03:50), so hour and weekday are taken from UTC + 1 h and the boundary triggers name both
 # clocks; the condition drops the four that are no boundary on the day. Change the helpers, never P23.
-# A write can fail (3 of about 45 from 12-27 to 12-31: a refused token, and twice "reads 27 after writing ..." with the pump still reporting; cause open).
-# At 5 and 35 past, the rule runs once more if the newest write stamp is younger than P23's last change, which is the mark of a write that did not land.
 - id: heat_pump_tariff_p23_schedule
   alias: "Heat pump: heating curve (weather, tariff, room, Away)"
   initial_state: true
@@ -202,12 +200,6 @@
     - trigger: time_pattern
       minutes: 30
       id: weather
-    - trigger: time_pattern
-      minutes: 5
-      id: retry
-    - trigger: time_pattern
-      minutes: 35
-      id: retry
     - trigger: time
       at: ["07:00:00", "08:00:00", "13:00:00", "14:00:00", "16:00:00", "17:00:00", "22:00:00", "23:00:00"]
       id: boundary
@@ -243,10 +235,6 @@
                and trigger.from_state.state != trigger.to_state.state) }}
     - condition: template
       value_template: "{{ trigger.id != 'boundary' or (utcnow() + timedelta(hours=1)).hour in [7, 13, 16, 22] }}"
-    - condition: template
-      value_template: >
-        {{ trigger.id != 'retry'
-           or states.input_datetime.heat_pump_last_ha_write.last_changed > states.number.heat_pump_curve_ambient_point_p23.last_changed }}
   actions:
     - condition: template
       value_template: >

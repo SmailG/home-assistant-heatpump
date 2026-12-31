@@ -79,7 +79,6 @@ class House:
         states_fn = self.states = States(lambda e: self.s.get(e, "unknown"))
         states_fn.sensor = Obj(wifi_t_h_temperature=Obj(last_updated=self.now - dt.timedelta(minutes=50), last_reported=self.now - dt.timedelta(minutes=5)))
         states_fn.input_datetime = Obj(heat_pump_last_ha_write=Obj(last_changed=self.now - dt.timedelta(minutes=2)))
-        states_fn.number = Obj(heat_pump_curve_ambient_point_p23=Obj(last_changed=self.now - dt.timedelta(hours=1)))
         env.globals.update(states=states_fn, now=lambda: self.now, utcnow=lambda: self.now.astimezone(dt.timezone.utc), timedelta=dt.timedelta, as_datetime=dt.datetime.fromisoformat, is_state=lambda e, v: states_fn(e) == v,
                            has_value=lambda e: states_fn(e) not in ("unknown", "unavailable"), state_attr=lambda e, a: {"min": 0, "max": 40}[a])
 
@@ -268,14 +267,6 @@ class HeatingCurve(unittest.TestCase):
         h = House(PLAIN, broken=(P23,))
         self.assertEqual((h.run(), h.run()), ([(P23, "31")], [(P23, "31")]))
 
-    def test_the_retry_runs_only_when_the_last_write_did_not_land(self):
-        h = House(PLAIN)
-        self.assertEqual(h.run("retry"), [(P23, "31")])  # stamped 2 min ago, P23 last changed an hour ago
-        h = House(PLAIN)
-        h.states.number.heat_pump_curve_ambient_point_p23.last_changed = h.now - dt.timedelta(minutes=2) + dt.timedelta(seconds=8)
-        self.assertEqual(h.run("retry"), [])
-        self.assertEqual(h.run("weather"), [(P23, "31")])
-
     def blocks(self, day):
         """{(wall clock, block the meters select)} at every boundary trigger of the meters, and the rule's boundary runs with their tariff sign."""
         meters, rule = {}, {}
@@ -339,8 +330,7 @@ class HeatingCurve(unittest.TestCase):
 
     def test_triggers(self):
         t = {x["id"]: x for x in RULE["triggers"]}
-        self.assertEqual(set(t), {"weather", "boundary", "helper", "away", "retry"})
-        self.assertEqual([(x["trigger"], x["minutes"]) for x in RULE["triggers"] if x["id"] == "retry"], [("time_pattern", 5), ("time_pattern", 35)])
+        self.assertEqual(set(t), {"weather", "boundary", "helper", "away"})
         self.assertEqual((RULE["initial_state"], RULE["max"], IDLE["initial_state"]), (True, 10, True))
         self.assertEqual(IDLE["triggers"], [{"trigger": "time_pattern", "minutes": 45}])
         self.assertEqual((IDLE["actions"][:2], IDLE["actions"][2]["action"]), ([{"delay": {"minutes": 20}}, IDLE["conditions"][0]], "script.heat_pump_notify"))
