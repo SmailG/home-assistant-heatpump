@@ -5838,3 +5838,19 @@ No pump write. The 16:34 entry called half of the fall in electricity per degree
 - **Second independent review, by a fresh reader, before the deploy:** ready, no critical, high or medium finding. Its low ones are taken as tests and text only (10 client tests, year turn in `alerts`, a day without heat in `tariff`; 5 of 5 planted faults caught); the running code of `api.py` is the reviewed one (syntax trees equal without docstrings). Not taken: a log line saying whether Tuya handed the refused token out again.
 - **Unverified until it happens:** what Tuya answers after a real early refusal. The warning "Tuya refused the access token" in `home-assistant.log`, followed or not by a failed write, will show it.
 - **Reboot inside a run, 05:00 today:** the run began 04:50:27 and ended 05:13:09; 44 Hz at 05:00:03 and at 05:02:56, `compressor running` on again without an off, starts in the last hour 2 before and 2 after. So the fix of 12-25 holds; the open check is closed.
+
+### 2026-12-31 08:59: operation check 12-28 00:00 to 12-31 08:50, refrigerant side and cycling; no pump write
+
+Owner asked for temperatures, refrigerant, superheat and cycling. Bus share 100 % of the rows; fault bitmap and code 0; no unusual log line.
+
+| Reading | 12-24 to 12-26 | 12-28 to 12-31 08:50 | Source |
+|---|---|---|---|
+| Superheat, boost / descent / pinned (bus median, K) | 5.5 / 4.0 / 1.6 | 5.3 / 4.0 / 1.8 | hydro |
+| Discharge gas, boost / pinned (°C) | 47 / 57 | 49 / 61 | hydro |
+| Water outlet, boost / pinned (°C) | 43 / 47 | 44 / 50 | hydro |
+| Flow (m3/h) | 1.84 | 1.84 | hydro |
+
+- **Valve at its limit:** 29 spans, 288.5 min, superheat never under 1.2 K, discharge over outlet never under 5 K; the two defrosts began with 2.3 and 1.8 K (`eevfloor`). Wet suction, discharge collapse and open valve: 0 fires (`alerts`).
+- **Cycling:** 111 runs, median 17 min, shortest 8 (12-29 15:52), longest 64; off periods median 22 min; at most 2 starts in any 60 min. The two off periods under 12 min (3 and 4 min) both followed a defrost.
+- **Efficiency at the same probe, opening 200 (`bands`, of ideal):** 0.476 / 0.463 / 0.455 / 0.464 at 4 / 6 / 7 / 8 °C against 0.481 / 0.461 / 0.461 / 0.475 for 12-17 to 12-27: inside the spread, so the lower COP since 12-28 is water and weather, not a worse cycle.
+- **Probe swings, cause unchecked:** 12-31 05:52 to 06:53 it read 6, 10, then 5 °C while the weather service held 7.1 to 7.2; it rose with the fan running too (06:12 to 06:20). Consequence seen: the 06:41 start opened at 300 (band 01) and stayed in the boost for its 20 min; the 06:30 target was set from about 10 °C. One hour, no harm.
