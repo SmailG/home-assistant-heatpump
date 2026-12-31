@@ -705,11 +705,11 @@ def tariff_kwh(rows, key="electrical_power", unit_w=1.0):
 
 def tariff_heat_columns(el, heat):
     """(COP in the higher block, COP in the lower block, feninga per kWh of heat at the two rates) for one {'high', 'low'} pair of electricity and heat kWh;
-    None where the block used under 0.1 kWh or made no heat."""
+    None where the block used under 0.1 kWh or made no heat, and no price under 0.1 kWh of heat."""
     def cop(b):
         return heat[b] / el[b] if el[b] >= 0.1 and heat[b] > 0 else None
     total = heat["high"] + heat["low"]
-    return cop("high"), cop("low"), 100 * tariff_cost(el)[0] / total if total > 0 else None
+    return cop("high"), cop("low"), 100 * tariff_cost(el)[0] / total if total >= 0.1 else None
 
 
 def tariff_starts(rows):
@@ -751,7 +751,7 @@ def cmd_tariff(rows):
     print(f"total           {tot['high']:8.2f}  {tot['low']:7.2f}  {tot['low'] / e if e else 0:9.0%}  {two:18.2f}  {one:16.2f}  "
           f"{sum(d['high'] for d in starts.values()):11d}  {sum(d['low'] for d in starts.values()):10d}" + tail(tot, tot_heat))
     print("# COP = heat / electricity of the block, off periods and defrosts included; feninga/kWh heat = the two-rate cost over the heat: the judge of a"
-          " tariff shift, but it moves with the weather too, so compare days of like outside temperature")
+          " tariff shift on days of like outside temperature, read with the total cost and the room: heating more than needed in the lower block lowers it too")
     print("# electricity from the pump's own W reading on the 30 s grid (standby and the base-plate heater included; an externally fed backup heater is not);"
           " blocks by the EPBiH household winter clock (lower 13-16, 22-07 Mon-Sat, all Sunday); prices excl. VAT and the renewables fee;"
           " the first and last day cover only the window's part of them")
@@ -2884,15 +2884,19 @@ def selftest_tariff(chk):
     chk("tariff: no COP under 0.1 kWh or without heat, no price without heat",
         tariff_heat_columns({"high": 0.09, "low": 1.0}, {"high": 0.3, "low": -0.3}) == (None, None, None)
         and tariff_heat_columns({"high": 0.1, "low": 1.0}, {"high": 0.3, "low": 0.0})[:2] == (0.3 / 0.1, None)
-        and tariff_heat_columns({"high": 5.0, "low": 1.0}, {"high": -2.0, "low": 1.0}) == (None, 1.0, None))
+        and tariff_heat_columns({"high": 5.0, "low": 1.0}, {"high": -2.0, "low": 1.0}) == (None, 1.0, None)
+        and tariff_heat_columns({"high": 0.0, "low": 1.0}, {"high": 0.0, "low": 0.09})[2] is None)
     # the turn of the year: 2026-12-31 is a Thursday, 2027-01-01 a Friday (2026-01-01 was a Thursday)
     c, out = ts("2026-12-31 23:50"), io.StringIO()
-    year = [(c + 30 * k, {"electrical_power": 2000.0, "heat_output": 5.0, "compressor_frequency": 45.0 if 4 <= k < 12 or k >= 24 else 0.0}) for k in range(60)]
+    year = [(c + 30 * k, {"electrical_power": 2000.0, "heat_output": 5.0 if k < 20 else 6.0, "compressor_frequency": 45.0 if 4 <= k < 12 or k >= 24 else 0.0}) for k in range(60)]
     with contextlib.redirect_stdout(out):
         cmd_tariff(year)
         cmd_daily(year, {k: [(0, v)] for k, v in (("floor", 35), ("limit", 80), ("global_min", 70), ("opening", 200), ("period", 25))}, [c + 1200])
     got = [ln.split() for ln in out.getvalue().splitlines() if ln[:3] in ("12-", "01-")]
+    total = next(ln.split() for ln in out.getvalue().splitlines() if ln.startswith("total"))
     chk("tariff: weekday right across the turn of the year", [g[:2] for g in got[:2]] == [["12-31", "Thu"], ["01-01", "Fri"]])
+    chk("tariff: COP and price columns per day and in total, no COP for an empty block",
+        [g[-3:] for g in got[:2]] + [total[-3:]] == [["-", "2.50", "3.98"], ["-", "3.00", "3.31"], ["-", "2.83", "3.51"]])
     chk("daily: a January day finds its own rows and defrost, starts/h over them (first to last row: 570 and 1170 s)",
         [(g[0], g[1], g[2], g[5]) for g in got[2:]] == [("12-31", "1", "6.32", "0"), ("01-01", "1", "3.08", "1")])
     # a day split across midnight lands in two day keys

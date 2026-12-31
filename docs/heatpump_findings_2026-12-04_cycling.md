@@ -5824,3 +5824,10 @@ No pump write. The 16:34 entry called half of the fall in electricity per degree
 **8. Tariff hours, from the regulator's decision** (FERK 07-13-2-471-2/24, art. 7; EPBiH "Tarifni modeli" says the same): only Sunday is lower all day, no public holiday is named, so 1 January is an ordinary Friday for the rule. **In summer time the lower blocks are 14 to 17 and 23 to 8**, the same hours of the sun as in winter: the rule and the meters run on local winter hours and would be one hour early from 2027-03-28.
 
 **9. Others.** Probe in sun: 12-29 13:00 to 15:00 and 12-30 13:00 to 14:00 it read 0.3 to 0.9 K under the weather service, so the shaded place does not heat up (old place: 8 to 13 K high). Reboot of 12-29 05:00: the compressor had stopped by itself at 04:58:40, so a reboot inside a run is still unseen. The Gree adapter dropped out several times a day, back each time. Pump electricity 12-02 03:24 to 12-31 03:38: 983 kWh.
+
+### 2026-12-31 03:57: review of the token retry and of `tariff`; how Tuya answers; no pump write
+
+- Independent review: nothing critical or high, ready for both. Branch `token-retry` now also logs a refused token and tests a failing token request (13 of 13 planted faults caught). Not deployed.
+- **Tested on Tuya, read-only (03:55):** a bad token gives the code 1010 as a number; two token requests 1 s apart return the same token with the remaining life (5844 s, 5843 s). So two calls refused together cannot cancel each other's token, and the lock the review proposed for that case is not added. A token asked for in its last seconds could be handed out just before it dies, which would fit 12-30 22:00; unchecked.
+- `tariff`: the printed COP and price columns have their own cases (6 of 6 faults caught), no price under 0.1 kWh of heat. The review's case of a heat reading frozen at a Tuya drop did not occur in either window compared above: from minute 3 of every stop heat read 0 in 100 % of the rows (`heatcheck`), so the figures of point 2 stand. A guard for it is not built.
+- `tariff`'s price per kWh of heat is read with the total cost and the room: heating more than needed in the lower block lowers it too.
