@@ -5882,3 +5882,17 @@ The first run of `tools/hp_health.sh` found a failed P23 write at 09:30 today. T
 In the two that were not the token, Tuya accepted both commands and no token refusal is in the log. The pump's Tuya-side readings (supply voltage and others) kept changing through both, so the way up from the pump was alive; where the command was lost is unchecked. The compressor stood still in all 3 failures, but also in 22 of the 36 writes that landed (within 2 to 13 s), so three cases do not show a link.
 
 **Effect:** a target up to 2 steps (1.6 K of water) off for up to an hour at half past; at a tariff boundary or an Away change it would be the whole block step. **Change, not deployed:** the rule runs once more at 5 and 35 past when the newest write stamp is younger than P23's last change.
+
+### 2026-12-31 10:35: correction, the 09:30 write DID reach the pump; Tuya lost the report
+
+The entry above calls three writes "not landed". For 12-31 09:30 that is wrong, for 12-28 10:30 unproven.
+
+- **Read on the pump's bus, 10:34:39 to 10:35:19** (`esphome logs`, `sniffer_trace.py --params`, listening only): register 0x00CE (P23) = **29**, 0x0148 (P24) = 8, 0x00C0 (P05) = 44. Tuya's shadow and Home Assistant said 27 at the same time.
+- **Shadow report times:** after the 09:30:00 write groups 119 to 124 are stamped 09:30:03 and 09:30:04, but 118 (with P23) and 126 still 07:00:01 and 07:00:02. The 10:30 write of the same value brought no new report of any group.
+- **The cycle agrees:** starts come at return minus target −5.7 K on average (108 starts, −10.0 to −4.8), stops at +1.5 K. After 09:30 the starts read −3.6, −3.6 and the stop +3.6 K with 27, but −5.2, −5.2 and +2.0 K with 29.
+- **12-28 10:30:** the one start in question reads −4.8 K with 27 and −5.6 K with 28; both occur in normal starts, so it is "not confirmed", nothing more.
+- **12-30 22:00** did not arrive: the token was refused before the command was sent.
+
+**So no wrong water target today.** What a lost report does: Home Assistant shows the old P23; the rule repeats the write every half hour and logs an error; if the curve goes back to the old value it writes nothing and the pump keeps the other one; a write of another DP 118 parameter would send the old P23 along; `curve_target`, `room` and `roomhold` use the wrong P23 for that span (12-31 from 09:30). It ends with the next write of a different value.
+
+**The retry five minutes later is withdrawn:** it would send the same value, which brings no report. Lesson: "reads X after writing Y" says what Tuya holds, not what the pump holds; the bus holds the answer.
