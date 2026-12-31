@@ -5964,3 +5964,16 @@ copy (read in both images; the notice names versions before 2026.12.2). Home Ass
 Way back, best before midnight (a later one loses the January meters): `bash /srv/nvme/docker-apps/homeassistant/backup-ha-20261231_143207/update.sh rollback <that folder>` at minute 2 to 14 or 32 to 44; image `ha-rollback:2026.11.3`.
 
 **Phone alerts:** the companion app is registered; a test through `script.heat_pump_notify` reached the owner's iPhone (owner 14:13 "Yes got the alert").
+
+### 2026-12-31 16:03: the first heating-curve write from Home Assistant 2026.12.4 and the first fixed-CET boundary, as expected
+
+| Checked at 16:00 | Result |
+|---|---|
+| Tariff meters (daily and monthly) | both "higher" at 16:00:00 |
+| Heating rule, logbook 16:00:12 | "P23 40 -> 34, reads 34", higher tariff: curve 38.0, tariff -2.0, room +0.5 (23.3 against an aim of 23.6), water 36.5 at 13.5 °C outside |
+| By hand | 13.5 + (36.5 - 20) / 0.8 = 34.1, so 34 |
+| The pump's own register on the bus (0x00CE), 16:03 | 34; P24 (0x0148) 8, P05 (0x00C0) 44 |
+| `hp_health.sh` since 14:36 | nothing to look at: 0 warnings or errors in the log, 0 alerts, live files equal to the repo |
+
+The write path of the new version works, which closes the "not proven yet" line of 14:35. No reason to go back to 2026.11.3; the backup and the image `ha-rollback:2026.11.3` stay until the owner agrees to remove them.
+Fixed CET equals local time in winter, so the summer-time shift itself is still unproven (first runs after 2027-03-28, `TODO.md`).
