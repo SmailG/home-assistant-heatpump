@@ -5871,7 +5871,7 @@ Owner asked for temperatures, refrigerant, superheat and cycling. Bus share 100 
 
 ### 2026-12-31 10:22: heating-curve writes that did not land; no pump write
 
-The first run of `tools/hp_health.sh` found a failed P23 write at 09:30 today. The record from 12-27 08:08 on has about 45 P23 writes by Home Assistant, 3 of them failed:
+The first run of `tools/hp_health.sh` found a failed P23 write at 09:30 today. The record from 12-27 08:08 on has 39 P23 writes by Home Assistant, 3 of them failed:
 
 | When | Wanted | Read | Why | Right again |
 |---|---|---|---|---|
@@ -5879,6 +5879,6 @@ The first run of `tools/hp_health.sh` found a failed P23 write at 09:30 today. T
 | 12-30 22:00 | 35 | 29 | refused token (1010); retried since 12-31 06:38 | 22:30 |
 | 12-31 09:30 | 29 | 27 | not landed after two attempts, about 28 s | not by 10:17; the next run is 10:30 |
 
-In the two that were not the token, Tuya accepted both commands and no token refusal is in the log. The pump's Tuya-side readings (supply voltage and others) kept changing through both, so the way up from the pump was alive; where the command was lost is unchecked. The compressor stood still both times, as it did in many writes that landed, so that shows nothing.
+In the two that were not the token, Tuya accepted both commands and no token refusal is in the log. The pump's Tuya-side readings (supply voltage and others) kept changing through both, so the way up from the pump was alive; where the command was lost is unchecked. The compressor stood still in all 3 failures, but also in 22 of the 36 writes that landed (within 2 to 13 s), so three cases do not show a link.
 
 **Effect:** a target up to 2 steps (1.6 K of water) off for up to an hour at half past; at a tariff boundary or an Away change it would be the whole block step. **Change, not deployed:** the rule runs once more at 5 and 35 past when the newest write stamp is younger than P23's last change.
