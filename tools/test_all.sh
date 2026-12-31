@@ -11,6 +11,7 @@ analysis|selftest: all passed|T $PY -I tools/hp_analyse.py selftest
 field comparison|selftest: all passed|T python3 -I tools/hpm_compare.py selftest
 sniffer trace|selftest: all passed|T python3 -I tools/sniffer_trace.py --selftest
 sniffer decoder|frame_gate selftest: all passed|c++ -std=c++17 -Idocs tools/sniffer_decode_test.cpp -o $OUT/decode && T $OUT/decode
+copies for other agents|mirrors: all equal|T bash tools/test_mirrors.sh
 heating rule|OK|T uv run -q --with jinja2 --with pyyaml python tools/test_heating_rule.py
 Tuya client|OK|T uv run -q --with aiohttp python tools/test_tuya_api.py
 parameter write|OK|T python3 -I tools/test_param_write.py
