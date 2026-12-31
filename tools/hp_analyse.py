@@ -607,12 +607,12 @@ def cmd_defrosts(rows, onsets):
 def cmd_daily(rows, T, onsets):
     days = {}
     for s, e in runs(rows):
-        d = days.setdefault(cet(s, "%m-%d"), {"starts": 0, "run": 0.0})
+        d = days.setdefault(cet(s, "%m-%d"), {"starts": 0, "run": 0.0, "midnight": ts(cet(s, "%Y-%m-%d 00:00"))})
         d["starts"] += 1
         d["run"] += (e - s) / 60
     print("day    starts  starts/h  run min med  on-hours  defrosts  probe@floor  coil@floor  P23  P01  floor/lim/open/per (at 12:00)")
     for day, d in days.items():
-        A = ts(f"2026-{day} 00:00")
+        A = d["midnight"]
         R = [(t, r) for t, r in rows if A <= t < A + 86400]
         hours = (min(R[-1][0], rows[-1][0]) - R[0][0]) / 3600 if R else 0
         fl = [r for t, r in R if r.get("compressor_frequency") and abs(r["compressor_frequency"] - param(T, "floor", t)) <= FLOOR_TOL and (r.get("main_eev") or 999) < 400]
@@ -690,16 +690,26 @@ def tariff_block(t):
     return "low" if any(a <= d.hour < b for a, b in TARIFF_LOW_HOURS) else "high"
 
 
-def tariff_kwh(rows):
-    """kWh of electrical_power per calendar day and block, from the 30 s grid: {day: {'high': kWh, 'low': kWh}}."""
+def tariff_kwh(rows, key="electrical_power", unit_w=1.0):
+    """kWh of `key` per calendar day and block, from the 30 s grid: {day: {'high': kWh, 'low': kWh}}; unit_w = the reading's unit in W, as in
+    integrate_kwh (1000 for heat_output, which is signed: a defrost's heat counts against its block)."""
     days = {}
     for t, r in rows[:-1]:
-        v = r.get("electrical_power")
+        v = r.get(key)
         if v is None:
             continue
         d = days.setdefault(cet(t, "%m-%d"), {"high": 0.0, "low": 0.0})
-        d[tariff_block(t)] += v * GRID / 3600 / 1000
+        d[tariff_block(t)] += v * unit_w * GRID / 3600 / 1000
     return days
+
+
+def tariff_heat_columns(el, heat):
+    """(COP in the higher block, COP in the lower block, feninga per kWh of heat at the two rates) for one {'high', 'low'} pair of electricity and heat kWh;
+    None where the block used under 0.1 kWh or made no heat."""
+    def cop(b):
+        return heat[b] / el[b] if el[b] >= 0.1 and heat[b] > 0 else None
+    total = heat["high"] + heat["low"]
+    return cop("high"), cop("low"), 100 * tariff_cost(el)[0] / total if total > 0 else None
 
 
 def tariff_starts(rows):
@@ -720,20 +730,28 @@ def tariff_cost(d):
 
 def cmd_tariff(rows):
     days = tariff_kwh(rows)
-    starts = tariff_starts(rows)
-    print("day    weekday  kWh high  kWh low  low share  cost KM (two-rate)  cost KM (single)  starts high  starts low")
-    tot = {"high": 0.0, "low": 0.0}
+    starts, weekday = tariff_starts(rows), {cet(t, "%m-%d"): cet(t, "%a") for t, _ in rows}
+    heats, none = tariff_kwh(rows, "heat_output", 1000.0), {"high": 0.0, "low": 0.0}
+
+    def tail(el, heat):
+        hi, lo, price = ("-" if v is None else f"{v:.2f}" for v in tariff_heat_columns(el, heat))
+        return f"  {hi:>8}  {lo:>7}  {price:>16}"
+    print("day    weekday  kWh high  kWh low  low share  cost KM (two-rate)  cost KM (single)  starts high  starts low  COP high  COP low  feninga/kWh heat")
+    tot, tot_heat = {"high": 0.0, "low": 0.0}, {"high": 0.0, "low": 0.0}
     for day, d in days.items():
         two, one = tariff_cost(d)
-        wd = dt.datetime.fromtimestamp(ts(f"2026-{day} 12:00"), CET).strftime("%a")
         e = d["high"] + d["low"]
-        print(f"{day}  {wd:>7}  {d['high']:8.2f}  {d['low']:7.2f}  {d['low'] / e if e else 0:9.0%}  {two:18.2f}  {one:16.2f}  "
-              f"{starts.get(day, {}).get('high', 0):11d}  {starts.get(day, {}).get('low', 0):10d}")
-        tot["high"] += d["high"]; tot["low"] += d["low"]
+        print(f"{day}  {weekday[day]:>7}  {d['high']:8.2f}  {d['low']:7.2f}  {d['low'] / e if e else 0:9.0%}  {two:18.2f}  {one:16.2f}  "
+              f"{starts.get(day, {}).get('high', 0):11d}  {starts.get(day, {}).get('low', 0):10d}" + tail(d, heats.get(day, none)))
+        for b in tot:
+            tot[b] += d[b]
+            tot_heat[b] += heats.get(day, none)[b]
     two, one = tariff_cost(tot)
     e = tot["high"] + tot["low"]
     print(f"total           {tot['high']:8.2f}  {tot['low']:7.2f}  {tot['low'] / e if e else 0:9.0%}  {two:18.2f}  {one:16.2f}  "
-          f"{sum(d['high'] for d in starts.values()):11d}  {sum(d['low'] for d in starts.values()):10d}")
+          f"{sum(d['high'] for d in starts.values()):11d}  {sum(d['low'] for d in starts.values()):10d}" + tail(tot, tot_heat))
+    print("# COP = heat / electricity of the block, off periods and defrosts included; feninga/kWh heat = the two-rate cost over the heat: the judge of a"
+          " tariff shift, but it moves with the weather too, so compare days of like outside temperature")
     print("# electricity from the pump's own W reading on the 30 s grid (standby and the base-plate heater included; an externally fed backup heater is not);"
           " blocks by the EPBiH household winter clock (lower 13-16, 22-07 Mon-Sat, all Sunday); prices excl. VAT and the renewables fee;"
           " the first and last day cover only the window's part of them")
@@ -2256,7 +2274,7 @@ def cmd_alerts(S, a, b):
         longest = max([e - s for s, e, _ in near] + [L for _, L, *_ in fires] + [e - s for s, e, *_ in rejected], default=0)
         stops = sum(1 for _, _, st in near if st)
         missed = [r for r in rejected if r[3] is not None and r[3] >= on_for]
-        print(f"{name}: fires {len(fires)}" + (" (" + ", ".join(f"{d} {n}" for d, n in sorted(days.items())) + ")" if days else "")
+        print(f"{name}: fires {len(fires)}" + (" (" + ", ".join(f"{d} {n}" for d, n in days.items()) + ")" if days else "")
               + f"; spans too short to fire {len(near)} ({stops} end at a stop); rejected by the run age {len(rejected)}"
               + (f", of which still true past {on_for // 60} min of run age {len(missed)} (misses)" if on_for else "") + f"; longest true span {longest / 60:.1f} min")
         vkey = key[-1] if isinstance(key, tuple) else key
@@ -2857,6 +2875,26 @@ def selftest_tariff(chk):
         list(d) == ["12-14"] and abs(d["12-14"]["low"] - 4 * 2000 * 30 / 3.6e6) < 1e-9 and abs(d["12-14"]["high"] - 4 * 2000 * 30 / 3.6e6) < 1e-9)
     two, one = tariff_cost({"high": 10.0, "low": 10.0})
     chk("tariff: cost arithmetic", abs(two - (1.988 + 0.994)) < 1e-9 and abs(one - 3.18) < 1e-9)
+    hot = [(t, {"heat_output": 7.0 if k < 4 else -20.0}) for k, (t, _) in enumerate(rows)]
+    dh = tariff_kwh(hot, "heat_output", 1000.0)["12-14"]
+    chk("tariff: heat in kW split at 07:00, a defrost's heat negative",
+        abs(dh["low"] - 4 * 7000 * 30 / 3.6e6) < 1e-9 and abs(dh["high"] + 5 * 20000 * 30 / 3.6e6) < 1e-9)
+    hi, lo, price = tariff_heat_columns({"high": 10.0, "low": 20.0}, {"high": 30.0, "low": 50.0})
+    chk("tariff: COP per block and price per kWh of heat", abs(hi - 3.0) < 1e-9 and abs(lo - 2.5) < 1e-9 and abs(price - 100 * 3.976 / 80) < 1e-9)
+    chk("tariff: no COP under 0.1 kWh or without heat, no price without heat",
+        tariff_heat_columns({"high": 0.09, "low": 1.0}, {"high": 0.3, "low": -0.3}) == (None, None, None)
+        and tariff_heat_columns({"high": 0.1, "low": 1.0}, {"high": 0.3, "low": 0.0})[:2] == (0.3 / 0.1, None)
+        and tariff_heat_columns({"high": 5.0, "low": 1.0}, {"high": -2.0, "low": 1.0}) == (None, 1.0, None))
+    # the turn of the year: 2026-12-31 is a Thursday, 2027-01-01 a Friday (2026-01-01 was a Thursday)
+    c, out = ts("2026-12-31 23:50"), io.StringIO()
+    year = [(c + 30 * k, {"electrical_power": 2000.0, "heat_output": 5.0, "compressor_frequency": 45.0 if 4 <= k < 12 or k >= 24 else 0.0}) for k in range(60)]
+    with contextlib.redirect_stdout(out):
+        cmd_tariff(year)
+        cmd_daily(year, {k: [(0, v)] for k, v in (("floor", 35), ("limit", 80), ("global_min", 70), ("opening", 200), ("period", 25))}, [c + 1200])
+    got = [ln.split() for ln in out.getvalue().splitlines() if ln[:3] in ("12-", "01-")]
+    chk("tariff: weekday right across the turn of the year", [g[:2] for g in got[:2]] == [["12-31", "Thu"], ["01-01", "Fri"]])
+    chk("daily: a January day finds its own rows and defrost, starts/h over them (first to last row: 570 and 1170 s)",
+        [(g[0], g[1], g[2], g[5]) for g in got[2:]] == [("12-31", "1", "6.32", "0"), ("01-01", "1", "3.08", "1")])
     # a day split across midnight lands in two day keys
     b = ts("2026-12-14 23:59")
     d2 = tariff_kwh([(b, {"electrical_power": 1200.0}), (b + 30, {"electrical_power": 1200.0}), (b + 60, {"electrical_power": 1200.0}), (b + 90, {"electrical_power": 0.0})])
