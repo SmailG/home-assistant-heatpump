@@ -2407,7 +2407,7 @@ CHECK_ENTITIES = list(dict.fromkeys(["compressor_frequency", "main_eev", "suctio
                                      "electrical_power", "discharge_minus_outlet", "discharge_gas", "water_outlet", "water_flow",
                                      "low_pressure_saturation", "fault_code", "fault_bitmap", BUS_LIVE, *hp_cycle.INPUTS]))
 CHECK_ROOM, CHECK_STAT, CHECK_GAP = "sensor.wifi_t_h_temperature", "__stat__", "__gap__"
-CHECK_PHASES = ("boost", "ramp-up", "step-down", "descent", "pinned", "off")
+CHECK_PHASES = HYDRO_PHASES
 CHECK_PHASE_COLUMNS = (("SH K", "sh", "suction_superheat", "{:.1f}"), ("disch C", "dis", "discharge_gas", "{:.1f}"),
                        ("outlet C", "out", "water_outlet", "{:.1f}"), ("Te C", "te", "low_pressure_saturation", "{:.1f}"),
                        ("flow m3/h", "flow", "water_flow", "{:.2f}"))
@@ -2421,7 +2421,6 @@ CHECK_NEEDS = {"faults": ("fault_code", "fault_bitmap"), "wet suction": ("compre
                "window": ("electrical_power", "heat_output"), "tariff": ("electrical_power", "heat_output")}
 SHORT_MIN = 10        # a run or an off period under this is short
 STARTS_LIMIT = 6      # starts per hour, the compressor maker's specification
-SH_LIMIT_K = 1        # superheat with the valve at its limit, as the wet suction rule
 SILENT_S = 600        # no row of any entity for longer: the recorder or Home Assistant was not writing
 
 
@@ -2557,7 +2556,7 @@ def check_period(a, b, T, cache):
         if readable(*CHECK_NEEDS[name]):
             p["alerts"][name] = len(alert_fires(S, a, min(b, last), *rule[1:])[0])
     rows = grid(S, a, end)
-    p["bus"] = bus_share(rows)
+    p["bus"] = bus_share(rows) if S[BUS_LIVE] else None
     check_grid_figures(p, rows, T, readable)
     parts = {"faults": p["faults"], "runs": p["runs"], "defrosts": p["defrosts"], "phases": p["phases"], "valve limit": p["limit"],
              "window": p["window"], "tariff": p["tariff"], "room": p["room"]}
@@ -2615,17 +2614,18 @@ def check_phase_row(p, lab):
 
 
 def check_limits(p):
-    """(crossed, not checked) of one period's six limits."""
+    """(crossed, not checked) of one period's five limits. One whose input was unread for more than SILENT_S (a restart is less) is not checked
+    unless it crossed. The lowest superheat at the valve limit is printed and not judged: single samples of -0.7 K occur (12-12 to 12-31), and
+    under 1 K for 2 min is the wet suction rule."""
     checks = {"fault readings": None if p["faults"] is None else f"fault readings not 0: {len(p['faults'])}" if p["faults"] else ""}
     for name, _ in DEPLOYED_ALERTS:
         n = p["alerts"].get(name)
         checks[f"{name} alert"] = None if n is None else f"{name} fires: {n}" if n else ""
-    sh = p["limit"]["sh"] if p["limit"] else None
-    checks["superheat at the valve limit"] = (None if p["limit"] is None else
-                                             f"superheat at the valve limit {sh:.1f} K (under {SH_LIMIT_K})" if sh is not None and sh < SH_LIMIT_K else "")
     most = p["runs"]["most"] if p["runs"] else None
     checks["starts in 60 min"] = None if most is None else f"{most} starts in 60 min (over {STARTS_LIMIT})" if most > STARTS_LIMIT else ""
-    return [v for v in checks.values() if v], [k for k, v in checks.items() if v is None]
+    needs = {"fault readings": "faults", "starts in 60 min": "runs"} | {f"{name} alert": name for name, _ in DEPLOYED_ALERTS}
+    lost = {k for k, part in needs.items() if any(p.get("unread", {}).get(e, 0) > SILENT_S for e in CHECK_NEEDS[part])}
+    return [v for v in checks.values() if v], [k for k, v in checks.items() if v is None or k in lost and not v]
 
 
 def check_notes(p):
@@ -2643,16 +2643,14 @@ def check_notes(p):
 
 
 def check_partial(p):
-    """Did the period lose more than SILENT_S of something a limit is read from? Less (a restart) is named and nothing more."""
-    needed = {e for part in ("faults", "runs", "valve limit", *(name for name, _ in DEPLOYED_ALERTS)) for e in CHECK_NEEDS[part]}
-    return (p["silent"] > SILENT_S or any(s > SILENT_S for e, s in p["unread"].items() if e in needed)
-            or bool(p.get("short")) and p["b"] - p["short"] > SILENT_S)
+    """Was the recorder silent, or did its data end early, for more than SILENT_S? Less (a restart) is named and nothing more."""
+    return p["silent"] > SILENT_S or bool(p.get("short")) and p["b"] - p["short"] > SILENT_S
 
 
 def check_last_line(periods):
-    """What crossed a limit in the first period, how many of the six could be checked, and what either period's figures do not cover."""
+    """What crossed a limit in the first period, how many of the five could be checked, and what either period's figures do not cover."""
     crossed, unchecked = check_limits(periods[0])
-    total = len(DEPLOYED_ALERTS) + 3
+    total = len(DEPLOYED_ALERTS) + 2
     if crossed:
         head = "crossed: " + "; ".join(crossed)
     elif len(unchecked) == total:
@@ -3486,14 +3484,14 @@ def selftest_check(chk):
         and got("defrosts: count, cost", 1).startswith("0, "))
     window, _ = check_window_text(sql, argv[:2])
     chk("check: electricity, heat and the rest are `window`'s own figures", [got("electricity / heat kWh"), got("COP / outlet C"), got("probe mean C")] == window)
-    chk("check: nothing crossed says so with the number checked", out.splitlines()[-1] == "no limit crossed (6 of 6 limits checked, first column)")
+    chk("check: nothing crossed says so with the number checked", out.splitlines()[-1] == "no limit crossed (5 of 5 limits checked, first column)")
 
     starts = [(600 + 480 * i, 900 + 480 * i) for i in range(7)]
     bad = check_v(starts + [(5000, 14400)], fault_bitmap=[(5000, 5090, 4)], suction_superheat=[(5200, 5500, 0.5), (7000, 8200, 5)],
                   compressor_frequency=[(7000, 8200, 50)], main_eev=[(7000, 8200, 200)], discharge_minus_outlet=[(9000, 9300, 2)])
     out, err = check_run(check_sql([(a, 4, bad)], stats), argv[:2])
     chk("check: every limit crossed is named, nothing else", err is None and out.splitlines()[-1] == "crossed: fault readings not 0: 1; wet suction fires: 1; "
-        "discharge collapse fires: 1; open valve fires: 1; superheat at the valve limit 0.5 K (under 1); 7 starts in 60 min (over 6) (6 of 6 limits checked, first column)")
+        "discharge collapse fires: 1; open valve fires: 1; 7 starts in 60 min (over 6) (5 of 5 limits checked, first column)")
 
     gone = check_v(CHECK_QUIET_RUNS, compressor_frequency=[(3000, 3600, "unavailable")])
     absent = ("fault_code", "fault_bitmap", "discharge_gas", "water_outlet", "ambient")
@@ -3509,9 +3507,18 @@ def selftest_check(chk):
         and got("COP / outlet C").endswith("/ no data") and got("probe mean C") == "no data" and got("ideal COP / of ideal") == "no data"
         and "discharge_gas 240.0 min" in last)
     chk("check: the last line says what was not checked and not read, and never 'no limit crossed'", "no limit crossed" not in last
-        and last.startswith("no crossing in what was read (5 of 6 limits checked, first column)") and "not checked: fault readings" in last
+        and last.startswith("no crossing in what was read (4 of 5 limits checked, first column)") and "not checked: fault readings" in last
         and "compressor_frequency 10.0 min" in last and "ref: no data" in last and "first: no data: faults, room" in last
         and "first: data ends 12-28 03:59" in last)
+
+    # a fault standing since before FROM with the other fault entity never recorded; data ending 60 s into a wet suction condition
+    blip = check_v(CHECK_QUIET_RUNS, suction_superheat=[(14340, 14400, 0.5)])
+    standing = lambda s: {k: v for k, v in blip(s).items() if k not in ("fault_code", "fault_bitmap", BUS_LIVE)}
+    out, err = check_run(check_sql([(a - 1800, 0.5, lambda s: {"fault_code": 7}), (a, 4, standing)]), [argv[0], "2026-12-28 05:00"])
+    c = check_parse(out)
+    chk("check: a fault in force at FROM counts, though the bitmap was never read; no bus counter is no data", err is None
+        and got("fault readings not 0") == "1 (values [7.0])" and out.splitlines()[-1].startswith("crossed: fault readings not 0: 1") and got("bus share") == "no data")
+    chk("check: a condition true at the last row is not carried on to TO", got("alert fires: wet suction") == "0")
 
     # nothing to judge from: no compressor or power reading in the period, and a fault entity that turned unavailable before FROM
     silent_from_before = lambda s: {"fault_bitmap": 0 if s < 900 else "unavailable"}
@@ -3521,7 +3528,7 @@ def selftest_check(chk):
     chk("check: without its entities a part says no data, not 0 runs, 0 spans or 0 kWh", err is None and all(got(x) == "no data" for x in (
         "starts", "most starts in 60 min", "defrosts: count, cost", "valve at its limit: spans, min", "electricity / heat kWh", "lower tariff share",
         "alert fires: wet suction", "alert fires: discharge collapse", "alert fires: open valve", "fault readings not 0")))
-    chk("check: an entity unavailable since before FROM is not carried as read", out.splitlines()[-1].startswith("nothing could be checked (0 of 6"))
+    chk("check: an entity unavailable since before FROM is not carried as read", out.splitlines()[-1].startswith("nothing could be checked (0 of 5"))
 
 
 def check_window_text(sql, argv):
@@ -3559,18 +3566,22 @@ def selftest_check_parts(chk):
     chk("check replays the three rules Home Assistant runs, no variant or retired form", [r[0] for _, r in DEPLOYED_ALERTS] == [
         "wet suction: superheat below 1 K, 2 min", "discharge collapse: discharge - outlet below 3 K, run age >= 15 min, held 3 min",
         "open valve: 38-68 Hz, valve > 120, superheat >= 4 K, run age >= 15 min, held 15 min"])
-    quiet = {"faults": [], "alerts": {"wet suction": 0, "discharge collapse": 0, "open valve": 0}, "limit": {"sh": 1.0}, "runs": {"most": 6}}
-    chk("limits: superheat 1.0 and 6 starts cross nothing", check_limits(quiet) == ([], []))
-    chk("limits: superheat 0.9 and 7 starts cross", len(check_limits(dict(quiet, limit={"sh": 0.9}, runs={"most": 7}))[0]) == 2)
-    chk("limits: no spans at the limit is checked, a part not read is not", check_limits(dict(quiet, limit={"sh": None})) == ([], [])
-        and len(check_limits({"faults": None, "alerts": {}, "limit": None, "runs": None})[1]) == 6)
-    chk("limits: with none checked the line says nothing could be checked", check_last_line([{"faults": None, "alerts": {}, "limit": None,
-        "runs": None, "nodata": ["all"], "unread": {}, "silent": 0}]).startswith("nothing could be checked (0 of 6"))
+    quiet = {"faults": [], "alerts": {"wet suction": 0, "discharge collapse": 0, "open valve": 0}, "runs": {"most": 6}}
+    chk("limits: 6 starts cross nothing", check_limits(quiet) == ([], []))
+    chk("limits: 7 starts cross", len(check_limits(dict(quiet, runs={"most": 7}))[0]) == 1)
+    chk("limits: a part not read is not checked", len(check_limits({"faults": None, "alerts": {}, "runs": None})[1]) == 5)
+    lost = lambda **over: check_limits(dict(quiet, unread={"compressor_frequency": 601}) | over)
+    chk("limits: more than 10 min of an input lost is not checked, 10 min is, and a crossing found stands", lost() == ([], [
+        "wet suction alert", "discharge collapse alert", "open valve alert", "starts in 60 min"]) and lost(unread={"compressor_frequency": 600}) == ([], [])
+        and lost(alerts=dict(quiet["alerts"], **{"open valve": 2})) == (["open valve fires: 2"],
+        ["wet suction alert", "discharge collapse alert", "starts in 60 min"]))
+    chk("limits: with none checked the line says nothing could be checked", check_last_line([{"faults": None, "alerts": {},
+        "runs": None, "nodata": ["all"], "unread": {}, "silent": 0}]).startswith("nothing could be checked (0 of 5"))
     chk("last line: one limit not checked is never 'no limit crossed', however short the gap", check_last_line([dict(quiet, faults=None, nodata=[],
-        unread={}, silent=0)]).startswith("no crossing in what was read (5 of 6"))
+        unread={}, silent=0)]).startswith("no crossing in what was read (4 of 5"))
     said = lambda **over: check_last_line([dict(quiet, nodata=[], unread={}, silent=0, b=ts("2026-12-03 01:00")) | over])
     chk("last line: a restart's blip is named and still no limit crossed; more than 10 min of a limit's input is only 'what was read'",
-        said(unread={"fault_code": 36}).startswith("no limit crossed (6 of 6") and "fault_code 0.6 min" in said(unread={"fault_code": 36})
+        said(unread={"fault_code": 36}).startswith("no limit crossed (5 of 5") and "fault_code 0.6 min" in said(unread={"fault_code": 36})
         and said(unread={"fault_code": 601}).startswith("no crossing in what was read") and said(unread={"water_flow": 5000}).startswith("no limit crossed")
         and said(silent=601).startswith("no crossing in what was read") and said(short=ts("2026-12-03 00:00")).startswith("no crossing in what was read")
         and said(short=ts("2026-12-03 00:55")).startswith("no limit crossed"))

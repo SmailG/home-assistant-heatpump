@@ -284,7 +284,7 @@
         name: Heat pump heating curve
         entity_id: number.heat_pump_curve_ambient_point_p23
         message: >
-          P23 {{ p23_was }} -> {{ desired }}, reads {{ states('number.heat_pump_curve_ambient_point_p23') }}{{ '; curve (P22) was off, reads ' ~ states('switch.heat_pump_heating_curve_p22') if curve_off else '' }}: outdoor {{ amb }} C, water
+          P23 {{ p23_was }} -> {{ desired if write_p23 else p23_was }}, reads {{ states('number.heat_pump_curve_ambient_point_p23') }}{{ '; curve (P22) was off, reads ' ~ states('switch.heat_pump_heating_curve_p22') if curve_off else '' }}: outdoor {{ amb }} C, water
           {{ 'off until the lower tariff' if away and not low_tariff else water | round(1) }}
           (curve {{ curve | round(1) }}, {{ 'Away' if away else 'tariff ' ~ tariff_k | round(1) ~ ', room ' ~ room_k | round(1) }}; room {{ room }}{{ ' read ' ~ ((now() - (states.sensor.wifi_t_h_temperature.last_reported | default(states.sensor.wifi_t_h_temperature.last_updated))).total_seconds() / 60) | round(0) | int ~ ' min ago' if room is not none else '' }}, aim {{ room_aim | round(1) }};
           {{ 'lower' if low_tariff else 'higher' }} tariff)
@@ -403,11 +403,12 @@
     - action: script.heat_pump_notify
       data:
         notification_id: "heat_pump_stale_data"
-        title: "Heat pump: no reading has changed for 45 min and the bus is silent"
+        title: "Heat pump: no reading changes and the bus is silent"
         message: >
           Power {{ states('sensor.heat_pump_electrical_power_best') }} W, {{ states('sensor.heat_pump_compressor_frequency_best') }} Hz,
           return {{ states('sensor.heat_pump_water_inlet_best') }} °C, all unchanged since
-          {{ states.sensor.heat_pump_water_inlet_best.last_changed.astimezone().strftime('%H:%M') }}. Check the RS485 sniffer's power and link,
+          {{ ([states.sensor.heat_pump_electrical_power_best.last_changed, states.sensor.heat_pump_compressor_frequency_best.last_changed,
+               states.sensor.heat_pump_water_inlet_best.last_changed] | max).astimezone().strftime('%H:%M') }}. Check the RS485 sniffer's power and link,
           and the log for "attached to tuya MQ"; the figures at the live edge are not final.
 
 - id: heat_pump_tariff_block

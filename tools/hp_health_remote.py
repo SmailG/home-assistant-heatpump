@@ -19,16 +19,19 @@ CET = dt.timezone(dt.timedelta(hours=1))
 LOG_ZONE = "Europe/Sarajevo"  # the container's TZ (compose.yml): the log's clock
 LOG_FILES = ("home-assistant.log.1", "home-assistant.log")  # Home Assistant keeps the previous run's log only
 MAX_LINES = 40
+SILENT_S = 600  # no state row of any entity for longer: the recorder is not writing (a normal gap is seconds)
+RULE_S = 65 * 60  # the heating rule runs at half past every hour
 LINE_CHARS = 500  # the reason of a failed call is at the end of its line
 P23 = "number.heat_pump_curve_ambient_point_p23"
 NOTIFY = "script.heat_pump_notify"
+RULE_ID = "automation.heat_pump_curve_ambient_point_p23_by_tariff_block"  # its state row is rewritten at every run
 UNIT_STATES = ("active", "inactive", "failed", "activating", "deactivating", "reloading")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 # "2026-12-31 05:02:07.803+01:00 WARNING " (read on the Odroid 12-31); a stamp without the offset is the container's local time
 STAMP = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)(?:\.\d+)?([+-]\d\d:\d\d)? (\w+) ")
 RULE = re.compile(r"heat_pump_heating_curve|heat_pump_write_p2|Heat pump: (heating curve|write the curve|switch the heating curve)|curve_ambient_point_p23")
 ENTRY = re.compile(r"^P23 (\S+) -> (\S+), reads ([^\s;:]+)(?:; curve \(P22\) was off, reads ([^\s:]+))?:")
-SECRET = re.compile(r"""(?i)\b((?:\w+_)?(?:token|secret|password|passwd|key|access_id|authorization|bearer|sign))\b(["']?(?:\s*[:=]\s*|\s+)["']?(?:bearer\s+)?)[^\s"',&}]+""")
+SECRET = re.compile(r"""(?i)\b((?:\w+_)?(?:token|secret|password|passwd|key|access_id|authorization|bearer|sign))\b(?!\s+(?:invalid|expired|refused|status)\b)(["']?(?:\s*[:=]\s*|\s+)["']?(?:bearer\s+)?)[^\s"',&}]+""")
 CUSTOM = "We found a custom integration"
 
 
@@ -98,12 +101,19 @@ def recorder(c):
     if rows[-1][1] is not None:
         say("no run is open: the recorder is not running")
         status = LOOK
+    newest = c.q("select max(last_updated_ts) from states")[0][0]
+    if newest is None:
+        raise LookupError("no state row at all")
+    say(f"newest state row at {cet(newest)}")
+    if time.time() - newest > SILENT_S:
+        say(f"NOT WRITING: no state row for {(time.time() - newest) / 60:.0f} min")
+        status = LOOK
     return status
 
 
 def log_records(c):
-    """[(epoch, level, line)] of the stamped lines of both log files, how many files there are and how many lines."""
-    zone, records, files, lines = zoneinfo.ZoneInfo(LOG_ZONE), [], 0, []
+    """[(epoch, level, line)] of the stamped lines of both log files, how many files there are, how many lines, and the first of them."""
+    zone, records, files, lines, first = zoneinfo.ZoneInfo(LOG_ZONE), [], 0, 0, ""
     for name in LOG_FILES:
         path = f"{c.root}/config/{name}"
         if name != LOG_FILES[-1] and not os.path.exists(path):
@@ -111,19 +121,18 @@ def log_records(c):
         files += 1
         with open(path, errors="replace") as f:
             for line in f:
-                lines.append(line)
+                lines, first = lines + 1, first or line
                 m = STAMP.match(ANSI.sub("", line))
                 if m:
                     at = dt.datetime.fromisoformat(m[1] + (m[2] or ""))
                     records.append(((at if m[2] else at.replace(tzinfo=zone)).timestamp(), m[3], line))
-    return records, files, lines
+    return records, files, lines, first
 
 
 def log(c):
-    records, files, lines = log_records(c)
+    records, files, lines, first = log_records(c)
     if not records:
-        first = mask(repr(lines[0]))[:100] if lines else "none"
-        raise LookupError(f"no timestamped line in the log ({files} file(s), {len(lines)} lines, the first: {first})")
+        raise LookupError(f"no timestamped line in the log ({files} file(s), {lines} lines, the first: {mask(repr(first))[:100] if first else 'none'})")
     c.records = [(t, line) for t, level, line in records if t >= c.since and level in ("WARNING", "ERROR", "CRITICAL") and CUSTOM not in line]
     shown = [line for _, line in c.records if "gree_custom" not in line]
     say(f"{len(shown)} WARNING / ERROR lines since SINCE; gree_custom lines, counted only: {len(c.records) - len(shown)}")
@@ -140,7 +149,7 @@ def log(c):
     return LOOK if shown else OK
 
 
-def landed(message):
+def confirmed(message):
     """A logbook entry of the heating rule: did P23 read what was written, and is the curve on?"""
     m = ENTRY.match(message)
     if not m:
@@ -170,15 +179,23 @@ def heating_rule(c):
     rows = c.q("select e.time_fired_ts, d.shared_data from events e join event_types t using(event_type_id) join event_data d using(data_id) "
                "where t.event_type = 'logbook_entry' and d.shared_data like ? order by e.time_fired_ts", f"%{P23}%")
     if not rows:
-        raise LookupError("no logbook entry of the heating rule in the recorder at all: a run that did not land would not show")
+        raise LookupError("no logbook entry of the heating rule in the recorder at all: a run whose write was not confirmed would not show")
     entries = [(t, json.loads(data).get("message", "")) for t, data in rows]
     recent = [(t, msg) for t, msg in entries if t >= c.since]
-    failed = [(t, msg) for t, msg in recent if not landed(msg)]
+    failed = [(t, msg) for t, msg in recent if not confirmed(msg)]
     say(f"{len(recent)} logbook entries of the rule since SINCE; the newest of all at {cet(entries[-1][0])}")
     for t, msg in failed:
-        say(f"DID NOT LAND {cet(t)} {mask(msg)}")
+        say(f"NOT CONFIRMED {cet(t)} {mask(msg)}")
+    if failed:
+        say("Home Assistant did not read the new value back; the pump may have it (.claude/rules/pump-writes.md: read it on the bus)")
     value, at = p23_last(c)
-    say(f"P23 reads {value} since {cet(at)} (its last change)")
+    say(f"Home Assistant reads P23 {value} since {cet(at)} (its last change)")
+    row = c.q("select s.state, s.last_updated_ts from states s join states_meta m using(metadata_id) where m.entity_id = ? order by s.last_updated_ts desc limit 1", RULE_ID)
+    if not row:
+        raise LookupError(f"no {RULE_ID} in the recorder")
+    state, ran = row[0]
+    stopped = state != "on" or time.time() - ran > RULE_S
+    say(f"{'THE RULE DOES NOT RUN: ' if stopped else ''}automation {state}, last row at {cet(ran)}")
     if c.records is None:
         say("cannot read: the log, where a run that errored leaves its lines")
         return UNREAD
@@ -186,7 +203,7 @@ def heating_rule(c):
     say(f"{len(lines)} WARNING / ERROR log lines of the rule since SINCE")
     for line in lines[-MAX_LINES:]:
         say(mask(line))
-    return LOOK if failed or lines else OK
+    return LOOK if failed or lines or stopped else OK
 
 
 def notify(c):

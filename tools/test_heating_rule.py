@@ -263,6 +263,14 @@ class HeatingCurve(unittest.TestCase):
             self.assertEqual([(a["action"], a["target"]["entity_id"]) for a in scripts[name]["sequence"]],
                              [("input_datetime.set_datetime", STAMP), (action, entity)])
 
+    def test_the_log_names_only_a_p23_that_was_written(self):
+        h = House(PLAIN, p23=30, p22="off")
+        self.assertEqual(h.run(), [(P22, "on")])
+        self.assertTrue(h.v["log"].startswith("P23 30 -> 30, reads 30; curve (P22) was off, reads on:"), h.v["log"])
+        h = House(PLAIN, broken=(P23,))
+        h.run()
+        self.assertTrue(h.v["log"].startswith("P23 0 -> 31, reads 0:"), h.v["log"])
+
     def test_a_failed_write_is_tried_again_at_the_next_run(self):
         h = House(PLAIN, broken=(P23,))
         self.assertEqual((h.run(), h.run()), ([(P23, "31")], [(P23, "31")]))

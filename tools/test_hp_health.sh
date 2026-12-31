@@ -20,8 +20,8 @@ new() { D=$TOP/$1; mkdir -p "$D/repo/tools" "$D/repo/config" "$D/live/config" "$
   sql "create table states_meta(metadata_id integer primary key, entity_id text); create table states(state_id integer primary key, metadata_id int, state text, last_updated_ts real, context_id_bin blob);
     create table event_types(event_type_id integer primary key, event_type text); create table events(event_id integer primary key, event_type_id int, time_fired_ts real, data_id int); create table event_data(data_id integer primary key, shared_data text);
     create table recorder_runs(run_id integer primary key, start text, end text, closed_incorrect int);
-    insert into states_meta values(1,'number.heat_pump_curve_ambient_point_p23'),(2,'script.heat_pump_notify'),(3,'automation.heat_pump_wet'),(4,'script.other');
-    insert into states(metadata_id, state, last_updated_ts) values(1,'30',$NOW-30*$H),(1,'31',$NOW-5*$H),(1,'unavailable',$NOW-2*$H),(1,'31',$NOW-2*$H+60),(2,'off',$NOW-40*$H);
+    insert into states_meta values(1,'number.heat_pump_curve_ambient_point_p23'),(2,'script.heat_pump_notify'),(3,'automation.heat_pump_wet'),(4,'script.other'),(5,'automation.heat_pump_curve_ambient_point_p23_by_tariff_block');
+    insert into states(metadata_id, state, last_updated_ts) values(1,'30',$NOW-30*$H),(1,'31',$NOW-5*$H),(1,'unavailable',$NOW-2*$H),(1,'31',$NOW-2*$H+60),(2,'off',$NOW-40*$H),(5,'on',$NOW-1800),(4,'off',$NOW-20);
     insert into event_types values(1,'logbook_entry'); insert into recorder_runs(start, end, closed_incorrect) values('$(utc $((NOW - 90 * H)))','$(utc $((NOW - 72 * H)))',0),('$(utc $((NOW - 72 * H)))',NULL,0);"
   entry $((NOW - 5 * H)) "P23 30 -> 31, reads 31"
   logline $((NOW - 72 * H)) "WARNING (SyncWorker_0) [homeassistant.loader] We found a custom integration pw_heatpump which has not been tested"
@@ -31,7 +31,7 @@ new() { D=$TOP/$1; mkdir -p "$D/repo/tools" "$D/repo/config" "$D/live/config" "$
   echo "running $(TZ=UTC date -r $((NOW - 3 * H)) '+%FT%T' 2>/dev/null || TZ=UTC date -d "@$((NOW - 3 * H))" '+%FT%T').5Z 0" >"$D/container"
   printf '#!/bin/bash\necho " 10:00:00 up 3 days,  2:00,  load average: 0.10, 0.20, 0.30"\n' >"$D/bin/uptime"
   # the remote command runs here; "down" = no connection, "cut" = the link dies part way, "nodeploy" = only hp_deploy's calls fail
-  printf '#!/bin/bash\nD="%s"; c="${@: -1}"; [ -e "$D/down" ] && { echo "ssh: connect to host odroid: Operation timed out" >&2; exit 255; }\n[ -e "$D/nodeploy" ] && [[ $c != python3\\ -I\\ -* ]] && exit 255\n[ -e "$D/cut" ] && [[ $c == python3\\ -I\\ -* ]] && { bash -c "$c" | head -n 8; exit 0; }\nexec bash -c "$c"\n' "$D" >"$D/bin/ssh"
+  printf '#!/bin/bash\nD="%s"; c="${@: -1}"; [ -e "$D/down" ] && { echo "ssh: connect to host odroid: Operation timed out" >&2; exit 255; }\n[ -e "$D/nodeploy" ] && [[ $c != python3\\ -I\\ -* ]] && exit 255\n[ -e "$D/cut" ] && [[ $c == python3\\ -I\\ -* ]] && { bash -c "$c" | head -n 8; exit 0; }\n[ -e "$D/nopending" ] && [[ $c == *restart_pending* ]] && exit 255\nexec bash -c "$c"\n' "$D" >"$D/bin/ssh"
   chmod +x "$D"/bin/*; }
 health() { (cd "$D/repo" && HOME=$D HP_ROOT=$D/live HP_DISK=${DISK:-$D/disk} HP_BACKUPS=$D/bk PATH="$D/bin:$PATH" bash tools/hp_health.sh "$@" >"$D/out" 2>&1; echo $? >"$D/rc"); }
 fail() { echo "$1" >>"$D/failed"; }
@@ -46,7 +46,7 @@ unread() { verdict 2 "RESULT: could not be read: $1"; }
 c_healthy() { logline $((NOW - H)) "WARNING (MainThread) [custom_components.gree_custom.coordinator] no answer"; health
   verdict 0 "RESULT: nothing to look at"; has "up 3 days"; has "Home Assistant 2026.12.4; container running"; has "(3 h 00 min ago)"; has "running"
   has "0 WARNING / ERROR lines"; has "gree_custom lines, counted only: 1"; hasnt "no answer"; hasnt "before SINCE"; hasnt "custom integration"
-  has "P23 reads 31 since $(TZ=Etc/GMT-1 date -r $((NOW - 5 * H)) '+%m-%d %H:%M:%S' 2>/dev/null || TZ=Etc/GMT-1 date -d "@$((NOW - 5 * H))" '+%m-%d %H:%M:%S') (its last change)"; has "1 logbook entries of the rule"; has "0 runs of script.heat_pump_notify"; has "unit: inactive"; has "GB free of"; has "0 files differ"; hasnt "@@"; }
+  has "Home Assistant reads P23 31 since $(TZ=Etc/GMT-1 date -r $((NOW - 5 * H)) '+%m-%d %H:%M:%S' 2>/dev/null || TZ=Etc/GMT-1 date -d "@$((NOW - 5 * H))" '+%m-%d %H:%M:%S') (its last change)"; has "1 logbook entries of the rule"; has "0 runs of script.heat_pump_notify"; has "unit: inactive"; has "GB free of"; has "0 files differ"; hasnt "@@"; }
 c_since() { health "$(TZ=Etc/GMT-1 date -r $((NOW - 30 * H - 1800)) '+%F %H:%M' 2>/dev/null || TZ=Etc/GMT-1 date -d "@$((NOW - 30 * H - 1800))" '+%F %H:%M')"; look "log"; has "an error from before SINCE"
   health "yesterday"; rc 2; has "need SINCE"; health "2026-12-30 00:00" extra; rc 2; has "usage"; }
 c_log() { logline $((NOW - H)) "ERROR (MainThread) [custom_components.pw_heatpump] poll failed token=abcDEF123 {'local_key': 'Zq9!x'} http://u:pw5@h/p?t=ff00 id 0123456789abcdef0123 for sensor.heat_pump_electricity_total"
@@ -76,12 +76,19 @@ c_nodb() { rm "$D/live/config/home-assistant_v2.db"; health; unread "recorder lo
 c_down_container() { sed -i.bak "s/running/exited/" "$D/container"; health; look "home-assistant"; has "container exited"; }
 c_nodocker() { : >"$D/nodocker"; health; unread "home-assistant"; has "cannot read"; }
 c_rule() { entry $((NOW - 3 * H)) "P23 31 -> 35, reads 31"; logline $((NOW - H)) "ERROR (x) [homeassistant.components.script.heat_pump_write_p23] Heat pump: write the curve ambient point (P23): Error executing script"; health
-  look "log heating-rule"; has "DID NOT LAND"; has "P23 31 -> 35, reads 31"; [ "$(grep -c 'Error executing script' "$D/out")" = 2 ] || fail "the rule's log line is not under the rule"; }
+  look "log heating-rule"; has "NOT CONFIRMED"; has "P23 31 -> 35, reads 31"; [ "$(grep -c 'Error executing script' "$D/out")" = 2 ] || fail "the rule's log line is not under the rule"; }
 c_curve_off() { entry $((NOW - 3 * H)) "P23 31 -> 31, reads 31; curve (P22) was off, reads off"; health; look "heating-rule"; }
 c_curve_on() { entry $((NOW - 3 * H)) "P23 31 -> 31, reads 31.0; curve (P22) was off, reads on"; health; verdict 0 "RESULT: nothing to look at"; has "2 logbook entries"; }
 c_oldfail() { entry $((NOW - 30 * H)) "P23 28 -> 30, reads 28"; health; verdict 0 "RESULT: nothing to look at"; }
 c_odd_entry() { entry $((NOW - 3 * H)) "something else"; health; look "heating-rule"; }
 c_norule() { sql "delete from events"; health; unread "heating-rule"; has "no logbook entry of the heating rule"; }
+c_silent() { sql "update states set last_updated_ts=$NOW-700 where last_updated_ts>$NOW-700"; health; look "recorder"; has "NOT WRITING"; }
+c_rule_silent() { sql "update states set last_updated_ts=$NOW-66*60 where metadata_id=5"; health; look "heating-rule"; has "THE RULE DOES NOT RUN: automation on"; }
+c_rule_off() { sql "update states set state='off' where metadata_id=5"; health; look "heating-rule"; has "automation off"; }
+c_rule_gone() { sql "delete from states where metadata_id=5"; health; unread "heating-rule"; }
+c_unreadable_after() { entry $((NOW - 3 * H)) "P23 31 -> 35, reads unavailable"; health; look "heating-rule"; has "NOT CONFIRMED"; }
+c_rule_line() { logline $((NOW - H)) "ERROR (x) [homeassistant.components.script.heat_pump_write_p23] Heat pump: write the curve ambient point (P23): token invalid"; health; look "log heating-rule"; hasnt "NOT CONFIRMED"; has "token invalid"; }
+c_nopending() { : >"$D/nopending"; health; unread "config"; }
 c_nop23() { sql "delete from states where metadata_id=1"; health; unread "heating-rule"; }
 c_notify() { notify $((NOW - 3 * H)) 01 3; notify $((NOW - 2 * H)) 02; notify $((NOW - 30 * H)) 03 3; sql "insert into states(metadata_id, state, last_updated_ts, context_id_bin) values(2,'off',$((NOW - H)),x'04')"; health; look "notify"; has "2 runs of script.heat_pump_notify"; has "automation.heat_pump_wet"; has "cause not recorded"; }
 c_noscript() { sql "delete from states_meta where metadata_id=2"; health; unread "notify"; }

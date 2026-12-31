@@ -2,10 +2,11 @@
 # Is Home Assistant on the Odroid in order? For after a restart, reboot, deploy or scheduled run. Strictly read-only, no pump contact.
 #   bash tools/hp_health.sh [SINCE]     SINCE = "YYYY-MM-DD HH:MM" CET; default 24 h ago
 # Prints: host uptime; Home Assistant's version and container uptime; the recorder runs since SINCE; WARNING / ERROR log lines since SINCE
-# (custom-integration notices left out, gree_custom lines counted); heating-rule runs that did not land, its log lines and P23's last change;
+# (custom-integration notices left out, gree_custom lines counted); heating-rule runs whose write was not confirmed, its log lines, its last run and P23's last change;
 # runs of script.heat_pump_notify with their automation; `param_watch.sh status`; free space; `hp_deploy.sh status` (live config against this tree).
 # Exit 0 = all read and nothing to look at; 1 = something to look at; 2 = something could not be read (the last line names both).
-#   To look at: container not running; a recorder run not closed cleanly or none open; a listed log line; a rule run that did not land;
+#   To look at: container not running; a recorder run not closed cleanly or none open, or no state row for 10 min; a listed log line;
+#   a rule run whose write was not confirmed, or no run for 65 min;
 #   a notify run; a recorded watch whose unit is not active; a live file that differs from this tree. Free space is printed, not judged.
 # The log goes back one Home Assistant restart: with more restarts since SINCE that part is "could not be read". Credential-shaped text in log
 # lines is masked by pattern. One ssh connection for tools/hp_health_remote.py, then `hp_deploy.sh status` makes its own.
