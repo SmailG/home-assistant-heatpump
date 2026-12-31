@@ -60,13 +60,14 @@ cloud stream as fallback, and enter the local key in HA directly (never in a cha
 
 ## Network access
 
-- UI over ZeroTier only: `http://10.121.16.152:8123`, network `vpn-1` (`f40342c29e74f7ce`). If the Odroid
+- UI, reached over ZeroTier: `http://10.121.16.152:8123`, network `vpn-1` (`f40342c29e74f7ce`). If the Odroid
   seems down from the Mac, check ZeroTier membership first (`zerotier-cli join f40342c29e74f7ce`).
 - On the Odroid's own LAN it is `http://192.168.0.117:8123` (DHCP; no reservation known). Only a request from
-  the Odroid itself has been tested.
+  the Odroid itself has been tested. Port 8123 listens on every address of the host (0.0.0.0, read 2026-12-31), so it answers on the LAN and on the
+  WireGuard address 10.88.0.11 as well, as far as the firewalls between allow; nothing limits it to ZeroTier.
 - The Odroid is COMEX WireGuard peer `odroid-comex` (10.88.0.11, interface `wg-comex`, `wg-quick@wg-comex` at boot, owner 2026-12-10),
   routing **only** the RS485 sniffer 10.88.0.10/32 through it; its route to the rest of `10.88.0.0/24` still goes over ZeroTier to the
-  hub. Setup: `tools/wg-comex-setup.sh` (root). Home Assistant itself is reached over ZeroTier only.
+  hub. Setup: `tools/wg-comex-setup.sh` (root). Home Assistant itself is used over ZeroTier.
 - Host `ss` does not show remote clients of a published container port (Docker DNAT): check inside the
   container or with conntrack before concluding nobody is connected.
 

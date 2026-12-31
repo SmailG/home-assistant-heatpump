@@ -6,7 +6,7 @@ real suction-superheat margin (register `0x0028`, low-pressure saturation ×0.1)
 whole degrees. Hardware: **LilyGO T-CAN485** (ESP32 + MAX13487E auto-direction transceiver) flashed
 with ESPHome, listening on the display↔outdoor-board Modbus bus (9600 8N1).
 
-## State now (2026-12-17 00:0x): read this first; everything from "Board state on 12-09" down to the 12-10 entries is the 12-09 log
+## State now (2026-12-31): read this first; everything from "Board state on 12-09" down to the 12-10 entries is the 12-09 log
 
 - **The tap works.** A/B sit on CN1's captive cable, yellow / blue wires, GND on the white wire; the display's spare screw terminals carry nothing (10:00–10:11,
   RO idle); on CN1 RO shows about 530 edges a second (10:28). The display polls slave 1 with three blocks (0x0000 × 63, 0x003F × 310, 0x7FF0 × 10) about every 2.4 s.
@@ -21,7 +21,7 @@ with ESPHome, listening on the display↔outdoor-board Modbus bus (9600 8N1).
   the power bank itself); the 10:28 freeze came with a USB-C the owner then found loose. The 5 V-RO latch-up hypothesis was never settled and RO to GND was never measured here.
   /RE high does not mute RO (the MAX13487E AutoDirection keeps the receiver on).
 - **Registers identified since:** 0x0032 is the machine current ×0.1 A (equals Tuya DP 140[2]); 0x002D is not the Tuya heatsink (2 K apart).
-- **Open:** registers 0x0036 / 0x0037 unidentified; the heater flags on the first cold night; the floor superheat by bus (tracker items 22, 23). The merged readings' raw entities are no longer recorded (12-11 08:29, tracker item 24).
+- **Open:** registers 0x0036 / 0x0037 unidentified (tracker item 23). The heater flags were read 12-27 (chassis flag on in the cold, through runs too; backup-heater flag on in every defrost and only then, findings 12-27 14:43) and the floor superheat by bus 12-18 and 12-31 (tracker item 22). The merged readings' raw entities are no longer recorded (12-11 08:29, tracker item 24).
   What is built and how to read it: reference doc § Modbus protocol.
 
 ## SAFETY — do not break this

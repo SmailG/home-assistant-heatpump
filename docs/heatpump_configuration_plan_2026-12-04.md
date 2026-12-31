@@ -1,6 +1,6 @@
 # Configuration plan for the heat pump (2026-12-04)
 
-> Dated plan of 12-04, kept for its reasons. What runs now is in `CLAUDE.md` § Current state (the ambient reference point of the heating curve (P23) is written by the hourly heating curve since 12-27), open steps in `TODO.md` and `heatpump_potential_optimisations.md`, how the pump compares with other systems in `heatpump_manuals_and_parameters.md` § Rated performance.
+> Dated plan of 12-04, kept for its reasons. What runs now is in `CLAUDE.md` § Current state (the ambient reference point of the heating curve (P23) is written by the hourly heating curve since 12-27), open steps in `TODO.md` and `heatpump_potential_optimisations.md`, how the pump compares with other systems in `heatpump_manuals_and_parameters.md` § Rated performance. Its judge, electricity per degree-day, is no longer used alone: a setting is judged by `hp_analyse.py window` / `cycle` of ideal at matched probe, since the heat the house takes per degree moves (findings 12-29 16:34).
 
 A dated plan: which settings to run, why, in what order, and how to see whether each one worked. Live
 values and Tuya positions stay in `heatpump_manuals_and_parameters.md`; the 48 h behaviour study is
@@ -101,7 +101,7 @@ A capped mode on a cold day is also when P26 would switch on the electric backup
 | P09–P16 defrost | factory | keep; P14 6 since 12-08 (tracker item 16) | 4 defrosts in 48 h at −2 °C, 1–2 min each. Entry rule P10 45 min, P11 −3 °C, P14 5 K probe − coil: 18 of 25 onsets 12-02 to 12-07 sit exactly at the P14 threshold (findings 12-07 17:00). |
 | P17 disinfection | 0 | keep 0 | No tank. |
 | P26 backup heater below | 0 °C | **keep 0** | Whether a backup heater is fitted is not confirmed (owner's "yes but" of 2026-12-04 was read as yes). Technical manual (`heatpump_manual_EN_technical_PW030-070-E.pdf`, auxiliary heater for space heating, enable conditions 1–5): heating mode; ambient < P26 (or ambient sensor fault); heating demand and **return ≤ target − P01**; pump running; **compressor has run for P27 (30) min**. The operating manuals and the earlier transcription list only the first four; with condition 5 the heater starts only when 30 min of running have not lifted the return above target − P01, the undersized case the capacity table predicts near −13 °C and colder. That is the right time for it, so the design day has a backstop. Whether it has ever drawn power is unknown (the pump's meter would not see an externally fed heater, and no heater status bit is known in the DP map). Whether "target" means the curve target when P22 is on: unchecked. |
-| **F04 / F06** circulation pump | Manual, 75 % (ran as 70: the controller applies the setting in 10 % steps) | **keep Manual; 80 % since 2026-12-04 10:29 (owner)** | At 75 (target 70), 1.53 m³/h gave ΔT 3.5 K at the floor and 5.6 K in the boost (manual: 4–7 K normal); at 80, 1.82 m³/h, expect about 2.9 and 4.7 K and a slightly lower flow temperature for the same return. Against Auto's 5 K the flow temperature is 1.5 K lower for the same return, but the radiators' mean temperature is 0.75 K lower too, so after the return target is raised to compensate the net gain is about 0.75 K of flow temperature. The pump runs through the off period so the return sensor stays live. Auto ran the pump at 95–100 % during every off period and at 40–50 % (1.1 m³/h) while settled. The owner set 80 % at 10:29; the ΔT at 80 % is not yet measured (expected about 2.9 K at the floor, 4.7 K in the boost): read it before moving the setting again. |
+| **F04 / F06** circulation pump | Manual, 75 % (ran as 70: the controller applies the setting in 10 % steps) | **keep Manual; 80 % since 2026-12-04 10:29 (owner)** | At 75 (target 70), 1.53 m³/h gave ΔT 3.5 K at the floor and 5.6 K in the boost (manual: 4–7 K normal); at 80, 1.82 m³/h, expect about 2.9 and 4.7 K and a slightly lower flow temperature for the same return. Against Auto's 5 K the flow temperature is 1.5 K lower for the same return, but the radiators' mean temperature is 0.75 K lower too, so after the return target is raised to compensate the net gain is about 0.75 K of flow temperature. The pump runs through the off period so the return sensor stays live. Auto ran the pump at 95–100 % during every off period and at 40–50 % (1.1 m³/h) while settled. The owner set 80 % at 10:29; measured at 80 %: ΔT 3–4 K at the floor and 5–6 K in the boost (findings 12-09 01:20). |
 | F02 pump after target | ? | 1 (keep running) if F04 ever goes back to Auto | A stopped pump in the off period made the controller read stagnant water (12-03 23:20–00:22: off periods of 17–18 min, restarts at target − 7). |
 | **Frequency mode** | scene: Smart by day, Silent at night and 15:45–18:40 | **Smart**; **Power below −9 °C** (automation, step 5); **Silent only where noise matters** | Silent has no settled-phase advantage (same fan speed, COP 2.09 vs 2.16) and its 60 Hz boost reports COP 1.64 against 1.89 at 70 Hz; it also runs out of capacity at about −7 °C. If night quiet is wanted, the pump's own "Timing Silent" (display, § 11.4.5 of the manual) does it offline; the cost is the boost at COP 1.64 instead of 1.89 for the night's cycles, not quantified further. |
 
@@ -183,7 +183,7 @@ metric is unaffected.
 - Dashboard: since 12-27 neither P05 (inert while P22 = 1) nor P23 (the heating curve writes it) has a control; P23
   shows on the Settings view as "P23 (set by the curve)".
 - `tools/param_write.py`: one-index write with read-back (`parameter_group_N` ↔ DP 118+N−1), for DP 118 settings the
-  dashboard does not expose. The script still accepts DP 119–124; use it for a factory index only as an owner-requested test on DP 119–123 (§ C), never for DP 124.
+  dashboard does not expose. The script accepts DP 119–123 for a factory index, used only as an owner-requested test (§ C), and refuses DP 124.
 
 ## Rollout, each step with its check
 
@@ -225,11 +225,11 @@ metric is unaffected.
    tonight; the whole-window kWh electricity per kWh heat (`hp_analyse.py window`, checked against the meters) reads 0.47–0.51 at every
    setting tried (40 Hz / 250, 35 Hz / 250, 220, 200), so none is separable on single windows; A01 25 → 20 s, the band 04 opening and a
    60 Hz boost are decided, if at all, by alternating nights (three each) with that figure; P01 3 → 4 only for fewer starts (the boost runs
-   until return = target, so the extra restart depth is heated at 70 Hz; kWh effect unmeasured); band 02 at 260 (probe 3–7) read 10 % under band 03 per run and never pinned, and at 200 since 12-16 08:40 day one met prediction A, the second night is the rest of the judge (findings 12-16, 12-17 00:0x; tracker item 2); P14 is 6 since 12-08
+   until return = target, so the extra restart depth is heated at 70 Hz; kWh effect unmeasured); band 02 at 260 (probe 3–7) read 10 % under band 03 per run and never pinned, and at 200 since 12-16 08:40 day one met prediction A and later runs kept the level (findings 12-16, 12-17 00:0x, 12-31 08:59; tracker item 2); P14 is 6 since 12-08
    (tracker items 16, 17); F5 (R12 = 30) is out (0.9 Hz above the 29.1 Hz natural frequency). Cloud
    writes carry the whole-set diff; the fan table (D03–D08) is display-only. The parameters are identified (reference doc § Modbus
    protocol and § Display factory menu).
-8. **Later:** a technician's gauge check (subcooling and superheat at 40 and 70 Hz; tracker item 15); Power World's answers
+8. **Later:** a technician's gauge check (subcooling and superheat at the floor and boost speeds, written as 40 and 70 Hz then; tracker item 15); Power World's answers
    (email sent 2026-12-04, unanswered, the follow-up was dropped 12-08: they do not answer; asks why R12 = 40, whether 0x0061's label is narrower than its function, and whether the coil approach of 4.0 / 8.6 K is expected); the heat figure is
    still unverified (the radiator check was withdrawn on 12-28); a heat meter with paired temperature sensors would settle it (tracker item 5).
 
@@ -242,6 +242,6 @@ metric is unaffected.
 - P08 = 1: which sensors it offsets (reference doc, § Settings).
 - The restart rule (target − P01 − 1) is measured at P01 = 2, 3 and 5; what P01 = 8 would give is not.
 - Capacity 25–30 % below the datasheet table at 40 and 70 Hz: cause unknown, gauge check pending (tracker item 15).
-- Comfort: the curve is P24 8 with P23 written by the hourly heating curve since 12-27 08:08; the room by probe band over three nights, OFF hours left out, decides the next step (tracker items 3, 4, 26).
+- Comfort: the curve is P24 8 with P23 written by the hourly heating curve since 12-27 08:08; the room by probe band, OFF hours left out, decides the next step; it is judged after five weekdays, from 01-02 (`TODO.md`; tracker items 3, 4, 26).
 - At its old position the ambient probe read 8–13 K high after a sunny off period and drove band choice, curve target and the P14 defrost rule; the owner moved it to the shaded intake side at 12-08 12:54 and reseated it about 18:25 (tracker item 17, findings 12-07 12:20, 17:00, 12-08 13:00, 18:30).
 - The meaning of the factory entries named in § C.

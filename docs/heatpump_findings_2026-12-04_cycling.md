@@ -5854,3 +5854,17 @@ Owner asked for temperatures, refrigerant, superheat and cycling. Bus share 100 
 - **Cycling:** 111 runs, median 17 min, shortest 8 (12-29 15:52), longest 64; off periods median 22 min; at most 2 starts in any 60 min. The two off periods under 12 min (3 and 4 min) both followed a defrost.
 - **Efficiency at the same probe, opening 200 (`bands`, of ideal):** 0.476 / 0.463 / 0.455 / 0.464 at 4 / 6 / 7 / 8 °C against 0.481 / 0.461 / 0.461 / 0.475 for 12-17 to 12-27: inside the spread, so the lower COP since 12-28 is water and weather, not a worse cycle.
 - **Probe swings, cause unchecked:** 12-31 05:52 to 06:53 it read 6, 10, then 5 °C while the weather service held 7.1 to 7.2; it rose with the fan running too (06:12 to 06:20). Consequence seen: the 06:41 start opened at 300 (band 01) and stayed in the boost for its 20 min; the 06:30 target was set from about 10 °C. One hour, no harm.
+
+### 2026-12-31 09:24: corrections to today's entries, false "no reading" alarms, probe swings, Home Assistant update check
+
+**1. Correction to 03:50, point 8.** The restart guard of `hp_deploy.sh` does not use winter hours: `quiet_minute()` reads only the minute (2 to 26 past the hour and the half hour), so it is right in summer too. The heating rule and the meters' switch do use local winter hours; the change to fixed CET is written and tested on branch `tariff-cet`, not deployed.
+
+**2. "Starts last hour" can read one more than the real starts.** `sensor.heat_pump_starts_last_hour` is a `history_stats` count, which also counts a run already going when its hour begins. It often reads 3; `hp_analyse.py` finds at most 2 starts in any 60 min for 12-28 to 12-31. The alert fires above 3.
+
+**3. The "no reading for 45 min" alarm was false 27 times.** `script.heat_pump_notify` ran 38 times on record; 27 were this alarm, between 12-20 18:37 and 12-22 18:14, the owner's days away. The pump stood idle at a steady return and the bus answered at least 10 times a minute on all but one row of that span. The rule took "no value changed" for "no data".
+
+**4. Probe swings.** 73 of 953 hourly windows swing by 4 K or more, many of them around defrosts. The probe reads about 1.3 K higher against the weather service with the compressor off than with it running (medians 1.50 and 0.20 K). Smoothing it before the heating curve reads it, suggested at 08:59, gains nothing in a replay since 12-27: typical error 0.25 K unsmoothed against 0.24, largest 1.9 against 4.1 K. Withdrawn. Causes of the single swings unchecked.
+
+**5. Home Assistant 2026.11.3 has a known security fault, fixed from 2026.12.2.** The official notice of 2026-12-11 names orjson 3.13.0, the version installed here. No attack path or use of it is named. Read for an update to 2026.12.4: the core Tuya file our listener hangs on is identical, the recorder schema is 53 in both (going back stays simple), no custom integration here uses the removed form type. Risk: Tuya randomly refuses requests with error 1108 while Home Assistant starts, and Home Assistant does not try again (open upstream, not in 2026.12.4); no 1108 in our logs so far. Not updated; the owner decides.
+
+**6. Two judgements in the rules corrected.** The band target does not set the boost's superheat (already found 12-17 00:14, still stated the other way in `mechanism-first.md`), and a change is no longer judged by electricity per degree-day alone (12-29 16:34, still in `CLAUDE.md`).

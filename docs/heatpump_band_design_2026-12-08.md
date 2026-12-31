@@ -21,7 +21,7 @@ the reference doc: ✔ confirmed, ≈ by matching, ? guess.
 | below −7, or +3 … +4 | — | 05–07 never observed | |
 
 The band 03 / 04 boundary lies between −4 and −5 (probe at start). The warm boundary of band 03 is at least +2. At its old position (until 12-08 12:54) the sun-heated probe
-(8–13 K high with the fan off) picked the warm bands on sunny days, so the band map above is by the probe's reading, not the air's (the shaded position is not yet characterised).
+(8–13 K high with the fan off) picked the warm bands on sunny days, so the band map above is by the probe's reading, not the air's (the shaded position reads right in sun, findings 12-31 03:50).
 
 **Boost efficiency depends on the valve position, not the band** (compressor ≥ 64 Hz, valve < 440, 30-s samples since 12-02).
 
@@ -104,8 +104,8 @@ one night settles safety, alternating nights (three at each value) settle effici
 | band | opening (DP) | probe at start | share of starts | opening now → step 1 → step 2 | target superheat | lower limit | status |
 |---|---|---|---|---|---|---|---|
 | 00 | A14 121[17] | warmest, unseen | 0 | 350, keep | 7 (A02) | 100 | unobserved: no change until seen |
-| 01 | A15 121[18] | +8 … +11 (17 starts 12-10..12-16) | few | 300, keep (per-run of ideal 0.407–0.420 before 12-16 and 0.386–0.432 over 5 runs on 12-16, like band 02's at 260; the same closing-time case once band 02's second night is read) | 6 (A03) | 100 | observed |
-| 02 | A16 121[19] | +3 … +7 (76 starts 12-10..12-16) | about a third in mild weeks | **200 since 12-16 08:40** (owner go 08:36; at 260 the runs never pinned and read of ideal 0.405–0.412 against band 03's 0.442–0.452; findings 12-16 08:13, 08:40) | 6 (A04) | 80 | observed; day one read prediction A met (band 02 runs 0.43–0.48 of ideal at probe 3–7, 16 pinned samples in the 200 group), the second night is the rest of the judge by `bands` and `hydro --by opening --probe 4 7` (findings 12-17 00:0x) |
+| 01 | A15 121[18] | +8 … +11 (17 starts 12-10..12-16) | few | 300, keep (per-run of ideal 0.407–0.420 before 12-16 and 0.386–0.432 over 5 runs on 12-16, like band 02's at 260; the same closing-time case; band 02's later runs at 200 kept the level, findings 12-31 08:59) | 6 (A03) | 100 | observed |
+| 02 | A16 121[19] | +3 … +7 (76 starts 12-10..12-16) | about a third in mild weeks | **200 since 12-16 08:40** (owner go 08:36; at 260 the runs never pinned and read of ideal 0.405–0.412 against band 03's 0.442–0.452; findings 12-16 08:13, 08:40) | 6 (A04) | 80 | observed; day one read prediction A met (band 02 runs 0.43–0.48 of ideal at probe 3–7, 16 pinned samples in the 200 group, findings 12-17 00:0x); no separate second-night verdict is on record, `bands` reads 0.455 to 0.476 at probe 4 to 8 for 12-28 to 12-31 (findings 12-31 08:59) |
 | **03** | **A17 122[0]** | −4 … +2 | ~95 % | **200 → 160 → 140 → 100** | 7 (A05) since 12-08 16:46 (§ 7 item 8) | 80 (A33) | observed; most of the season's hours |
 | **04** | **A18 122[1]** | ≤ −5 | 1 | **200 → 160 → 140 → 100** (owner 12-08 17:30: safety first, 160 before 140) | 7 (A06) since 12-08 16:46 (§ 7 item 8); 6 K a later single-night step if the defrost rate or the descent figures ask for it (owner's decision pending) | 80 | observed; the cold nights where the load exceeds the floor |
 | 05 | A19 122[2] | unseen (below −7) | 0 | 190 → mirror band 04 once proven, before a colder spell | 4 (A07) | 80 | unobserved; the HA automation selects Powerful below −9 °C |
@@ -183,7 +183,7 @@ Stored = Tuya array value (valve steps are stored at half the displayed value). 
 | 3 | heating band 05 initial opening | A19, DP 122[2] | 190 (95) | keep | — | not until one band 05 start at 190 is on record (Powerful mode below −9 puts boosts at 85 Hz) | — |
 | 4 (**28 written 12-08 08:48**) | ambient reference point | P23, DP 118 (dashboard) | 29 | 28 | 27 if the room keeps rising after two nights | superseded 12-27: the hourly heating curve writes P23 | indoor temperature over two nights; kWh per degree-day |
 | 5 | baseline start | power switch DP 1 (`tools/power_write.py`) | — | off 07:57, on 08:04 at return 44 | — | **done** (a power cycle, not a natural stop: § 5 step 0) | does the valve reach 80 before the demand rises (first uncapped band 04 start on record); findings log |
-| 6 | poor-branch notification | HA automation (`heatpump_automations.yaml`) | none | **live 12-08 09:25**: 44–68 Hz, valve > 120, superheat ≥ 4 K, 15 min | — | done | checked against the recorder by hand: true on the 12-08 02:50–05:58 rows, false on 06:43 (pinned); no replay tool exists |
+| 6 | poor-branch notification | HA automation (`heatpump_automations.yaml`) | none | **live 12-08 09:25**; today (`heat_pump_open_valve_modulation`): 38–68 Hz, valve > 120, superheat ≥ 4 K, run at least 15 min old, for 15 min | — | done | checked by hand when written; replayed since by `hp_analyse.py alerts` (fires 12-08 04:39 and 05:08, 0 on healthy runs 12-02 to 12-09) |
 | 7 | ambient − coil difference to defrost | P14, DP 119[7] | 5 | **6 written 12-08 09:54** | 7 after two nights | before item 2 (was tracker item 16, queued behind the probe move; the review moves it ahead of band 03's step) | `defrosts` per compressor-hour over two nights against 0.14–0.33; coil at defrost onset |
 | 8 | band target superheats, standing (reviewer's alternative, option) | A05 / A06, DP 121[8] / [9] | 5 / 4 | 6 / 6 or 7 / 7 | **live 12-08 16:46** (7 / 7, owner go 16:44); A06 6 K a later single-night step if the defrost rate or the descent figures ask for it (owner's decision pending) | owner's option instead of, or after, items 1–2 | acts on what sustains the branch; standing since 16:46, predictions in findings 16:50; same P14 check as item 7 |
 

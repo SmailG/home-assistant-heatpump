@@ -43,7 +43,7 @@ controller cannot close further. The instrument: an integer suction temperature 
 with 0 K real and it cannot show a margin (findings 12-08 16:50); ≤ 1 K is normal at 35 Hz (pinned phases at 100 % ≤ 1 K on 12-07, `runs`), while
 ≤ 0 K while running has read 0 % in every `phases` row and the wet-suction rule replayed 0 fires since 12-02. Signatures to bound on: running superheat
 ≤ 0 K sustained, discharge − outlet under 3 K in a run ≥ 15 min old (10 K normal pinned), a low-pressure fault. The tracker (F5) gates 30 Hz on a
-suction gauge for the first run and on the compressor's resonance point, **33.3 Hz per the maker's specification (owner 12-09 00:50 said 33.5; the spec, in `docs/` since 12-10, lists 15.3 / 20.4 / 29.1 / 33.3 Hz, "avoid or pass quickly"; so R12 30 sits 0.9 Hz above the 29.1 Hz one and is out on the same rule)**: the floor must not sit on it, so 33 and 34 are out, and 32 is 1.5 Hz under it with the band's width unknown. The gauge gate
+suction gauge for the first run and on the compressor's resonance point, **33.3 Hz per the maker's specification (owner 12-09 00:50 said 33.5; the spec, in `docs/` since 12-10, lists 15.3 / 20.4 / 29.1 / 33.3 Hz, "avoid or pass quickly"; so R12 30 sits 0.9 Hz above the 29.1 Hz one and is out on the same rule)**: the floor must not sit on it, so 33 and 34 are out, and 32 is 1.3 Hz under it with the band's width unknown. The gauge gate
 stays the owner's decision to drop (without it the recorder's integer superheat is the only instrument).
 
 **What can be moved against it, in order, each its own night:**
