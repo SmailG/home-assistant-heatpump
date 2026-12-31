@@ -5900,3 +5900,20 @@ The entry above calls three writes "not landed". For 12-31 09:30 that is wrong, 
 ### 2026-12-31 10:56: prediction for the 13:00 write (written before it)
 
 The 13:00 tariff boundary makes the rule write a clearly different P23. If the 09:30 reading above is right (one lost report, the path otherwise sound): the write reads back within about 15 s, group 118 in Tuya's shadow gets a stamp of 13:00, and Home Assistant and bus register 0x00CE show the same number. If 118 keeps an old stamp again, Tuya's report path for this group is failing and not a single report. An earlier write of a different value (11:30 or 12:30) tests the same.
+
+### 2026-12-31 13:03: the 13:00 write arrived and was confirmed; the P23 limit of 40 was reached
+
+**Prediction met.** Read 13:02: recorder rows, Tuya shadow stamps, bus register 0x00CE.
+
+| Run | Rule wrote | Home Assistant read | Tuya group 118 stamp | Pump register 0x00CE |
+|---|---|---|---|---|
+| 11:30 | 31 | 31 at 11:30:10 | not read | not read |
+| 12:30 | 33 | 33 at 12:30:10 | not read | not read |
+| 13:00 | 40 | 40 at 13:00:11 | 13:00:03 | 40 |
+
+So the report path works and 09:30 was one lost report; why Tuya lost it is unknown. The stale value lasted from 09:30 to 11:30 and ended with the next different value. In the log
+from 10:00 to 13:02 the only errors are the two lines of the 10:30 repeat.
+
+**New: the curve asked for more than P23 can hold.** At 13:00 with 14.0 C outside the rule wanted 41.5 C water (curve 38.0, tariff + 2.0, room + 1.5), which is P23 40.9; the setting ends at 40.
+At 14 C the pump therefore aims at 20 + 0.8 x (40 - 14) = 40.8 C, 0.7 K under the wanted water. The limit is reached above about 14 C outside at 41 C water and above about 13 C at 42 C
+(outdoor = 40 - (water - 20) / 0.8). It costs little in mild weather and nothing in the cold. A steeper slope (P24) would lift the limit, because the rule derives P23 from it; no change proposed.
