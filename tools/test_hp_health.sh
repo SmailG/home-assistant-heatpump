@@ -31,7 +31,7 @@ new() { D=$TOP/$1; mkdir -p "$D/repo/tools" "$D/repo/config" "$D/live/config" "$
   echo "running $(TZ=UTC date -r $((NOW - 3 * H)) '+%FT%T' 2>/dev/null || TZ=UTC date -d "@$((NOW - 3 * H))" '+%FT%T').5Z 0" >"$D/container"
   printf '#!/bin/bash\necho " 10:00:00 up 3 days,  2:00,  load average: 0.10, 0.20, 0.30"\n' >"$D/bin/uptime"
   # the remote command runs here; "down" = no connection, "cut" = the link dies part way, "nodeploy" = only hp_deploy's calls fail
-  printf '#!/bin/bash\nD="%s"; c="${@: -1}"; [ -e "$D/down" ] && { echo "ssh: connect to host odroid: Operation timed out" >&2; exit 255; }\n[ -e "$D/nodeploy" ] && [[ $c != python3\\ -I\\ -* ]] && exit 255\n[ -e "$D/cut" ] && [[ $c == python3\\ -I\\ -* ]] && { bash -c "$c" | head -n 8; exit 0; }\n[ -e "$D/nopending" ] && [[ $c == *restart_pending* ]] && exit 255\nexec bash -c "$c"\n' "$D" >"$D/bin/ssh"
+  printf '#!/bin/bash\nD="%s"; c="${@: -1}"; [ -e "$D/down" ] && { echo "ssh: connect to host odroid: Operation timed out" >&2; exit 255; }\n[ -e "$D/nodeploy" ] && [[ $c != python3\\ -I\\ -* ]] && exit 255\n[ -e "$D/cut" ] && [[ $c == python3\\ -I\\ -* ]] && { bash -c "$c" | head -n 8; exit 0; }\n[ -e "$D/noremoved" ] && [[ $c == *"python3 -c"* ]] && { echo x >>"$D/n"; [ "$(grep -c . "$D/n")" -ge 3 ] && exit 255; }\n[ -e "$D/nopending" ] && [[ $c == *restart_pending* ]] && exit 255\nexec bash -c "$c"\n' "$D" >"$D/bin/ssh"
   chmod +x "$D"/bin/*; }
 health() { (cd "$D/repo" && HOME=$D HP_ROOT=$D/live HP_DISK=${DISK:-$D/disk} HP_BACKUPS=$D/bk PATH="$D/bin:$PATH" bash tools/hp_health.sh "$@" >"$D/out" 2>&1; echo $? >"$D/rc"); }
 fail() { echo "$1" >>"$D/failed"; }
@@ -88,6 +88,7 @@ c_rule_off() { sql "update states set state='off' where metadata_id=5"; health; 
 c_rule_gone() { sql "delete from states where metadata_id=5"; health; unread "heating-rule"; }
 c_unreadable_after() { entry $((NOW - 3 * H)) "P23 31 -> 35, reads unavailable"; health; look "heating-rule"; has "NOT CONFIRMED"; }
 c_rule_line() { logline $((NOW - H)) "ERROR (x) [homeassistant.components.script.heat_pump_write_p23] Heat pump: write the curve ambient point (P23): token invalid"; health; look "log heating-rule"; hasnt "NOT CONFIRMED"; has "token invalid"; }
+c_noremoved() { : >"$D/noremoved"; health; unread "config"; [ "$(grep -c . "$D/n")" = 3 ] || fail "the failing call was not the third"; }
 c_nopending() { : >"$D/nopending"; health; unread "config"; }
 c_nop23() { sql "delete from states where metadata_id=1"; health; unread "heating-rule"; }
 c_notify() { notify $((NOW - 3 * H)) 01 3; notify $((NOW - 2 * H)) 02; notify $((NOW - 30 * H)) 03 3; sql "insert into states(metadata_id, state, last_updated_ts, context_id_bin) values(2,'off',$((NOW - H)),x'04')"; health; look "notify"; has "2 runs of script.heat_pump_notify"; has "automation.heat_pump_wet"; has "cause not recorded"; }
