@@ -216,15 +216,17 @@ template:
             {{ n if n > 0 else 'None' }} today{% if d is not none %} · last: {{ 'at ' ~ as_local(t).strftime('%H:%M') if d == 0 else ('yesterday' if d == 1 else d ~ ' days ago') }}{% endif %}
           {% endif %}
         availability: "{{ has_value('binary_sensor.heat_pump_defrosting') }}"
-      # Cost at the EPBiH 2025-09-01 household price list (19.88 / 9.94 feninga per kWh, energy only, no VAT or network fees), hp_analyse.py `tariff`.
+      # Cost as billed: EPBiH red block (the pump's kWh come on top of the house's), energy + network fee + renewables fee + 17 % VAT, from the bill of
+      # 2026-12-29: (0.1210 + 0.0853 + 0.003524) * 1.17 and (0.0605 + 0.0426 + 0.003524) * 1.17. Equal to TARIFF_KM_PER_KWH in tools/hp_analyse.py (its selftest compares them).
+      # Reads high in a bill period where the house and the pump together stay near or under the red limit (about 1000 kWh per 30 days).
       - name: "Heat pump electricity cost since 12-02"
         unique_id: pw_hp_cost_by_tariff
         unit_of_measurement: "KM"
         state_class: total
         icon: mdi:cash
         state: >
-          {{ (states('sensor.heat_pump_electricity_by_tariff_higher')|float(0) * 0.1988
-              + states('sensor.heat_pump_electricity_by_tariff_lower')|float(0) * 0.0994)|round(2) }}
+          {{ (states('sensor.heat_pump_electricity_by_tariff_higher')|float(0) * 0.2455
+              + states('sensor.heat_pump_electricity_by_tariff_lower')|float(0) * 0.1248)|round(2) }}
       - name: "Heat pump lower-tariff share since 12-02"
         unique_id: pw_hp_lower_share
         unit_of_measurement: "%"

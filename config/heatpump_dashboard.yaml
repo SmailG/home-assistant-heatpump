@@ -54,7 +54,7 @@ views:
             grid_options: {columns: 12}
 
           - type: heading
-            heading: "Today, and cost so far (energy only)"
+            heading: "Today, and cost so far (with VAT)"
             icon: mdi:calendar-today
           - {type: tile, entity: sensor.heat_pump_cop_today, name: COP today, icon: mdi:gauge}
           - {type: tile, entity: sensor.heat_pump_electricity_today, name: Electricity, icon: mdi:flash}

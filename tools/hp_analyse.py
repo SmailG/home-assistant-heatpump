@@ -715,10 +715,12 @@ def cmd_window(rows, T, onsets):
 
 # ---------- tariff ----------
 # EPBiH households, two-tariff meter, fixed CET all year (epbih.ba "Tarifni modeli", read 2026-12-15): the lower tariff runs 13-16 and 22-07
-# Monday to Saturday and all day Sunday. Prices: the 2025-09-01 price list's green block, 19.88 / 9.94 feninga per kWh, single rate 15.90
-# (znamjato.com reading of the list, 2026-03-30), all excluding VAT and the renewables fee. Owner confirmed the meter and the utility 2026-12-15.
+# Monday to Saturday and all day Sunday. Prices: what an extra kWh costs on the bill of 2026-12-29, the red block:
+# (energy 0.1210 / 0.0605 + network 0.0853 / 0.0426 + renewables fee 0.003524) * 1.17 VAT; single rate (0.1650 + 0.003524) * 1.17, the 0.1650 from the 2025-09-01 list
+# as read on znamjato.com. Until 2026-12-31 the green block without VAT and fee (0.1988 / 0.0994 / 0.1590). The selftest compares them with the cost sensor in configuration.yaml. Too high for a
+# period where house and pump together stay near or under the red limit (about 1000 kWh per 30 days). Owner confirmed the meter and the utility 2026-12-15.
 TARIFF_LOW_HOURS = ((13, 16), (22, 24), (0, 7))
-TARIFF_KM_PER_KWH = {"high": 0.1988, "low": 0.0994, "single": 0.1590}
+TARIFF_KM_PER_KWH = {"high": 0.2455, "low": 0.1248, "single": 0.1972}
 
 
 def tariff_block(t):
@@ -792,7 +794,7 @@ def cmd_tariff(rows):
     print("# COP = heat / electricity of the block, off periods and defrosts included, heat from the board's own figure (Tuya; reads lower since firmware 2.2.0, 12-14: compare on one side of it); feninga/kWh heat = the two-rate cost over the heat: the judge of a"
           " tariff shift on days of like outside temperature, read with the total cost and the room: heating more than needed in the lower block lowers it too")
     print("# electricity from the pump's own W reading on the 30 s grid (standby and the base-plate heater included; an externally fed backup heater is not);"
-          " blocks by the EPBiH household tariff in CET (lower 13-16, 22-07 Mon-Sat, all Sunday); prices excl. VAT and the renewables fee;"
+          " blocks by the EPBiH household tariff in CET (lower 13-16, 22-07 Mon-Sat, all Sunday); prices of the red block with fees and VAT (without VAT and at the green block until 2026-12-31: do not compare with older printouts);"
           " the first and last day cover only the window's part of them")
 
 
@@ -3272,13 +3274,17 @@ def selftest_tariff(chk):
     chk("tariff: kWh split at 07:00, None skipped, last row not integrated",
         list(d) == ["12-14"] and abs(d["12-14"]["low"] - 4 * 2000 * 30 / 3.6e6) < 1e-9 and abs(d["12-14"]["high"] - 4 * 2000 * 30 / 3.6e6) < 1e-9)
     two, one = tariff_cost({"high": 10.0, "low": 10.0})
-    chk("tariff: cost arithmetic", abs(two - (1.988 + 0.994)) < 1e-9 and abs(one - 3.18) < 1e-9)
+    card = (REPO / "config/configuration.yaml").read_text()
+    chk("tariff: the Home Assistant cost sensor uses the same two prices",
+        [re.findall(rf"electricity_by_tariff_{b}'\)\|float\(0\) \* ([\d.]+)", card) for b in ("higher", "lower")]
+        == [[str(TARIFF_KM_PER_KWH["high"])], [str(TARIFF_KM_PER_KWH["low"])]])
+    chk("tariff: cost arithmetic", abs(two - (2.455 + 1.248)) < 1e-9 and abs(one - 3.944) < 1e-9)
     hot = [(t, {"heat_output": 7.0 if k < 4 else -20.0}) for k, (t, _) in enumerate(rows)]
     dh = tariff_kwh(hot, "heat_output", 1000.0)["12-14"]
     chk("tariff: heat in kW split at 07:00, a defrost's heat negative",
         abs(dh["low"] - 4 * 7000 * 30 / 3.6e6) < 1e-9 and abs(dh["high"] + 5 * 20000 * 30 / 3.6e6) < 1e-9)
     hi, lo, price = tariff_heat_columns({"high": 10.0, "low": 20.0}, {"high": 30.0, "low": 50.0})
-    chk("tariff: COP per block and price per kWh of heat", abs(hi - 3.0) < 1e-9 and abs(lo - 2.5) < 1e-9 and abs(price - 100 * 3.976 / 80) < 1e-9)
+    chk("tariff: COP per block and price per kWh of heat", abs(hi - 3.0) < 1e-9 and abs(lo - 2.5) < 1e-9 and abs(price - 100 * 4.951 / 80) < 1e-9)
     chk("tariff: no COP under 0.1 kWh or without heat, no price without heat",
         tariff_heat_columns({"high": 0.09, "low": 1.0}, {"high": 0.3, "low": -0.3}) == (None, None, None)
         and tariff_heat_columns({"high": 0.1, "low": 1.0}, {"high": 0.3, "low": 0.0})[:2] == (0.3 / 0.1, None)
@@ -3294,14 +3300,14 @@ def selftest_tariff(chk):
     total = next(ln.split() for ln in out.getvalue().splitlines() if ln.startswith("total"))
     chk("tariff: weekday right across the turn of the year", [g[:2] for g in got[:2]] == [["12-31", "Thu"], ["01-01", "Fri"]])
     chk("tariff: COP and price columns per day and in total, no COP for an empty block",
-        [g[-3:] for g in got[:2]] + [total[-3:]] == [["-", "2.50", "3.98"], ["-", "3.00", "3.31"], ["-", "2.83", "3.51"]])
+        [g[-3:] for g in got[:2]] + [total[-3:]] == [["-", "2.50", "4.99"], ["-", "3.00", "4.16"], ["-", "2.83", "4.41"]])
     chk("daily: a January day finds its own rows and defrost, starts/h over them (first to last row: 570 and 1170 s)",
         [(g[0], g[1], g[2], g[5]) for g in got[2:]] == [("12-31", "1", "6.32", "0"), ("01-01", "1", "3.08", "1")])
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         cmd_tariff([(t, {"electrical_power": 2000.0, "heat_output": 5.0 if t < c + 600 else None, "compressor_frequency": 45.0}) for t, _ in year])
     got = [ln.split()[-3:] for ln in out.getvalue().splitlines() if ln[:3] in ("12-", "01-")]
-    chk("tariff: a day without any heat reading prints no COP and no price", got == [["-", "2.50", "3.98"], ["-", "-", "-"]])
+    chk("tariff: a day without any heat reading prints no COP and no price", got == [["-", "2.50", "4.99"], ["-", "-", "-"]])
     # a day split across midnight lands in two day keys
     b = ts("2026-12-14 23:59")
     d2 = tariff_kwh([(b, {"electrical_power": 1200.0}), (b + 30, {"electrical_power": 1200.0}), (b + 60, {"electrical_power": 1200.0}), (b + 90, {"electrical_power": 0.0})])
@@ -3475,7 +3481,7 @@ def selftest_check(chk):
         and got("alert fires: discharge collapse") == "0" and got("alert fires: open valve") == "0" and got("defrosts: count, cost") == "1, 0.13 kWh el (4.2 %)"
         and got("valve at its limit: spans, min") == "5, 71.0" and got("valve limit: lowest superheat K") == "2.0" and got("valve limit: lowest discharge - outlet K") == "10.0")
     el, heat = (float(x) for x in got("electricity / heat kWh").split(" / "))
-    chk("check: tariff and room", got("lower tariff share") == "100%" and abs(float(got("feninga per kWh heat")) - 9.94 * el / heat) < 0.02 and got("room C: mean / lowest hour (hours)") == "23.8 / 23.0 (4 of 4)")
+    chk("check: tariff and room", got("lower tariff share") == "100%" and abs(float(got("feninga per kWh heat")) - 12.48 * el / heat) < 0.02 and got("room C: mean / lowest hour (hours)") == "23.8 / 23.0 (4 of 4)")
     phases = {(x[0], x[1].split()[0]): x[1:] for x in ([y.strip() for y in line.split(" | ")] for line in out.splitlines())
               if len(x) == 2 and x[0] in CHECK_PHASES}
     chk("check: phase medians of each period, a phase without rows shows none", phases.get(("boost", "first"), [""])[0].split()[1:] == ["16", "5.0", "60.0", "45.0", "-6.0", "1.80"]
