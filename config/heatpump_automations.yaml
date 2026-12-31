@@ -188,7 +188,9 @@
 # The guard and the variables are action steps on purpose: Home Assistant renders top-level variables when the trigger fires, before a queued run
 # waits its turn, so Away switched on and off within one write (8-20 s) would leave P23 at the first run's value (review 12-25 12:54).
 # A new helper starts at its minimum: with the -5 C water not above the +5 C water the rule does nothing, so set that one last.
-# EPBiH household winter clock: lower tariff 13-16 and 22-07 Monday to Saturday, all Sunday. Change the helpers, never P23.
+# EPBiH household tariff in fixed CET all year: lower 13-16 and 22-07 Monday to Saturday, all Sunday; no public holidays. In summer time that is 14-17 and
+# 23-08 on the wall clock (regulator's decision, findings 2026-12-31 03:50), so hour and weekday are taken from UTC + 1 h and the boundary triggers name both
+# clocks; the condition drops the four that are no boundary on the day. Change the helpers, never P23.
 - id: heat_pump_tariff_p23_schedule
   alias: "Heat pump: heating curve (weather, tariff, room, Away)"
   initial_state: true
@@ -199,7 +201,7 @@
       minutes: 30
       id: weather
     - trigger: time
-      at: ["07:00:00", "13:00:00", "16:00:00", "22:00:00"]
+      at: ["07:00:00", "08:00:00", "13:00:00", "14:00:00", "16:00:00", "17:00:00", "22:00:00", "23:00:00"]
       id: boundary
     - trigger: state
       entity_id:
@@ -231,6 +233,8 @@
                and trigger.from_state.state not in ['unknown', 'unavailable']
                and trigger.to_state.state not in ['unknown', 'unavailable']
                and trigger.from_state.state != trigger.to_state.state) }}
+    - condition: template
+      value_template: "{{ trigger.id != 'boundary' or (utcnow() + timedelta(hours=1)).hour in [7, 13, 16, 22] }}"
   actions:
     - condition: template
       value_template: >
@@ -238,8 +242,8 @@
            and has_value('sensor.heat_pump_ambient_best') and has_value('switch.heat_pump_heating_curve_p22')
            and states('input_number.heat_pump_water_at_minus_5') | float(0) > states('input_number.heat_pump_water_at_plus_5') | float(99) }}
     - variables:
-        h: "{{ now().hour }}"
-        wd: "{{ now().weekday() }}"
+        h: "{{ (utcnow() + timedelta(hours=1)).hour }}"
+        wd: "{{ (utcnow() + timedelta(hours=1)).weekday() }}"
         amb: "{{ states('sensor.heat_pump_ambient_best') | float }}"
         room: "{{ states('sensor.wifi_t_h_temperature') | float(none) }}"
         away: "{{ is_state('input_boolean.heat_pump_away', 'on') }}"
@@ -382,7 +386,9 @@
   description: >
     Power, compressor frequency and the return temperature all unchanged for 45 min: the Tuya MQ link or the recorder is stalled
     (at the live edge a stall reads like a steady state). In a normal off period the return falls about 1 K every 3 min, so 45 min of
-    no change does not happen while the pump is alive. Evaluated every minute by the now() in the template.
+    no change does not happen while the pump heats. It does while the pump idles at a steady return: 27 false alarms on 12-20 to 12-22 with the
+    house empty and the bus alive, so the rule is silent while the RS485 bus answers (the threshold of hp_best.jinja; the three readings then
+    come from the bus). Evaluated every minute by the now() in the template.
   initial_state: true
   mode: single
   triggers:
@@ -391,7 +397,8 @@
         {% set ids = ['sensor.heat_pump_electrical_power_best', 'sensor.heat_pump_compressor_frequency_best', 'sensor.heat_pump_water_inlet_best'] %}
         {% set ns = namespace(newest=as_datetime('2000-01-01T00:00:00+00:00')) %}
         {% for i in ids if states[i] is not none and states[i].last_changed > ns.newest %}{% set ns.newest = states[i].last_changed %}{% endfor %}
-        {{ (now() - ns.newest).total_seconds() > 2700 }}
+        {{ (now() - ns.newest).total_seconds() > 2700
+           and states('sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute') | float(0) < 10 }}
   actions:
     - action: script.heat_pump_notify
       data:
@@ -407,28 +414,22 @@
   alias: "Heat pump: EPBiH tariff block"
   description: >
     Switches the two tariff meters' select entities at every block boundary and on HA start. Lower tariff: 13-16 and 22-07 Monday to
-    Saturday, all Sunday (EPBiH household two-tariff winter clock, owner 12-15; hp_analyse.py `tariff` uses the same table). Native time
-    conditions only; the Monday 00-07 block is covered by the 22-07 window (its weekday is Monday).
+    Saturday, all Sunday, in fixed CET all year (one hour later on the wall clock in summer time; hp_analyse.py `tariff` uses the same table).
+    The triggers name both clocks; one that is no boundary on the day selects the block already in force.
   initial_state: true
   mode: single
   triggers:
     - trigger: time
-      at: ["00:00:00", "07:00:00", "13:00:00", "16:00:00", "22:00:00"]
+      at: ["07:00:00", "08:00:00", "13:00:00", "14:00:00", "16:00:00", "17:00:00", "22:00:00", "23:00:00"]
     - trigger: homeassistant
       event: start
   actions:
     - choose:
         - conditions:
-            - condition: or
-              conditions:
-                - condition: time
-                  weekday: [sun]
-                - condition: time
-                  after: "13:00:00"
-                  before: "16:00:00"
-                - condition: time
-                  after: "22:00:00"
-                  before: "07:00:00"
+            - condition: template
+              value_template: >
+                {% set cet = utcnow() + timedelta(hours=1) %}
+                {{ cet.weekday() == 6 or cet.hour >= 22 or cet.hour < 7 or 13 <= cet.hour < 16 }}
           sequence:
             - action: select.select_option
               target:

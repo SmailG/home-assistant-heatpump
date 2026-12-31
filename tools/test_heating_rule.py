@@ -11,6 +11,7 @@ import datetime as dt
 import pathlib
 import sys
 import unittest
+import zoneinfo
 
 import jinja2
 import yaml
@@ -19,6 +20,7 @@ REPLAY = sys.argv[2:7] if sys.argv[1:2] == ["replay"] else None
 FILE = pathlib.Path(sys.argv.pop(1)) if len(sys.argv) > 1 and not REPLAY else (
     pathlib.Path(__file__).resolve().parents[1] / "config/heatpump_automations.yaml")
 CET = dt.timezone(dt.timedelta(hours=1))
+LOCAL = zoneinfo.ZoneInfo("Europe/Sarajevo")  # the clock Home Assistant shows and triggers on
 P23, P24 = ("number.heat_pump_" + n for n in ("curve_ambient_point_p23", "curve_slope_p24"))
 OUT, ROOM, AWAY = "sensor.heat_pump_ambient_best", "sensor.wifi_t_h_temperature", "input_boolean.heat_pump_away"
 COLD, COOL, MILD, SHIFT, TARGET, SWING, CUT = ("input_number.heat_pump_" + n for n in (
@@ -28,6 +30,9 @@ WRITES = {"script.heat_pump_write_p23": P23, "script.heat_pump_write_p22_on": P2
 RULES = {a["id"]: a for a in yaml.safe_load(FILE.read_text())}
 RULE, ALERT = RULES["heat_pump_tariff_p23_schedule"], RULES["heat_pump_alert_external_change"]
 IDLE = RULES["heat_pump_alert_curve_idle"]
+METERS = RULES["heat_pump_tariff_block"]
+STALE = next(a for a in RULES.values() if "no reading has changed" in a["alias"])
+BUS = "sensor.hp_rs485_sniffer_bus_block_0x0000_replies_per_minute"
 STAMP = "input_datetime.heat_pump_last_ha_write"
 
 
@@ -40,7 +45,7 @@ class House:
     """when: 'YYYY-MM-DD HH:MM'; out, room, p23, slope, away and any helper by keyword; broken: entities whose write fails."""
 
     def __init__(self, when, broken=(), **states):
-        self.now = dt.datetime.strptime(when, "%Y-%m-%d %H:%M").replace(tzinfo=CET)
+        self.now = dt.datetime.strptime(when, "%Y-%m-%d %H:%M").replace(tzinfo=LOCAL)
         self.broken, self.writes = broken, []
         self.s = {P23: "0", P24: "8", P22: "on", OUT: "5", ROOM: "24.0", AWAY: "off",
                   COLD: "46.5", COOL: "40.5", MILD: "38.0", SHIFT: "0.6", TARGET: "24.0", SWING: "0", CUT: "8.5"}
@@ -60,7 +65,7 @@ class House:
         states_fn = lambda e: self.s.get(e, "unknown")
         states_fn.sensor = Obj(wifi_t_h_temperature=Obj(last_updated=self.now - dt.timedelta(minutes=50), last_reported=self.now - dt.timedelta(minutes=5)))
         states_fn.input_datetime = Obj(heat_pump_last_ha_write=Obj(last_changed=self.now - dt.timedelta(minutes=2)))
-        env.globals.update(states=states_fn, now=lambda: self.now, is_state=lambda e, v: states_fn(e) == v,
+        env.globals.update(states=states_fn, now=lambda: self.now, utcnow=lambda: self.now.astimezone(dt.timezone.utc), timedelta=dt.timedelta, is_state=lambda e, v: states_fn(e) == v,
                            has_value=lambda e: states_fn(e) not in ("unknown", "unavailable"), state_attr=lambda e, a: {"min": 0, "max": 40}[a])
 
     def render(self, text, v):
@@ -248,6 +253,57 @@ class HeatingCurve(unittest.TestCase):
         h = House(PLAIN, broken=(P23,))
         self.assertEqual((h.run(), h.run()), ([(P23, "31")], [(P23, "31")]))
 
+    def blocks(self, day):
+        """{(wall clock, block the meters select)} at every boundary trigger of the meters, and the rule's boundary runs with their tariff sign."""
+        meters, rule = {}, {}
+        for at in METERS["triggers"][0]["at"]:
+            low = House(f"{day} {at[:5]}").render(METERS["actions"][0]["choose"][0]["conditions"][0]["value_template"], {})
+            meters[at[:2]] = "lower" if low is True else "higher"
+        for at in next(t for t in RULE["triggers"] if t["id"] == "boundary")["at"]:
+            h = House(f"{day} {at[:5]}")
+            h.run("boundary")
+            if h.v:
+                rule[at[:2]] = h.v["tariff_sign"]
+        return meters, rule
+
+    def test_the_blocks_move_one_hour_later_in_summer_time(self):
+        winter = {"07": -1, "13": 1, "16": -1, "22": 1}
+        summer = {"08": -1, "14": 1, "17": -1, "23": 1}
+        for day, sign in (("2027-03-26", winter), ("2027-03-29", summer), ("2027-10-29", summer), ("2027-11-01", winter)):
+            meters, rule = self.blocks(day)
+            self.assertEqual(rule, sign, day)
+            for hour, block in meters.items():
+                last = max((h for h in sign if h <= hour), default="22")
+                self.assertEqual(block, "higher" if sign.get(last, 1) < 0 else "lower", (day, hour))
+
+    def test_sunday_is_lower_all_day_around_both_clock_changes(self):
+        for day in ("2027-03-28", "2027-10-31", "2026-12-27"):
+            self.assertEqual(set(self.blocks(day)[0].values()), {"lower"}, day)
+
+    def test_the_half_hour_run_uses_the_same_clock(self):
+        for when, low in (("2027-03-29 07:30", True), ("2027-03-29 08:30", False), ("2027-03-29 22:30", False), ("2027-03-29 23:30", True), ("2026-12-28 07:30", False)):
+            h = House(when)
+            h.run()
+            self.assertEqual(h.v["low_tariff"], low, when)
+        sunday = House("2027-04-04 00:30")  # still Saturday 23:30 CET: no higher block follows, so no extra heat
+        sunday.run()
+        self.assertEqual(sunday.v["tariff_sign"], 0)
+
+    def test_the_tariff_triggers_are_the_same_in_both_automations_and_the_meters_follow_a_start(self):
+        self.assertEqual(METERS["triggers"][0]["at"], next(t for t in RULE["triggers"] if t["id"] == "boundary")["at"])
+        self.assertEqual(METERS["triggers"][1], {"trigger": "homeassistant", "event": "start"})
+        chosen, default = METERS["actions"][0]["choose"][0]["sequence"][0], METERS["actions"][0]["default"][0]
+        self.assertEqual((chosen["data"]["option"], default["data"]["option"]), ("lower", "higher"))
+        self.assertEqual(chosen["target"], default["target"])
+
+    def test_the_stale_alarm_is_silent_while_the_bus_answers(self):
+        for minutes, replies, fires in ((46, "0", True), (46, "unavailable", True), (46, "9", True), (46, "10", False), (46, "25", False), (44, "0", False)):
+            h = House(PLAIN)
+            h.s[BUS] = replies
+            seen = Obj(last_changed=h.now - dt.timedelta(minutes=minutes))
+            text = STALE["triggers"][0]["value_template"].replace("states[i]", "seen").replace("as_datetime('2000-01-01T00:00:00+00:00')", "long_ago")
+            self.assertEqual(h.render(text, {"seen": seen, "long_ago": h.now - dt.timedelta(days=9999)}), fires, (minutes, replies))
+
     def test_triggers(self):
         t = {x["id"]: x for x in RULE["triggers"]}
         self.assertEqual(set(t), {"weather", "boundary", "helper", "away"})
@@ -256,7 +312,7 @@ class HeatingCurve(unittest.TestCase):
         self.assertEqual((IDLE["actions"][:2], IDLE["actions"][2]["action"]), ([{"delay": {"minutes": 20}}, IDLE["conditions"][0]], "script.heat_pump_notify"))
         self.assertEqual((t["weather"]["trigger"], t["weather"]["minutes"]), ("time_pattern", 30))
         self.assertEqual(t["helper"]["for"], {"seconds": 5})
-        self.assertEqual(t["boundary"]["at"], ["07:00:00", "13:00:00", "16:00:00", "22:00:00"])
+        self.assertEqual(t["boundary"]["at"], [f"{h:02d}:00:00" for h in (7, 8, 13, 14, 16, 17, 22, 23)])
         self.assertEqual(set(t["helper"]["entity_id"]), {COLD, COOL, MILD, SHIFT, TARGET, SWING, CUT, P24})
         self.assertEqual([(x["from"], x["to"]) for x in RULE["triggers"] if x["id"] == "away"], [("off", "on"), ("on", "off")])
 

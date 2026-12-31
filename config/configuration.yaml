@@ -542,8 +542,8 @@ utility_meter:
   heat_pump_electricity_today:
     source: sensor.heat_pump_electricity_total
     cycle: daily
-  # Electricity by EPBiH tariff block (two-tariff meter, owner 12-15; lower 13-16 and 22-07 Mon-Sat, all Sunday). The select entity is switched by
-  # the automation "Heat pump: EPBiH tariff block" at 00:00 / 07:00 / 13:00 / 16:00 / 22:00 and on HA start. No cycle = never resets ("since 12-02":
+  # Electricity by EPBiH tariff block (two-tariff meter, owner 12-15; lower 13-16 and 22-07 CET Mon-Sat, all Sunday). The select entity is switched by
+  # the automation "Heat pump: EPBiH tariff block" at 07:00 / 13:00 / 16:00 / 22:00 CET and on HA start. No cycle = never resets ("since 12-02":
   # the record before the meter existed is loaded once by "Heat pump: load the tariff meters' history", utility_meter.calibrate on a fresh meter).
   heat_pump_electricity_by_tariff:
     source: sensor.heat_pump_electricity_total
