@@ -17,8 +17,8 @@ Usage (from the repo root; the recorder is read over ssh, read-only):
                                              Also `ideal` and `of ideal` (R290 ideal cycle, below); they read "needs .venv" without CoolProp.
   tools/hp_analyse.py tariff   FROM TO        per calendar day: kWh electricity in the higher and the lower EPBiH tariff block (households, winter
                                              clock time: lower 13-16 and 22-07 Monday to Saturday, all Sunday), the lower block's share, the cost at
-                                             the two rates and what the same kWh would cost on one rate; the window's totals. Summer clock time is
-                                             NOT handled (the tool runs on fixed CET): read heating-season windows only.
+                                             the two rates and what the same kWh would cost on one rate, COP per block and the two-rate cost per kWh
+                                             of heat; the window's totals. Fixed CET is right all year: the summer blocks are the same CET hours.
   tools/hp_analyse.py starts   FROM TO        band map: each run start with the probe reading, the valve's first opening (60 s in) and A17 in force
   tools/hp_analyse.py bands    FROM TO        per run: probe at the start, opening 60 s in (the band served), boost peak, minutes, Te, assumed Tc, of ideal
                                              (needs .venv for the three cycle columns), and a flag for a defrost inside the run, a restart after a power cut (flow stopped before it) or a peak more than 5 Hz
@@ -750,7 +750,7 @@ def cmd_tariff(rows):
     e = tot["high"] + tot["low"]
     print(f"total           {tot['high']:8.2f}  {tot['low']:7.2f}  {tot['low'] / e if e else 0:9.0%}  {two:18.2f}  {one:16.2f}  "
           f"{sum(d['high'] for d in starts.values()):11d}  {sum(d['low'] for d in starts.values()):10d}" + tail(tot, tot_heat))
-    print("# COP = heat / electricity of the block, off periods and defrosts included; feninga/kWh heat = the two-rate cost over the heat: the judge of a"
+    print("# COP = heat / electricity of the block, off periods and defrosts included, heat from the board's own figure (Tuya; reads lower since firmware 2.2.0, 12-14: compare on one side of it); feninga/kWh heat = the two-rate cost over the heat: the judge of a"
           " tariff shift on days of like outside temperature, read with the total cost and the room: heating more than needed in the lower block lowers it too")
     print("# electricity from the pump's own W reading on the 30 s grid (standby and the base-plate heater included; an externally fed backup heater is not);"
           " blocks by the EPBiH household winter clock (lower 13-16, 22-07 Mon-Sat, all Sunday); prices excl. VAT and the renewables fee;"
@@ -2359,6 +2359,10 @@ def selftest_alerts(chk):
     chk("alerts: open valve: the deployed variant fires on the young-run boost", len(fires(young, ALERT_RULES[6])) == 1)
     chk("alerts: open valve: the report prints the superheat as the value", "suction_superheat 4.0" in captured(cmd_alerts, dict(branch, compressor_frequency=[(-3000, 50), (3000, 0)]), 0, 3000))
     out = captured(cmd_alerts, S_with(discharge_minus_outlet=[(0, 10), (100, 2)]), 0, 3000)
+    y = ts("2026-12-31 23:00")
+    turn = captured(cmd_alerts, S_with(compressor_frequency=[(y - 3000, 35), (y + 9000, 0)],
+                                       discharge_minus_outlet=[(y - 3000, 10), (y + 1000, 2), (y + 1400, 10), (y + 5000, 2), (y + 5400, 10)]), y, y + 9000)
+    chk("alerts: the days are listed in time order across the turn of the year", "(12-31 1, 01-01 1)" in turn)
     chk("alerts: a rejected span still true past the run age prints as a MISS", "rejected by the run age 1, of which still true past 15 min of run age 1 (misses)" in out
         and "MISS " in out and "longest true span 48.3 min" in out)
 
@@ -2899,6 +2903,11 @@ def selftest_tariff(chk):
         [g[-3:] for g in got[:2]] + [total[-3:]] == [["-", "2.50", "3.98"], ["-", "3.00", "3.31"], ["-", "2.83", "3.51"]])
     chk("daily: a January day finds its own rows and defrost, starts/h over them (first to last row: 570 and 1170 s)",
         [(g[0], g[1], g[2], g[5]) for g in got[2:]] == [("12-31", "1", "6.32", "0"), ("01-01", "1", "3.08", "1")])
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        cmd_tariff([(t, {"electrical_power": 2000.0, "heat_output": 5.0 if t < c + 600 else None, "compressor_frequency": 45.0}) for t, _ in year])
+    got = [ln.split()[-3:] for ln in out.getvalue().splitlines() if ln[:3] in ("12-", "01-")]
+    chk("tariff: a day without any heat reading prints no COP and no price", got == [["-", "2.50", "3.98"], ["-", "-", "-"]])
     # a day split across midnight lands in two day keys
     b = ts("2026-12-14 23:59")
     d2 = tariff_kwh([(b, {"electrical_power": 1200.0}), (b + 30, {"electrical_power": 1200.0}), (b + 60, {"electrical_power": 1200.0}), (b + 90, {"electrical_power": 0.0})])

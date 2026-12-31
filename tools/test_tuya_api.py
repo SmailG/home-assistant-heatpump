@@ -27,10 +27,11 @@ class Reply:
 
 
 class Tuya:
-    """Hands out tokens t1, t2, ... and refuses every token in `refused` with `code`; keeps one parameter group that a write changes."""
+    """Hands out tokens t1, t2, ... and refuses every token in `refused` with `code`; keeps one parameter group that a write changes.
+    same_token: hands out t1 every time, as Tuya does while a token lives (12-31 03:55), and refuses the first `same_token` calls."""
 
-    def __init__(self, refused=(), code=1010, no_token=()):
-        self.refused, self.code, self.no_token = set(refused), code, set(no_token)
+    def __init__(self, refused=(), code=1010, no_token=(), same_token=0):
+        self.refused, self.code, self.no_token, self.same_token = set(refused), code, set(no_token), same_token
         self.tokens, self.calls, self.group = 0, [], [1, 2, 3]
 
     def request(self, method, url, data=None, headers=None, timeout=None):
@@ -39,9 +40,9 @@ class Tuya:
             self.tokens += 1
             if self.tokens in self.no_token:
                 return Reply({"success": False, "code": 500, "msg": "system error"})
-            return Reply({"success": True, "result": {"access_token": f"t{self.tokens}", "expire_time": 7200}})
+            return Reply({"success": True, "result": {"access_token": "t1" if self.same_token else f"t{self.tokens}", "expire_time": 7200}})
         self.calls.append((method, token))
-        if token in self.refused:
+        if token in self.refused or len(self.calls) <= self.same_token:
             return Reply({"success": False, "code": self.code, "msg": "token invalid"})
         if method == "POST":
             body = api.json.loads(api.json.loads(data)["properties"])
@@ -100,6 +101,32 @@ class TokenRefused(unittest.TestCase):
         with self.assertLogs(api._LOGGER, "WARNING") as log:
             asyncio.run(client(Tuya(refused=["t1"])).get_shadow())
         self.assertEqual(len(log.output), 1)
+        self.assertIn("1010", log.output[0])
+        for hidden in ("t1", "t2", "secret"):
+            self.assertNotIn(hidden, log.output[0])
+
+    def test_the_same_token_handed_out_again_works_if_accepted_and_fails_loudly_if_not(self):
+        new = {"parameter_group_1": api.encode_ints([4, 5, 6])}
+        accepted = Tuya(same_token=1)
+        asyncio.run(client(accepted).issue(new))
+        self.assertEqual((accepted.group, accepted.calls), ([4, 5, 6], [("POST", "t1"), ("POST", "t1")]))
+        refused = Tuya(same_token=2)
+        with self.assertRaisesRegex(api.TuyaError, "1010"):
+            asyncio.run(client(refused).issue(new))
+        self.assertEqual((refused.group, len(refused.calls)), ([1, 2, 3], 2))
+
+    def test_a_poll_and_a_write_refused_together_both_finish(self):
+        for poll_first in (True, False):
+            server = Tuya()
+            tuya = client(server)
+
+            async def go():
+                await tuya.get_shadow()
+                server.refused.add("t1")
+                jobs = [tuya.get_shadow(), tuya.set_param("parameter_group_1", 118, 1, 9)]
+                await asyncio.gather(*(jobs if poll_first else jobs[::-1]))
+            asyncio.run(go())
+            self.assertEqual((server.group, sum(m == "POST" for m, _ in server.calls)), ([1, 9, 3], 1))
 
     def test_another_error_is_not_repeated(self):
         server = Tuya(refused=["t1"], code=2001)

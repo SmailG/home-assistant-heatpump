@@ -110,7 +110,7 @@ class TuyaOpenAPI:
         The shadow lags a write by seconds, so the lock is held until the value reads back: a second write that starts
         earlier would send the old array and undo this one (12-20 11:22:59). The lock covers Home Assistant only, not
         the app, the display or tools/param_write.py. A write repeated after a refused token sends the array read before it, up to
-        about 15 s older.
+        about 30 s older (a refused call and a token request, 15 s at most each).
         """
         value = int(value)
         async with self._param_lock:
