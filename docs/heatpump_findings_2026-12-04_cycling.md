@@ -5896,3 +5896,7 @@ The entry above calls three writes "not landed". For 12-31 09:30 that is wrong, 
 **So no wrong water target today.** What a lost report does: Home Assistant shows the old P23; the rule repeats the write every half hour and logs an error; if the curve goes back to the old value it writes nothing and the pump keeps the other one; a write of another DP 118 parameter would send the old P23 along; `curve_target`, `room` and `roomhold` use the wrong P23 for that span (12-31 from 09:30). It ends with the next write of a different value.
 
 **The retry five minutes later is withdrawn:** it would send the same value, which brings no report. Lesson: "reads X after writing Y" says what Tuya holds, not what the pump holds; the bus holds the answer.
+
+### 2026-12-31 10:56: prediction for the 13:00 write (written before it)
+
+The 13:00 tariff boundary makes the rule write a clearly different P23. If the 09:30 reading above is right (one lost report, the path otherwise sound): the write reads back within about 15 s, group 118 in Tuya's shadow gets a stamp of 13:00, and Home Assistant and bus register 0x00CE show the same number. If 118 keeps an old stamp again, Tuya's report path for this group is failing and not a single report. An earlier write of a different value (11:30 or 12:30) tests the same.
